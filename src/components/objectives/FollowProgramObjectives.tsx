@@ -20,6 +20,9 @@ import type { ProgramTemplate } from "@/types";
 
 export const PROGRAM_STARTED = "tpc:program-started";
 export const FOLLOW_OBJECTIVE = "tpc:follow-objective";
+import { useSheetDismiss } from "@/hooks/useSheetDismiss";
+import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
+
 export function notifyProgramStarted(programId: string) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PROGRAM_STARTED, { detail: { programId } }));
 }
@@ -48,6 +51,13 @@ export default function FollowProgramObjectives() {
   const [picked, setPicked] = useState<string[]>([]);
   const [drop, setDrop] = useState<string | null>(null); // objectif suivi à remplacer (mode plein)
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!offer) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOffer(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [offer]);
+  const sheetDrag = useSheetDismiss(() => { posthog.capture("program_objectives_dismissed", { swipe: true }); setOffer(null); }, !!offer);
   const [err, setErr] = useState<string | null>(null);
 
   async function open(o: Omit<Offer, "slots" | "followed">) {
@@ -127,14 +137,15 @@ export default function FollowProgramObjectives() {
 
   return createPortal(
     <>
-      <div onClick={close} style={{ position: "fixed", inset: 0, zIndex: 2147483090, background: "rgba(4,6,8,.5)" }} />
+      <div onClick={close} style={{ position: "fixed", inset: 0, zIndex: 2147483090, background: SHEET_BACKDROP }} />
       <div role="dialog" aria-modal="true" aria-label="Suivre des objectifs" style={{
-        position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483100, width: "min(520px, 100vw)",
-        maxHeight: "88dvh", overflowY: "auto", background: "#fff", color: "#171b1f", borderRadius: "28px 28px 0 0",
-        padding: "10px 22px calc(22px + env(safe-area-inset-bottom, 0px))", boxShadow: "0 -20px 50px rgba(0,0,0,.35)", animation: "sheetInUp .32s cubic-bezier(.32,.72,0,1)",
-      }}>
-        <div aria-hidden style={{ width: 38, height: 4, borderRadius: 4, background: "rgba(0,0,0,.14)", margin: "0 auto 14px" }} />
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+        position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483100, width: SHEET_NARROW, boxSizing: "border-box",
+        maxHeight: "88dvh", overflowY: "auto", background: "#fff", color: "#171b1f", borderRadius: SHEET_RADIUS,
+        padding: "0 22px calc(22px + env(safe-area-inset-bottom, 0px))", boxShadow: SHEET_SHADOW, animation: SHEET_IN, ...sheetDrag.style,
+      }} ref={sheetDrag.contentRef}>
+        <SheetGrip handle={sheetDrag.handle} />
+        <SheetClose onClose={close} />
+        <div style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, paddingRight: 36 }}>
           {full ? "Tu suis déjà 3 objectifs" : offer.name ? "Les objectifs qu'il travaille" : "Suivre cet objectif"}
         </div>
         <div style={{ fontSize: 13.5, color: "#62686e", marginTop: 6, lineHeight: 1.45 }}>

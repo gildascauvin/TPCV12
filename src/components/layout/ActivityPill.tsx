@@ -1,7 +1,6 @@
 "use client";
 
-import { openInvite } from "@/components/coach/InviteHost";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { addDays, format } from "date-fns";
@@ -14,8 +13,13 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { OPEN_QUICKADD } from "@/lib/onboardingProgress";
 import { COACH_ATHLETE_FILTER_EVENT, useCoachAthleteFilterStorage } from "@/components/coach/AthleteFilterBar";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { useBreakpoint, sheetWidth, SHEET_OPEN_H } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
+import { useSheetDismiss } from "@/hooks/useSheetDismiss";
+import { SHEET_RADIUS, SHEET_SHADOW, SheetClose, SHEET_BACKDROP, SHEET_IN } from "@/components/ui/sheetFrame";
+import ProgramSheet from "@/components/layout/ProgramSheet";
+import DestinationSheet from "@/components/objectives/DestinationSheet";
+import { OPEN_PROGRAM_SHEET, takeProgramSheetRequest, type ProgramSheetRequest } from "@/lib/programSheet";
 
 /* Bandeau d'activité (2026-10-04, POC poc-element-activation-v5.html v14) : pilule du header et
    bannière du Planning fusionnées en un bandeau pleine largeur, tout en haut de l'écran, identique
@@ -74,47 +78,21 @@ function Led({ size, light }: { size: number; light?: boolean }) {
   );
 }
 
-/* Illustration ronde : emoji du sport (actif), "+" en pointillés (rien de prévu),
-   compte de l'équipe (coach, vue Tous). Voyant vert quand c'est actif. */
-function Badge({ size, subject, team, light }: { size: number; subject?: ActivitySubject | null; team?: { active: number; total: number }; light?: boolean }) {
-  const box: React.CSSProperties = { position: "relative", width: size, height: size, flexShrink: 0 };
-  const round: React.CSSProperties = {
-    position: "absolute", inset: 0, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden",
-    border: `1px solid ${light ? "rgba(0,0,0,.10)" : "rgba(255,255,255,.18)"}`,
-  };
-  if (team) {
-    return (
-      <span style={box}>
-        <span style={{ ...round, background: light ? "#f1f0ee" : "rgba(255,255,255,.08)", fontFamily: "var(--font-mono), monospace", fontWeight: 800, fontSize: Math.round(size * 0.3), color: light ? "#171b1f" : "#fff" }}>
-          {team.active}/{team.total}
-        </span>
-        {team.active > 0 && <Led size={size} light={light} />}
-      </span>
-    );
-  }
-  if (!subject?.active) {
-    return (
-      <span style={{ ...box, borderRadius: "50%", border: `1.5px dashed ${light ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.4)"}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <PlusIcon size={Math.round(size * 0.5)} color={light ? "#8a8f94" : "rgba(255,255,255,.8)"} />
-      </span>
-    );
-  }
-  return (
-    <span style={box}>
-      <span style={{ ...round, fontSize: Math.round(size * 0.52) }}>{subject.emoji}</span>
-      <Led size={size} light={light} />
-    </span>
-  );
-}
-
-function secondLine(s: ActivitySubject) {
-  if (s.program) return `S${s.program.week}/${s.program.weeks}`;
-  if (s.weekTotal) return `${s.weekDone}/${s.weekTotal} séances`;
-  return s.next ? nextLabel(s.next.date) : "";
-}
-
 /* Même carte que les options de ProgramCreatePicker (tiroirs clairs de l'app). */
-function SheetRow({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub?: string; onClick: () => void }) {
+function SheetRow({ icon, title, sub, onClick, compact = false }: { icon: React.ReactNode; title: string; sub?: string; onClick: () => void; compact?: boolean }) {
+  /* Côte à côte (30/11, Gildas) : icône au-dessus, texte dessous, pas de flèche. */
+  if (compact) return (
+    <button onClick={onClick} style={{
+      width: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10, padding: 14, borderRadius: 16,
+      border: "1px solid rgba(0,0,0,.08)", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.03)", cursor: "pointer", textAlign: "left", fontFamily: "inherit",
+    }}>
+      <div style={{ width: 38, height: 38, borderRadius: 11, background: "#f1f0ee", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 19, color: "#171b1f" }}>{icon}</div>
+      <div>
+        <div style={{ fontFamily: "var(--font-display)", fontSize: 14.5, fontWeight: 700, color: "#171b1f", lineHeight: 1.25 }}>{title}</div>
+        {sub && <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 3, lineHeight: 1.35 }}>{sub}</div>}
+      </div>
+    </button>
+  );
   return (
     <button
       onClick={onClick}
@@ -424,11 +402,17 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
   // Côté coach, même entrée de cache que la barre des sportifs (sujet = sportif sélectionné).
   const pn = usePathname() ?? "";
   const coachPath = pn.startsWith("/coach") || pn.startsWith("/sandbox/coach");
+  /* Planning coach, vue Groupe (30/11, Gildas) : la feuille des programmes est posée en bas, repliée, comme celle
+     des objectifs ; tout ce qui l'ouvrait la déplie. Sportif sélectionné : le bandeau du header l'ouvre déjà. */
+  const onCoachPlanning = /\/coach\/planning/.test(pn);
   const { status, loading, role, basePath, pathname } = useActivityData(period, coachPath ? filterId : null);
-  const { isMd } = useBreakpoint();
+  const { isMd, isLg } = useBreakpoint();
   const [open, setOpen] = useState(false);
+  /* Demande venue d'un ancien lien /programmes (programme ciblé, modèle, générateur…) ; `n` remonte la bibliothèque. */
+  const [libReq, setLibReq] = useState<ProgramSheetRequest & { n: number }>({ n: 0 });
   // Fermeture animée du tiroir (fond, croix) ; une action ferme sans animation.
   const { close: closeDrawer, exitClass } = useExitAnimation(() => setOpen(false));
+  const sheetDrag = useSheetDismiss(() => closeDrawer(), open);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
@@ -444,12 +428,17 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
   // Étape "Construis ton entraînement" de la checklist et bandeau coach : ouvrent ce tiroir.
   useEffect(() => {
     const show = () => setOpen(true);
+    const showLib = (e: Event) => { const d = (e as CustomEvent<ProgramSheetRequest>).detail ?? {}; setLibReq(r => ({ ...d, n: r.n + 1 })); setOpen(true); };
+    window.addEventListener(OPEN_PROGRAM_SHEET, showLib);
     window.addEventListener(OPEN_QUICKADD, show);
     window.addEventListener(OPEN_ACTIVITY_DRAWER, show);
     (window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill = ((window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill ?? 0) + 1;
     // Demande arrivée d'une page sans header (checklist sur /programmes…) : ouverte au montage.
     try { if (sessionStorage.getItem(PILL_OPEN_KEY) === "1") { sessionStorage.removeItem(PILL_OPEN_KEY); setOpen(true); } } catch { /* stockage indisponible */ }
+    const pending = takeProgramSheetRequest();
+    if (pending) { setLibReq(r => ({ ...pending, n: r.n + 1 })); setOpen(true); }
     return () => {
+      window.removeEventListener(OPEN_PROGRAM_SHEET, showLib);
       window.removeEventListener(OPEN_QUICKADD, show);
       window.removeEventListener(OPEN_ACTIVITY_DRAWER, show);
       (window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill = Math.max(0, ((window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill ?? 1) - 1);
@@ -461,6 +450,7 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
     ? (filterId ? athletes.find(a => a.id === filterId) ?? null : null)
     : status?.self ?? null;
   const isTeam = role === "coach" && !focused;
+  const docked = onCoachPlanning && isTeam;
   const team = { active: athletes.filter(a => a.active).length, total: athletes.length };
   const state = isTeam ? "team" : focused?.active ? (focused.program ? "program" : "sessions") : "idle";
 
@@ -476,7 +466,6 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
   }
 
   const planningPath = role === "coach" ? "/coach/planning" : "/week";
-  const programsPath = role === "coach" ? "/coach/programmes" : "/programmes";
   const athleteQ = role === "coach" && focused ? `athlete=${focused.id}&` : "";
 
   // Côté coach, le bandeau vit dans la barre des sportifs : le header ne garde que le tiroir.
@@ -490,151 +479,74 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
 
   const who = role === "coach" && focused ? focused.name.split(" ")[0] : null;
   const planRow = (
-    <SheetRow
+    <SheetRow compact
       icon={<PlusIcon size={20} color="#171b1f" />}
       title="Ajouter une séance"
       sub={who ? `Pour ${who}, à la date de ton choix` : "À la date de ton choix"}
       onClick={() => go("plan_session", `${planningPath}?${athleteQ}quickadd=session`)}
     />
   );
-  const programRow = (
-    <SheetRow
-      icon="📚"
-      title={role === "coach" ? "Assigner un programme" : "Choisir un programme"}
-      sub="Modèle, généré ou le tien"
-      onClick={() => go("programs", programsPath)}
-    />
-  );
-  // En-tête des tiroirs clairs (même gabarit que ProgramCreatePicker) : visuel optionnel, titre, sous-titre, ✕.
-  const header = (title: string, sub: React.ReactNode, visual?: React.ReactNode) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 22 }}>
-      {visual}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em" }}>{title}</div>
-        <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 2 }}>{sub}</div>
-      </div>
-      <button onClick={closeDrawer} aria-label="Fermer" style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "#8a8f94", fontSize: 20, alignSelf: "flex-start" }}>✕</button>
-    </div>
-  );
-  const rows = (children: React.ReactNode) => <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>;
+  // Deux actions : côte à côte ; une seule : pleine largeur.
+  const rows = (items: React.ReactNode[]) => {
+    const list = items.filter(Boolean);
+    return <div style={{ display: "grid", gridTemplateColumns: list.length > 1 ? "1fr 1fr" : "1fr", gap: 10 }}>{list.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</div>;
+  };
 
-  let sheet: React.ReactNode = null;
-  if (isTeam) {
-    sheet = (
-      <>
-        {header("Ton équipe",
-          team.total ? `${team.active} sportif${team.active > 1 ? "s" : ""} sur ${team.total} avec une séance prévue` : "Aucun sportif pour l'instant",
-          <Badge size={52} team={team} light />)}
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 22 }}>
-          {athletes.map(a => (
-            <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 16, background: "#fff", border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 2px 10px rgba(0,0,0,.03)" }}>
-              <Badge size={40} subject={a} light />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#171b1f", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.name || initials(a.name)}</div>
-                <div style={{ fontSize: 12.5, color: "#8a8f94", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {a.active ? `${a.label} · ${secondLine(a)}${a.next ? ` · prochaine ${nextLabel(a.next.date)}` : ""}` : "Aucune séance prévue"}
-                </div>
-              </div>
-              <button
-                onClick={() => go(a.active ? "team_view_athlete" : "team_plan_athlete", a.active ? `/coach/planning?athlete=${a.id}` : `/coach/planning?athlete=${a.id}&quickadd=session`, a.id)}
-                style={{
-                  flexShrink: 0, fontSize: 12, fontWeight: 800, padding: "8px 12px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit",
-                  color: a.active ? "#171b1f" : "#fff", background: a.active ? "#f1f0ee" : "linear-gradient(180deg,#f04a08,#d44000)", border: "none",
-                }}
-              >
-                {a.active ? "Voir" : "Ajouter"}
-              </button>
-            </div>
-          ))}
-        </div>
-        {rows(<>
-          <SheetRow icon="👥" title="Inviter un sportif" sub="Lien, WhatsApp ou email" onClick={() => { posthog.capture("activity_pill_action", { role, state, action: "invite" }); setOpen(false); openInvite(); }} />
-          {programRow}
-        </>)}
-      </>
-    );
-  } else if (!focused?.active) {
-    sheet = (
-      <>
-        {header("Ajouter", who ? `Une séance prévue pour ${who} s'ajuste à sa forme du jour` : "Une séance prévue s'ajuste à ta forme du jour")}
-        {focused && !focused.periodProgram && <WeekThemeRow subject={focused} role={role} period={period} basePath={basePath} />}
-        {rows(<>{planRow}{programRow}</>)}
-      </>
-    );
-  } else {
-    const s = focused;
-    const title = s.program?.name ?? (s.label === "Séances" ? "Séances prévues" : `${s.label} · séances prévues`);
-    sheet = (
-      <>
-        {header(`${title}${who ? ` · ${who}` : ""}`,
-          <>
-            <span style={{ color: "#2f9e44", fontWeight: 700 }}>{s.weekDone} faite{s.weekDone > 1 ? "s" : ""}, {s.weekTotal - s.weekDone} prévue{s.weekTotal - s.weekDone > 1 ? "s" : ""} cette semaine</span>
-            {s.next && <> · prochaine : {nextLabel(s.next.date)}, {s.next.name}</>}
-          </>,
-          <Badge size={52} subject={s} light />)}
-        {!s.periodProgram && <WeekThemeRow subject={s} role={role} period={period} basePath={basePath} />}
-        {s.program && (
-          <div style={{ marginBottom: 22 }}>
-            <div style={{ display: "flex", gap: 4 }}>
-              {Array.from({ length: s.program.weeks }, (_, i) => (
-                <span key={i} style={{
-                  flex: 1, height: 8, borderRadius: 4,
-                  background: i < s.program!.week - 1 ? "#2f9e44" : i === s.program!.week - 1 ? "#d44000" : "#e7e4df",
-                }} />
-              ))}
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#8a8f94", marginTop: 6, fontFamily: "var(--font-mono), monospace" }}>SEMAINE {s.program.week} SUR {s.program.weeks}</div>
-          </div>
-        )}
-        {rows(<>
-          {planRow}
-          <SheetRow icon="📅" title="Voir le planning" sub="Toutes tes séances de la semaine" onClick={() => go("view_planning", role === "coach" ? `/coach/planning?athlete=${s.id}` : "/week")} />
-          {/* Reconduire (08/11, Gildas) : dans le tiroir de la semaine depuis que l'icône ↻ a quitté le bandeau.
-              Le Planning ouvert répond à l'événement ; ailleurs, on y va avec ?reconduire=<lundi>. */}
-          {s.weekTotal > 0 && <SheetRow icon="↻" title="Reconduire la semaine" sub={who ? `Ses séances, sur les semaines suivantes` : "Tes séances, sur les semaines suivantes"} onClick={() => {
-            const detail = { monday: s.weekMonday, athleteId: role === "coach" ? s.id : null, handled: false };
-            window.dispatchEvent(new CustomEvent(ACTIVITY_RECONDUIRE, { detail }));
-            if (detail.handled) { posthog.capture("activity_pill_action", { role, state, action: "reconduire" }); setOpen(false); }
-            else go("reconduire", `${planningPath}?${role === "coach" ? `athlete=${s.id}&` : ""}reconduire=${s.weekMonday}`);
-          }} />}
-          {s.program
-            ? <SheetRow icon="✏️" title="Voir le programme" sub="Modifier, changer ou arrêter" onClick={() => go("view_program", `${programsPath}?focus=${s.program!.id}`)} />
-            : programRow}
-        </>)}
-      </>
-    );
-  }
+  /* P4 (29/11, POC JXgk v63) : sportif et coach, une feuille du bas au gabarit de « Ta destination ».
+     D'abord ce qui s'active (semaine libre, ou la liste du groupe), puis les programmes et la bibliothèque. */
+  const reconduireRow = (s: ActivitySubject) => s.weekTotal > 0 && (
+    <SheetRow compact icon="↻" title="Reconduire la semaine" sub={who ? "Ses séances, sur les semaines suivantes" : "Tes séances, sur les semaines suivantes"} onClick={() => {
+      const detail = { monday: s.weekMonday, athleteId: role === "coach" ? s.id : null, handled: false };
+      window.dispatchEvent(new CustomEvent(ACTIVITY_RECONDUIRE, { detail }));
+      if (detail.handled) { posthog.capture("activity_pill_action", { role, state, action: "reconduire" }); setOpen(false); }
+      else go("reconduire", `${planningPath}?${role === "coach" ? `athlete=${s.id}&` : ""}reconduire=${s.weekMonday}`);
+    }} />
+  );
+  const sheet: React.ReactNode = isTeam ? (
+    <ProgramSheet key={libReq.n} req={libReq} role="coach" subject={null} team={team} onGo={go} sandbox={!!basePath} bare={docked}
+      /* Plus de rangée des sportifs (30/11, Gildas) : la barre du header porte déjà les mêmes prénoms. */
+    />
+  ) : focused ? (
+    <ProgramSheet key={libReq.n} req={libReq} role={role} subject={focused} onGo={go} sandbox={!!basePath} 
+      top={focused.program ? null : <>
+        <WeekThemeRow subject={focused} role={role} period={period} basePath={basePath} />
+        {rows([planRow, reconduireRow(focused)])}
+      </>} />
+  ) : null;
 
   return (
     <>
       {strip}
       {/* Drawer (2026-10-03, retour de Gildas : le bottom sheet était le seul de l'app) : même
           convention que les autres tiroirs — docké à droite en desktop, plein écran en mobile. */}
-      {mounted && open && createPortal(
-        <div
-          className={exitClass}
-          onClick={e => { if (e.target === e.currentTarget) closeDrawer(); }}
-          style={{
-            position: "fixed", inset: 0, zIndex: 2147483100, display: "flex", alignItems: "stretch",
-            justifyContent: isMd ? "flex-end" : "stretch", overflow: "hidden",
-            background: "rgba(0,0,0,.72)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
-          }}
-        >
-          <div style={{
-            background: "#fff",
-            boxShadow: isMd ? "-32px 0 80px rgba(0,0,0,.30)" : "none",
-            borderRadius: isMd ? "24px 0 0 24px" : 0,
-            width: isMd ? "50vw" : "100%", maxWidth: isMd ? "50vw" : "100%", height: "100dvh",
-            display: "flex", flexDirection: "column", overflow: "hidden",
-            animation: isMd ? "drawerInRight 0.22s cubic-bezier(0.2,0,0,1)" : "modalIn 0.18s cubic-bezier(0.2,0,0,1)",
+      {mounted && docked && sheet && createPortal(
+        <DestinationSheet open={open} onOpenChange={setOpen} light surface="#f1f0ee" label="Programmes" title="Programmes"
+          sub="Ton groupe"
+          more="la bibliothèque" collapsedH="calc(140px + env(safe-area-inset-bottom,0px))">
+          {sheet}
+        </DestinationSheet>,
+        document.body,
+      )}
+      {mounted && open && !docked && createPortal(
+        <div className={exitClass} onClick={e => { if (e.target === e.currentTarget) closeDrawer(); }}
+          style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: SHEET_BACKDROP, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div role="dialog" aria-label={isTeam ? "Ton groupe" : "Entraînement"} style={{
+            width: sheetWidth(isMd, isLg), maxWidth: "100vw", height: SHEET_OPEN_H, background: "#f1f0ee", borderRadius: SHEET_RADIUS,
+            boxShadow: SHEET_SHADOW, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative",
+            animation: SHEET_IN, ...sheetDrag.style,
           }}>
-            <div style={{ flex: 1, overflowY: "auto", padding: "calc(28px + env(safe-area-inset-top,0px)) 28px calc(28px + env(safe-area-inset-bottom,0px))" }}>
+            <SheetClose onClose={closeDrawer} />
+            <button type="button" aria-label="Fermer" {...sheetDrag.handle} style={{ flexShrink: 0, border: 0, background: "none", height: 28, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", width: "100%", ...sheetDrag.handle.style }}>
+              <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: 999, background: "rgba(0,0,0,.18)" }} />
+            </button>
+            <div ref={sheetDrag.contentRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: "18px 18px calc(24px + env(safe-area-inset-bottom,0px))" }}>
               {sheet}
             </div>
           </div>
         </div>,
         document.body,
       )}
+
     </>
   );
 }

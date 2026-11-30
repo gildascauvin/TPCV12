@@ -177,8 +177,11 @@ const VOICE: Record<string, string> = {
   "Récup fragile": "Récup\nprioritaire",
   "Récup stable": "Récup\nen cours",
 };
-export function ringVoice(text: string, done = false): string | null {
-  if (done) return text === "Au-dessus de la zone" ? "Plus dur\nque prévu" : text === "Dans la zone" ? "Bonne\nséance" : text === "Sous la zone" ? "Plus facile\nque prévu" : null;
+/* `advised` (30/11, bug Gildas) : la zone venait d'un conseil (pousser 5-6 sur un prévu à 4) ; « plus facile que
+   prévu » contredisait la ligne « ressentie comme prévu ». Le repère est alors le conseil, on le nomme. */
+export function ringVoice(text: string, done = false, advised = false): string | null {
+  const ref = advised ? "que conseillé" : "que prévu";
+  if (done) return text === "Au-dessus de la zone" ? `Plus dur\n${ref}` : text === "Dans la zone" ? "Bonne\nséance" : text === "Sous la zone" ? `Plus facile\n${ref}` : null;
   return VOICE[text] ?? null;
 }
 
@@ -193,7 +196,9 @@ type BigRingProps = { fluid?: boolean; centerTitle?: string; titleLocked?: boole
   hideLegend?: boolean;
   /* Fond vivant plus haut et fondu sur tous ses bords (présignup « Trame », 17/11) : sur un écran noir, sans
      contenu autour, le cadre du canvas se voyait. */
-  fieldFade?: boolean };
+  fieldFade?: boolean;
+  /* Séance faite : zone issue d'un conseil (DoneDecisionRing), le titre dit « que conseillé ». */
+  zoneAdvised?: boolean };
 export type RingLegend = { recup: { value: number | null; color?: string; onClick: () => void }; charge: { value: number | null; color?: string; onClick: () => void } };
 
 /* Jour de repos (08/11, Gildas) : même sens que les autres jours, la difficulté de la journée (« Repos », au
@@ -224,7 +229,7 @@ export function RestDecisionRing({ size, light, hideHint, restZoneHigh = null, .
 export function DoneDecisionRing({ rpe, planned, size, light, hideZone = false, zone, hideHint, ...big }: BigRingProps & { rpe: number | null; planned: number | null; size?: number; light?: boolean; hideZone?: boolean; hideHint?: boolean;
   /* Zone proposée ce jour-là (decisionCard.doneZone, 2026-10-04) : le RPE réel se lit par rapport à
      elle, plus seulement par rapport au plan. */
-  zone?: { low: number; high: number } | null }) {
+  zone?: { low: number; high: number; advised?: boolean } | null }) {
   const target = planned ?? rpe ?? 5;
   const value = rpe ?? target;
   const hint = rpe === null ? "Séance faite · RPE non noté"
@@ -237,6 +242,7 @@ export function DoneDecisionRing({ rpe, planned, size, light, hideZone = false, 
       plannedMarker={planned}
       size={size} light={light} hideHint={hideHint} {...big}
       centerLabel={{ arrow: "✓", verb: "Faite" }}
+      zoneAdvised={!!zone?.advised}
       hint={hint}
     />
   );
@@ -404,7 +410,7 @@ function useDecisionField(cvRef: React.RefObject<HTMLCanvasElement> | null, live
 
 export default function DecisionRing({
   zoneLow, zoneHigh, recoDir, value, onChange, readOnly, plannedMarker, hint: hintOverride, size: sizeProp = 188, light, centerLabel, hideZone = false, hideHint = false, onHint,
-  fluid = false, centerTitle, titleLocked = false, glow, introFrom, breath, ambient = false, zoneLabel, kicker, axis, locked = false, celebrate = false, neutralAt, legend, field = false, hideLegend = false, fieldFade = false,
+  fluid = false, centerTitle, titleLocked = false, glow, introFrom, breath, ambient = false, zoneLabel, kicker, axis, locked = false, celebrate = false, neutralAt, legend, field = false, hideLegend = false, fieldFade = false, zoneAdvised = false,
 }: BigRingProps & {
   /* Gratuit (zone masquée) : couleur et essaim lus par rapport à la séance prévue, jamais au conseil. */
   neutralAt?: number;
@@ -685,7 +691,7 @@ export default function DecisionRing({
             Mêmes tailles relatives qu'AggregateGauge (.215 valeur, .063 libellé). */}
         {fluid ? (() => {
           const raw = centerTitle ?? hintText;
-          const voice = titleLocked ? null : ringVoice(raw, centerLabel?.verb === "Faite");
+          const voice = titleLocked ? null : ringVoice(raw, centerLabel?.verb === "Faite", zoneAdvised);
           const t = voice ?? raw;
           const kickerShown = voice ? undefined : kicker;
           /* Une seule taille pour tous les titres (08/11, Gildas) : même poids visuel d'un jour à l'autre. */

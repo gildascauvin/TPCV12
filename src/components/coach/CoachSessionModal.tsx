@@ -39,6 +39,8 @@ interface Props {
   session?: CoachSession | null;
   athletes?: CoachAthlete[];
   initialAthleteId?: string;
+  /** Vue Groupe du Planning (30/11) : aucun sportif coché d'office, le coach choisit les destinataires. */
+  startEmpty?: boolean;
   reviewContext?: ReviewContext;
   /* Autosave (2026-09-06) — création ET édition (hors reviewContext). `id` est absent au tout
      premier appel ; l'appelant crée alors la séance pour `athleteIds` et DOIT retourner son id pour
@@ -99,7 +101,7 @@ function buildAttentionPoints(wellness: number | null, maxDiff: number, trend?: 
 // Dégradé séquentiel bleu (wellnessColor) — voir SparkLineClient.tsx pour la doc complète du choix.
 function scoreColor(s: number) { return wellnessColor(s); }
 
-export default function CoachSessionModal({ athleteName, coachName, date, session, athletes = [], initialAthleteId, reviewContext, onSave, onDelete, onDuplicate, onClose, onMarkViewed, belowTitle }: Props) {
+export default function CoachSessionModal({ athleteName, coachName, date, session, athletes = [], initialAthleteId, startEmpty = false, reviewContext, onSave, onDelete, onDuplicate, onClose, onMarkViewed, belowTitle }: Props) {
   const { isMd } = useBreakpoint();
   const { close, exitClass } = useExitAnimation(onClose);
 
@@ -115,7 +117,7 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
   const [exerciseMedia, setExerciseMedia] = useState<Record<string, ExerciseAttachments>>(session?.exercise_media ?? {});
   const [editorKey, setEditorKey] = useState(0);
   const [recipients, setRecipients] = useState<string[]>(() =>
-    initialAthleteId ? [initialAthleteId] : athletes.length > 0 ? [athletes[0].id] : []
+    initialAthleteId ? [initialAthleteId] : startEmpty ? [] : athletes.length > 0 ? [athletes[0].id] : []
   );
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);

@@ -5,6 +5,8 @@ import { buildDailyTimeSeries, computeSignature, type AthleteSignature } from "@
 import { computeWeekOverWeekTrend, type TrendCode, type TrendInput } from "@/lib/trainingLoad";
 import { computeWellnessBaselineAt, computeWellnessBaselineSeries, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
 import { CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
+import { computePath, type PathState } from "@/lib/trainingPath";
+import type { ObjectiveData, ObjectiveItem } from "@/lib/objectives";
 
 /* Données fictives pour la sandbox non authentifiée (2026-08-19) — brief : "les programmes doivent
    utiliser des dates relatives à Today, toujours avoir une séance pertinente pour Today". Tout est
@@ -427,4 +429,45 @@ export function buildSandboxObjectives(fixture: { merged: MergedTest[]; results:
     ],
     data: { tests, results: fixture.results, strengthReps: [], sessions: sess, wellness: [], freqTarget: 4 },
   };
+}
+
+/* Démo coach, onglet Objectifs vue Groupe (P4, 29/11/2026) : les tests de buildTestFixture déclinés par
+   sportif (écart fixe par rang, le dernier n'a jamais fait le sprint), deux objectifs déjà suivis. */
+export function buildGroupObjectivesDemo(athleteIds: string[], now: Date = new Date()) {
+  const fx = buildTestFixture(now);
+  const keep = ["Back Squat", "Sprint 10m", "CMJ", "5 km"];
+  const tests = fx.merged.filter(m => keep.includes(m.name)).map(m => ({ key: m.name_key, name: m.name, unit: m.unit, id: m.athleteTestId as string }));
+  const values: Record<string, Record<string, { first: number; last: number; lastDate: string; n: number }>> = {};
+  athleteIds.forEach((aid, i) => {
+    values[aid] = {};
+    const k = 1 + (i % 2 ? -1 : 1) * 0.05 * Math.ceil(i / 2);
+    for (const t of tests) {
+      if (t.name === "Sprint 10m" && i === athleteIds.length - 1 && i > 0) continue;
+      const rs = fx.results.filter(r => r.test_id === t.id).sort((a, b) => a.date.localeCompare(b.date));
+      if (!rs.length) continue;
+      const lower = t.unit === "s" || t.unit === "min";
+      const f = lower ? 1 / k : k, r2 = (v: number) => Math.round(v * f * 100) / 100;
+      values[aid][t.key] = { first: r2(rs[0].value), last: r2(rs[rs.length - 1].value), lastDate: rs[rs.length - 1].date, n: rs.length };
+    }
+  });
+  const objectives: Record<string, { id: string; start: string; deadline: string }[]> = {};
+  athleteIds.forEach((aid, i) => {
+    objectives[aid] = i === 0 ? [{ id: "metric:backSquat", start: dstr(now, -28), deadline: dstr(now, 28) }, { id: "metric:cmjHeight", start: dstr(now, -28), deadline: dstr(now, 42) }]
+      : i === 1 ? [{ id: "metric:backSquat", start: dstr(now, -14), deadline: dstr(now, 35) }] : [];
+  });
+  return { tests: tests.map(({ key, name, unit }) => ({ key, name, unit })), values, objectives };
+}
+
+/* Parcours de démo (P4, 29/11/2026) : celui d'un sportif à quelques semaines, calculé avec computePath sur
+   les séances et tests factices de buildSandboxObjectives (point forme chaque jour de séance). */
+export function buildSandboxPath(items: ObjectiveItem[], data: ObjectiveData, now: Date = new Date()): PathState {
+  const today = dstr(now, 0);
+  return computePath({
+    since: dstr(now, -60), today,
+    checkins: data.sessions.map(x => x.date), wellness: [],
+    sessions: data.sessions.map(x => ({ ...x, target_difficulty: 6 })) as never,
+    objectiveMetrics: items.filter(x => x.id.startsWith("metric:")).map(x => x.id.slice(7) as never),
+    tests: data.results.map(r => ({ testId: r.test_id, date: r.date, value: r.value, metric: null, lowerIsBetter: false })),
+    paid: true, bilanOpenedAt: null,
+  });
 }

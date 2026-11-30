@@ -17,13 +17,16 @@ export const ruleTagColors: Record<string, { bg: string; color: string }> = {
   rest:     { bg: "#e7e7e7", color: "#666" },
 };
 
-/* Un seul découpage de difficulté (06/11, Gildas : « Dur + », « maîtrisable », « Dure » dans le même
+/* Ancien découpage (06/11, Gildas : « Dur + », « maîtrisable », « Dure » dans le même
    encadré). Calé sur les libellés CR-10 de l'anneau : 1-3 facile à modéré, 4-6 « Un peu dur » à « Dur + »,
    7-10 « Très dur » et plus. Même mot dans l'anneau (difficultyWord) et dans ces règles. */
-export const HARD_FROM = 7, MODERATE_FROM = 4;
-export function difficultyWord(v: number): "Facile" | "Dure" | "Très dure" {
+/* 30/11 (Gildas) : calé sur qualitativeDifficulty (autoregulation.ts), le mot des phrases de l'anneau et du
+   juge des conseils : une séance à 4 était « modérée » dans l'anneau et « Dure » dans l'encadré du jour.
+   1-2 facile, 3-4 modérée, 5-7 dure, 8+ très dure. */
+export const HARD_FROM = 8, MODERATE_FROM = 5, EASY_UNDER = 3;
+export function difficultyWord(v: number): "Facile" | "Modérée" | "Dure" | "Très dure" {
   const r = Math.round(v);
-  return r >= HARD_FROM ? "Très dure" : r >= MODERATE_FROM ? "Dure" : "Facile";
+  return r >= HARD_FROM ? "Très dure" : r >= MODERATE_FROM ? "Dure" : r >= EASY_UNDER ? "Modérée" : "Facile";
 }
 
 function dayMax(sessions: { target_difficulty?: number | null; rpe?: number | null }[]): number {
@@ -74,13 +77,14 @@ export function loadRule(
     return { cls: "moderate", tag: "Dure", title: "Séance dure isolée", text: "Bien placée : les jours plus légers autour laissent le temps d'absorber la charge." };
   }
 
-  /* ─── FACILE ─── */
+  /* ─── FACILE / MODÉRÉE ─── */
   if (cur > 0) {
+    const tag = difficultyWord(cur), w = tag.toLowerCase();
     if (prev >= H)
-      return { cls: "easy", tag: "Facile", title: "Décharge utile", text: "Séance facile bien placée après l'intensité d'hier : bon tampon de récupération." };
+      return { cls: "easy", tag, title: "Décharge utile", text: `Séance ${w} bien placée après l'intensité d'hier : bon tampon de récupération.` };
     if (next >= H)
-      return { cls: "easy", tag: "Facile", title: "Activation pré-intensité", text: "Séance facile avant une journée très dure : parfait pour activer sans épuiser." };
-    return { cls: "easy", tag: "Facile", title: "Variation utile", text: "Séance facile : bon tampon entre deux charges ou support technique sans trop de fatigue." };
+      return { cls: "easy", tag, title: "Activation pré-intensité", text: `Séance ${w} avant une journée très dure : parfait pour activer sans épuiser.` };
+    return { cls: "easy", tag, title: "Variation utile", text: `Séance ${w} : bon tampon entre deux charges ou support technique sans trop de fatigue.` };
   }
 
   /* ─── REPOS ─── */

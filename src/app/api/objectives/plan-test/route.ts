@@ -63,14 +63,19 @@ export async function POST(req: Request) {
 
   const apply = body.apply as { kind?: Kind; sessionId?: string | null; date?: string } | undefined;
   if (!apply) return Response.json({ ok: true, test: name, options, recommended });
+  /* Cible choisie par le sportif (30/11) : écrite sur la ligne du test et dans son résultat, jamais calculée. */
+  const tgN = typeof body.target === "number" && Number.isFinite(body.target) && body.target > 0 ? body.target : null;
+  const tgTxt = tgN !== null ? String(Math.round(tgN * 100) / 100).replace(".", ",") : null;
+  const testLine = tgTxt ? `${name} : test · objectif ${tgTxt}${unit ? ` ${unit}` : ""}` : `${name} : test`;
+  const testResult = { value: "", unit, testName: name, ...(tgTxt ? { target: tgTxt } : {}) };
 
   /* ── Écriture ── */
   if (apply.kind === "new") {
     const date = apply.date && /^\d{4}-\d{2}-\d{2}$/.test(apply.date) ? apply.date : newDate;
-    const notes = `Échauffement progressif 10 min\n${name} : test`;
+    const notes = `Échauffement progressif 10 min\n${testLine}`;
     const { error: insErr } = await supabase.from("sessions").insert({
       user_id: user.id, date, name: `Séance test · ${name}`, notes, duration: 30, target_difficulty: 6, done: false,
-      exercise_media: { "1": { comments: [], result: { value: "", unit, testName: name } } },
+      exercise_media: { "1": { comments: [], result: testResult } },
     });
     if (insErr) return Response.json({ error: insErr.message }, { status: 500 });
     return Response.json({ ok: true, kind: "new", date });
@@ -84,7 +89,7 @@ export async function POST(req: Request) {
     /* Au début, juste après les lignes d'échauffement ; les clés des lignes suivantes sont décalées. */
     let at = 0;
     while (at < lines.length && WARMUP.test(lines[at])) at++;
-    lines.splice(at, 0, `${name} : test`);
+    lines.splice(at, 0, testLine);
     const shifted: Record<string, ExerciseAttachments> = {};
     for (const [k, v] of Object.entries(media)) { const n = Number(k); shifted[Number.isInteger(n) && n >= at ? String(n + 1) : k] = v; }
     Object.keys(media).forEach(k => delete media[k]);
@@ -92,7 +97,7 @@ export async function POST(req: Request) {
     idx = at;
   }
   const key = String(idx);
-  media[key] = { ...(media[key] ?? { comments: [] }), result: { value: "", unit, testName: name } };
+  media[key] = { ...(media[key] ?? { comments: [] }), result: testResult };
   const { error: upErr } = await supabase.from("sessions").update({ notes: lines.join("\n"), exercise_media: media }).eq("id", target.id).eq("user_id", user.id);
   if (upErr) return Response.json({ error: upErr.message }, { status: 500 });
   return Response.json({ ok: true, kind: apply.kind, date: target.date, session: target.name });

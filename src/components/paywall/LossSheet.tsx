@@ -4,7 +4,10 @@
    (offre déjà vue ; dans les apps tant que l'offre de sortie native n'existe pas). Formulée comme une perte, sans prix ni blocage : « Quitter » ferme
    toujours. Rendue dans <body>, comme ExitOffer. */
 
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useSheetDismiss } from "@/hooks/useSheetDismiss";
+import { SheetGrip, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
 
 /* Une fois par jour au plus : le paywall de l'app revient à chaque fonction payante touchée. Mode test (?dbgstep) :
    à chaque fermeture. */
@@ -36,11 +39,17 @@ export default function LossSheet({ mode, onStay, onLeave, stake }: { mode: "ath
   const lead = coach
     ? (stake?.perWeek ? `${stake.perWeek} séances par semaine dans ton groupe, décidées sans savoir qui est cuit. ` : "")
     : stake?.sessions ? `${stake.deadlineLabel ? `D'ici le ${stake.deadlineLabel}` : "Sur 3 mois"}, ${stake.sessions} séances décidées sans savoir si tu pouvais pousser. ` : "";
+  const drag = useSheetDismiss(onStay);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onStay(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onStay]);
   return createPortal(
-    <div onClick={e => { if (e.target === e.currentTarget) onStay(); }} style={{ position: "fixed", inset: 0, zIndex: 2147483600, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div style={{ width: "100%", maxWidth: 520, background: "#12161b", color: "#fff", borderRadius: "24px 24px 0 0", borderTop: "1px solid rgba(255,255,255,.12)", padding: "10px 20px max(20px, env(safe-area-inset-bottom))", animation: "sheetUp .22s cubic-bezier(0.2,0,0,1)" }}>
-        <style>{`@keyframes sheetUp { from { transform: translateY(100%) } to { transform: none } }`}</style>
-        <div style={{ width: 38, height: 4, borderRadius: 2, background: "rgba(255,255,255,.2)", margin: "0 auto 18px" }} />
+    <div onClick={e => { if (e.target === e.currentTarget) onStay(); }} style={{ position: "fixed", inset: 0, zIndex: 2147483600, background: SHEET_BACKDROP, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      <div style={{ width: SHEET_NARROW, background: "#12161b", color: "#fff", borderRadius: SHEET_RADIUS, boxShadow: SHEET_SHADOW, padding: "0 20px max(20px, env(safe-area-inset-bottom))", animation: SHEET_IN, ...drag.style }} ref={drag.contentRef}>
+        <SheetGrip dark handle={drag.handle} />
+        <div style={{ height: 8 }} />
         <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
           {title}
         </div>

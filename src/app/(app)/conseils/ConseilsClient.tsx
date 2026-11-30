@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { buildSandboxPath } from "@/lib/sandboxFixtures";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
@@ -20,6 +21,8 @@ import type { SubscriptionStatus } from "@/types";
 // étape d'attente avant même de pouvoir afficher les tests.
 import TestsPanel from "@/components/tests/TestsPanel";
 import ObjectivesHub from "@/components/objectives/ObjectivesHub";
+import ProgressionView from "@/components/objectives/ProgressionView";
+import type { PathState } from "@/lib/trainingPath";
 import type { MetricKey } from "@/lib/testNorms";
 import type { ObjectiveData, ObjectiveItem } from "@/lib/objectives";
 const ProfileDrawer = dynamic(() => import("@/components/profile/ProfileDrawer"));
@@ -27,9 +30,15 @@ const PaywallModal = dynamic(() => import("@/components/paywall/PaywallModal"));
 const PrimingJourneyModal = dynamic(() => import("@/components/paywall/PrimingJourneyModal"));
 const SandboxGateModal = dynamic(() => import("@/components/paywall/SandboxGateModal"));
 
-export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, userId, sandboxMode = false, sport = null, sexe = null, poidsKg = null, testsFixture, exampleTests, initialTests, objectives, openMetric = null }: { subscriptionStatus: SubscriptionStatus; hasActiveCoach: boolean; userId?: string; sandboxMode?: boolean; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null; testsFixture?: { merged: MergedTest[]; results: TestResultRow[] }; exampleTests?: { merged: MergedTest[]; results: TestResultRow[]; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null }; initialTests?: { ownTests: TestRow[]; ownResults: TestResultRow[]; strengthReps: StrengthRepRow[] }; objectives?: { initial: ObjectiveItem[]; weak: string[] | null; goal: string | null; data: ObjectiveData }; openMetric?: string | null }) {
+export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, userId, sandboxMode = false, sport = null, sexe = null, poidsKg = null, testsFixture, exampleTests, initialTests, objectives, openMetric = null, path = null }: { subscriptionStatus: SubscriptionStatus; hasActiveCoach: boolean; userId?: string; sandboxMode?: boolean; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null; testsFixture?: { merged: MergedTest[]; results: TestResultRow[] }; exampleTests?: { merged: MergedTest[]; results: TestResultRow[]; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null }; initialTests?: { ownTests: TestRow[]; ownResults: TestResultRow[]; strengthReps: StrengthRepRow[] }; objectives?: { initial: ObjectiveItem[]; weak: string[] | null; goal: string | null; data: ObjectiveData }; openMetric?: string | null; path?: PathState | null }) {
   const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
+  /* P4 : « me » = le parcours + la feuille « Ta destination » (qui contient la liste des tests) ; la sandbox
+     garde l'ancien contenu de l'onglet (« tests »). ?open= ouvre la fiche du test depuis la feuille. */
+  const space: "me" | "tests" = sandboxMode ? "tests" : "me";
+  // Carte ou puce d'objectif dans la feuille « Ta destination » : ouvre sa fiche (n force le remontage).
+  const [openReq, setOpenReq] = useState<{ m: string | null; n: number }>({ m: openMetric, n: 0 });
+  const sandboxPath = useMemo(() => sandboxMode && objectives ? buildSandboxPath(objectives.initial, objectives.data) : null, [sandboxMode, objectives]);
   // Exemple affiché tant qu'aucun test n'est loggué ; "Ajouter mon 1er test" bascule sur le vrai panneau.
   /* Pas d'exemple dès qu'un objectif est suivi : la fiche mélangeait les valeurs d'exemple et l'objectif réel,
      sans moyen d'ajouter une valeur (24/11). */
@@ -63,8 +72,33 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
       />
       {profileOpen && <ProfileDrawer onClose={() => setProfileOpen(false)} sandboxMode={sandboxMode} sandboxRole="athlete" />}
       <div className="page-shell">
-        {(userId || sandboxMode) && objectives ? (
-          <ObjectivesHub initial={objectives.initial} sport={sport} data={objectives.data} sexe={sexe} poidsKg={poidsKg} locked={!isActive && !sandboxMode} persist={!sandboxMode} initialOpenMetric={(openMetric as MetricKey | null) ?? null}>
+        {objectives && ((userId && !sandboxMode && space === "me") || (sandboxMode && testsFixture)) ? (
+          /* P4 : la démo a la même vue (parcours de démo, rien n'est écrit). Feuille claire (29/11). */
+          <ProgressionView light items={objectives.initial} sport={sport} data={objectives.data} path={sandboxMode ? sandboxPath : path} paid={isActive || sandboxMode}
+            onOpenMetric={m => setOpenReq(r => ({ m, n: r.n + 1 }))}
+            onCollapse={() => { if (!sandboxMode) router.refresh(); }}
+            onUnlock={() => setPaywallStep("priming")}
+            tests={
+              <ObjectivesHub key={`${openReq.m ?? "list"}-${openReq.n}`} hideRail initial={objectives.initial} sport={sport} data={objectives.data} sexe={sexe} poidsKg={poidsKg} locked={!isActive && !sandboxMode} persist={!sandboxMode} initialOpenMetric={(openReq.m as MetricKey | null) ?? null}>
+                {api => sandboxMode && testsFixture ? (
+                  <TestsPanel layout="objectives" objectives={api} ownerId="sandbox" subject={{ subjectUserId: "sandbox" }}
+                    sport={sport} sexe={sexe} poidsKg={poidsKg} fixture={testsFixture} onDarkPage light />
+                ) : (
+                  <TestsPanel light
+                    layout="objectives" objectives={api}
+                    ownerId={userId ?? ""} subject={{ subjectUserId: userId ?? "" }} mergeCoach
+                    initialData={initialTests}
+                    sport={sport} sexe={sexe} poidsKg={poidsKg}
+                    onEditProfile={() => setProfileOpen(true)}
+                    onDarkPage
+                    lockedAnalysis={!isActive ? { onUnlock: () => setPaywallStep("priming") } : null}
+                  />
+                )}
+              </ObjectivesHub>
+            } />
+        ) : (userId || sandboxMode) && objectives ? (
+          <>
+          <ObjectivesHub hideRail={!sandboxMode} initial={objectives.initial} sport={sport} data={objectives.data} sexe={sexe} poidsKg={poidsKg} locked={!isActive && !sandboxMode} persist={!sandboxMode} initialOpenMetric={(openMetric as MetricKey | null) ?? null}>
             {api => sandboxMode && testsFixture ? (
               <TestsPanel
                 layout="objectives" objectives={api}
@@ -99,6 +133,7 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
               />
             )}
           </ObjectivesHub>
+          </>
         ) : userId && showExample && exampleTests ? (
           <>
             <TestsPanel

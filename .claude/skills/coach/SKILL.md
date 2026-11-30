@@ -1,6 +1,6 @@
 ---
 name: coach
-description: Côté coach de ThePerfClub, état actuel. À charger pour Coach Control (`/coach`, radar `CoachRadar`, revue en swipe `CoachDecisionDeck`, `CoachCard`), `/coach/athletes` (Performance, tests), `/coach/planning`, `/coach/programmes`, l'invitation coach vers sportif (`InviteModal`, `InviteHost`, `/join/[code]`, `/api/invite/*`), le lien coach-sportif (`coach_athletes`, `coach_sessions`, `coach_invites`, `invited_by_coach_id`, routes `/api/coach/*`), retirer un sportif, point forme / résultat saisis par le coach, bilan du sportif et bilan du groupe.
+description: Côté coach de ThePerfClub, état actuel. À charger pour Coach Control (`/coach`, radar `CoachRadar`, revue en swipe `CoachDecisionDeck`, `CoachCard`), `/coach/athletes` (Objectifs du groupe, tests, séances test), `/coach/planning`, `/coach/programmes`, l'invitation coach vers sportif (`InviteModal`, `InviteHost`, `/join/[code]`, `/api/invite/*`), le lien coach-sportif (`coach_athletes`, `coach_sessions`, `coach_invites`, `invited_by_coach_id`, routes `/api/coach/*`), retirer un sportif, point forme / résultat saisis par le coach, bilan du sportif et bilan du groupe.
 ---
 
 # Coach : état actuel (30/10/2026)
@@ -9,7 +9,7 @@ UI : toujours « ton groupe », « tes sportifs », « sportif ». Jamais « éq
 Le code garde `athlete`, `coach_athletes`, `/api/athlete/*`, `checkin` : ne pas renommer.
 
 ## Pages (`src/app/(app)/coach/`)
-Bottom nav coach : Accueil (`/coach`) · Planning (`/coach/planning`) · Performance (`/coach/athletes`) · Programmes (`/coach/programmes`).
+Bottom nav coach (30/11/2026) : Aujourd'hui (`/coach`) · Programme (`/coach/planning`) · Objectifs (`/coach/athletes`). Plus d'onglet Programmes : `/coach/programmes` redirige vers le Planning et ouvre la feuille des programmes (`openProgramSheet`).
 
 Fond commun des 3 premières pages : sombre cyan, comme le sportif.
 - `CoachPageBg` (`src/components/calendar/CoachPageBg.tsx`, `DARK_CARD_BG`), `CalendarHeader seamless` à l'intérieur.
@@ -49,7 +49,12 @@ Onglets Charge / Récupération / Comportements en vue Groupe : `TeamAnalyticsLi
 
 **Sportif sélectionné** : une seule `CoachCard page` (`src/components/coach/CoachAthleteCard.tsx`), même rendu que l'Accueil du sportif, `HomeTabs` (`src/components/today/HomeTabs.tsx`) en `dark`, sections sans encadré (iso `/today`).
 
-### `/coach/athletes` (Performance, `AthletesClient.tsx`)
+### `/coach/athletes` (Objectifs, `AthletesClient.tsx`) : état au 30/11/2026
+- Vue Groupe = `CoachGroupObjectives.tsx` (données `GET /api/coach/group-objectives` : tests du groupe, valeurs, objectifs, `plans` = prochaine séance test par sportif et objectif). « ＋ Fixer un objectif » en haut → bibliothèque (`Library`) → `AssignObjective` (sportifs sur 2 colonnes dès la tablette, PAS de date) → puis `CoachPlanTestSheet` (jour + cible par sportif, crée une « Séance test · X » via `/api/coach/session add`). Carte par objectif : « Prochain test J-x » (séances), « 📅 Planifier », « ＋ Sportif », classement des sportifs (« test le … » / « résultat à noter » / « pas de test prévu ») ; un tap = sa fiche du test (`CoachObjectivesTests initialMetric`, retour au groupe).
+- Sportif sélectionné : `CoachObjectivesTests` (même onglet Objectifs que le sportif, 3e personne ; `coach={{ athleteId, name }}`).
+- Planning coach vue Groupe : feuille Programmes posée en bas, « + Ajouter une séance » dans chaque jour (`CoachSessionModal startEmpty`). Sélection par défaut du Planning écrite dans `coach_athlete_filter` (la feuille la suit). Plus de bouton « Programmes » dans `AthleteFilterBar`.
+
+### Ancien état (Performance, avant P4)
 - Recentrée sur les tests physiques : badge dernier test (`getAthletesLastTests`) et verdict forces/faiblesses (`getAthletesTestVerdicts`), tous deux dans `lib/testSummary.ts`, batchés pour tout le roster, client admin.
 - Liseré piloté par le dernier test ; `TestsPanel` (`onDarkPage`) à l'ouverture d'une ligne, accordéon à une carte.
 - Pastille « SEUIL RECALÉ » si `profiles.autoreg_shift > 0`.
@@ -62,8 +67,7 @@ Onglets Charge / Récupération / Comportements en vue Groupe : `TeamAnalyticsLi
 - Éditeur de séance et d'exercices : skill `planning-editeur`.
 
 ### `/coach/programmes`
-- `ProgramLibraryStandalone`.
-- `ProgramAssignModal` : multi-sportifs (cases à cocher, un `assign` par sportif, échecs partiels agrégés sans bloquer les réussites).
+- Redirige (`ProgramsRedirect`) vers le Planning et ouvre la feuille des programmes (bibliothèque, générateur). `ProgramAssignModal` : multi-sportifs (cases à cocher, un `assign` par sportif, échecs partiels agrégés sans bloquer les réussites).
 
 ## Lien coach / sportif
 - `coach_athletes` : une ligne par sportif du coach (`coach_id`, `user_id` null = profil sans compte ou démo, `invite_email`, `wellness_score` dénormalisé, `free_training_label`, `first_decision_on`). Le coach lit ses lignes avec le client normal (RLS).

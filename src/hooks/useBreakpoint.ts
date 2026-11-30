@@ -18,3 +18,10 @@ export function useBreakpoint() {
   }, []);
   return { isMd: w >= 640, isLg: w >= 1024, w };
 }
+
+/** Feuilles du bas (P4, 29/11) : même largeur que la carte de séance de /today (contenu de la page,
+ *  marges comprises), sur mobile comme sur desktop. Hauteur tirée commune : SHEET_OPEN_H. */
+export function sheetWidth(isMd: boolean, isLg: boolean): number | string {
+  return isLg ? 936 : isMd ? 672 : "100vw";  // téléphone : pleine largeur, comme la feuille de Today (30/11)
+}
+export const SHEET_OPEN_H = "88dvh";

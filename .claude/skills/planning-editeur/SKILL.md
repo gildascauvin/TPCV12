@@ -11,7 +11,7 @@ description: Planning /week et /coach/planning, cartes et tiroirs de séance (Da
 
 **Pages**
 - `src/app/(app)/week/WeekClient.tsx` (sportif), `src/app/(app)/coach/planning/CoachPlanningClient.tsx` (coach), `src/app/(app)/today/TodayClient.tsx` (Accueil), `src/app/(app)/coach/CoachClient.tsx` (Coach Control).
-- `/programmes`, `/coach/programmes`, `/sandbox/[role]/programmes` via `src/components/programs/ProgramLibraryStandalone.tsx` (même câblage paywall/sandbox que les pages Planning).
+- Plus de page Programmes (30/11/2026) : `/programmes` et `/coach/programmes` redirigent (`ProgramsRedirect`) et ouvrent la feuille des programmes du bandeau (`openProgramSheet`, `src/lib/programSheet.ts`, mêmes paramètres `focus`/`modifier`/`modele`/`objectif`/`semaines`/`step`). `ProgramLibraryStandalone` ne sert plus qu'aux pages sandbox.
 
 **Calendrier (partagé sportif + coach)**
 - `src/components/calendar/DayColumn.tsx` : `DayColumn` (colonne d'un jour) et `WeekSessionCard` (carte séance du Planning). Réutilisés par `/week`, `/coach/planning`, `ReconduireModal`, `DuplicateModal`, vues colonne/Bloc. Props utiles : `renderExerciseLine(line, i, view)`, `adjustPct`, `originalNotes`, `hideActions`, `decisionGauge`, `onStart`, `liveLabel`.
@@ -159,7 +159,7 @@ description: Planning /week et /coach/planning, cartes et tiroirs de séance (Da
 - Éditeur : Changer de démo (`alternativesFor`), Mettre ma vidéo (`LINE_MEDIA_EVENT`), Masquer ; choix dans `exercise_demo_prefs` (`resolveLineMedia`, `useDemoPrefs`). Limite : choix et vidéo perso du coach pas encore propagés aux sportifs.
 
 ## Bottom nav (`BottomNav.tsx`)
-- Sportif : Accueil · Planning · Performance · Programmes. Coach : Accueil · Planning · Performance (`/coach/athletes`) · Programmes. Pas de « + » central. z-index 2147483000, modales à 2147483100. Grille `repeat(N,1fr)` avec `minWidth:0` sur chaque onglet.
+- Sportif et coach (30/11/2026) : **Aujourd'hui · Programme · Objectifs** (URL inchangées : /today ou /coach, /week ou /coach/planning, /conseils ou /coach/athletes). Pas de « + » central. z-index 2147483000, modales à 2147483100. Grille `repeat(N,1fr)` avec `minWidth:0` sur chaque onglet.
 
 ## Pièges
 - Service worker : vider SW + caches avant toute vérification visuelle (erreur « reading 'call' » = vieux chunk).
@@ -265,3 +265,27 @@ Coach : pas de générateur ni de test préparé, programmes oui.
 - 25/11 : feuilles du bas centrées par left/right 0 + margin auto (plus translateX(-50%), écrasé par l'animation sheetInUp : la feuille apparaissait décalée à droite puis se recentrait).
 - 25/11 : « Tes séances comptent déjà » retiré de « Pour y arriver » (redite de l'en-tête) et sous-titre « Programmes qui le font progresser » supprimé : le titre est suivi directement du carrousel.
 - 25/11 : carte « Teste-le cette semaine » SUPPRIMÉE : test sans valeur = un seul bouton « ＋ Renseigne ton 1er test » → feuille « Ton 1er test » avec « Je connais ma valeur » (saisie) ou « Je le teste en séance » (`PlanTestSheet` : jours proposés par /api/objectives/plan-test, « Préparer le test », puis « Test préparé » + Voir mon planning) ; adaptateur `planTest` (absent côté coach) ; avec des valeurs, « Ajouter un résultat » ouvre directement la saisie.
+
+## Objectifs, Programme et feuilles du bas (P4, DÉPLOYÉ 30/11/2026)
+Pourquoi et étapes : `historique.md` (section 2026-11-30).
+
+**Onglet Objectifs** (`/conseils` → `ConseilsClient` → `ProgressionView.tsx`)
+- Jusqu'à 3 objectifs épinglés en grandes cartes (photo, valeur, courbe dedans) ; carrousel sur téléphone (hauteur `clamp(280px, 100dvh − 340px, 560px)`), 3 colonnes à partir de la tablette ; place libre « + Suivre un test » = ouvre la feuille. ✓ sur une carte = retirer (événement `OBJECTIVE_UNFOLLOW`, optimiste + toast).
+- Feuille du bas posée (`DestinationSheet`, repliée 140 px, dépliée d'office sans objectif) = le catalogue `ObjectivesHub` + `TestsPanel layout="objectives" light`. Ajout/retrait instantanés (`OBJECTIVES_CHANGED`).
+- Fiche d'un test (plein écran) : case ronde suivre/retirer à droite du titre (✓ blanc / +), valeur + « record à battre », UN bouton « 📅 Planifier le test » quand rien n'est prévu ; sinon « 📅 Test le … › » (ouvre la séance) + « Annuler ce test ».
+
+**Un objectif de test = battre son record, sa date = une vraie séance**
+- Aucune cible calculée ni projection. `src/lib/objectiveTrajectory.ts` (calcul) + `ObjectiveTrajectory.tsx` (dessin, tailles `card`/`page`) : MÊME courbe pour les cartes, la fiche objectif ET tout test (`testTrajectory`, `TestCurve` dans TestsPanel). Tests en dégradé #d44000→#ff8a55, record = point blanc cerclé, ligne blanche « Record à battre », pointillés du dernier test au trophée (posé 22 px au-dessus du record, ou à la cible si une cible est choisie), barre AUJ., un seul test = amorce pleine. Pas de date affichée sans test planifié.
+- `src/lib/objectivePlan.ts` : `testPlanFor(metric, sessions, today)` → `{ next, more, pending, target, nextSession }` lu dans les séances : une séance compte si une ligne est marquée test (`exercise_media[i].result`, testName reconnu ou `lineServesMetric`) sans valeur notée. Un « Back squat 5×5 » non marqué ne compte pas ; une journée de tests sert plusieurs objectifs. `pending` = test passé ≤ 14 j sans résultat (« RÉSULTAT À NOTER »). `cancelTestEdit` : séance « Séance test… » supprimée (annulable 5 s), ligne « X : test… » retirée, ligne existante démarquée.
+- La colonne `objectives.deadline` reste remplie (échéance technique) mais n'est plus affichée pour un test. Les objectifs hors test (régularité, récupération, forme) gardent leur date et « Modifier l'objectif ».
+- Planifier : `PlanTestSheet` (sportif : séances de la semaine via `/api/objectives/plan-test`, « une courte séance test », ou « Une autre date » à +28 j ; valeur actuelle si jamais testé → `upsertTestResult` ; cible facultative jamais préremplie, écrite sur la ligne « X : test · objectif 135 kg » et dans `result.target`). Suivre un test ouvre cette feuille. Coach : `CoachPlanTestSheet` (date + cible par sportif, `POST /api/coach/session add`, `testSessionData`). Démo (`persist=false`) : AUCUN appel serveur (la route lit/écrit le compte connecté).
+- Liens profonds : `/week?seance=<id>&date=<jour>` et `/coach/planning?athlete=<id>&seance=<id>&date=<jour>` ouvrent la séance.
+
+**Programmes = feuille du bandeau**
+- `ActivityPill` → `ProgramSheet` (programmes en cours, bibliothèque, générateur). Tout ancien chemin vers /programmes ouvre cette feuille (`openProgramSheet`, demande gardée en session si le bandeau n'est pas monté, puis Planning).
+- Sportif sélectionné (coach) ou sportif : feuille modale ouverte par le bandeau, « Ajouter une séance » + « Reconduire la semaine » côte à côte (`SheetRow compact`). Planning coach en vue Groupe : feuille Programmes POSÉE en bas (`DestinationSheet` repliée, `ProgramSheet bare`) ; « + Ajouter une séance » en pied de chaque jour → `CoachSessionModal startEmpty` (destinataires à cocher).
+
+**Feuilles du bas : un seul modèle (celui de Today)**
+- `src/components/ui/sheetFrame.tsx` : `SHEET_RADIUS` 24, `SHEET_SHADOW`, `SHEET_BACKDROP`, `SHEET_IN`, `SHEET_NARROW` (520, feuilles de choix), `SheetGrip` (poignée 42×5 dans 28 px), `SheetClose` (rond 32, ✕ SVG). Pas de contour. Téléphone : pleine largeur (`sheetWidth` mobile = 100vw).
+- `src/hooks/useSheetDismiss.ts` : glisser vers le bas pour fermer (poignée ou contenu en haut), tap poignée = fermer. Utilisé par `SheetModal`, ActivityPill, FollowProgramObjectives, ObjectivesHub `Sheet`, TestsPanel `BottomSheet`, StreakPill, LossSheet. `DestinationSheet` suit le doigt (ouvre/replie selon distance et vitesse) et s'ouvre en continuant à défiler en bas de page, comme Today. Échap ferme partout. LossSheet sans ✕ (choix explicite).
+

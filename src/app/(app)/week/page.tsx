@@ -1,6 +1,6 @@
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { coachIsPaying } from "@/lib/access";
-import { startOfWeek, endOfWeek, format, subDays } from "date-fns";
+import { startOfWeek, endOfWeek, format, subDays, addDays } from "date-fns";
 import WeekClient from "./WeekClient";
 
 export const dynamic = "force-dynamic";
@@ -28,8 +28,10 @@ export default async function WeekPage({ searchParams }: { searchParams: { date?
   const sinceSessionsHistory = format(subDays(new Date(), 42), "yyyy-MM-dd");
 
   const [{ data: sessions }, { data: wellness }, { data: profile }, { data: wellnessBaselineHistory }, { data: sessionsHistory }] = await Promise.all([
+    /* Un jour de plus de chaque côté (30/11, bug Gildas) : dimanche n'avait pas de lendemain ni lundi de
+       veille, d'où « Séance dure isolée » avec une séance dure le lundi suivant (loadRule, « Demain »). */
     supabase.from("sessions").select("*").eq("user_id", user!.id)
-      .gte("date", start).lte("date", end).order("created_at"),
+      .gte("date", format(subDays(weekStart, 1), "yyyy-MM-dd")).lte("date", format(addDays(endOfWeek(base, { weekStartsOn: 1 }), 1), "yyyy-MM-dd")).order("created_at"),
     supabase.from("wellness_daily").select("*").eq("user_id", user!.id)
       .gte("date", start).lte("date", end),
     supabase.from("profiles").select("subscription_status, invited_by_coach_id, name, sport, free_training_label, first_decision_on, created_at").eq("user_id", user!.id).single(),

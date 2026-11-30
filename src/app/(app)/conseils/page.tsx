@@ -6,6 +6,7 @@ import type { Profile, SubscriptionStatus, WellnessDaily } from "@/types";
 import { normalizeObjectives, type ObjectiveData } from "@/lib/objectives";
 import ConseilsClient from "./ConseilsClient";
 import type { TestRow, TestResultRow, StrengthRepRow } from "@/lib/testResults";
+import { loadTrainingPath } from "@/lib/trainingPathServer";
 
 /* Cette page ("Performance" dans la bottom nav) ne porte plus que le suivi de tests physiques
    (2026-09-24, "point 1" — Charge/Récupération/Comportements ont déménagé dans les onglets de
@@ -22,13 +23,15 @@ export default async function ConseilsPage({ searchParams }: { searchParams?: Pr
   /* Objectifs (22/11/2026) : séances et points forme des 120 derniers jours pour mesurer régularité,
      forme et récupération (src/lib/objectives.ts). */
   const since = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
-  const [{ data: profileRow }, { data: ownTests }, { data: ownResults }, { data: strengthReps }, { data: objSessions }, { data: objWellness }] = await Promise.all([
+  const [{ data: profileRow }, { data: ownTests }, { data: ownResults }, { data: strengthReps }, { data: objSessions }, { data: objWellness }, path] = await Promise.all([
     supabase.from("profiles").select("*").eq("user_id", user!.id).single(),
     supabase.from("tests").select("id,name,name_key,unit,qualities").eq("owner_id", user!.id).order("name"),
     supabase.from("test_results").select("id,test_id,date,value,unit,video_url").eq("subject_user_id", user!.id).order("date"),
     supabase.from("strength_reps").select("id,test_id,date,reps,weight").eq("subject_user_id", user!.id).order("date"),
-    supabase.from("sessions").select("date,done,rpe,duration,name,notes").eq("user_id", user!.id).gte("date", since),
+    supabase.from("sessions").select("id,date,done,rpe,duration,name,notes,exercise_media").eq("user_id", user!.id).gte("date", since),
     supabase.from("wellness_daily").select("*").eq("user_id", user!.id).gte("date", since).order("date"),
+    /* P4 (28/11) : « Ta progression », le parcours calculé sur tout l'historique (trainingPath.ts). */
+    loadTrainingPath(supabase, user!.id, new Date().toISOString().slice(0, 10)),
   ]);
   const profile = profileRow as (Profile & { invited_by_coach_id?: string | null }) | null;
 
@@ -54,6 +57,7 @@ export default async function ConseilsPage({ searchParams }: { searchParams?: Pr
       subscriptionStatus={subscriptionStatus} hasActiveCoach={hasActiveCoach} userId={user!.id}
       sport={profile?.sport ?? null} sexe={profile?.sexe ?? null} poidsKg={profile?.poids_kg ?? null}
       openMetric={openParam && openParam.startsWith("metric:") ? openParam.slice(7) : null}
+      path={path}
       objectives={{
         initial: objectiveItems,
         weak: Array.isArray(meta.ob_vecu?.weak) ? meta.ob_vecu.weak : null,

@@ -11,6 +11,7 @@ import { validDecision } from "@/lib/autoregDecisionRecord";
 import { isLive, liveElapsedMs, formatChrono, startLiveSession, openLiveSession, LIVE_SESSION_CHANGED } from "@/lib/liveSession";
 import { useDeviceNote } from "@/hooks/useDeviceNote";
 import { useRouter, useSearchParams } from "next/navigation";
+import { openProgramSheet } from "@/lib/programSheet";
 import { notifyOnboardingProgressSoon } from "@/lib/onboardingProgress";
 import dynamic from "next/dynamic";
 import { format, addDays, subDays, startOfWeek } from "date-fns";
@@ -187,6 +188,25 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+
+  /* Lien vers une séance (30/11, « accès à la séance test ») : ?seance=<id>&date=<jour> va à ce jour et l'ouvre. */
+  const [wantSeance, setWantSeance] = useState<string | null>(null);
+  useEffect(() => {
+    const id = searchParams.get("seance"), d = searchParams.get("date");
+    if (!id) return;
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) handleDateChange(d);
+    setWantSeance(id);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("seance"); params.delete("date");
+    router.replace(params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  useEffect(() => {
+    if (!wantSeance) return;
+    const s = sessions.find(x => x.id === wantSeance);
+    if (s) { setEditing(s); setWantSeance(null); }
+  }, [sessions, wantSeance]);
+
   /* ↻ du bandeau d'activité (2026-10-04) : reconduit la semaine affichée. Sur cette page, la modale
      s'ouvre directement ; depuis une autre page, le bandeau arrive ici avec ?reconduire=<lundi>. */
   useEffect(() => {
@@ -303,12 +323,15 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     const mon = format(startOfWeek(base, { weekStartsOn: 1 }), "yyyy-MM-dd");
     const sun = format(addDays(startOfWeek(base, { weekStartsOn: 1 }), 6), "yyyy-MM-dd");
     const sinceBaseline = format(subDays(startOfWeek(base, { weekStartsOn: 1 }), 42), "yyyy-MM-dd");
+    const monBefore = format(subDays(startOfWeek(base, { weekStartsOn: 1 }), 1), "yyyy-MM-dd");
+    const sunAfter = format(addDays(startOfWeek(base, { weekStartsOn: 1 }), 7), "yyyy-MM-dd");
     const [{ data: s }, { data: w }, { data: bh }] = await Promise.all([
-      supabase.from("sessions").select("*").eq("user_id", userId).gte("date", mon).lte("date", sun).order("created_at"),
+      // Veille du lundi et lendemain du dimanche aussi : voisins de loadRule et « Demain » (30/11).
+      supabase.from("sessions").select("*").eq("user_id", userId).gte("date", monBefore).lte("date", sunAfter).order("created_at"),
       supabase.from("wellness_daily").select("*").eq("user_id", userId).gte("date", mon).lte("date", sun),
       supabase.from("wellness_daily").select("*").eq("user_id", userId).gte("date", sinceBaseline).lte("date", sun),
     ]);
-    if (s) setSessions(prev => { const out = prev.filter(x => x.date < mon || x.date > sun); return [...out, ...s]; });
+    if (s) setSessions(prev => { const out = prev.filter(x => x.date < monBefore || x.date > sunAfter); return [...out, ...s]; });
     if (w) setWellnessList(prev => { const out = prev.filter(x => x.date < mon || x.date > sun); return [...out, ...w]; });
     if (bh) setWellnessBaselineHistory(bh);
   }
@@ -835,7 +858,7 @@ export default function WeekClient({ userId, userName, userSport = null, initial
           />
         )}
         onAddSession={(d) => setAddingDate(d)}
-        onProgram={sandboxMode ? undefined : () => router.push("/programmes")}
+        onProgram={sandboxMode ? undefined : () => openProgramSheet(h => router.push(h))}
         emptyToday
         onComplete={(s) => openResult(s)}
         onEdit={(s) => setEditing(s)}
@@ -915,8 +938,8 @@ export default function WeekClient({ userId, userName, userSport = null, initial
             <div key={format(date, "yyyy-MM-dd")} ref={el => { dayRefs.current[idx] = el; }}>
               {renderDay(
                 date,
-                idx > 0 ? format(dates[idx - 1], "yyyy-MM-dd") : null,
-                idx < dates.length - 1 ? format(dates[idx + 1], "yyyy-MM-dd") : null,
+                format(subDays(date, 1), "yyyy-MM-dd"),
+                format(addDays(date, 1), "yyyy-MM-dd"),
               )}
             </div>
           ))}

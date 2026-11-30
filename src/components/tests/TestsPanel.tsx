@@ -12,7 +12,10 @@ import {
   listOwnStrengthReps, upsertStrengthRep, deleteStrengthRep,
   type TestResultRow, type TestSubject, type MergedTest, type StrengthRepRow, type TestRow,
 } from "@/lib/testResults";
-import TestEvolutionChart from "@/components/tests/TestEvolutionChart";
+import ObjectiveTrajectory from "@/components/objectives/ObjectiveTrajectory";
+import { testTrajectory } from "@/lib/objectiveTrajectory";
+import type { TestPlan } from "@/lib/objectivePlan";
+import { lowerIsBetter } from "@/lib/objectives";
 import { mediaForLine, ytFrame } from "@/lib/exerciseDemos";
 import { ExampleNote } from "@/components/conseils/MetricChart";
 import { guessSportChip } from "@/lib/sportCategories";
@@ -202,6 +205,15 @@ function targetRealUnitNumeric(insight: CardInsight): number | null {
 }
 
 /* Source d'un repère derrière un ⓘ (jamais affichée par défaut). */
+import { useSheetDismiss } from "@/hooks/useSheetDismiss";
+import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
+
+/* Même courbe que les objectifs pour tout test (30/11, Gildas) : tests, record à battre, chemin vers le trophée. */
+function TestCurve({ results, metric, unit, size, plan }: { results: { date: string; value: number }[]; metric?: MetricKey; unit: string; next?: string; size: "card" | "page"; plan?: TestPlan | null }) {
+  const t = testTrajectory(results.map(r => ({ date: r.date, value: r.value })), metric ? lowerIsBetter(metric) : false, new Date().toLocaleDateString("en-CA"), plan ?? undefined);
+  return t ? <ObjectiveTrajectory t={t} unit={unit} size={size} /> : null;
+}
+
 export function InfoTip({ text, dark = true }: { text: string; dark?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
@@ -537,6 +549,7 @@ function plainVerdict(pc: CardInsight, target: string | null): string {
 
 export function BottomSheet({ title, subtitle, onClose, children, dark = false }: { title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; dark?: boolean }) {
   /* Thème de l'app : feuille blanche (CLAUDE.md, modales #fff). `dark` : « Comment on te compare » (Gildas). */
+  const drag = useSheetDismiss(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     const prev = document.body.style.overflow;
@@ -547,19 +560,19 @@ export function BottomSheet({ title, subtitle, onClose, children, dark = false }
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 2147483190, background: "rgba(4,6,8,.55)" }} />
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 2147483190, background: SHEET_BACKDROP }} />
       <div role="dialog" aria-modal="true" aria-label={title} style={{
-        position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483195, width: "min(560px, 100vw)", maxHeight: "88dvh", overflowY: "auto",
-        background: dark ? "#1a1f24" : "#fff", color: dark ? "#fff" : "#171b1f", borderRadius: "28px 28px 0 0", borderTop: dark ? "1px solid rgba(255,255,255,.14)" : "none",
-        padding: "10px 20px calc(24px + env(safe-area-inset-bottom, 0px))", boxShadow: "0 -20px 50px rgba(0,0,0,.55)", animation: "sheetInUp .32s cubic-bezier(.32,.72,0,1)",
-      }}>
-        <div aria-hidden style={{ width: 38, height: 4, borderRadius: 4, background: dark ? "rgba(255,255,255,.22)" : "rgba(0,0,0,.14)", margin: "0 auto 12px" }} />
+        position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483195, width: SHEET_NARROW, maxHeight: "88dvh", overflowY: "auto",
+        background: dark ? "#1a1f24" : "#fff", color: dark ? "#fff" : "#171b1f", borderRadius: SHEET_RADIUS,
+        padding: "0 20px calc(24px + env(safe-area-inset-bottom, 0px))", boxShadow: SHEET_SHADOW, animation: SHEET_IN, ...drag.style,
+      }} ref={drag.contentRef}>
+        <SheetGrip dark={dark} handle={drag.handle} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
           <div>
             <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em" }}>{title}</div>
             {subtitle && <div style={{ fontSize: 13, color: dark ? "rgba(255,255,255,.6)" : "#62686e", marginTop: 2 }}>{subtitle}</div>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Fermer" style={{ border: 0, background: dark ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.06)", color: dark ? "#fff" : "#171b1f", width: 34, height: 34, borderRadius: "50%", fontSize: 18, cursor: "pointer", flexShrink: 0 }}>×</button>
+          <SheetClose onClose={onClose} dark={dark} floating={false} />
         </div>
         {children}
       </div>
@@ -889,7 +902,7 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
       {hideChart ? null : results.length >= 2 || (projectedDate && results.length === 1) ? (
         <div style={{ marginTop: 10 }}>
           <div style={{ position: "relative" }}>
-            <TestEvolutionChart points={results.map(r => ({ date: r.date, value: r.value }))} height={exampleNote ? 96 : 70} projectedDate={results.length === 1 ? projectedDate : undefined} />
+            <TestCurve results={results} metric={metric} unit={unit} next={projectedDate} size="card" />
             {exampleNote && <ExampleNote text={exampleNote} top="50%" />}
           </div>
           {results.length >= 2 && <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
@@ -1239,8 +1252,16 @@ export interface TestsObjectivesAdapter {
   onUnfollow: (metric: MetricKey) => void;
   /** Ouvre la feuille « Modifier l'objectif » (échéance, retirer). */
   onEdit?: (metric: MetricKey) => void;
+  /** Planifier le test (objectif ou non) : une vraie séance dans le Programme (30/11). */
+  onPlan?: (metric: MetricKey) => void;
+  /** Prochain test planifié de cette mesure (séances du Programme). */
+  plan?: (metric: MetricKey) => TestPlan | null;
+  /** Ouvrir la séance du prochain test. */
+  openPlanned?: (metric: MetricKey) => void;
+  /** Annuler le prochain test (séance test supprimée, ou ligne retirée). */
+  cancelPlanned?: (metric: MetricKey) => void;
   /** Objectif suivi : cible et échéance pour l'en-tête « actuel → cible » de la fiche. */
-  headline?: (metric: MetricKey) => { target: string; date: string; reached: boolean; current: string | null; pct: number; remaining: string | null; sessions: string | null } | null;
+  headline?: (metric: MetricKey) => { planned?: string | null; more?: number; pending?: boolean; target: string | null; newRecord?: boolean; date: string; reached: boolean; current: string | null; pct: number; remaining: string | null; sessions: string | null } | null;
   /** Bloc objectif dans la fiche (cible, échéance, avancement, courbe projetée) ; null si pas suivi. */
   panel: (metric: MetricKey) => React.ReactNode;
   /** Feuille « Le jour de ton test » (choix « Je le teste en séance » d'un test sans valeur). */
@@ -1252,12 +1273,14 @@ export interface TestsObjectivesAdapter {
   /** Ouvre la fiche d'une mesure (depuis le carrousel des objectifs). */
   openMetric?: MetricKey | null;
   onOpenMetricHandled?: () => void;
+  /** La fiche plein écran vient d'être refermée. */
+  onPageClosed?: () => void;
   onDataChanged?: () => void;
   /** Vue coach : textes à la 3e personne. */
   coachWords?: boolean;
 }
 
-export default function TestsPanel({ layout = "list", objectives, ownerId, subject, linkedUserId, mergeCoach, emptyHint, sport, sexe, poidsKg, onEditProfile, fixture, onDarkPage = false, lockedAnalysis = null, example = false, examplePerspective = "athlete", initialData }: {
+export default function TestsPanel({ layout = "list", objectives, ownerId, subject, linkedUserId, mergeCoach, emptyHint, sport, sexe, poidsKg, onEditProfile, fixture, onDarkPage = false, lockedAnalysis = null, example = false, examplePerspective = "athlete", initialData, light = false }: {
   ownerId: string;
   subject: TestSubject;
   linkedUserId?: string | null;
@@ -1299,6 +1322,8 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   /* Onglet Objectifs (23/11/2026) : même logique, autre mise en page. Filtres « Pour toi » (batterie du
      sport) / Tous / qualités, grille de cartes photo, fiche plein écran ; un test peut devenir un objectif. */
   layout?: "list" | "objectives";
+  /** Onglet Objectifs dans la feuille claire (P4, 29/11) : recherche, filtres et textes en encre sombre. Les cartes photo ne changent pas. */
+  light?: boolean;
   objectives?: TestsObjectivesAdapter;
 }) {
   const isCoachView = "subjectCoachAthleteId" in subject;
@@ -1505,12 +1530,19 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   /* Onglet Objectifs : ouvrir la fiche demandée par le carrousel, et prévenir la page quand les données changent
      (hooks avant tout return anticipé). */
   useEffect(() => {
-    if (layout !== "objectives" || !objectives?.openMetric) return;
+    // Attendre les tests (sinon, données chargées côté client, la fiche demandée ne s'ouvrait jamais).
+    if (layout !== "objectives" || !objectives?.openMetric || merged === null) return;
     const m = objectives.openMetric;
     const r = objRowsRef.current.find(x => x.cardProps.metric === m || x.key === `insight-${m}` || x.key === `metric-${m}`);
     if (r) setPageKey(r.key);
     objectives.onOpenMetricHandled?.();
-  }, [objectives?.openMetric]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [objectives?.openMetric, merged === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Fiche refermée : la page hôte peut revenir d'où on venait (coach : le groupe).
+  const hadPage = useRef(false);
+  useEffect(() => {
+    if (pageKey) { hadPage.current = true; return; }
+    if (hadPage.current) { hadPage.current = false; objectives?.onPageClosed?.(); }
+  }, [pageKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const dataSig = `${ownResults.length}:${strengthReps.length}:${otherResults.length}`;
   const firstSig = useRef(dataSig);
   useEffect(() => { if (layout === "objectives" && dataSig !== firstSig.current) { firstSig.current = dataSig; objectives?.onDataChanged?.(); } }, [dataSig]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -2041,6 +2073,8 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
 
   /* ── Onglet Objectifs : grille de cartes + fiche plein écran (23/11/2026) ── */
   const isObj = layout === "objectives";
+  const LT = isObj && light;
+  const ink = LT ? "#171b1f" : "#fff", soft = LT ? "#8a8f94" : "rgba(255,255,255,.55)";
   const GROUP_PHOTO: Record<string, string> = { vitesse: "/illustrations/sprint.jpg", puissance: "/illustrations/pliometrie.jpg", reactivite: "/illustrations/pliometrie.jpg", force: "/illustrations/powerlifting.jpg", endurance: "/illustrations/course.jpg", autres: "/illustrations/groupe.jpg" };
   /* Image d'un test : miniature de démo (unique), sinon une photo de la réserve de sa qualité, jamais deux fois
      la même dans la grille tant qu'il en reste (`usedImages`, rempli dans l'ordre d'affichage). */
@@ -2116,11 +2150,11 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   };
   const objChips = (
     <>
-    <label style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 14, padding: "0 14px", marginBottom: 12 }}>
-      <span aria-hidden style={{ color: "rgba(255,255,255,.45)" }}>🔍</span>
-      <input type="search" value={objQuery} onChange={e => setObjQuery(e.target.value)} placeholder="Rechercher un test : squat, sprint, CMJ…" aria-label="Rechercher un test"
-        style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: "#fff", fontSize: 14.5, fontFamily: "inherit", padding: "12px 0" }} />
-      {objQuery && <button type="button" onClick={() => setObjQuery("")} aria-label="Effacer la recherche" style={{ border: 0, background: "none", color: "rgba(255,255,255,.55)", fontSize: 16, cursor: "pointer" }}>✕</button>}
+    <label style={{ display: "flex", alignItems: "center", gap: 8, background: LT ? "#f4f3f1" : "rgba(255,255,255,.06)", border: `1px solid ${LT ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.12)"}`, borderRadius: 14, padding: "0 14px", marginBottom: 12 }}>
+      <span aria-hidden style={{ color: LT ? soft : "rgba(255,255,255,.45)" }}>🔍</span>
+      <input type="text" enterKeyHint="search" value={objQuery} onChange={e => setObjQuery(e.target.value)} placeholder="Rechercher un test : squat, sprint, CMJ…" aria-label="Rechercher un test"
+        style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: ink, fontSize: 16, fontFamily: "inherit", padding: "12px 0" }} />
+      {objQuery && <button type="button" onClick={() => setObjQuery("")} aria-label="Effacer la recherche" style={{ border: 0, background: "none", color: soft, fontSize: 16, cursor: "pointer" }}>✕</button>}
     </label>
     {!q && <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px", padding: "0 16px 2px", scrollbarWidth: "none", marginBottom: hasVerdict ? 14 : 0 }}>
       {([["foryou", "Pour toi"], ["all", "Tous"], ...QUALITY_ORDER.filter(q => q !== "polyvalence").map(q => [q, QUALITY_META[q].label.split(" / ")[0]])] as [string, string][]).map(([k, l]) => {
@@ -2131,7 +2165,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
         return (
           <button key={k} type="button" aria-pressed={on}
             onClick={() => { if (k === "foryou" || k === "all") { setActiveQuality(null); setObjFilter(k); } else { setActiveQuality(k as Quality); setObjFilter("all"); } }}
-            style={{ flexShrink: 0, border: `1px solid ${on ? "#fff" : "rgba(255,255,255,.14)"}`, background: on ? "#fff" : "rgba(255,255,255,.05)", color: on ? "#171b1f" : "rgba(255,255,255,.75)", borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}{mark && <span style={{ color: on ? (mark === " ▼" ? "#d44000" : "#2f8f4e") : mark === " ▼" ? "#ff8a7a" : "#7fdb8f" }}>{mark}</span>}</button>
+            style={{ flexShrink: 0, border: `1px solid ${LT ? (on ? "#171b1f" : "rgba(0,0,0,.1)") : on ? "#fff" : "rgba(255,255,255,.14)"}`, background: LT ? (on ? "#171b1f" : "#fff") : on ? "#fff" : "rgba(255,255,255,.05)", color: LT ? (on ? "#fff" : "#171b1f") : on ? "#171b1f" : "rgba(255,255,255,.75)", borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}{mark && <span style={{ color: on !== LT ? (mark === " ▼" ? "#d44000" : "#2f8f4e") : mark === " ▼" ? "#ff8a7a" : "#7fdb8f" }}>{mark}</span>}</button>
         );
       })}
     </div>}
@@ -2150,7 +2184,17 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
             {r.unlinked && (r.onMerge || r.onDeleteWhole) && <span style={{ position: "absolute", top: "max(18px, env(safe-area-inset-top))", right: 16 }}><RowMenu mergeSuggestions={r.mergeSuggestions} onMerge={r.onMerge} onDeleteWhole={r.onDeleteWhole} /></span>}
           </div>
           <div style={{ padding: "0 20px", marginTop: -34, position: "relative" }}>
-            <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{r.name}</div>
+            {/* Suivre / ne plus suivre (30/11, Gildas) : la même case ronde que dans le listing, à côté du titre. */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{r.name}</div>
+              {m && objectives && (on
+                ? <button type="button" onClick={() => objectives.onUnfollow(m)} aria-label={`Retirer l'objectif ${r.name}`} title="Retirer de mes objectifs"
+                    style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", border: 0, background: "#fff", color: "#111", display: "grid", placeItems: "center", cursor: "pointer" }}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  </button>
+                : <button type="button" onClick={() => objectives.onFollow(m)} disabled={!objectives.canFollow} aria-label={`${coachWords ? "En faire son objectif" : "En faire un objectif"} : ${r.name}`} title={objectives.canFollow ? (coachWords ? "En faire son objectif" : "En faire un objectif") : (coachWords ? "Il a déjà 3 objectifs" : "Tu suis déjà 3 objectifs")}
+                    style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 21, fontWeight: 700, cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.35 }}>+</button>)}
+            </div>
             {(() => { const h = m && on ? objectives?.headline?.(m) ?? null : null; return (
               <>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
@@ -2158,21 +2202,35 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
                   {(h?.current ?? val)
                     ? <span style={{ fontSize: 40, fontWeight: 900, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{h?.current ?? val}</span>
                     : <span style={{ fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>Pas encore testé</span>}
-                  {h && <><span style={{ fontSize: 26, color: "rgba(255,255,255,.4)" }}>→</span><span style={{ fontSize: 40, fontWeight: 900, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1, color: "#ff8a55" }}>{h.target}</span></>}
+                  {h && !h.target && <span style={{ fontSize: 14, fontWeight: 800, color: "rgba(255,255,255,.6)" }}>record à battre</span>}
+                  {h && h.target && <><span style={{ fontSize: 26, color: "rgba(255,255,255,.4)" }}>→</span><span style={{ fontSize: 40, fontWeight: 900, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1, color: "#ff8a55" }}>{h.target}</span></>}
                 </div>
-                {h && !h.reached && (
+                {h && h.target && !h.reached && (
                   <div style={{ marginTop: 14, height: 8, borderRadius: 4, background: "rgba(255,255,255,.14)", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, Math.min(100, h.pct))}%`, borderRadius: 4, background: "linear-gradient(90deg,#f04a08,#ff8a55)" }} /></div>
                 )}
-                {h && <div style={{ fontSize: 13.5, color: "rgba(255,255,255,.75)", marginTop: 10 }}>{h.reached ? "✓ Objectif atteint" : `d'ici le ${h.date}`}{h.sessions ? ` · ${h.sessions}` : ""}</div>}
-                {m && objectives && (on ? (
-                  <button type="button" onClick={() => objectives.onEdit?.(m)}
-                    style={{ width: "100%", marginTop: 16, border: 0, borderRadius: 16, padding: 14, fontSize: 15.5, fontWeight: 700, color: "#fff", background: "linear-gradient(180deg,#f04a08,#d44000)", cursor: "pointer" }}>Modifier l&apos;objectif</button>
-                ) : (
-                  <button type="button" onClick={() => objectives.onFollow(m)} disabled={!objectives.canFollow}
-                    style={{ width: "100%", marginTop: 16, border: 0, borderRadius: 16, padding: 14, fontSize: 15.5, fontWeight: 700, color: "#fff", background: "linear-gradient(180deg,#f04a08,#d44000)", cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.5 }}>
-                    {objectives.canFollow ? (coachWords ? "🎯 En faire son objectif" : "🎯 En faire un objectif") : (coachWords ? "Il a déjà 3 objectifs" : "Tu suis déjà 3 objectifs")}
-                  </button>
-                ))}
+                {/* La date vient de la séance test du Programme (30/11) : aucune date sans test planifié. */}
+                {/* Le test planifié (30/11) : lien vers sa séance, annulation ; pour tout test, suivi ou non. */}
+                {(() => {
+                  const pl = m ? objectives?.plan?.(m) ?? null : null;
+                  if (h?.reached) return <div style={{ fontSize: 13.5, color: "rgba(255,255,255,.75)", marginTop: 10 }}>✓ Objectif atteint</div>;
+                  if (pl?.next) return (
+                    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "4px 14px", marginTop: 12 }}>
+                      <button type="button" onClick={() => m && objectives?.openPlanned?.(m)}
+                        style={{ border: 0, padding: "8px 12px", borderRadius: 999, background: "rgba(255,255,255,.1)", color: "#fff", fontFamily: "inherit", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
+                        📅 Test le {new Date(`${pl.next}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}{pl.more ? ` · +${pl.more}` : ""} ›
+                      </button>
+                      <button type="button" onClick={() => m && objectives?.cancelPlanned?.(m)}
+                        style={{ border: 0, padding: 0, background: "none", color: "rgba(255,255,255,.5)", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Annuler ce test</button>
+                    </div>
+                  );
+                  if (pl?.pending) return <div style={{ fontSize: 13.5, color: "#ff8a55", marginTop: 10 }}>Résultat à noter : ajoute-le ci-dessous</div>;
+                  return null;
+                })()}
+                {/* Une seule action ici : planifier le test (suivi ou non), quand aucun n'est prévu. */}
+                {m && objectives?.onPlan && !objectives.plan?.(m)?.next && (
+                  <button type="button" onClick={() => objectives.onPlan?.(m)}
+                    style={{ width: "100%", marginTop: 16, border: 0, borderRadius: 16, padding: 14, fontSize: 15.5, fontWeight: 700, color: "#fff", background: "linear-gradient(180deg,#f04a08,#d44000)", cursor: "pointer", fontFamily: "inherit" }}>📅 Planifier le test</button>
+                )}
               </>
             ); })()}
             {!r.date && r.sprintComparison && <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.45)", marginTop: 6 }}>Calculé à partir de tes sprints départ arrêté · attendu {frNum(r.sprintComparison.predicted.toFixed(2))} s</div>}
@@ -2201,7 +2259,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
 
             <div style={{ marginTop: 18 }}>
               <TestCard {...r.cardProps} hideChart contextLast initialOpen={false} analysisLocked={locked} beforeContext={m && objectives ? objectives.ways?.(m) : null} planTest={objectives?.planTest}
-                topSlot={m && objectives && on ? objectives.panel(m) : r.cardProps.results.length > 0 ? <TestEvolutionChart points={r.cardProps.results.map(x => ({ date: x.date, value: x.value }))} height={140} projectedDate={r.cardProps.results.length === 1 ? r.cardProps.projectedDate : undefined} /> : null} />
+                topSlot={m && objectives && on ? objectives.panel(m) : r.cardProps.results.length > 0 ? <TestCurve results={r.cardProps.results} metric={r.cardProps.metric} unit={r.cardProps.unit} size="page" plan={m ? objectives?.plan?.(m) : null} /> : null} />
               {r.valueNote && <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.5)", marginTop: 12 }}>Puissance estimée : <b style={{ color: "#fff" }}>{r.valueNote}</b></div>}
             </div>
           </div>
@@ -2211,20 +2269,20 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   })();
 
   return (
-    <div style={onDarkPage ? { color: "#fff" } : { background: "linear-gradient(135deg,#161616,#282828 64%,#111)", borderRadius: 24, padding: "18px 18px 16px", color: "#fff" }}>
+    <div style={onDarkPage ? { color: ink } : { background: "linear-gradient(135deg,#161616,#282828 64%,#111)", borderRadius: 24, padding: "18px 18px 16px", color: "#fff" }}>
       {/* Une colonne, comme en prod : Recommandations (profil, filtres, verdict), test conseillé,
           tests faits groupés par qualité, tests du sport à faire, « Tous les tests » replié. Les
           filtres affinent la reco ET la liste. */}
-      <div style={isObj ? { color: "#fff", marginBottom: 18 } : recoCard}>
-        {isObj ? (
+      <div style={isObj ? { color: ink, marginBottom: 18 } : recoCard}>
+        {isObj ? (LT ? null : (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <span style={{ fontSize: 20, fontWeight: 900, letterSpacing: "-0.01em" }}>{coachWords ? "Ses objectifs possibles" : "Choisis tes objectifs"}</span>
             </div>
           </>
-        ) : <div style={{ fontSize: 11, fontWeight: 700, color: "#f04a08", marginBottom: 8, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, letterSpacing: "0.08em" }}>Recommandations d&apos;entraînement</div>}
+        )) : <div style={{ fontSize: 11, fontWeight: 700, color: "#f04a08", marginBottom: 8, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, letterSpacing: "0.08em" }}>Recommandations d&apos;entraînement</div>}
         {isObj && onEditProfile && (!sexe || !poidsKg) && (
-          <button type="button" onClick={onEditProfile} style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 12, border: "1px dashed rgba(255,255,255,.22)", background: "rgba(255,255,255,.04)", borderRadius: 14, padding: "10px 12px", color: "rgba(255,255,255,.8)", fontSize: 13, cursor: "pointer" }}>
+          <button type="button" onClick={onEditProfile} style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 12, border: `1px dashed ${LT ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.22)"}`, background: LT ? "#f7f6f4" : "rgba(255,255,255,.04)", borderRadius: 14, padding: "10px 12px", color: LT ? "#171b1f" : "rgba(255,255,255,.8)", fontSize: 13, cursor: "pointer" }}>
             Renseigne ton {!sexe && !poidsKg ? "sexe et ton poids" : !sexe ? "sexe" : "poids"} pour avoir tes repères <b style={{ color: "#f04a08" }}>›</b>
           </button>
         )}
@@ -2269,8 +2327,8 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
               return (
                 <>
                   {!isObj && <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, lineHeight: 1.3, marginBottom: 10 }}>{activeQuality ? `${QUALITY_META[activeQuality].emoji} ` : ""}{v.title}</div>}
-                  <div style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 12, padding: "10px 12px", fontSize: 13, color: "rgba(255,255,255,.85)", lineHeight: 1.5 }}>
-                    <b style={{ color: "#fff" }}>{v.emoji} {v.action} :</b>{v.focus && <b style={{ color: "#fff" }}> {v.focus}.</b>} {v.sub}
+                  <div style={{ background: LT ? "#f4f3f1" : "rgba(255,255,255,.06)", border: `1px solid ${LT ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.10)"}`, borderRadius: 12, padding: "10px 12px", fontSize: 13, color: LT ? "#3a4046" : "rgba(255,255,255,.85)", lineHeight: 1.5 }}>
+                    <b style={{ color: ink }}>{v.emoji} {v.action} :</b>{v.focus && <b style={{ color: ink }}> {v.focus}.</b>} {v.sub}
                   </div>
                 </>
               );
@@ -2320,15 +2378,16 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
 
       {isObj ? (
         <>
-          {advised && !q && <div style={{ border: "1px solid rgba(240,74,8,.45)", background: "rgba(240,74,8,.08)", borderRadius: 16, padding: "12px 12px 12px", marginBottom: 16 }}><div style={{ ...KICKER, color: "#ff8a5c", marginBottom: 6 }}>Test conseillé</div>{objCard(advised)}</div>}
+          {advised && !q && !LT && <div style={{ border: "1px solid rgba(240,74,8,.45)", background: "rgba(240,74,8,.08)", borderRadius: 16, padding: "12px 12px 12px", marginBottom: 16 }}><div style={{ ...KICKER, color: "#ff8a5c", marginBottom: 6 }}>Test conseillé</div>{objCard(advised)}</div>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(158px,1fr))", gap: 12 }}>
-            {objRows.map(objCard)}
+            {/* Le test conseillé est déjà en tête : pas une 2e fois dans la grille. */}
+            {(advised && !q && !LT ? objRows.filter(r => r.key !== advised.key) : objRows).map(objCard)}
             {objFilter === "all" && !activeQuality && objectives?.extraCards}
             {!fixture && !addingCustomTest && (
               <button type="button" onClick={() => setAddingCustomTest(true)} className="tpc-press"
-                style={{ height: 200, borderRadius: 24, border: "2px dashed rgba(255,255,255,.2)", background: "rgba(255,255,255,.03)", color: "rgba(255,255,255,.75)", cursor: "pointer", fontSize: 14, fontWeight: 700, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 12, textAlign: "center" }}>
+                style={{ height: 200, borderRadius: 24, border: `2px dashed ${LT ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.2)"}`, background: LT ? "#f7f6f4" : "rgba(255,255,255,.03)", color: LT ? "#171b1f" : "rgba(255,255,255,.75)", cursor: "pointer", fontSize: 14, fontWeight: 700, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 12, textAlign: "center" }}>
                 <span style={{ fontSize: 30, lineHeight: 1 }}>+</span>Créer un test
-                <span style={{ fontSize: 12, fontWeight: 500, color: "rgba(255,255,255,.5)" }}>Nom libre, ton unité</span>
+                <span style={{ fontSize: 12, fontWeight: 500, color: soft }}>Nom libre, ton unité</span>
               </button>
             )}
           </div>
@@ -2340,7 +2399,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
               />
             </div>
           )}
-          {objRows.length === 0 && <div style={{ fontSize: 13.5, color: "rgba(255,255,255,.55)", padding: "8px 2px" }}>{q ? "Aucun test trouvé. Crée-le avec « Créer un test »." : "Aucun test pour ce filtre."}</div>}
+          {objRows.length === 0 && <div style={{ fontSize: 13.5, color: soft, padding: "8px 2px" }}>{q ? "Aucun test trouvé. Crée-le avec « Créer un test »." : "Aucun test pour ce filtre."}</div>}
           {objPage && typeof document !== "undefined" && createPortal(objPage, document.body)}
         </>
       ) : (

@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+import { createClient } from "@/lib/supabase/client";
+import { refreshActivityStatus, type ActivitySubject } from "@/lib/activityStatus";
+import ProgramLibraryPage from "@/components/programs/ProgramLibraryPage";
+import type { CoachAthlete } from "@/types";
+import type { ProgramSheetRequest } from "@/lib/programSheet";
+
+/* Feuille du bandeau (P4, 29/11/2026) : comme la feuille « Ta destination » porte tes objectifs puis tous
+   les tests, celle-ci porte la semaine, les programmes (les cartes de la page Programmes, celui en cours
+   en premier) puis toute la bibliothèque. La fiche d'un modèle, le générateur et l'éditeur s'ouvrent en
+   plein écran par-dessus. `top` : ce qui s'active d'abord (semaine libre, ou liste du groupe côté coach).
+   Coach (POC JXgk v63) : un sportif = sa feuille, coché d'office dans « Assigner » ; Groupe = « Ton groupe ». */
+
+const INK = "#171b1f", MUTED = "#8a8f94";
+const dlabel = (d: string) => format(new Date(`${d}T12:00:00`), "EEE d", { locale: fr });
+
+export default function ProgramSheet({ role, subject, team, top, sandbox = false, req, bare = false }: {
+  /** Feuille posée sur le Planning (coach) : son en-tête dit déjà qui, pas de titre ni de lien « Planning ». */
+  bare?: boolean;
+  /** Demande d'un ancien lien /programmes : programme ciblé, modèle, générateur prérempli, création. */
+  req?: ProgramSheetRequest;
+  role: "athlete" | "coach";
+  /** Sportif affiché (le sportif lui-même, ou celui sélectionné par le coach). null = vue Groupe. */
+  subject: ActivitySubject | null;
+  team?: { active: number; total: number };
+  onGo: (action: string, path: string) => void;
+  top?: React.ReactNode;
+  /** Démo non connectée : la bibliothèque de démo, sans compte. */
+  sandbox?: boolean;
+}) {
+  const [me, setMe] = useState<{ id: string; sport: string | null } | null>(null);
+  const [athletes, setAthletes] = useState<CoachAthlete[]>([]);
+  const prog = subject ? subject.program ?? subject.periodProgram : null;
+  const coach = role === "coach";
+  const first = subject?.name.split(" ")[0] ?? "";
+
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || off) return;
+      const [p, a] = await Promise.all([
+        supabase.from("profiles").select("sport").eq("user_id", user.id).maybeSingle(),
+        coach ? supabase.from("coach_athletes").select("*").eq("coach_id", user.id).order("created_at") : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (off) return;
+      if (a.error) console.error("[feuille programme] sportifs", a.error.message);
+      setAthletes(((a.data ?? []) as CoachAthlete[]));
+      setMe({ id: user.id, sport: p.error ? null : (p.data?.sport as string | null) ?? null });
+    })();
+    return () => { off = true; };
+  }, [coach]);
+
+  const title = !subject ? "Ton groupe"
+    : prog ? (coach ? `${first} · ${prog.name}` : prog.name)
+    : coach ? `${first} · séances libres` : "Ton entraînement";
+  const week = subject
+    ? `${subject.weekTotal > 0 ? `${subject.weekDone} faite${subject.weekDone > 1 ? "s" : ""} sur ${subject.weekTotal} cette semaine` : "Rien de prévu cette semaine"}${subject.next ? ` · prochaine : ${dlabel(subject.next.date)}, ${subject.next.name}` : ""}`
+    : team ? (team.total ? `${team.active} sportif${team.active > 1 ? "s" : ""} sur ${team.total} avec une séance prévue` : "Aucun sportif pour l'instant") : "";
+
+  return (
+    <>
+      {!bare && <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 18, paddingRight: 40 /* la croix de la feuille */ }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: INK, letterSpacing: "-0.02em" }}>{title}</div>
+          <div style={{ fontSize: 12.5, color: MUTED, marginTop: 3 }}>
+            {subject?.program && <span style={{ color: "#2f9e44", fontWeight: 700 }}>● S{subject.program.week} sur {subject.program.weeks} · </span>}
+            {week}
+          </div>
+        </div>
+      </div>}
+
+      {top && <div style={{ marginBottom: 28 }}>{top}</div>}
+
+      {sandbox ? (
+        <ProgramLibraryPage embedded sandboxMode athletes={[]} selfUserId={coach ? undefined : "sandbox"} isActive onClose={() => {}} />
+      ) : me ? (
+        <ProgramLibraryPage
+          embedded athletes={coach ? athletes : []} selfUserId={coach ? undefined : me.id} isActive userSport={me.sport}
+          focusProgramId={req?.focus ?? subject?.program?.id}
+          editFocused={!!req?.modifier}
+          openTemplateId={req?.modele}
+          objectivePrefill={req?.objectif ? { objective: req.objectif, weeks: req.semaines } : undefined}
+          initialStep={req?.step}
+          preselectAthleteIds={coach && subject ? [subject.id] : undefined}
+          onChanged={() => { refreshActivityStatus().catch(() => {}); }}
+          onClose={() => {}}
+        />
+      ) : null}
+    </>
+  );
+}

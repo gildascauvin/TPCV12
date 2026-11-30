@@ -9,6 +9,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { validDecision } from "@/lib/autoregDecisionRecord";
 import { todayRingState, type SessionRingState } from "@/components/calendar/SessionRing";
 import { useSearchParams, useRouter } from "next/navigation";
+import { openProgramSheet } from "@/lib/programSheet";
 import { notifyOnboardingProgressSoon } from "@/lib/onboardingProgress";
 import dynamic from "next/dynamic";
 import posthog from "@/lib/ph";
@@ -220,14 +221,41 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
     if (searchParams.get("athlete")) return;
     const stored = athleteFilterStorage.read();
     if (stored && athletes.find(a => a.id === stored)) setSelectedAthleteId(stored);
+    else if ((stored ?? null) !== (selectedAthleteId ?? null)) athleteFilterStorage.write(selectedAthleteId ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* La feuille des programmes (ActivityPill) suit la sélection par ce même stockage (30/11) : toute sélection
+     faite ici, y compris celle par défaut, y est écrite. Le 1er rendu est réglé par l'effet ci-dessus. */
+  const syncedOnce = useRef(false);
+  useEffect(() => {
+    if (!syncedOnce.current) { syncedOnce.current = true; return; }
+    if ((athleteFilterStorage.read() ?? null) !== (selectedAthleteId ?? null)) athleteFilterStorage.write(selectedAthleteId ?? null);
+  }, [selectedAthleteId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const fromOnboarding = searchParams.get("welcome") === "1";
     const alreadySeen = localStorage.getItem(`welcome_shown_coach_${userId}`);
     if (fromOnboarding && !alreadySeen) setShowWelcome(true);
   }, [userId, searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
+
+  /* Lien vers une séance (30/11, « accès à la séance test ») : ?seance=<id>&date=<jour> va à ce jour et l'ouvre. */
+  const [wantSeance, setWantSeance] = useState<string | null>(null);
+  useEffect(() => {
+    const id = searchParams.get("seance"), d = searchParams.get("date");
+    if (!id) return;
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) handleDateChange(d);
+    setWantSeance(id);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("seance"); params.delete("date");
+    router.replace(params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  useEffect(() => {
+    if (!wantSeance) return;
+    const s = sessions.find(x => x.id === wantSeance);
+    if (s) { setEditingSession(s); setWantSeance(null); }
+  }, [sessions, wantSeance]);
 
   /* "+" central de la nav (2026-08-31) : ?quickadd=session|program ouvre directement le bon
      flow, puis nettoie l'URL — sinon revenir en arrière rouvrirait la modale. Déps sur
@@ -241,7 +269,8 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
     else if (quickAdd === "program") setShowLibrary(true);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("quickadd");
-    router.replace(params.toString() ? `/coach/planning?${params.toString()}` : "/coach/planning");
+    // Chemin courant (la démo vit sous /sandbox/coach/planning : l'ancien chemin en dur la faisait sortir de la démo).
+    router.replace(params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
@@ -404,13 +433,16 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
     if (sandboxMode) return;
     const realUserIds = athletes.filter(a => a.user_id).map(a => a.user_id!);
     const allAthleteIds = athletes.map(a => a.id);
+    // Séances : un jour de plus de chaque côté, voisins de loadRule au bord de la plage (30/11).
+    const from = format(subDays(new Date(mon + "T12:00:00"), 1), "yyyy-MM-dd");
+    const to = format(addDays(new Date(sun + "T12:00:00"), 1), "yyyy-MM-dd");
 
     const [realRes, coachRes, wellnessRes, baselineRes] = await Promise.all([
       realUserIds.length
-        ? supabase.from("sessions").select("*").in("user_id", realUserIds).gte("date", mon).lte("date", sun)
+        ? supabase.from("sessions").select("*").in("user_id", realUserIds).gte("date", from).lte("date", to)
         : Promise.resolve({ data: [] }),
       allAthleteIds.length
-        ? supabase.from("coach_sessions").select("*").eq("coach_id", userId).in("athlete_id", allAthleteIds).gte("date", mon).lte("date", sun)
+        ? supabase.from("coach_sessions").select("*").eq("coach_id", userId).in("athlete_id", allAthleteIds).gte("date", from).lte("date", to)
         : Promise.resolve({ data: [] }),
       realUserIds.length
         ? supabase.from("wellness_daily").select("user_id, date, score, base_score").in("user_id", realUserIds).gte("date", mon).lte("date", sun)
@@ -426,7 +458,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
     ];
 
     setSessions(prev => {
-      const out = prev.filter(s => s.date < mon || s.date > sun);
+      const out = prev.filter(s => s.date < from || s.date > to);
       return [...out, ...newSessions];
     });
 
@@ -729,11 +761,31 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
                         </button>
                       );
                     })}
+                    {/* Ajouter depuis le groupe (30/11, Gildas) : la fenêtre de séance habituelle, destinataires à cocher. */}
+                    <button type="button" onClick={() => setAddingDate(dstr)}
+                      style={{ border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11, cursor: "pointer", fontWeight: 700, fontFamily: "inherit", marginTop: 2 }}>
+                      + Ajouter une séance
+                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
+        {addingDate && athletes.length > 0 && (
+          <CoachSessionModal
+            athleteName="Ton groupe"
+            coachName={coachName ?? "Coach"}
+            date={addingDate}
+            session={null}
+            athletes={athletes}
+            startEmpty
+            onSave={async (data, athleteIds) => {
+              const r = await gateInput(() => saveSession(data, athleteIds)) as { id: string } | void;
+              return r ? { id: r.id } : undefined;
+            }}
+            onClose={() => setAddingDate(null)}
+          />
+        )}
       </CoachPageBg>
     );
   }
@@ -780,7 +832,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
 
   /* Rendu d'un jour du sportif sélectionné (carte DayColumn complète, décision du jour sur
      "Aujourd'hui") — partagé par la vue semaine et les vues défilantes colonne/bloc (POC 2026-10-26,
-     PlanningScrollViews.tsx). La vue semaine garde prevStr/nextStr null aux bords de semaine. */
+     PlanningScrollViews.tsx). Vrais voisins partout, bords de semaine compris (30/11). */
   function renderDay(athlete: CoachAthlete, date: Date, prevStr: string | null, nextStr: string | null) {
     const dstr = format(date, "yyyy-MM-dd");
     const isToday = dstr === todayStr;
@@ -958,7 +1010,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
         onAddSession={(d) => setAddingDate(d)}
         emptyToday
         emptyPerspective="coach"
-        onProgram={sandboxMode ? undefined : () => router.push("/coach/programmes")}
+        onProgram={sandboxMode ? undefined : () => openProgramSheet(h => router.push(h), {}, "/coach/planning")}
         onComplete={(s) => completeOrResult(s)}
         onEdit={(s) => openSessionOrResult(s)}
         onWellness={() => {}}
@@ -1068,8 +1120,8 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
               {renderDay(
                 athlete,
                 date,
-                idx > 0 ? format(weekDates[idx - 1], "yyyy-MM-dd") : null,
-                idx < weekDates.length - 1 ? format(weekDates[idx + 1], "yyyy-MM-dd") : null,
+                format(subDays(date, 1), "yyyy-MM-dd"),
+                format(addDays(date, 1), "yyyy-MM-dd"),
               )}
             </div>
           ))}

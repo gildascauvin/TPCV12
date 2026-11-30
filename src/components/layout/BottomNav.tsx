@@ -12,7 +12,7 @@ const athleteTabs = [
     // "Aujourd'hui" → "Accueil" (2026-09-26, retour de Gildas) : cet onglet ne porte plus que la
     // journée depuis que Charge/Récupération/Comportements y ont été ajoutés en onglets
     // (chantier "point 1", 2026-09-24) — "Accueil" décrit mieux ce qu'il est devenu.
-    label: "Accueil",
+    label: "Aujourd'hui", // 30/11/2026 (Gildas) : l'écran porte la décision du jour, sportif comme coach
     icon: (active: boolean) => (
       <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"
         fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.15"
@@ -23,7 +23,7 @@ const athleteTabs = [
   },
   {
     href: "/week",
-    label: "Planning",
+    label: "Programme", // 30/11/2026 (Gildas) : dit où vivent les programmes (feuille de cet onglet) ; URL inchangée
     icon: () => (
       <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"
         fill="none" stroke="currentColor" strokeWidth="2.15"
@@ -47,20 +47,8 @@ const athleteTabs = [
       </svg>
     ),
   },
-  {
-    // Remis le 2026-10-03 (retour de Gildas) : sans lui, les programmes n'étaient plus accessibles
-    // que depuis le tiroir de la pilule d'activité.
-    href: "/programmes",
-    label: "Programmes",
-    shortLabel: "Prog.",
-    icon: () => (
-      <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"
-        fill="none" stroke="currentColor" strokeWidth="2.15"
-        strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 4.5h7.5A2.5 2.5 0 0 1 17 7v13l-5-2.5L7 20zM11 4.5v13"/>
-      </svg>
-    ),
-  },
+  /* P4 (27-28/11/2026) : plus d'onglet Programmes côté sportif. Les programmes se gèrent depuis le
+     bandeau d'activité du Planning (tiroir : voir, changer, choisir un programme). */
 ];
 
 const coachTabs = [
@@ -69,7 +57,7 @@ const coachTabs = [
     // Même libellé que athleteTabs (la nav est partagée entre les 2 rôles depuis le 2026-09-24,
     // POC poc-coach-context_6.html) — repassé "Aujourd'hui" → "Accueil" le 2026-09-26, voir le
     // commentaire côté athleteTabs. La page reste /coach.
-    label: "Accueil",
+    label: "Aujourd'hui", // 30/11/2026 (Gildas) : l'écran porte la décision du jour, sportif comme coach
     matchExact: true,
     tourId: undefined as string | undefined,
     icon: (active: boolean) => (
@@ -82,7 +70,7 @@ const coachTabs = [
   },
   {
     href: "/coach/planning",
-    label: "Planning",
+    label: "Programme", // 30/11/2026 (Gildas) : dit où vivent les programmes (feuille de cet onglet) ; URL inchangée
     matchExact: false,
     tourId: "coach-planning-tab" as string | undefined,
     icon: () => (
@@ -100,7 +88,7 @@ const coachTabs = [
     // du sportif sélectionné via le sélecteur commun, plutôt que la liste complète, une fois qu'un
     // sportif précis est choisi.
     href: "/coach/athletes",
-    label: "Performance",
+    label: "Objectifs",
     matchExact: false,
     tourId: "coach-athletes-tab" as string | undefined,
     icon: () => (
@@ -112,20 +100,7 @@ const coachTabs = [
       </svg>
     ),
   },
-  {
-    href: "/coach/programmes",
-    label: "Programmes",
-    shortLabel: "Prog.",
-    matchExact: false,
-    tourId: undefined as string | undefined,
-    icon: () => (
-      <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"
-        fill="none" stroke="currentColor" strokeWidth="2.15"
-        strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 4.5h7.5A2.5 2.5 0 0 1 17 7v13l-5-2.5L7 20zM11 4.5v13"/>
-      </svg>
-    ),
-  },
+  /* P4 (29/11/2026) : plus d'onglet Programmes côté coach non plus ; ils s'ouvrent depuis le bandeau du Planning. */
 ];
 
 interface Props {
@@ -166,6 +141,9 @@ export default function BottomNav({ role = "athlete", basePath }: Props) {
        /sandbox/athlete/conseils...) — un simple startsWith(href+"/") le faisait donc matcher
        en permanence, quelle que soit la page réellement affichée. Toujours exact pour ce cas. */
     const isSandboxHomeTab = !!basePath && href === basePath;
+    /* P4 : les programmes sont « le moyen », rattachés au Planning (bandeau d'activité) : onglet Planning allumé. */
+    if (role !== "coach" && tab.href === "/week" && !basePath && pathname.startsWith("/programmes")) return true;
+    if (role === "coach" && tab.href === "/coach/planning" && !basePath && pathname.startsWith("/coach/programmes")) return true;
     return isSandboxHomeTab
       ? pathname === href
       : "matchExact" in tab
@@ -178,7 +156,8 @@ export default function BottomNav({ role = "athlete", basePath }: Props) {
     const active = isTabActive(tab);
     const tourId = "tourId" in tab ? tab.tourId : undefined;
         // Libellé court sur mobile pour ne jamais tronquer ("Programmes" → "Prog.").
-    const label = !isMd && "shortLabel" in tab && tab.shortLabel ? tab.shortLabel : tab.label;
+    const short = (tab as { shortLabel?: string }).shortLabel;
+    const label = !isMd && short ? short : tab.label;
     return (
       <Link
         key={tab.href}

@@ -2,7 +2,7 @@
 
 import LockedBlur from "@/components/paywall/LockedBlur";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { buildAthleteFixture, buildTestFixture } from "@/lib/sandboxFixtures";
+import { buildAthleteFixture, buildTestFixture, buildGroupObjectivesDemo } from "@/lib/sandboxFixtures";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import posthog from "@/lib/ph";
@@ -27,6 +27,7 @@ const PrimingJourneyModal = dynamic(() => import("@/components/paywall/PrimingJo
 const SandboxGateModal = dynamic(() => import("@/components/paywall/SandboxGateModal"));
 const TestsPanel = dynamic(() => import("@/components/tests/TestsPanel"));
 const CoachObjectivesTests = dynamic(() => import("@/components/objectives/CoachObjectivesTests"));
+const CoachGroupObjectives = dynamic(() => import("@/components/objectives/CoachGroupObjectives"));
 import type { CoachAthlete, SubscriptionStatus } from "@/types";
 import type { AthleteSignature } from "@/lib/fatigueSignature";
 import type { LastTestByAthlete, AthleteTestVerdictByAthlete } from "@/lib/testSummary";
@@ -114,6 +115,8 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
   /* Tests d'exemple côté coach (2026-10-01, même règle que /conseils) : un sportif sans aucun test
      affiche l'exemple tant que le coach n'a pas choisi d'ajouter son 1er test. Jamais en sandbox. */
   const [exampleDismissed, setExampleDismissed] = useState<Record<string, boolean>>({});
+  const [openMetricFor, setOpenMetricFor] = useState<{ id: string; m: string | null } | null>(null);
+  const groupDemo = useMemo(() => sandboxMode ? buildGroupObjectivesDemo(athletes.map(x => x.id)) : undefined, [sandboxMode, athletes]);
   const exampleTests = useMemo(() => {
     const p = buildAthleteFixture().profile;
     return { ...buildTestFixture(), sport: p.sport, sexe: p.sexe, poidsKg: p.poids_kg };
@@ -222,8 +225,8 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
       {/* Sélecteur de sportif au-dessus du header de date — voir CoachClient.tsx pour le pourquoi. */}
       <AthleteFilterBar athletes={athletes} selectedId={selectedAthleteId} onSelect={selectAthleteFilter} contentMaxWidth={contentMaxWidth} />
       <CalendarHeader
-        mode={selectedAthleteId ? "title" : "day"} title={selectedAthleteId ? "Objectifs" : "Performance"} contentMaxWidth={contentMaxWidth}
-        selectedDate={selectedDate} onDateChange={selectedAthleteId ? undefined : handleDateChange}
+        mode="title" title="Objectifs" contentMaxWidth={contentMaxWidth}
+        selectedDate={selectedDate}
         onProfileClick={() => setProfileOpen(true)}
         seamless
       />
@@ -234,33 +237,13 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
         {selectedAthleteId ? (() => {
           const a = athletes.find(x => x.id === selectedAthleteId);
           if (!a) return null;
-          if (!sandboxMode && !lastTests[a.id] && !exampleDismissed[a.id]) {
-            return (
-              <>
-                <TestsPanel
-                  ownerId="example" subject={{ subjectUserId: "example" }}
-                  sport={exampleTests.sport} sexe={exampleTests.sexe} poidsKg={exampleTests.poidsKg}
-                  fixture={exampleTests}
-                  onDarkPage
-                  example
-                  examplePerspective="coach"
-                />
-                <button
-                  onClick={() => setExampleDismissed(prev => ({ ...prev, [a.id]: true }))}
-                  style={{ display: "block", width: "100%", marginTop: 14, border: "none", cursor: "pointer", color: "#fff", fontSize: 14, fontWeight: 800, borderRadius: 12, padding: "12px 16px", background: "linear-gradient(180deg,#f04a08,#d44000)" }}
-                >
-                  Ajouter son 1er test →
-                </button>
-              </>
-            );
-          }
           return (
             <>
               {/* Pas de titre "Performance / {nom}" ici (2026-09-24, retour de Gildas) — le nom du
                  sportif est déjà visible via la puce active dans AthleteFilterBar juste au-dessus,
                  le répéter est redondant. */}
               {/* Objectifs pour tous (24/11) : inscrit = sur son compte, sans compte = sur sa fiche, sandbox = démo sans écriture. */}
-              <CoachObjectivesTests coachId={userId} athlete={{ ...a, user_id: a.user_id ?? null }} locked={analysisLocked} onUnlock={() => setPaywallStep("priming")} sandbox={sandboxMode} />
+              <CoachObjectivesTests key={a.id} initialMetric={openMetricFor?.id === a.id ? openMetricFor.m : null} onBack={() => { setOpenMetricFor(null); selectAthleteFilter(null); }} coachId={userId} athlete={{ ...a, user_id: a.user_id ?? null }} locked={analysisLocked} onUnlock={() => setPaywallStep("priming")} sandbox={sandboxMode} />
             </>
           );
         })() : (
@@ -285,86 +268,8 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
             </button>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {athletes.map(a => {
-              const isPending = !a.user_id && !!a.invite_email;
-              const recovery = todayRecovery(a, signatures[a.id] ?? { kind: "manual" });
-              // Liseré gauche — même grille que TeamAnalyticsList (HomeAnalyticsSections.tsx), mais
-              // piloté par le dernier TEST (pas charge/récupération, 2026-09-26, retour de Gildas) :
-              // vert/rouge si le dernier test s'est amélioré/dégradé, gris neutre sinon (y compris
-              // aucun test loggué).
-              const test = lastTests[a.id];
-              const testColor = test?.improved === true ? "#2f9e44" : test?.improved === false ? "#d10000" : "#8a8f94";
-              // Même surface que CoachCard (2026-09-26, "la même couleur que les coachcontrol
-              // cards, pas blanche") — voile blanc translucide sur le fond sombre de la page. Seul
-              // le liseré gauche (test / en attente) et la teinte de bordure distinguent encore les
-              // états.
-              return (
-              <div key={a.id} style={{
-                background: isPending ? "rgba(242,138,0,.10)" : "rgba(255,255,255,.055)",
-                border: isPending ? "1px solid rgba(242,138,0,.28)" : "1px solid rgba(255,255,255,.10)",
-                borderLeft: `3px solid ${isPending ? "#f28a00" : testColor}`,
-                borderRadius: 16, padding: 18,
-                boxShadow: "0 10px 26px rgba(0,0,0,.22)",
-              }}>
-                <div
-                  className={isPending ? undefined : "tpc-press"}
-                  onClick={isPending ? undefined : () => selectAthleteFilter(a.id)}
-                  style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 14, flexWrap: "wrap", cursor: isPending ? "default" : "pointer" }}
-                >
-                  <AthleteRing score={recovery} />
-                  <div style={{ flex: 1, minWidth: 140 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      {isPending ? (
-                        <div style={{ fontSize: 16, fontWeight: 950, lineHeight: 1.1, color: "#fff" }}>{a.name}</div>
-                      ) : (
-                        <button
-                          onClick={e => { e.stopPropagation(); router.push(sandboxMode ? "/sandbox/coach/planning" : `/coach/planning?athlete=${a.id}`); }}
-                          style={{ fontSize: 16, fontWeight: 950, lineHeight: 1.1, color: "#fff", background: "none", border: "none", padding: 0, cursor: "pointer", textDecoration: "underline", textDecorationColor: "rgba(255,255,255,.28)", textUnderlineOffset: 3 }}
-                        >
-                          {a.name}<span className="tour-lock">🔒</span>
-                        </button>
-                      )}
-                      {a.user_id && (
-                        <div style={{ fontFamily: "var(--font-mono), monospace", padding: "2px 7px", borderRadius: 999, background: "rgba(47,158,68,.12)", color: "#2f9e44", fontSize: 9, fontWeight: 700, letterSpacing: "0.08em" }}>RÉEL</div>
-                      )}
-                      {isPending && (
-                        <div style={{ fontFamily: "var(--font-mono), monospace", padding: "2px 7px", borderRadius: 999, background: "rgba(242,138,0,.12)", color: "#f28a00", fontSize: 9, fontWeight: 700, letterSpacing: "0.08em" }}>EN ATTENTE</div>
-                      )}
-                      {/* Recalage (2026-10-24) : le sportif a relevé son seuil d'alerte depuis son bilan ;
-                         le coach voit moins d'« Alléger » pour lui et doit savoir pourquoi. */}
-                      {(a.autoreg_shift ?? 0) > 0 && (
-                        <div title="Ce sportif a recalé son seuil : l'app lui propose d'alléger moins souvent." style={{ fontFamily: "var(--font-mono), monospace", padding: "2px 7px", borderRadius: 999, background: "rgba(126,224,143,.12)", color: "#7ee08f", fontSize: 9, fontWeight: 700, letterSpacing: "0.08em" }}>SEUIL RECALÉ</div>
-                      )}
-                    </div>
-                    {isPending && (
-                      <div style={{ fontSize: 11, color: "#f28a00", marginTop: 3 }}>{a.invite_email}</div>
-                    )}
-                  </div>
-                  {isMd && !isPending && (
-                    <TestBadge summary={test} />
-                  )}
-                  {!isPending && (
-                    <span style={{ color: "rgba(255,255,255,.45)", fontSize: 15, flexShrink: 0 }} title="Voir le rapport de performance">›</span>
-                  )}
-                  {/* Menu ⋯ (Retirer/Annuler/Supprimer) retiré le 2026-10-04 : on retire un sportif
-                     depuis le tiroir profil, onglet "Mes sportifs" (CoachAthletesManager). */}
-                </div>
-
-                {/* Insight = uniquement celui des TESTS (verdict forces/faiblesses), jamais l'insight
-                   croisé charge/récupération (2026-09-26, retour de Gildas — "ne mettre que
-                   l'insight qui vient des tests... pas l'autre sur l'insight croisé charge/recup") :
-                   cette page ("Performance") ne montre plus que le suivi de tests, l'insight doit
-                   parler de ça, pas de charge/récup qui vivent désormais sur /today. */}
-                {!isPending && testVerdicts[a.id] && (
-                  <LockedBlur locked={analysisLocked} surface="athletes_verdict" onUnlock={() => setPaywallStep("priming")} cta="Voir l'analyse" compact radius={12}>
-                    <TestVerdictBox verdict={testVerdicts[a.id]} />
-                  </LockedBlur>
-                )}
-              </div>
-              );
-            })}
-          </div>
+          /* P4 (29/11, POC JXgk v63) : la comparaison des tests du groupe + la feuille « Objectifs du groupe » (démo comprise). */
+          <CoachGroupObjectives athletes={athletes} onSelectAthlete={(id, m) => { setOpenMetricFor({ id, m: m ?? null }); selectAthleteFilter(id); }} demo={groupDemo} />
         )}
 
         {/* CTA "+ Inviter des sportifs" retiré (2026-09-26) — l'invitation passe désormais par le

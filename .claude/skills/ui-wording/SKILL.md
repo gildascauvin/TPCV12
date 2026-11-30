@@ -55,3 +55,5 @@ description: Règles de texte et de design visuel de ThePerfClub, à relire avan
 
 ## 18/11/2026
 - Onboarding vécu : **une phrase par ligne**. Quand un texte affiché contient plusieurs phrases, on va à la ligne après chaque point (helper `sent()` dans `VecuSteps.tsx`, sans lookbehind regex pour Safari < 16.4). Pour un titre écrit en JSX, mettre `<br />` après le point.
+
+- Onglets (30/11/2026, sportif et coach) : **Aujourd'hui · Programme · Objectifs**. Dans les textes, « ton Programme » désigne l'onglet du calendrier (plus « Planning »). Un objectif de test = « Record à battre » ; sa date = « Test le … » seulement si une séance test est planifiée.

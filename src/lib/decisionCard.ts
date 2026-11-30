@@ -134,7 +134,8 @@ export interface DecisionCard {
     insufficient?: boolean };
   /* Séance faite (2026-10-04) : zone proposée ce jour-là (décision enregistrée, sinon reco recalculée
      depuis le point forme), pour que l'anneau "Faite" situe le RPE réel par rapport à elle. */
-  doneZone?: { low: number; high: number } | null;
+  /* `advised` = zone issue d'un conseil (alléger/pousser) : l'anneau dit « que conseillé », pas « que prévu ». */
+  doneZone?: { low: number; high: number; advised?: boolean } | null;
   /* Titre affiché sous l'anneau de décision, à la place de la 1re ligne de `text` (2026-10-12,
      Gildas) — repos et séance faite seulement ; une séance à ajuster prend le texte vivant de
      l'anneau (Dans / Sous / Au-dessus de la zone). `text` reste inchangé pour les autres usages. */
@@ -651,7 +652,7 @@ function withPhase(
       feltVsPlanned(day.rpe, day.planned),
       advice,
     ].filter(Boolean).join(" ") + doneHeartLine + (r === null ? "" : afterText(params.wellnessFilledToday ? feel : null, day.rpe !== null && day.planned !== null ? day.rpe - day.planned : null, tomorrow, coachVoice));
-    return { suggestion: null, icon: "🟢", title: doneTitle, titleDetail: doneTitle ? doneLine : undefined, text: `Séance faite\n${summary ? `${summary} ` : ""}${felt}${doneHeartLine}`, phase, doneZone: shownZone };
+    return { suggestion: null, icon: "🟢", title: doneTitle, titleDetail: doneTitle ? doneLine : undefined, text: `Séance faite\n${summary ? `${summary} ` : ""}${felt}${doneHeartLine}`, phase, doneZone: shownZone ? { ...shownZone, advised: zone !== null } : null };
   }
 
   const planned = params.plannedDifficulty ?? 6;

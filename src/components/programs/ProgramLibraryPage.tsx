@@ -72,6 +72,7 @@ interface Props {
   initialStep?: "new" | "import";
   /* "Modifier →" du bandeau programme (2026-10-01) : la liste s'ouvre centrée sur ce programme. */
   focusProgramId?: string;
+  editFocused?: boolean;
   openTemplateId?: string;
   /** ?objectif=metric:X&semaines=N : ouvre le générateur pré-rempli pour cet objectif (P3, 24/11). */
   objectivePrefill?: { objective: string; weeks?: number };
@@ -84,6 +85,13 @@ interface Props {
      à cet endroit. Absent/false = comportement modal historique inchangé (usage WeekClient.tsx/
      CoachPlanningClient.tsx via le "+" central, flèche retour + plein écran). */
   standalone?: boolean;
+  /** P4 (29/11) : la liste dans la feuille du bandeau (sans en-tête sombre ni fond plein écran). Les
+   *  autres écrans (fiche, générateur, éditeur, démarrer) s'ouvrent toujours en plein écran par-dessus. */
+  embedded?: boolean;
+  /** Après un démarrage / arrêt / changement de date : le bandeau se relit. */
+  onChanged?: () => void;
+  /** Côté coach, feuille d'un sportif : il est déjà coché dans « Assigner ». */
+  preselectAthleteIds?: string[];
   /* Sport de l'utilisateur (profil) : section "Pour toi" des modèles, masquée s'il est inconnu. */
   userSport?: string | null;
 }
@@ -104,7 +112,8 @@ const AVATAR_COLORS = ["#d44000", "#2f9e44", "#1d6fdb", "#7c3aed", "#b96500"];
 
 const WEEK_DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
-export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram, activeProgramWeek, requireSubscription, isActive, onClose, sandboxMode = false, initialStep, focusProgramId, openTemplateId, objectivePrefill, standalone = false, userSport }: Props) {
+export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram, activeProgramWeek, requireSubscription, isActive, onClose, sandboxMode = false, initialStep, focusProgramId, editFocused, openTemplateId, objectivePrefill, standalone: standaloneProp = false, embedded = false, onChanged, preselectAthleteIds, userSport }: Props) {
+  const standalone = standaloneProp || embedded;
   const gate = (fn: () => void) => requireSubscription ? requireSubscription(fn) : fn();
   const router = useRouter();
   const { isMd } = useBreakpoint();
@@ -180,8 +189,18 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
     loadLibrary().then(list => { const t = list.find(x => x.id === openTemplateId); if (t) setStep({ type: "detail", program: t }); }).catch(() => {});
   }, [openTemplateId]);
 
+  // « Modifier » depuis la fiche programme du bandeau : l'éditeur s'ouvre directement.
   useEffect(() => {
-    if (loading || !focusProgramId) return;
+    if (loading || !focusProgramId || !editFocused) return;
+    const p = programs.find(x => x.id === focusProgramId);
+    if (!p) return;
+    const meta: ProgramMeta = { sport: p.sport ?? "", level: (p.level as ProgramMeta["level"]) ?? "intermediaire", focus: (p.focus as ProgramMeta["focus"]) ?? "mixte", days: ["Lun", "Mer", "Ven"], duration: p.weeks_count as ProgramMeta["duration"], origin: p.origin ?? undefined };
+    const activeCount = assignments.filter(a => a.program_id === p.id && a.status === "active").length;
+    setStep({ type: "builder", template: p.template, meta, programId: p.id, programName: p.name, assignmentCount: activeCount });
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (loading || !focusProgramId || embedded) return;
     document.getElementById(`program-${focusProgramId}`)?.scrollIntoView({ behavior: "smooth", block: "center", inline: "start" });
   }, [loading, focusProgramId]);
 
@@ -233,7 +252,7 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
     undoableDelete({
       key: `assignment:${assignmentId}`,
       message: "Programme arrêté, séances à venir retirées",
-      commit: async () => { await fetch(`/api/program-assignments/${assignmentId}`, { method: "DELETE" }); fetchPrograms(); },
+      commit: async () => { await fetch(`/api/program-assignments/${assignmentId}`, { method: "DELETE" }); fetchPrograms(); onChanged?.(); },
       undo: () => setAssignments(prev => prev.some(a => a.id === assignmentId) ? prev : [...prev, stopped]),
     });
   }
@@ -266,6 +285,7 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
         body: JSON.stringify({ athlete_id: a.user_id ? undefined : a.athlete_id, user_id: a.user_id ?? undefined, start_date: newDate, align_first_session: newDate === todayStr }),
       });
       toast("Date de départ changée", { tone: "success" });
+      onChanged?.();
     } finally {
       setRowBusy(null);
       setDateEdit(null);
@@ -496,59 +516,16 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
         programName={step.programName}
         athletes={athletes}
         selfUserId={selfUserId}
+        initialSelectedIds={preselectAthleteIds}
         onClose={closeOrList}
-        onAssigned={() => { fetchPrograms(); closeOrList(); }}
+        onAssigned={() => { fetchPrograms(); onChanged?.(); closeOrList(); }}
       />
     );
   }
 
   /* ─── Liste (pleine page) — boutique (2026-10-03) : créer en premier, mes programmes, puis
        "Pour toi" et tous les modèles (ProgramStoreSections.tsx). ─── */
-  const sortedPrograms = [...programs].sort((x, y) => Number(!!selfProgress(y)) - Number(!!selfProgress(x)));
-  return (
-    <div className={standalone ? undefined : exitClass} style={standalone
-      /* Fond clair étendu sous la marge réservée à la navigation (même procédé que les autres pages),
-         sinon le fond sombre de l'app apparaît en bas. */
-      ? { background: "#f1f0ee", minHeight: "100vh", marginBottom: -132, paddingBottom: 132 }
-      : { position: "fixed", inset: 0, background: "#f1f0ee", zIndex: 2147483100, display: "flex", flexDirection: "column" }
-    }>
-      <div style={standalone ? undefined : { flex: 1, overflowY: "auto" }}>
-      {/* En-tête sur le fond sombre de l'app (2026-10-04, demande de Gildas), le reste reste clair. */}
-      <div style={{ background: DARK_CARD_BG }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto", padding: standalone ? "22px 20px 26px" : "16px 20px 24px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-            {/* Flèche retour seulement en modale : /programmes est une vraie page (bottom nav). */}
-            {!standalone && (
-              <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.7)", fontSize: 18, padding: "4px 8px 4px 0" }}>←</button>
-            )}
-            <div>
-              <h1 style={{ fontFamily: "var(--font-display)", fontSize: isMd ? 30 : 26, fontWeight: 700, color: "#fff", letterSpacing: "-0.03em", margin: 0 }}>Programmes</h1>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,.6)", marginTop: 2 }}>Chaque séance s&apos;ajuste à la forme du jour.</div>
-            </div>
-          </div>
-          <CreateTiles
-            dark
-            onGenerate={() => setStep({ type: "criteria", mode: "criteria" })}
-            onImport={() => setStep({ type: "criteria", mode: "import" })}
-            onBlank={() => createBlankProgram()}
-          />
-        </div>
-      </div>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 20px 24px" }}>
-
-        {loading ? (
-          <div style={{ marginTop: 32 }}>
-            <Skel w={170} h={18} style={{ marginBottom: 14 }} />
-            <div style={{ display: "flex", gap: 14, overflow: "hidden" }}>{[0, 1, 2].map(i => <Skel key={i} w={isMd ? "calc((100% - 28px) / 3)" : "86%"} h={300} r={16} />)}</div>
-          </div>
-        ) : programs.length === 0 ? null : (
-          <>
-          <div style={{ marginTop: 32 }}>
-            <SectionHeader title="Mes programmes" sub={coachSide ? "Tes programmes et les sportifs qui les suivent" : "Tes programmes enregistrés"} count={programs.length} />
-          </div>
-          {/* Carrousel horizontal (2026-10-04) : flèche + points, cartes de même hauteur alignées sur le contenu. */}
-          <Carousel itemWidth={isMd ? "calc((100% - 28px) / 3)" : "86%"}>
-            {sortedPrograms.map(p => {
+  function programCard(p: Program) {
               const bars = weekAvgRpes(p);
               const progress = selfProgress(p);
               const maxBar = Math.max(...bars, 1);
@@ -685,7 +662,7 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                       onClick={() => gate(() => setStep({ type: "assign", programId: p.id, programName: p.name }))}
                       style={{ flex: 1, padding: "9px 0", borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
                     >
-                      Assigner →
+                      {coachSide ? "Assigner →" : "Démarrer →"}
                     </button>
                     <button
                       onClick={() => {
@@ -723,7 +700,87 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                   </div>
                 </div>
               );
-            })}
+  }
+
+  const sortedPrograms = [...programs].sort((x, y) => Number(!!selfProgress(y)) - Number(!!selfProgress(x)));
+  const myCards = loading ? (
+    <div style={{ display: "flex", gap: 14, overflow: "hidden" }}>{[0, 1, 2].map(i => <Skel key={i} w={isMd ? "calc((100% - 28px) / 3)" : "86%"} h={300} r={16} />)}</div>
+  ) : null;
+  if (embedded) {
+    return (
+      <div>
+        {myCards ?? (programs.length > 0 && (
+          <>
+            <SectionHeader title={coachSide ? "Tes programmes" : "Mes programmes"} sub={coachSide ? "Tes programmes et les sportifs qui les suivent" : "Tes programmes enregistrés"} count={programs.length} />
+            <Carousel itemWidth={isMd ? "calc((100% - 28px) / 3)" : "86%"}>{sortedPrograms.map(p => programCard(p))}</Carousel>
+          </>
+        ))}
+        <div style={{ marginTop: programs.length ? 28 : 0 }}>
+          <SectionHeader title="Créer le tien" sub="Généré pour toi, importé ou vierge" />
+          <CreateTiles
+            onGenerate={() => setStep({ type: "criteria", mode: "criteria" })}
+            onImport={() => setStep({ type: "criteria", mode: "import" })}
+            onBlank={() => createBlankProgram()}
+          />
+        </div>
+        <TemplateSections userSport={userSport} onSelect={p => setStep({ type: "detail", program: p })} />
+        {resyncModal}
+      </div>
+    );
+  }
+  return (
+    <div className={standalone ? undefined : exitClass} style={standalone
+      /* Fond clair étendu sous la marge réservée à la navigation (même procédé que les autres pages),
+         sinon le fond sombre de l'app apparaît en bas. */
+      ? { background: "#f1f0ee", minHeight: "100vh", marginBottom: -132, paddingBottom: 132 }
+      : { position: "fixed", inset: 0, background: "#f1f0ee", zIndex: 2147483100, display: "flex", flexDirection: "column" }
+    }>
+      <div style={standalone ? undefined : { flex: 1, overflowY: "auto" }}>
+      {/* En-tête sur le fond sombre de l'app (2026-10-04, demande de Gildas), le reste reste clair. */}
+      <div style={{ background: DARK_CARD_BG }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto", padding: standalone ? "22px 20px 26px" : "16px 20px 24px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+            {/* Flèche retour seulement en modale : /programmes est une vraie page (bottom nav). */}
+            {!standalone && (
+              <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.7)", fontSize: 18, padding: "4px 8px 4px 0" }}>←</button>
+            )}
+            {/* P4c (27/11) : côté sportif, plus d'onglet Programmes ; la page est le détail de la légende de
+               la Progression, avec le même retour que Récup / Charge sur l'Accueil. */}
+            {standalone && !coachSide ? (
+              <button type="button" onClick={() => router.push("/week")} style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "0 0 10px", padding: "7px 12px 7px 9px", borderRadius: 999, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: 13, fontWeight: 800 }}>
+                <span aria-hidden>←</span>Programmes
+                <span style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,.55)" }}>· Planning</span>
+              </button>
+            ) : (
+            <div>
+              <h1 style={{ fontFamily: "var(--font-display)", fontSize: isMd ? 30 : 26, fontWeight: 700, color: "#fff", letterSpacing: "-0.03em", margin: 0 }}>Programmes</h1>
+              <div style={{ fontSize: 13, color: "rgba(255,255,255,.6)", marginTop: 2 }}>Chaque séance s&apos;ajuste à la forme du jour.</div>
+            </div>
+            )}
+          </div>
+          <CreateTiles
+            dark
+            onGenerate={() => setStep({ type: "criteria", mode: "criteria" })}
+            onImport={() => setStep({ type: "criteria", mode: "import" })}
+            onBlank={() => createBlankProgram()}
+          />
+        </div>
+      </div>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "0 20px 24px" }}>
+
+        {loading ? (
+          <div style={{ marginTop: 32 }}>
+            <Skel w={170} h={18} style={{ marginBottom: 14 }} />
+            <div style={{ display: "flex", gap: 14, overflow: "hidden" }}>{[0, 1, 2].map(i => <Skel key={i} w={isMd ? "calc((100% - 28px) / 3)" : "86%"} h={300} r={16} />)}</div>
+          </div>
+        ) : programs.length === 0 ? null : (
+          <>
+          <div style={{ marginTop: 32 }}>
+            <SectionHeader title="Mes programmes" sub={coachSide ? "Tes programmes et les sportifs qui les suivent" : "Tes programmes enregistrés"} count={programs.length} />
+          </div>
+          {/* Carrousel horizontal (2026-10-04) : flèche + points, cartes de même hauteur alignées sur le contenu. */}
+          <Carousel itemWidth={isMd ? "calc((100% - 28px) / 3)" : "86%"}>
+            {sortedPrograms.map(p => programCard(p))}
           </Carousel>
           </>
         )}

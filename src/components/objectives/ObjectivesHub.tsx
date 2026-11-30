@@ -6,22 +6,30 @@
    « objectives »), qui reçoit l'adaptateur via `children(api)`. Les objectifs hors test (régularité,
    récupération, jour J) ont leur propre petite fiche ici. Stockage v1 : user_metadata.objectives = { items }. */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { objectiveTrajectory } from "@/lib/objectiveTrajectory";
+import ObjectiveTrajectory from "@/components/objectives/ObjectiveTrajectory";
 import { createPortal } from "react-dom";
 import { loadLibrary, Carousel, Cover } from "@/components/programs/ProgramStoreSections";
 import { servedBy } from "@/lib/programServes";
 import { notifyFollowObjective } from "@/components/objectives/FollowProgramObjectives";
 import PlanTestSheet from "@/components/objectives/PlanTestSheet";
+import CoachPlanTestSheet from "@/components/objectives/CoachPlanTestSheet";
+import { testPlanFor, cancelTestEdit } from "@/lib/objectivePlan";
+import { undoableDelete } from "@/lib/undoable";
+import { OBJECTIVE_PLAN_DONE } from "@/components/objectives/CoachPlanTestSheet";
 import type { LibraryProgram } from "@/components/programs/ProgramLibraryBrowser";
 import { useRouter } from "next/navigation";
+import { openProgramSheet } from "@/lib/programSheet";
 import posthog from "posthog-js";
 import { createClient } from "@/lib/supabase/client";
+import { toast } from "@/lib/toast";
 import { sportIllustration } from "@/lib/sportPhoto";
 import { METRIC_DISPLAY, type CardInsight, type CardStatus, type MetricKey } from "@/lib/testNorms";
 import { mediaForLine, ytFrame } from "@/lib/exerciseDemos";
 import type { TestsObjectivesAdapter } from "@/components/tests/TestsPanel";
 import {
-  MAX_OBJECTIVES, defById, measureObjective, fmtValue, addDays, todayIso, latestByMetric, lowerIsBetter, metricOfName,
+  MAX_OBJECTIVES, defById, measureObjective, metricPoints, fmtValue, addDays, todayIso, latestByMetric, lowerIsBetter, metricOfName,
   testLibrary, groupOf, photoForGroup, REGULARITY, RECOVERY, FORME, servesObjective, servedSessionsText,
   type ObjectiveData, type ObjectiveDef, type ObjectiveItem, type ObjectiveProgress,
 } from "@/lib/objectives";
@@ -55,6 +63,8 @@ function exerciseImage(d: ObjectiveDef): string | null {
   const m = mediaForLine(METRIC_DISPLAY[d.measure.metric]?.name ?? "");
   return !m ? null : m.kind === "demo" ? ytFrame(m.items[0].yt) : m.src;
 }
+/* Photo d'un objectif : démo de l'exercice, sinon photo de sa qualité ou du sport (partagée avec ProgressionView). */
+export function objectivePhoto(d: ObjectiveDef, sport: string | null): string { return exerciseImage(d) ?? photoForGroup(groupOf(d), sportIllustration(sport) ?? "/illustrations/groupe.jpg"); }
 function Bar({ pct }: { pct: number }) {
   return <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,.18)", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, Math.min(100, pct))}%`, background: "linear-gradient(90deg,#f04a08,#ff8a55)", borderRadius: 3 }} /></div>;
 }
@@ -62,7 +72,14 @@ const progressPct = (p: ObjectiveProgress) => p.start === null || p.target === n
 
 /* Carte d'un objectif suivi (23/11, « c'est la récompense ») : gain depuis le départ en avant, valeur
    actuelle en grand, cible, piste de progression qui se remplit à l'arrivée, compte à rebours et séances. */
-function RewardCard({ index, photo, label, current, target, hint, pct, gain, daysLeft, deadline, sessions, sessionsText, reached, onOpen }: {
+export const OBJECTIVE_UNFOLLOW = "tpc:objective-unfollow";
+export const OBJECTIVES_CHANGED = "tpc:objectives-changed";
+/** Planifier le test d'un objectif (carte de l'onglet Objectifs) : ouvre la feuille ici. */
+export const OBJECTIVE_PLAN = "tpc:objective-plan";
+/** Un test planifié vient d'être annulé (detail.id = séance ; restore = true si « Annuler » du toast). */
+export const OBJECTIVE_TEST_CANCELLED = "tpc:objective-test-cancelled";
+
+export function RewardCard({ index, photo, label, current, target, hint, pct, gain, daysLeft, deadline, sessions, sessionsText, reached, onOpen }: {
   index: number; photo: string; label: string; current: string | null; target: string | null; hint: string; pct: number | null; gain: string | null;
   daysLeft: number; deadline: string; sessions: number; sessionsText: string | null; reached: boolean; onOpen: () => void;
 }) {
@@ -94,7 +111,15 @@ function RewardCard({ index, photo, label, current, target, hint, pct, gain, day
 
       <span style={{ position: "absolute", left: 16, right: 16, bottom: 16, display: "flex", flexDirection: "column" }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.7)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
-        {current && target ? (
+        {current && !target ? (
+          <>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 2 }}>
+              <span style={{ fontSize: 34, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.05, fontVariantNumeric: "tabular-nums" }}>{current}</span>
+              <span style={{ fontSize: 12.5, fontWeight: 800, color: "rgba(255,255,255,.6)" }}>record</span>
+            </span>
+            <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.62)", marginTop: 8 }}>Prochain test le {deadline}</span>
+          </>
+        ) : current && target ? (
           <>
             <span style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 2 }}>
               <span style={{ fontSize: 34, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.05, fontVariantNumeric: "tabular-nums" }}>{current}</span>
@@ -162,7 +187,7 @@ function ObjectiveWays({ metric, coach, deadline, followed = true }: { d: Object
       <Carousel itemWidth="200px" gap={12}>
         {[
           ...(!coach ? [(
-            <button key="create" type="button" onClick={() => router.push(`/programmes?objectif=${encodeURIComponent(`metric:${metric}`)}&semaines=${weeks}`)}
+            <button key="create" type="button" onClick={() => openProgramSheet(h => router.push(h), { objectif: `metric:${metric}`, semaines: weeks }, coach ? "/coach/planning" : "/week")}
               style={{ width: "100%", height: 200, borderRadius: 22, border: "2px dashed rgba(255,138,85,.5)", background: "rgba(212,64,0,.08)", color: "#fff", cursor: "pointer", fontFamily: "inherit", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "flex-end", gap: 4, padding: 16, textAlign: "left" }}>
               <span style={{ fontSize: 26 }}>✨</span>
               <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2 }}>Créer un programme pour cet objectif</span>
@@ -170,7 +195,7 @@ function ObjectiveWays({ metric, coach, deadline, followed = true }: { d: Object
             </button>
           )] : []),
           ...serving.map(({ p, s }) => (
-            <button key={p.id} type="button" onClick={() => router.push(coach ? `/coach/programmes?modele=${p.id}` : `/programmes?modele=${p.id}`)} className="tpc-lift"
+            <button key={p.id} type="button" onClick={() => openProgramSheet(h => router.push(h), { modele: p.id }, coach ? "/coach/planning" : "/week")} className="tpc-lift"
               style={{ width: "100%", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: "inherit", background: "none" }}>
               <Cover id={p.id} sport={p.sport} sizes="200px" emojiSize={56} style={{ height: 200, borderRadius: 22 }}>
                 <span style={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 30%, rgba(0,0,0,.85))" }} />
@@ -194,13 +219,24 @@ function Curve({ p, deadline }: { p: ObjectiveProgress; deadline: string }) {
   const last = p.points[p.points.length - 1];
   const t0 = Date.parse(p.points[0].date), t1 = Math.max(Date.parse(deadline), Date.parse(last.date) + 86400000);
   const x = (iso: string) => pad.l + ((Date.parse(iso) - t0) / ((t1 - t0) || 1)) * (W - pad.l - pad.r);
-  const vals = [...p.points.map(q => q.value), ...(p.target !== null ? [p.target] : [])];
+  /* P4b : ligne du record + chemin illustratif vers « Nouveau record ? » (sans chiffre). */
+  const rec = p.record ?? null;
+  const ptsVals = p.points.map(q => q.value), sp0 = (Math.max(...ptsVals) - Math.min(...ptsVals)) || Math.abs(ptsVals[0]) * 0.04 || 1;
+  const goal = rec !== null ? (p.lowerIsBetter ? rec - sp0 * 0.5 : rec + sp0 * 0.5) : null;
+  const vals = [...ptsVals, ...(p.target !== null ? [p.target] : []), ...(goal !== null ? [goal] : [])];
   const lo = Math.min(...vals), hi = Math.max(...vals), span = (hi - lo) || Math.abs(hi) * 0.05 || 1, mlo = lo - span * 0.25, mhi = hi + span * 0.25;
   const yRaw = (v: number) => pad.t + (1 - (v - mlo) / (mhi - mlo)) * (H - pad.t - pad.b);
   const y = (v: number) => p.lowerIsBetter ? (H - pad.b) - (yRaw(v) - pad.t) : yRaw(v);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Courbe de l'objectif" style={{ display: "block" }}>
       {[0.2, 0.5, 0.8].map(f => { const v = mlo + (mhi - mlo) * f; return <g key={f}><line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.07)" /><text x={pad.l - 6} y={y(v) + 3} fontSize={9.5} textAnchor="end" fill="rgba(255,255,255,.45)" fontFamily="IBM Plex Mono, monospace">{Math.round(v * 10) / 10}</text></g>; })}
+      {rec !== null && goal !== null && <>
+        <line x1={pad.l} x2={W - pad.r} y1={y(rec)} y2={y(rec)} stroke="rgba(255,255,255,.22)" strokeDasharray="3 4" />
+        <text x={W - pad.r} y={y(rec) + 12} fontSize={9.5} textAnchor="end" fill="rgba(255,255,255,.5)" fontFamily="IBM Plex Mono, monospace">record</text>
+        <line x1={x(last.date)} y1={y(last.value)} x2={x(deadline)} y2={y(goal)} stroke="#ff8a55" strokeWidth={2} strokeDasharray="5 5" />
+        <circle cx={x(deadline)} cy={y(goal)} r={5} fill="none" stroke="#ff8a55" strokeWidth={2} />
+        <text x={x(deadline) - 8} y={y(goal) - 9} fontSize={10.5} fontWeight={800} textAnchor="end" fill="#ff8a55" fontFamily="DM Sans, sans-serif">Nouveau record ?</text>
+      </>}
       {p.target !== null && <><line x1={x(last.date)} y1={y(last.value)} x2={x(deadline)} y2={y(p.target)} stroke="rgba(255,255,255,.6)" strokeWidth={2} strokeDasharray="5 5" /><circle cx={x(deadline)} cy={y(p.target)} r={5} fill="none" stroke="#fff" strokeWidth={2} /></>}
       {p.points.length > 1 && <polyline points={p.points.map(q => `${x(q.date).toFixed(1)},${y(q.value).toFixed(1)}`).join(" ")} fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />}
       {p.points.map(q => <circle key={q.date} cx={x(q.date)} cy={y(q.value)} r={3} fill="#fff" />)}
@@ -212,35 +248,47 @@ function Curve({ p, deadline }: { p: ObjectiveProgress; deadline: string }) {
 }
 
 /* Fiches et feuilles rendues dans <body> : la transition de page (.tpc-page-in) décale le position:fixed. */
+import { useSheetDismiss } from "@/hooks/useSheetDismiss";
+import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN } from "@/components/ui/sheetFrame";
+
 function InBody({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   return ready ? createPortal(children, document.body) : null;
 }
 function Sheet({ title, sub, onClose, children }: { title: string; sub?: string; onClose: () => void; children: React.ReactNode }) {
+  const drag = useSheetDismiss(onClose);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
     <div role="dialog" aria-label={title} style={{ position: "fixed", inset: 0, zIndex: 2147483200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(7,10,13,.6)" }} />
-      <div style={{ position: "relative", width: "100%", maxWidth: 520, maxHeight: "86vh", display: "flex", flexDirection: "column", background: "#fff", color: "#171b1f", borderRadius: "24px 24px 0 0", animation: "sheetInUp .22s ease-out" }}>
-        <div style={{ padding: "10px 20px 6px", flexShrink: 0 }}>
-          <div style={{ width: 36, height: 4, borderRadius: 9, background: "rgba(0,0,0,.14)", margin: "0 auto 12px" }} />
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: SHEET_BACKDROP }} />
+      <div style={{ position: "relative", width: "100%", maxWidth: 520, maxHeight: "86vh", display: "flex", flexDirection: "column", background: "#fff", color: "#171b1f", borderRadius: SHEET_RADIUS, boxShadow: SHEET_SHADOW, animation: SHEET_IN, ...drag.style }}>
+        <SheetGrip handle={drag.handle} />
+        <SheetClose onClose={onClose} />
+        <div style={{ padding: "0 20px 6px", flexShrink: 0 }}>
           <div style={{ fontSize: 21, fontWeight: 900, letterSpacing: "-0.02em" }}>{title}</div>
           {sub && <div style={{ fontSize: 13.5, color: "#6b7177", marginTop: 4, lineHeight: 1.4 }}>{sub}</div>}
         </div>
-        <div style={{ overflowY: "auto", padding: "6px 20px max(24px, env(safe-area-inset-bottom))" }}>{children}</div>
+        <div ref={drag.contentRef} style={{ overflowY: "auto", padding: "6px 20px max(24px, env(safe-area-inset-bottom))" }}>{children}</div>
       </div>
     </div>
   );
 }
 
-export default function ObjectivesHub({ initial, sport, data, sexe = null, poidsKg = null, children, initialOpenMetric = null, locked = false, persist = true, coach = null }: {
+export default function ObjectivesHub({ initial, sport, data, sexe = null, poidsKg = null, children, initialOpenMetric = null, locked = false, persist = true, coach = null, hideRail = false }: {
   initial: ObjectiveItem[]; sport: string | null; data: ObjectiveData; initialOpenMetric?: MetricKey | null;
   /** Compte gratuit : le statut (analyse) est flouté, comme dans TestsPanel ; les valeurs restent lisibles. */
   locked?: boolean;
   /** false = aperçu local (aucune écriture). */
   persist?: boolean;
+  /** Vue détail « Tests » (P4) : pas de carrousel des objectifs suivis, la Progression les montre déjà. */
+  hideRail?: boolean;
   /** Vue coach : objectifs d'un sportif, écrits via /api/coach/objectives (coach_athletes.id). */
-  coach?: { athleteId: string } | null;
+  coach?: { athleteId: string; name?: string } | null;
   sexe?: "homme" | "femme" | null; poidsKg?: number | null;
   children: (api: TestsObjectivesAdapter) => React.ReactNode;
 }) {
@@ -253,6 +301,66 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
   const [openMetric, setOpenMetric] = useState<MetricKey | null>(initialOpenMetric);
   const [openOther, setOpenOther] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  /* Planifier le test (30/11) : la date d'un objectif vient d'une vraie séance du Programme. */
+  const [planMetric, setPlanMetric] = useState<MetricKey | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => { const m = (e as CustomEvent<{ metric: MetricKey }>).detail?.metric; if (m) setPlanMetric(m); };
+    window.addEventListener(OBJECTIVE_PLAN, on);
+    return () => window.removeEventListener(OBJECTIVE_PLAN, on);
+  }, []);
+  /* Tests annulés à l'instant : masqués tout de suite, avant la relecture du serveur. */
+  const [hiddenTests, setHiddenTests] = useState<string[]>([]);
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<{ id: string; restore?: boolean }>).detail; if (!d?.id) return; setHiddenTests(h => d.restore ? h.filter(x => x !== d.id) : [...h, d.id]); };
+    window.addEventListener(OBJECTIVE_TEST_CANCELLED, on);
+    return () => window.removeEventListener(OBJECTIVE_TEST_CANCELLED, on);
+  }, []);
+  const liveData = useMemo(() => hiddenTests.length ? { ...data, sessions: data.sessions.filter(x => !x.id || !hiddenTests.includes(x.id)) } : data, [data, hiddenTests]);
+  const planOf = (m: MetricKey) => testPlanFor(m, liveData.sessions, today);
+  function openPlanned(m: MetricKey) {
+    const p = planOf(m), s = p.nextSession;
+    if (!s?.id || !p.next) return;
+    if (!persist) { toast("Démo : dans ton compte, la séance de test s'ouvre dans le Programme."); return; }
+    router.push(coach ? `/coach/planning?athlete=${encodeURIComponent(coach.athleteId)}&seance=${s.id}&date=${p.next}` : `/week?seance=${s.id}&date=${p.next}`);
+  }
+  async function cancelPlanned(m: MetricKey) {
+    const s = planOf(m).nextSession;
+    if (!s?.id) return;
+    if (!persist) { toast("Démo : rien n'est enregistré."); return; }
+    const id = s.id, edit = cancelTestEdit(m, s);
+    const emit = (restore = false) => window.dispatchEvent(new CustomEvent(OBJECTIVE_TEST_CANCELLED, { detail: { id, restore } }));
+    const refresh = () => { if (coach) window.dispatchEvent(new Event(OBJECTIVE_PLAN_DONE)); else router.refresh(); };
+    const write = async (): Promise<boolean> => {
+      if (coach) {
+        const body = edit.kind === "delete" ? { action: "delete", athleteId: coach.athleteId, sessionId: id } : { action: "update", athleteId: coach.athleteId, sessionId: id, data: { notes: edit.notes, exercise_media: edit.exercise_media } };
+        const r = await fetch("/api/coach/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+        return !!r?.ok;
+      }
+      const supabase = createClient();
+      const { error } = edit.kind === "delete"
+        ? await supabase.from("sessions").delete().eq("id", id)
+        : await supabase.from("sessions").update({ notes: edit.notes, exercise_media: edit.exercise_media }).eq("id", id);
+      if (error) console.error("[objectifs] annuler le test", error.message);
+      return !error;
+    };
+    emit();
+    posthog.capture("objective_test_cancelled", { metric: m, kind: edit.kind, coach: !!coach });
+    if (edit.kind === "delete") {
+      undoableDelete({ key: `test-${id}`, message: "Séance test supprimée", undo: () => emit(true),
+        commit: async () => { if (!(await write())) { emit(true); toast("Le test n'a pas pu être annulé. Réessaie."); } else refresh(); } });
+      return;
+    }
+    if (!(await write())) { emit(true); toast("Le test n'a pas pu être annulé. Réessaie."); return; }
+    toast("Test retiré de la séance");
+    refresh();
+  }
+  const planSheet = (m: MetricKey, onClose: () => void) => coach
+    ? <CoachPlanTestSheet metric={m} athletes={[{ id: coach.athleteId, name: coach.name ?? "" }]} preselected={[coach.athleteId]} demo={!persist} onClose={onClose} />
+    : (() => {
+      const pts = metricPoints(m, data);
+      const low = lowerIsBetter(m), rec = pts.length ? (low ? Math.min(...pts.map(x => x.value)) : Math.max(...pts.map(x => x.value))) : null;
+      return <PlanTestSheet metric={m} onClose={onClose} hasValue={pts.length > 0} record={rec !== null ? fmtValue(rec, METRIC_DISPLAY[m]?.unit ?? "") : null} demo={!persist} />;
+    })();
   const [err, setErr] = useState<string | null>(null);
 
   const today = todayIso();
@@ -295,11 +403,18 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
       const failed = res.find(r => r.error);
       if (failed?.error) { console.error("[objectives] save", failed.error.message); setErr("Enregistrement impossible. Réessaie."); return false; }
     }
-    setItems(next); return true;
+    setItems(next);
+    /* L'écran Objectifs (cartes) suit tout de suite, sans attendre le rechargement de la page (30/11). */
+    window.dispatchEvent(new CustomEvent(OBJECTIVES_CHANGED, { detail: { items: next } }));
+    return true;
   }
   async function follow(d: ObjectiveDef) {
     if (items.length >= MAX_OBJECTIVES || items.some(i => i.id === d.id)) return;
-    if (await save([...items, { id: d.id, start: today, deadline: addDays(today, d.defaultWeeks * 7) }])) posthog.capture("objective_added", { id: d.id, weeks: d.defaultWeeks, count: items.length + 1 });
+    if (await save([...items, { id: d.id, start: today, deadline: addDays(today, d.defaultWeeks * 7) }])) {
+      posthog.capture("objective_added", { id: d.id, weeks: d.defaultWeeks, count: items.length + 1 });
+      /* Suivre un test = planifier son test (30/11, activation) : la feuille s'ouvre, refermable. */
+      if (d.measure.kind === "metric") setPlanMetric(d.measure.metric);
+    }
   }
   const metricId = (m: MetricKey) => `metric:${m}`;
   /* Séances qui comptent : faites depuis le départ de l'objectif et qui le travaillent (programme ou pas). */
@@ -307,8 +422,22 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
   const countFrom = (d: ObjectiveDef) => addDays(itemFor(d.id).start, -COUNT_BACK_DAYS);
   const counted = (d: ObjectiveDef) => { const from = countFrom(d); return data.sessions.filter(x => x.done && x.date >= from && servesObjective(d, x)).length; };
   async function unfollow(id: string) {
-    if (await save(items.filter(i => i.id !== id))) posthog.capture("objective_removed", { id });
+    const ok = await save(items.filter(i => i.id !== id));
+    if (ok) posthog.capture("objective_removed", { id });
+    return ok;
   }
+  /* Retrait depuis une carte de l'onglet Objectifs (30/11) : même écriture que la liste, réponse à l'appelant. */
+  const unfollowRef = useRef(unfollow); unfollowRef.current = unfollow;
+  const itemsRef = useRef(items); itemsRef.current = items;
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ id: string; done?: (ok: boolean) => void }>).detail;
+      if (!d?.id || !itemsRef.current.some(i => i.id === d.id)) { d?.done?.(false); return; }
+      void unfollowRef.current(d.id).then(ok => d.done?.(!!ok));
+    };
+    window.addEventListener(OBJECTIVE_UNFOLLOW, on);
+    return () => window.removeEventListener(OBJECTIVE_UNFOLLOW, on);
+  }, []);
 
   /* Bloc objectif dans la fiche : cible et date, avancement, courbe projetée, modifier. */
   /* Courbe de l'objectif (toutes les valeurs + tracé jusqu'à la cible), sous l'en-tête de la fiche. */
@@ -352,9 +481,23 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
       const d = defById(metricId(m), sport);
       if (!d || !items.some(i => i.id === d.id)) return null;
       const p = measure(d), it = itemFor(d.id);
-      if (p.target === null) return null;
       const unit = METRIC_DISPLAY[m]?.unit ?? p.unit, n = counted(d);
+      const plan = planOf(m);
+      if (p.target === null) {
+        /* Cible = celle choisie pour le prochain test (30/11), jamais calculée. */
+        const rec = p.record ?? p.current, tg = plan.target, low = lowerIsBetter(m);
+        const start = p.points[0]?.value ?? null;
+        const reached = tg !== null && rec !== null && (low ? rec <= tg : rec >= tg);
+        const pct = tg !== null && rec !== null && start !== null && tg !== start ? Math.max(0, Math.min(100, ((rec - start) / (tg - start)) * 100)) : 0;
+        return {
+          planned: plan.next ? fmtDate(plan.next) : null, more: plan.more, pending: !!plan.pending,
+          target: tg !== null ? fmtValue(tg, unit) : null, date: fmtDate(it.deadline), reached, current: rec === null ? null : fmtValue(rec, unit), pct: Math.round(pct),
+          remaining: tg !== null && rec !== null && !reached ? `${T("Il te reste", "Il lui reste")} ${fmtValue(Math.abs(tg - rec), unit).trim()}` : null,
+          sessions: n > 0 ? servedSessionsText(d, n) : null, newRecord: !!p.newRecord,
+        };
+      }
       return {
+        planned: plan.next ? fmtDate(plan.next) : null, more: plan.more, pending: !!plan.pending,
         target: fmtValue(p.target, unit), date: fmtDate(it.deadline), reached: p.reached, current: p.current !== null ? fmtValue(p.current, unit) : null,
         pct: Math.max(0, Math.round(progressPct(p))),
         remaining: p.current !== null && !p.reached ? `${T("Il te reste", "Il lui reste")} ${fmtValue(Math.abs(p.target - (unit === "kg" ? Math.round(p.current * 2) / 2 : p.current)), unit).trim()}` : null,
@@ -362,9 +505,19 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
       };
     },
     /* « Je le teste en séance » depuis « Renseigne ton 1er test » (pas côté coach). */
-    planTest: coach ? undefined : (m, onClose) => <PlanTestSheet metric={m} onClose={onClose} />,
+    planTest: (m, onClose) => planSheet(m, onClose),
+    onPlan: m => setPlanMetric(m),
+    plan: m => planOf(m),
+    openPlanned: m => openPlanned(m),
+    cancelPlanned: m => { void cancelPlanned(m); },
     /* La courbe seule : TestsPanel la pose dans l'encadré qui contient aussi l'historique et l'ajout. */
-    panel: m => { const d = defById(metricId(m), sport); if (!d || !items.some(i => i.id === d.id)) return null; const p = measure(d); return p.points.length ? <Curve p={p} deadline={itemFor(d.id).deadline} /> : null; },
+    /* La même trajectoire que la carte de l'onglet Objectifs (même calcul, même dessin), en grand (30/11). */
+    panel: m => {
+      const d = defById(metricId(m), sport);
+      if (!d || !items.some(i => i.id === d.id)) return null;
+      const t = objectiveTrajectory(d, itemFor(d.id), liveData, today);
+      return t ? <ObjectiveTrajectory t={t} unit={METRIC_DISPLAY[m]?.unit ?? ""} size="page" /> : null;
+    },
     /* « Pour y arriver » : sous l'historique et l'ajout d'un résultat (Gildas, 25/11 : historique juste sous la courbe). */
     /* Sur TOUTE fiche de test (Gildas, 25/11 : un test non suivi doit aussi montrer ses programmes). Non suivi :
        pas de compte de séances ni de test à préparer, échéance par défaut pour le générateur. */
@@ -410,7 +563,9 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
 
   return (
     <>
-      <section style={{ marginBottom: 26 }}>
+      {planMetric && planSheet(planMetric, () => setPlanMetric(null))}
+      {/* P4 : la vue Progression porte déjà les cartes ; la liste des tests (détail) n'en remet pas. */}
+      {hideRail ? (err ? <div role="alert" style={{ marginBottom: 12, fontSize: 13, color: "#ff8a55" }}>{err}</div> : null) : <section style={{ marginBottom: 26 }}>
         <div style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -16px", padding: "2px 16px 8px", scrollbarWidth: "none" }}>
           {followed.map(d => {
             const it = itemFor(d.id), p = measure(d);
@@ -439,7 +594,7 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
           )}
         </div>
         {err && <div role="alert" style={{ marginTop: 8, fontSize: 13, color: "#ff8a55" }}>{err}</div>}
-      </section>
+      </section>}
 
       <div id="obj-tests" style={{ scrollMarginTop: 80 }}>
         {children(api)}
@@ -470,33 +625,57 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
         </div>
       </InBody>)}
 
-      {editDef && (() => {
-        const it = itemFor(editDef.id);
-        return (
-          <InBody><Sheet title={editDef.label} sub="Le tracé repart de ta valeur actuelle. L'historique reste." onClose={() => setEditing(null)}>
-            <div style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#8a8f94", margin: "6px 0 8px" }}>Échéance</div>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {WEEKS.map(w => {
-                const on = weeksBetween(it.start, it.deadline) === w;
-                return (
-                  <button key={w} type="button" aria-pressed={on} onClick={async () => { if (await save(items.map(i => i.id === editDef.id ? { ...i, deadline: addDays(i.start, w * 7) } : i))) posthog.capture("objective_deadline_changed", { id: editDef.id, weeks: w }); }}
-                    style={{ border: `1.5px solid ${on ? "#171b1f" : "rgba(0,0,0,.12)"}`, background: on ? "#171b1f" : "#fff", color: on ? "#fff" : "#171b1f", borderRadius: 10, padding: "8px 11px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-                    {w} sem. · {fmtDate(addDays(it.start, w * 7))}
-                  </button>
-                );
-              })}
-            </div>
-            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 10, border: "1.5px solid rgba(0,0,0,.12)", borderRadius: 12, padding: "8px 12px", fontSize: 14, fontWeight: 700 }}>
-              <span>Une date précise</span>
-              <input type="date" value={it.deadline} min={addDays(today, 7)} aria-label="Date de l'échéance"
-                onChange={async e => { const v = e.target.value; if (v && v > today && await save(items.map(i => i.id === editDef.id ? { ...i, deadline: v } : i))) posthog.capture("objective_deadline_changed", { id: editDef.id, custom: true }); }}
-                style={{ border: 0, fontSize: 14, fontWeight: 700, color: "#171b1f", background: "transparent" }} />
-            </label>
-            <button type="button" onClick={async () => { if (await save(items.filter(i => i.id !== editDef.id))) { posthog.capture("objective_removed", { id: editDef.id }); setEditing(null); setOpenOther(null); } }}
-              style={{ width: "100%", marginTop: 18, border: 0, borderRadius: 14, padding: 14, fontSize: 15, fontWeight: 700, color: "#d44000", background: "#f1f0ee", cursor: "pointer" }}>Retirer cet objectif</button>
-          </Sheet></InBody>
-        );
-      })()}
+      {editDef && (
+        <EditObjectiveSheet label={editDef.label} item={itemFor(editDef.id)} today={today}
+          onClose={() => setEditing(null)}
+          onSave={async (deadline, custom) => {
+            const ok = await save(items.map(i => i.id === editDef.id ? { ...i, deadline } : i));
+            if (ok) { posthog.capture("objective_deadline_changed", custom ? { id: editDef.id, custom: true } : { id: editDef.id, weeks: weeksBetween(itemFor(editDef.id).start, deadline) }); setEditing(null); }
+          }}
+          onRemove={async () => { if (await save(items.filter(i => i.id !== editDef.id))) { posthog.capture("objective_removed", { id: editDef.id }); setEditing(null); setOpenOther(null); } }} />
+      )}
     </>
+  );
+}
+
+/* Modifier l'objectif (30/11) : choisir une date ne l'enregistre plus aussitôt. « Enregistrer » valide et ferme ;
+   « Retirer cet objectif » est un lien discret en dessous (avant, valider la date laissait ce seul bouton en vue). */
+function EditObjectiveSheet({ label, item, today, onClose, onSave, onRemove }: {
+  label: string; item: ObjectiveItem; today: string;
+  onClose: () => void; onSave: (deadline: string, custom: boolean) => Promise<void>; onRemove: () => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(item.deadline);
+  const [custom, setCustom] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const changed = draft !== item.deadline;
+  return (
+    <InBody><Sheet title={label} onClose={onClose}>
+      <div style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#8a8f94", margin: "6px 0 8px" }}>Date du test</div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {WEEKS.map(w => {
+          const d = addDays(item.start, w * 7), on = draft === d;
+          return (
+            <button key={w} type="button" aria-pressed={on} onClick={() => { setDraft(d); setCustom(false); }}
+              style={{ border: `1.5px solid ${on ? "#171b1f" : "rgba(0,0,0,.12)"}`, background: on ? "#171b1f" : "#fff", color: on ? "#fff" : "#171b1f", borderRadius: 10, padding: "8px 11px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+              {w} sem. · {fmtDate(d)}
+            </button>
+          );
+        })}
+      </div>
+      <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 10, border: `1.5px solid ${custom ? "#171b1f" : "rgba(0,0,0,.12)"}`, borderRadius: 12, padding: "8px 12px", fontSize: 14, fontWeight: 700 }}>
+        <span>Une date précise</span>
+        <input type="date" value={draft} min={addDays(today, 7)} aria-label="Date du test"
+          onChange={e => { const v = e.target.value; if (v && v > today) { setDraft(v); setCustom(true); } }}
+          style={{ border: 0, fontSize: 16, fontWeight: 700, color: "#171b1f", background: "transparent" }} />
+      </label>
+      <button type="button" disabled={!changed || busy} onClick={async () => { setBusy(true); await onSave(draft, custom); setBusy(false); }}
+        style={{ width: "100%", marginTop: 18, border: 0, borderRadius: 14, padding: 15, fontSize: 15.5, fontWeight: 800, color: "#fff", background: changed ? "linear-gradient(180deg,#f04a08,#d44000)" : "#d9d6d1", cursor: changed ? "pointer" : "default", opacity: busy ? .7 : 1 }}>
+        {busy ? "…" : "Enregistrer"}
+      </button>
+      <button type="button" onClick={async () => { setBusy(true); await onRemove(); setBusy(false); }}
+        style={{ display: "block", margin: "14px auto 0", border: 0, background: "none", padding: 6, fontSize: 13.5, fontWeight: 700, color: "#8a8f94", cursor: "pointer", fontFamily: "inherit" }}>
+        Retirer cet objectif
+      </button>
+    </Sheet></InBody>
   );
 }

@@ -13,6 +13,7 @@ import { haptic } from "@/lib/native";
 import { useState, useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
+import { openProgramSheet } from "@/lib/programSheet";
 import { notifyOnboardingProgressSoon } from "@/lib/onboardingProgress";
 import { format, addDays, subDays, startOfWeek } from "date-fns";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
@@ -963,7 +964,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                 {todaySessions.length === 0 && (
                     <EmptyDayCard
                       onAddFree={() => { setAddSessionInitialName(undefined); setShowAddSession(true); }}
-                      onProgram={sandboxMode ? undefined : () => router.push("/programmes")}
+                      onProgram={sandboxMode ? undefined : () => openProgramSheet(h => router.push(h))}
                     />
                 )}
                 {todaySessions.map((s) => (

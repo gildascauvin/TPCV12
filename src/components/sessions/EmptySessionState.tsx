@@ -1,6 +1,7 @@
 "use client";
 
 import { getSessionTemplates } from "@/lib/sessionTemplates";
+import { openProgramSheet } from "@/lib/programSheet";
 
 interface Props {
   sport: string | null;
@@ -36,11 +37,11 @@ export default function EmptySessionState({ sport, label, onAdd }: Props) {
         + {label} →
       </button>
 
-      <a
-        href="https://www.theperfclub.com/bibliotheque-de-programmes-dentrainement-sportif/"
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
+      {/* La bibliothèque s'ouvre sur place, dans la feuille des programmes du Planning (30/11, Gildas). */}
+      <button
+        type="button"
+        onClick={() => openProgramSheet(h => { window.location.href = h; })}
+        style={{ width: "100%", cursor: "pointer", fontFamily: "inherit",
           display: "flex", alignItems: "center", justifyContent: "space-between",
           marginTop: 12, padding: "12px 14px",
           background: "#f7f8f9", borderRadius: 16,
@@ -56,7 +57,7 @@ export default function EmptySessionState({ sport, label, onAdd }: Props) {
           </div>
         </div>
         <span style={{ fontSize: 16, color: "#8a8f94" }}>›</span>
-      </a>
+      </button>
     </div>
   );
 }

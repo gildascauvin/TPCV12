@@ -29,13 +29,13 @@ export async function GET(req: Request) {
   const admin = createAdminClient();
   const since = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
   const subj = l.athleteUserId ? `subject_user_id.eq.${l.athleteUserId},subject_coach_athlete_id.eq.${l.coachAthleteId}` : `subject_coach_athlete_id.eq.${l.coachAthleteId}`;
-  const sessQ = admin.from("sessions").select("date,done,rpe,duration,name,notes").gte("date", since);
+  const sessQ = admin.from("sessions").select("id,date,done,rpe,duration,name,notes,exercise_media").gte("date", since);
   const [objs, results, reps, sessions, profile] = await Promise.all([
     admin.from("objectives").select("objective_id,start_date,deadline").eq(l.owner.col, l.owner.val).order("created_at"),
     admin.from("test_results").select("id,test_id,date,value,unit,video_url").or(subj).order("date"),
     admin.from("strength_reps").select("id,test_id,date,reps,weight").or(subj).order("date"),
     /* Sans compte, ses séances vivent dans coach_sessions (athlete_id = fiche coach). */
-    l.athleteUserId ? sessQ.eq("user_id", l.athleteUserId) : admin.from("coach_sessions").select("date,done,rpe,duration,name,notes").eq("athlete_id", l.coachAthleteId).gte("date", since),
+    l.athleteUserId ? sessQ.eq("user_id", l.athleteUserId) : admin.from("coach_sessions").select("id,date,done,rpe,duration,name,notes,exercise_media").eq("athlete_id", l.coachAthleteId).gte("date", since),
     l.athleteUserId ? admin.from("profiles").select("freq_target").eq("user_id", l.athleteUserId).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
   const err = [objs, results, reps, sessions, profile].find(r => r.error)?.error;

@@ -10,6 +10,8 @@ import { useStreak, refreshStreak, localToday, unseenRewards, markRewardsSeen } 
 import type { Reward, RewardKey } from "@/lib/streak";
 import { WeekStrip, RewardRail, RewardReveal, streakLine, recordLine } from "@/components/streak/StreakView";
 import { Flame } from "@/components/streak/Flame";
+import { useSheetDismiss } from "@/hooks/useSheetDismiss";
+import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
 
 /* Puce de série du header (P1, 24/11/2026) : remplace la checklist d'onboarding côté sportif, à la même
    place. 🔥 et le nombre de jours, rien d'autre (Gildas : pas d'action écrite dans la puce, pas d'anneau).
@@ -17,7 +19,6 @@ import { Flame } from "@/components/streak/Flame";
    s'ouvre seul une fois par jour tant que les premières récompenses ne sont pas toutes gagnées et que
    la journée n'est pas validée. Côté coach, la checklist reste (voir CalendarHeader). */
 
-const SHEET_W = 520;
 const AUTO_KEY = "tpc_streak_auto_opened";
 const FIRST_STEPS = new Set(["form", "build", "adjust", "unlock"]);
 
@@ -29,6 +30,7 @@ export default function StreakPill() {
   const s = useStreak(!sandbox);
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<RewardKey | null>(null);
+  const drag = useSheetDismiss(() => setOpen(false), open);
   const [fresh, setFresh] = useState<Reward | null>(null);
   const installMode = useInstallMode();
 
@@ -101,15 +103,16 @@ export default function StreakPill() {
       </button>
       {open && createPortal(
         <>
-          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 2147483090, background: "rgba(4,6,8,.45)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }} />
+          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 2147483090, background: SHEET_BACKDROP }} />
           <div role="dialog" aria-modal="true" aria-label="Ta série" style={{
-            position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483095, width: `min(${SHEET_W}px, 100vw)`,
-            maxHeight: "88dvh", overflowY: "auto", animation: "sheetInUp .32s cubic-bezier(.32,.72,0,1)",
-            background: "#1a1f24", borderTop: "1px solid rgba(255,255,255,.14)", borderRadius: "28px 28px 0 0",
-            padding: "10px 18px calc(22px + env(safe-area-inset-bottom, 0px))",
-            boxShadow: "0 -20px 50px rgba(0,0,0,.55)", color: "#fff",
-          }}>
-            <div aria-hidden style={{ width: 38, height: 4, borderRadius: 4, background: "rgba(255,255,255,.22)", margin: "0 auto 4px" }} />
+            position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483095, width: SHEET_NARROW,
+            maxHeight: "88dvh", overflowY: "auto", animation: SHEET_IN,
+            background: "#1a1f24", borderRadius: SHEET_RADIUS,
+            padding: "0 18px calc(22px + env(safe-area-inset-bottom, 0px))",
+            boxShadow: SHEET_SHADOW, color: "#fff", ...drag.style,
+          }} ref={drag.contentRef}>
+            <SheetGrip dark handle={drag.handle} />
+            <SheetClose dark onClose={() => setOpen(false)} />
             {(
 
               <>
@@ -122,13 +125,17 @@ export default function StreakPill() {
                 <div style={{ marginTop: 14 }}><WeekStrip s={s} /></div>
                 <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.5)", textAlign: "center", marginTop: 10 }}>{recordLine(s)}</div>
                 {fresh && <div style={{ marginTop: 14 }}><RewardReveal r={fresh} /></div>}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "16px 0 6px" }}>
-                  <span style={{ fontSize: 15, fontWeight: 800 }}>Récompenses</span>
-                  <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.5)" }}>{earned} sur {s.rewards.length}</span>
-                </div>
-                <RewardRail rewards={s.rewards} next={s.next} selected={selected}
-                  onSelect={k => { setSelected(k); posthog.capture("streak_reward_selected", { reward: k }); }}
-                  onGo={r => runReward(r)} />
+                {/* P4 (28/11) : la grille de récompenses est remplacée par « Ta progression », le parcours de
+                   l'onglet Objectifs (trainingPath.ts). La série reste ici, le parcours là-bas. */}
+                <button type="button" onClick={() => { posthog.capture("streak_progression_opened"); setOpen(false); router.push("/conseils"); }}
+                  style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%", marginTop: 16, padding: "12px", borderRadius: 14, cursor: "pointer", fontFamily: "inherit", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", color: "#fff" }}>
+                  <span style={{ fontSize: 20, flexShrink: 0 }} aria-hidden>🧭</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14.5, fontWeight: 800 }}>Ta progression</span>
+                    <span style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,.62)", marginTop: 2 }}>Bien t&apos;entraîner, chapitre par chapitre</span>
+                  </span>
+                  <span style={{ opacity: .6 }} aria-hidden>›</span>
+                </button>
                 {installMode && (
                   <button onClick={() => { setOpen(false); runInstall("checklist"); }} style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%", marginTop: 10, padding: "11px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)", color: "#fff" }}>
                     <span style={{ fontSize: 18, flexShrink: 0 }}>📲</span>

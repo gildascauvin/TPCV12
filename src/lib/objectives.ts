@@ -178,11 +178,15 @@ export interface ObjectiveProgress {
   reached: boolean;
   lowerIsBetter: boolean;
   emptyHint: string | null;        // tant qu'il n'y a pas de départ
+  /* P4b (27/11/2026, Gildas) : pour un test, plus de cible calculée (gain fixe, non éditable, « ordre de
+     grandeur ») : l'objectif est de battre son record. record = meilleure valeur mesurée à ce jour. */
+  record?: number | null;
+  newRecord?: boolean;             // le dernier test a battu le record précédent
 }
 
 export interface ObjectiveData {
   tests: TestRow[]; results: TestResultRow[]; strengthReps: StrengthRepRow[];
-  sessions: { date: string; done: boolean; rpe: number | null; duration: number | null; name?: string | null; notes?: string | null }[];
+  sessions: { id?: string; date: string; done: boolean; rpe: number | null; duration: number | null; name?: string | null; notes?: string | null; exercise_media?: Record<string, { result?: { value?: string; unit?: string; testName?: string; target?: string } } | undefined> | null }[];
   wellness: WellnessDaily[];
   freqTarget: number;
 }
@@ -231,13 +235,13 @@ export function measureObjective(def: ObjectiveDef, state: ObjectivesState, d: O
     const unit = METRIC_DISPLAY[m.metric]?.unit ?? "";
     if (!startPt) return { ...base, unit, lowerIsBetter: lower, emptyHint: "Renseigne ton 1er test" };
     const start = startPt.value;
-    const gain = m.gainAbs ?? start * (m.gainPct ?? 0) / 100;
-    const target = lower ? start - gain : start + gain;
     const points = [{ date: state.start, value: start }, ...all.filter(p => p.date > state.start)];
     const current = points[points.length - 1].value;
-    const expectedNow = start + (target - start) * elapsed / total;
-    const delta = lower ? expectedNow - current : current - expectedNow;
-    return { ...base, unit, points, start, current, target, expectedNow, delta, reached: lower ? current <= target : current >= target, lowerIsBetter: lower };
+    const best = (vs: number[]) => vs.length ? (lower ? Math.min(...vs) : Math.max(...vs)) : null;
+    const record = best(all.map(p => p.value));
+    const prevBest = best(all.slice(0, -1).map(p => p.value));
+    const newRecord = all.length > 1 && prevBest !== null && (lower ? current < prevBest : current > prevBest);
+    return { ...base, unit, points, start, current, target: null, expectedNow: null, delta: null, reached: false, lowerIsBetter: lower, record, newRecord };
   }
 
   if (m.kind === "regularity") {

@@ -8,6 +8,7 @@ import { validDecision } from "@/lib/autoregDecisionRecord";
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { openProgramSheet } from "@/lib/programSheet";
 import dynamic from "next/dynamic";
 import posthog from "@/lib/ph";
 import { format, addDays, startOfWeek } from "date-fns";
@@ -707,10 +708,10 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
         program={ap?.program ?? null}
         currentWeek={ap ? programWeekIndex(ap.start_date, selectedDate) : -1}
         acclimatation={s0}
-        onEdit={ap ? () => router.push(`${prefix}/programmes?focus=${ap.program.id}`) : undefined}
+        onEdit={ap ? () => openProgramSheet(h => router.push(h), { focus: ap.program.id }, `${prefix}/planning`) : undefined}
         reconduireLabel="Reconduire"
         onReconduire={!ap && mine.length ? () => setReconduire({ athlete: a, session: mine[0] }) : undefined}
-        onLibrary={() => router.push(`${prefix}/programmes`)}
+        onLibrary={() => openProgramSheet(h => router.push(h), {}, `${prefix}/planning`)}
         freeLabel={freeLabelsFor(a)[monday] ?? null}
         onEditFreeLabel={label => setFreeLabelForWeek(a, monday, label)}
       />
@@ -904,7 +905,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
                 onDecide={() => { setDeck(null); openEditor(a); }}
                 onEditSession={sess => openCoachSession(sess, sessions, a.name.split(" ")[0], () => { setDeck(null); openEditor(a); })}
                 onAddSession={() => { setDeck(null); openCreator(a); }}
-                onProgram={sandboxMode ? undefined : () => router.push("/coach/programmes")}
+                onProgram={sandboxMode ? undefined : () => openProgramSheet(h => router.push(h), {}, "/coach/planning")}
                 programPill={programPillFor(a)}
                 onApplyAdjust={(session, pct) => canDecideFor(a) ? applyAutoregAdjust(a.id, session, pct) : Promise.resolve((markPrimingSource("decision", { athleteName: a.name.split(" ")[0] }), unlock()))}
                 onUndoAdjust={(session, original) => undoAutoregAdjust(a.id, session, original)}
@@ -1039,7 +1040,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
                 onAddSession={() => openCreator(a)}
                 onCheckin={a.user_id && !sandboxMode ? () => setCheckinFor(a) : undefined}
                 onCompleteSession={a.user_id && !sandboxMode ? sess => setCompletingFor({ athlete: a, session: sess }) : undefined}
-                onProgram={sandboxMode ? undefined : () => router.push("/coach/programmes")}
+                onProgram={sandboxMode ? undefined : () => openProgramSheet(h => router.push(h), {}, "/coach/planning")}
                 onApplyAdjust={(session, pct) => canDecideFor(a) ? applyAutoregAdjust(a.id, session, pct) : Promise.resolve((markPrimingSource("decision", { athleteName: a.name.split(" ")[0] }), unlock()))}
                 onUndoAdjust={(session, original) => undoAutoregAdjust(a.id, session, original)}
                 onAutoregDecided={() => markAutoregDecided(a.id)}
