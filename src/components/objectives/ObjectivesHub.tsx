@@ -21,7 +21,7 @@ import { OBJECTIVE_PLAN_DONE } from "@/components/objectives/CoachPlanTestSheet"
 import type { LibraryProgram } from "@/components/programs/ProgramLibraryBrowser";
 import { useRouter } from "next/navigation";
 import { openProgramSheet } from "@/lib/programSheet";
-import posthog from "posthog-js";
+import posthog from "@/lib/ph";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/lib/toast";
 import { sportIllustration } from "@/lib/sportPhoto";
