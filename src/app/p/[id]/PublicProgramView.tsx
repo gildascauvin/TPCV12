@@ -6,13 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 import type { Program, SessionTemplate, WeekTemplate } from "@/types";
 import { avgWeekRpe, loadBarColor } from "@/components/programs/SessionTemplateCard";
 import DayColumn, { WeekSessionCard } from "@/components/calendar/DayColumn";
+import PlanningCurve from "@/components/calendar/PlanningCurve";
+import { DARK_CARD_BG } from "@/lib/theme";
+import { planCurveDays } from "@/lib/planningCurve";
 import { NOT_STARTED_LABEL } from "@/lib/programReveal";
 import AlertBox from "@/components/calendar/AlertBox";
 import { computeAutoregSuggestion, suggestionSeverityColor, autoregHeadline, autoregAdvice, applyAutoregDifficulty, zoneRange } from "@/lib/autoregulation";
-import { relativeZoneLabel } from "@/lib/wellnessBaseline";
 import { syntheticBaselineFor } from "@/lib/sandboxFixtures";
 import { WELLNESS_RAMP } from "@/lib/wellness";
-import WellnessRing from "@/components/wellness/WellnessRing";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import AppBanner from "@/components/AppBanner";
 
@@ -221,8 +222,6 @@ export default function PublicProgramView({ program, coachName }: Props) {
      computeAutoregSuggestion — pas seulement le garde-fou absolu score<40. `program.id` sert
      d'ownerId (aucun effet fonctionnel, juste un seed stable par programme). */
   const simBaseline = syntheticBaselineFor(simScore, program.id);
-  const simDisplayScore = simBaseline?.relativeScore ?? simScore;
-  const simZoneLabel = relativeZoneLabel(simBaseline);
 
   /* Une évaluation par jour, sur la séance la plus dure du jour (même convention que /today —
      "séance non terminée à la plus haute difficulté prévue") — jamais un jour choisi à l'avance.
@@ -248,83 +247,49 @@ export default function PublicProgramView({ program, coachName }: Props) {
      charge (2026-09, retour explicite : "sur mobile on voit pas le programme car la zone du haut
      sticky est trop grande"). N'est plus fixé en permanence au-dessus du calendrier (Topbar + onglets
      restent seuls fixes) — défile avec les jours plutôt que de leur manger de la hauteur d'écran. */
+  /* Simulateur compact (01/12/2026, Gildas : le bloc + la courbe prenaient trop de hauteur) : une seule ligne
+     posée sur la courbe, qui montre l'effet (les zones descendent ou montent, flèches sur les jours concernés).
+     Plus de paragraphe ni de phrase de résultat à l'écran ; le résultat reste lu aux lecteurs d'écran. */
   const autoregBanner = (
-    <div style={{ margin: "10px 16px 14px", background: "linear-gradient(135deg,#161616,#282828 64%,#111)", borderRadius: 16, padding: "14px 16px", color: "#fff", position: "relative", overflow: "hidden", flexShrink: 0 }}>
-      <div style={{ position: "absolute", right: -40, top: -40, width: 130, height: 130, borderRadius: "50%", background: "rgba(212,64,0,.16)", filter: "blur(24px)", pointerEvents: "none" }} />
-      <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: isMd ? "row" : "column", alignItems: isMd ? "center" : "stretch", gap: isMd ? 20 : 14 }}>
-
-        {/* Pitch — 50/50 avec le simulateur en desktop. */}
-        <div style={{ flex: isMd ? "1 1 50%" : undefined }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
-            <span style={{ fontSize: 20 }}>⚡</span>
-            <h3 style={{ fontFamily: "var(--font-display)", margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-0.01em" }}>Programme autorégulé</h3>
-          </div>
-          <div style={{ fontSize: 14, color: "rgba(255,255,255,.65)", lineHeight: 1.55 }}>
-            Chaque jour, ThePerfClub compare ta forme à la séance prévue et te propose de l&apos;ajuster pour progresser mieux, plus longtemps et loin des blessures.
-          </div>
-        </div>
-
-        {/* Simulateur — encadré (comme le POC), ring + vrai vocabulaire de zone (Fatigué/
-            Équilibré/Frais), titre à gauche / score à droite (hiérarchie du POC Grok). */}
-        <div style={{ flex: isMd ? "1 1 50%" : undefined, minWidth: 0, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 16, padding: "13px 14px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 9 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: "rgba(255,255,255,.65)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              Simule ta forme
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 9, flexShrink: 0 }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#fff" }}>{simZoneLabel}</div>
-              <WellnessRing score={simDisplayScore} size={50} strokeWidth={5} dark />
-            </div>
-          </div>
-
-          <input
-            type="range" min={0} max={100} value={simScore}
-            onChange={e => handleSliderChange(parseInt(e.target.value, 10))}
-            className="tpc-autoreg-slider"
-            style={{ width: "100%", height: 7, borderRadius: 8, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
-          />
-          <style>{`
-            .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
-            .tpc-autoreg-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
-          `}</style>
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 9.5, fontWeight: 800, color: "rgba(255,255,255,.4)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-            <span>Fatigué</span>
-            <span>Frais</span>
-          </div>
-
-          <div style={{ marginTop: 9, fontSize: 12.5, color: "rgba(255,255,255,.9)", lineHeight: 1.45 }}>
-            {!impactedDays.length ? (
-              "Aucun écart marqué : la semaine reste comme prévu."
-            ) : (
-              <>
-                {impactedDays.some(d => d.suggestion.icon === "🚨") ? "🚨" : impactedDays[0].suggestion.icon}{" "}
-                {impactedDays[0].suggestion.dir === "low" ? "Alléger" : "Augmenter la charge"} recommandé sur{" "}
-                {impactedDays.map((d, i) => (
-                  <span key={d.day}>{i > 0 && ", "}<b>{DAY_NAMES[d.day]}</b></span>
-                ))}.
-              </>
-            )}
-          </div>
-        </div>
+    <div style={{ margin: "10px 16px 4px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: isMd ? 16 : 10, color: "#fff" }}>
+      <span style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", flexShrink: 0 }}>⚡ Ton programme s&apos;ajuste chaque jour à ta forme</span>
+      {/* Mobile : le curseur sur sa propre ligne, sous le titre et le score (pas de recomposition au glisser). */}
+      <div style={{ flex: isMd ? "1 1 260px" : "1 1 100%", order: isMd ? 0 : 3, minWidth: isMd ? 220 : 0, maxWidth: isMd ? 520 : undefined, display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Fatigué</span>
+        <input
+          type="range" min={0} max={100} value={simScore} aria-label="Simule ta forme"
+          onChange={e => handleSliderChange(parseInt(e.target.value, 10))}
+          className="tpc-autoreg-slider"
+          style={{ flex: 1, minWidth: 0, height: 7, borderRadius: 8, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
+        />
+        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Frais</span>
+        <style>{`
+          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+        `}</style>
       </div>
+      <span aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+        {!impactedDays.length ? "Aucun écart marqué : la semaine reste comme prévu."
+          : `${impactedDays[0].suggestion.dir === "low" ? "Alléger" : "Augmenter la charge"} recommandé sur ${impactedDays.map(d => DAY_NAMES[d.day]).join(", ")}.`}
+      </span>
     </div>
   );
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#f1f0ee", display: "flex", flexDirection: "column" }}>
+    <div style={{ position: "fixed", inset: 0, background: DARK_CARD_BG, color: "#fff", display: "flex", flexDirection: "column" }}>
 
       {!inApp && !isEmbedded && <AppBanner source="public_program" />}
 
       {/* Topbar */}
-      {!inApp && <div style={{ background: "#fff", borderBottom: "1px solid rgba(0,0,0,.08)", height: 56, padding: "0 18px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      {!inApp && <div style={{ background: "transparent", borderBottom: "1px solid rgba(255,255,255,.08)", height: 56, padding: "0 18px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {!isEmbedded && <a href="/" style={{ color: "#8a8f94", fontSize: 20, textDecoration: "none", padding: "4px 6px" }}>←</a>}
+          {!isEmbedded && <a href="/" style={{ color: "rgba(255,255,255,.6)", fontSize: 20, textDecoration: "none", padding: "4px 6px" }}>←</a>}
           <div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em", lineHeight: 1.1 }}>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#fff", letterSpacing: "-0.02em", lineHeight: 1.1 }}>
               {program.name}
             </div>
             {coachName && (
-              <div style={{ fontSize: 11, color: "#8a8f94", lineHeight: 1 }}>par {coachName}</div>
+              <div style={{ fontSize: 11, color: "rgba(255,255,255,.55)", lineHeight: 1 }}>par {coachName}</div>
             )}
           </div>
         </div>
@@ -334,9 +299,9 @@ export default function PublicProgramView({ program, coachName }: Props) {
             style={{
               display: "flex", alignItems: "center", gap: 6, flexShrink: 0,
               padding: "7px 12px", borderRadius: 12, cursor: "pointer",
-              border: `1.5px solid ${linkCopied ? "#d44000" : "rgba(0,0,0,.10)"}`,
-              background: linkCopied ? "rgba(212,64,0,0.06)" : "#fff",
-              color: linkCopied ? "#d44000" : "#8a8f94", fontSize: 13, fontWeight: 700,
+              border: `1.5px solid ${linkCopied ? "#f04a08" : "rgba(255,255,255,.16)"}`,
+              background: linkCopied ? "rgba(212,64,0,0.16)" : "rgba(255,255,255,.06)",
+              color: linkCopied ? "#ff8a55" : "rgba(255,255,255,.8)", fontSize: 13, fontWeight: 700,
             }}
           >
             {linkCopied ? "✓ Copié" : "🔗 Partager"}
@@ -363,7 +328,7 @@ export default function PublicProgramView({ program, coachName }: Props) {
       </div>}
 
       {/* Week tabs */}
-      <div style={{ background: "#fff", borderBottom: "1px solid rgba(0,0,0,.08)", padding: "0 18px", display: "flex", alignItems: "flex-end", height: 56, gap: 0, overflowX: "auto", flexShrink: 0 }}>
+      <div style={{ background: "transparent", borderBottom: "1px solid rgba(255,255,255,.08)", padding: "0 18px", display: "flex", alignItems: "flex-end", height: 56, gap: 0, overflowX: "auto", flexShrink: 0 }}>
         {program.template.weeks.map((_, i) => {
           const avg = weekAvgLoads[i];
           const barH = Math.max(4, Math.round((avg / maxAvgLoad) * 26));
@@ -375,7 +340,7 @@ export default function PublicProgramView({ program, coachName }: Props) {
               style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 3, padding: "0 4px 8px", borderBottom: isActive ? "2.5px solid #d44000" : "2.5px solid transparent", flexShrink: 0, cursor: "pointer" }}
             >
               <div style={{ width: 18, height: barH, borderRadius: "2px 2px 0 0", background: loadBarColor(avg), opacity: isActive ? 1 : 0.55 }} />
-              <span style={{ fontSize: 11, fontWeight: isActive ? 800 : 500, color: isActive ? "#171b1f" : "#8a8f94", padding: "0 4px" }}>S{i + 1}</span>
+              <span style={{ fontSize: 11, fontWeight: isActive ? 800 : 500, color: isActive ? "#fff" : "rgba(255,255,255,.5)", padding: "0 4px" }}>S{i + 1}</span>
             </div>
           );
         })}
@@ -411,6 +376,16 @@ export default function PublicProgramView({ program, coachName }: Props) {
         scrollSnapType: "x proximity",
         scrollbarWidth: "thin",
       }}>
+        {/* Courbe du Programme (01/12/2026) : la même lecture que l'anneau, jour par jour. La zone suit la
+            récupération du simulateur ci-dessus : en la baissant, les zones descendent sous le prévu. */}
+        <div style={{ gridColumn: "1 / -1", marginBottom: -10 }}>
+          <PlanningCurve variant="grid" gap={10} days={planCurveDays(daySuggestions.map(({ targetSession, suggestion }) => {
+            const planned = targetSession?.target_difficulty ?? null;
+            if (planned == null || !suggestion) return { plan: planned };
+            const z = zoneRange(applyAutoregDifficulty(planned, suggestion.reco), suggestion.dir);
+            return { plan: planned, zone: { low: z.zoneLow, high: z.zoneHigh } };
+          }))} />
+        </div>
         {DAYS.map((day, dayIdx) => {
           const daySessions = (week[day] ?? []) as SessionTemplate[];
           const prevSess = (week[DAYS[dayIdx - 1]] ?? []) as SessionTemplate[];
@@ -433,6 +408,7 @@ export default function PublicProgramView({ program, coachName }: Props) {
           return (
             <DayColumn
               key={day}
+              curveMode
               date={date}
               sessions={cols}
               todayStr="2000-01-01" wellness={null}
@@ -457,7 +433,7 @@ export default function PublicProgramView({ program, coachName }: Props) {
       </div>
 
       {/* Bottom CTA */}
-      {!inApp && <div style={{ background: "#fff", borderTop: "1px solid rgba(0,0,0,.08)", padding: "12px 18px 20px", display: "flex", justifyContent: "center", gap: 10, flexShrink: 0 }}>
+      {!inApp && <div style={{ background: "rgba(10,12,14,.96)", borderTop: "1px solid rgba(255,255,255,.08)", padding: "12px 18px 20px", display: "flex", justifyContent: "center", gap: 10, flexShrink: 0 }}>
         {claimed ? (
           <div style={{ fontFamily: "var(--font-display)", flex: 1, textAlign: "center", padding: "14px 0", fontSize: 15, fontWeight: 700, color: "#2f9e44" }}>
             ✓ Programme ajouté à ta bibliothèque !
@@ -472,8 +448,8 @@ export default function PublicProgramView({ program, coachName }: Props) {
           </button>
         ) : (
           <div style={{ width: isMd ? undefined : "100%", display: "flex", flexDirection: isMd ? "row" : "column", alignItems: "center", justifyContent: "center", gap: isMd ? 16 : 10 }}>
-            <div style={{ maxWidth: isMd ? 380 : undefined, fontSize: 12.5, color: "#8a8f94", lineHeight: 1.4, textAlign: isMd ? "left" : "center" }}>
-              <b style={{ display: "block", color: "#171b1f", marginBottom: 1 }}>Progresse mieux, loin des blessures.</b>
+            <div style={{ maxWidth: isMd ? 380 : undefined, fontSize: 12.5, color: "rgba(255,255,255,.6)", lineHeight: 1.4, textAlign: isMd ? "left" : "center" }}>
+              <b style={{ display: "block", color: "#fff", marginBottom: 1 }}>Progresse mieux, loin des blessures.</b>
               Personnalise ce programme et active l&apos;autorégulation.
             </div>
             <button

@@ -18,9 +18,10 @@ import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { avgWeekRpe, loadBarColor } from "@/components/programs/SessionTemplateCard";
 import PeriodPill from "@/components/calendar/PeriodPill";
 import { computeAutoregSuggestion, suggestionSeverityColor, autoregHeadline, autoregAdvice, applyAutoregDifficulty, zoneRange } from "@/lib/autoregulation";
-import { relativeZoneLabel } from "@/lib/wellnessBaseline";
+import PlanningCurve from "@/components/calendar/PlanningCurve";
+import { DARK_CARD_BG } from "@/lib/theme";
+import { planCurveDays } from "@/lib/planningCurve";
 import { syntheticBaselineFor } from "@/lib/sandboxFixtures";
-import WellnessRing from "@/components/wellness/WellnessRing";
 import { WELLNESS_RAMP } from "@/lib/wellness";
 
 // Même rampe que WellnessRing/wellnessColor (wellness.ts) — la jauge horizontale du simulateur
@@ -381,8 +382,6 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
      forcément un) — la simulation reste cohérente d'un render à l'autre. Désactivé (repli neutre,
      targetSession/suggestion toujours null) pour le builder in-app. */
   const simBaseline = showAutoregSimulator ? syntheticBaselineFor(simScore, "program-builder-sim") : null;
-  const simDisplayScore = Math.round(simBaseline?.relativeScore ?? simScore);
-  const simZoneLabel = relativeZoneLabel(simBaseline, role);
   const daySuggestions = DAYS.map(day => {
     if (!showAutoregSimulator) return { day, targetSession: null as SessionTemplate | null, suggestion: null };
     const sessions = (week[day] ?? []) as SessionTemplate[];
@@ -638,66 +637,38 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
       </>
     );
 
+  /* Simulateur compact (01/12/2026, même ligne que /p/) : l'effet se lit sur la courbe, plus de paragraphe. */
   const autoregBanner = !showAutoregSimulator ? null : (
-    <div style={{ margin: "10px 16px 14px", background: "linear-gradient(135deg,#161616,#282828 64%,#111)", borderRadius: 16, padding: "14px 16px", color: "#fff", position: "relative", overflow: "hidden", flexShrink: 0 }}>
-      <div style={{ position: "absolute", right: -40, top: -40, width: 130, height: 130, borderRadius: "50%", background: "rgba(212,64,0,.16)", filter: "blur(24px)", pointerEvents: "none" }} />
-      <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: isMd ? "row" : "column", alignItems: isMd ? "center" : "stretch", gap: isMd ? 20 : 14 }}>
-
-        {/* Pitch — 50/50 avec le simulateur en desktop. */}
-        <div style={{ flex: isMd ? "1 1 50%" : undefined }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7 }}>
-            <span style={{ fontSize: 20 }}>⚡</span>
-            <h3 style={{ fontFamily: "var(--font-display)", margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-0.01em" }}>Programme autorégulé</h3>
-          </div>
-          <div style={{ fontSize: 14, color: "rgba(255,255,255,.65)", lineHeight: 1.55 }}>
-            {role === "coach"
-              ? "Chaque jour, ThePerfClub compare la forme de tes sportifs à la séance prévue et te propose de l'ajuster pour progresser mieux, plus longtemps et loin des blessures."
-              : "Chaque jour, ThePerfClub compare ta forme à la séance prévue et te propose de l'ajuster pour progresser mieux, plus longtemps et loin des blessures."}
-          </div>
-        </div>
-
-        {/* Simulateur — même encadré que PublicProgramView.tsx (/p/[id]). */}
-        <div style={{ flex: isMd ? "1 1 50%" : undefined, minWidth: 0, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 16, padding: "13px 14px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 9 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: "rgba(255,255,255,.65)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              {role === "coach" ? "Simule leur forme" : "Simule ta forme"}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 9, flexShrink: 0 }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#fff" }}>{simZoneLabel}</div>
-              <WellnessRing score={simDisplayScore} size={50} strokeWidth={5} dark />
-            </div>
-          </div>
-
-          <input
-            type="range" min={0} max={100} value={simScore}
-            onChange={e => setSimScore(Number(e.target.value))}
-            className="tpc-autoreg-slider"
-            style={{ width: "100%", height: 7, borderRadius: 8, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
-          />
-          <style>{`
-            .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
-            .tpc-autoreg-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
-          `}</style>
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 9.5, fontWeight: 800, color: "rgba(255,255,255,.4)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-            <span>Fatigué</span>
-            <span>Frais</span>
-          </div>
-
-          <div style={{ marginTop: 9, fontSize: 12.5, color: "rgba(255,255,255,.9)", lineHeight: 1.45 }}>{effectLine}</div>
-        </div>
+    <div style={{ margin: "10px 16px 4px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: isMd ? 16 : 10, color: "#fff" }}>
+      <span style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", flexShrink: 0 }}>{role === "coach" ? "⚡ Le programme s'ajuste chaque jour à la forme de tes sportifs" : "⚡ Ton programme s'ajuste chaque jour à ta forme"}</span>
+      {/* Mobile : le curseur sur sa propre ligne, sous le titre et le score (pas de recomposition au glisser). */}
+      <div style={{ flex: isMd ? "1 1 260px" : "1 1 100%", order: isMd ? 0 : 3, minWidth: isMd ? 220 : 0, maxWidth: isMd ? 520 : undefined, display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Fatigué</span>
+        <input
+          type="range" min={0} max={100} value={simScore} aria-label={role === "coach" ? "Simule leur forme" : "Simule ta forme"}
+          onChange={e => setSimScore(Number(e.target.value))}
+          className="tpc-autoreg-slider"
+          style={{ flex: 1, minWidth: 0, height: 7, borderRadius: 8, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
+        />
+        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Frais</span>
+        <style>{`
+          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+        `}</style>
       </div>
+      <span aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>{effectLine}</span>
     </div>
   );
 
   return (
-    <div style={{ position: "fixed", top: topOffset ?? 0, right: 0, bottom: 0, left: 0, background: "#f1f0ee", display: "flex", flexDirection: "column", zIndex: 2147483100 }}>
+    <div style={{ position: "fixed", top: topOffset ?? 0, right: 0, bottom: 0, left: 0, background: DARK_CARD_BG, color: "#fff", display: "flex", flexDirection: "column", zIndex: 2147483100 }}>
       {wizardHero}
       {/* Topbar */}
-      <div style={{ background: "#fff", borderBottom: "1px solid rgba(0,0,0,.08)", height: 56, padding: "0 18px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", color: "#8a8f94", fontSize: 20, padding: "4px 6px", borderRadius: 8, flexShrink: 0 }}>←</button>
+      <div style={{ background: "transparent", borderBottom: "1px solid rgba(255,255,255,.08)", height: 56, padding: "0 18px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: 20, padding: "4px 6px", borderRadius: 8, flexShrink: 0 }}>←</button>
         <input
           value={name} onChange={e => setName(e.target.value)}
-          style={{ flex: 1, fontSize: 16, fontWeight: 700, color: "#171b1f", border: "none", outline: "none", background: "transparent", letterSpacing: "-0.02em", minWidth: 0, fontFamily: "var(--font-display)" }}
+          style={{ flex: 1, fontSize: 16, fontWeight: 700, color: "#fff", border: "none", outline: "none", background: "transparent", letterSpacing: "-0.02em", minWidth: 0, fontFamily: "var(--font-display)" }}
           placeholder="Nom du programme"
         />
         {onShare && (
@@ -707,9 +678,9 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
             style={{
               display: "flex", alignItems: "center", gap: 6, flexShrink: 0,
               padding: "7px 12px", borderRadius: 12, whiteSpace: "nowrap",
-              border: `1.5px solid ${shareCopied ? "#d44000" : "rgba(0,0,0,.10)"}`,
-              background: shareCopied ? "rgba(212,64,0,0.06)" : "#fff",
-              color: shareCopied ? "#d44000" : "#8a8f94",
+              border: `1.5px solid ${shareCopied ? "#f04a08" : "rgba(255,255,255,.16)"}`,
+              background: shareCopied ? "rgba(212,64,0,0.16)" : "rgba(255,255,255,.06)",
+              color: shareCopied ? "#ff8a55" : "rgba(255,255,255,.8)",
               fontSize: 13, fontWeight: 700, cursor: sharing ? "not-allowed" : "pointer", opacity: sharing ? 0.6 : 1,
             }}
           >
@@ -720,11 +691,11 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
 
       {(() => {
         const pill = (
-          <PeriodPill tone="light"
+          <PeriodPill
             onPrev={() => setWeekIdx(i => Math.max(0, i - 1))} prevDisabled={weekIdx === 0}
             onNext={() => setWeekIdx(i => Math.min(template.weeks.length - 1, i + 1))} nextDisabled={weekIdx === template.weeks.length - 1}
           >
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 800, color: "#171b1f", padding: "0 4px", whiteSpace: "nowrap" }}>Semaine {weekIdx + 1} sur {template.weeks.length}</span>
+            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 800, color: "#fff", padding: "0 4px", whiteSpace: "nowrap" }}>Semaine {weekIdx + 1} sur {template.weeks.length}</span>
           </PeriodPill>
         );
         const bars = (
@@ -733,19 +704,19 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
               const avg = weekAvgLoads[i];
               const on = i === weekIdx;
               return (
-                <div {...pressable(() => setWeekIdx(i))} aria-label={`Semaine ${i + 1}`} key={i} onClick={() => setWeekIdx(i)} title={`Semaine ${i + 1}`} style={{ width: 14, flexShrink: 0, height: Math.max(4, Math.round((avg / maxAvgLoad) * 24)), borderRadius: "2px 2px 0 0", background: loadBarColor(avg), opacity: on ? 1 : 0.35, outline: on ? "2px solid #171b1f" : "none", outlineOffset: 1, cursor: "pointer" }} />
+                <div {...pressable(() => setWeekIdx(i))} aria-label={`Semaine ${i + 1}`} key={i} onClick={() => setWeekIdx(i)} title={`Semaine ${i + 1}`} style={{ width: 14, flexShrink: 0, height: Math.max(4, Math.round((avg / maxAvgLoad) * 24)), borderRadius: "2px 2px 0 0", background: loadBarColor(avg), opacity: on ? 1 : 0.35, outline: on ? "2px solid #fff" : "none", outlineOffset: 1, cursor: "pointer" }} />
               );
             })}
           </div>
         );
         const actions = (
           <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "flex-end", flexShrink: 0 }}>
-            <button onClick={() => setShowReconduire(true)} style={{ padding: "6px 11px", borderRadius: 12, border: "1px solid rgba(0,0,0,.12)", cursor: "pointer", background: "#fff", color: "#62686e", fontWeight: 700, fontSize: 11, whiteSpace: "nowrap" }}>
+            <button onClick={() => setShowReconduire(true)} style={{ padding: "6px 11px", borderRadius: 12, border: "1px solid rgba(255,255,255,.16)", cursor: "pointer", background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.85)", fontWeight: 700, fontSize: 11, whiteSpace: "nowrap" }}>
               Reconduire →
             </button>
             {template.weeks.length > 1 && (
               <div ref={weekMenuRef} style={{ position: "relative" }}>
-                <button aria-label="Plus d'actions sur la semaine" onClick={() => { setWeekMenu(m => !m); setConfirmDeleteWeek(false); }} style={{ width: 30, height: 30, borderRadius: 10, border: "1px solid rgba(0,0,0,.12)", background: "#fff", color: "#62686e", fontSize: 15, cursor: "pointer" }}>⋯</button>
+                <button aria-label="Plus d'actions sur la semaine" onClick={() => { setWeekMenu(m => !m); setConfirmDeleteWeek(false); }} style={{ width: 30, height: 30, borderRadius: 10, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.85)", fontSize: 15, cursor: "pointer" }}>⋯</button>
                 {weekMenu && (
                   <div style={{ position: "absolute", right: 0, top: 36, zIndex: 20, background: "#fff", borderRadius: 14, boxShadow: "0 12px 32px rgba(0,0,0,.18)", border: "1px solid rgba(0,0,0,.08)", padding: 6, minWidth: 210 }}>
                     <button
@@ -767,7 +738,7 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
            barres de charge (cliquables) à gauche, dessous sur mobile. Supprimer une semaine passe par
            le menu ⋯ avec confirmation (un × à côté du titre était trop facile à toucher). */
         return (
-          <div style={{ background: "#fff", borderBottom: "1px solid rgba(0,0,0,.08)", padding: "10px 14px", flexShrink: 0 }}>
+          <div style={{ background: "transparent", borderBottom: "1px solid rgba(255,255,255,.08)", padding: "10px 14px", flexShrink: 0 }}>
             {isMd ? (
               <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 12 }}>
                 {bars}{pill}{actions}
@@ -812,6 +783,18 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
         pointerEvents: weekLocked ? "none" : "auto",
         userSelect: weekLocked ? "none" : "auto",
       }}>
+        {/* Courbe du Programme (01/12/2026) : la forme de la semaine qu'on dessine (dur, facile, repos), lue
+            comme l'anneau ; avec le simulateur, les zones suivent la récupération simulée. */}
+        <div style={{ gridColumn: "1 / -1", marginBottom: -10 }}>
+          <PlanningCurve variant="grid" gap={10} zoneLabel={role === "coach" ? "SA ZONE" : "TA ZONE"} days={planCurveDays(DAYS.map((day, i) => {
+            const tops = ((week[day] ?? []) as SessionTemplate[]).map(x => x.target_difficulty ?? 0).filter(v => v > 0);
+            const plan = tops.length ? Math.max(...tops) : null;
+            const { suggestion } = daySuggestions[i];
+            if (plan == null || !suggestion) return { plan };
+            const z = zoneRange(applyAutoregDifficulty(plan, suggestion.reco), suggestion.dir);
+            return { plan, zone: { low: z.zoneLow, high: z.zoneHigh } };
+          }))} />
+        </div>
         {DAYS.map((day, dayIdx) => {
           const daySessions = (week[day] ?? []) as SessionTemplate[];
           const prevSess = (week[DAYS[dayIdx - 1]] ?? []) as SessionTemplate[];
@@ -830,6 +813,7 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
             <div key={day}>
             <DroppableProgramDay day={day}>
             <DayColumn
+              curveMode
               date={new Date(2001, 0, 1 + dayIdx, 12)}
               sessions={cols}
               todayStr="2000-01-01" wellness={null} hideDayNumber
@@ -876,7 +860,7 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
           ⚠️ {saveError}
         </div>
       )}
-      <div style={{ background: "#fff", borderTop: "1px solid rgba(0,0,0,.08)", padding: "12px 18px 20px", display: "flex", gap: 10, flexShrink: 0 }}>
+      <div style={{ background: "rgba(10,12,14,.96)", borderTop: "1px solid rgba(255,255,255,.08)", padding: "12px 18px 20px", display: "flex", gap: 10, flexShrink: 0 }}>
         {footerVariant === "wizardSingle" ? (
           <button onClick={() => gate(() => handleSave("library"))} disabled={!name.trim() || saving !== null} style={{ flex: 1, padding: "13px", borderRadius: 12, border: "none", cursor: name.trim() && !saving ? "pointer" : "not-allowed", background: name.trim() && !saving ? "linear-gradient(180deg,#f04a08,#d44000)" : "#e8e4df", color: name.trim() && !saving ? "#fff" : "#aaa", fontWeight: 700, fontSize: 13, boxShadow: name.trim() && !saving ? "0 4px 12px rgba(212,64,0,.20)" : "none" }}>
             {saving === "library" ? "Enregistrement…" : wizardSingleLabel}
