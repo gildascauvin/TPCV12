@@ -92,13 +92,14 @@ export async function POST(req: Request) {
   if (!user) return Response.json({ error: "Non authentifié" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   const objectiveId = typeof body.objectiveId === "string" ? body.objectiveId : null;
-  const targets = Array.isArray(body.athletes) ? (body.athletes as { athleteId?: unknown; deadline?: unknown }[]) : [];
+  /* `replace` (30/11, P5) : sportif qui suit déjà 3 objectifs, le coach choisit celui que le nouveau remplace. */
+  const targets = Array.isArray(body.athletes) ? (body.athletes as { athleteId?: unknown; deadline?: unknown; replace?: unknown }[]) : [];
   if (!objectiveId || !targets.length || targets.some(t => typeof t.athleteId !== "string" || typeof t.deadline !== "string" || !ISO.test(t.deadline))) {
     return Response.json({ error: "Assignation invalide" }, { status: 400 });
   }
   const admin = createAdminClient();
   const today = new Date().toISOString().slice(0, 10);
-  const out: Record<string, "added" | "updated" | "full" | "error"> = {};
+  const out: Record<string, "added" | "updated" | "replaced" | "full" | "error"> = {};
   for (const t of targets) {
     const athleteId = t.athleteId as string;
     const l = await coachAthleteLink(supabase, user.id, athleteId);
@@ -110,7 +111,20 @@ export async function POST(req: Request) {
       const u = await admin.from("objectives").update({ deadline: t.deadline }).eq(l.owner.col, l.owner.val).eq("objective_id", objectiveId);
       out[athleteId] = u.error ? "error" : "updated";
     } else if ((cur ?? []).length >= MAX_OBJECTIVES) {
-      out[athleteId] = "full";
+      const rep = typeof t.replace === "string" && (cur ?? []).some(c => c.objective_id === t.replace) ? t.replace : null;
+      if (!rep) { out[athleteId] = "full"; continue; }
+      /* Remplacement : on retire l'ancien puis on ajoute ; si l'ajout échoue, on remet l'ancien (rien de perdu). */
+      const { data: old, error: oErr } = await admin.from("objectives").select("objective_id,start_date,deadline,set_by").eq(l.owner.col, l.owner.val).eq("objective_id", rep).maybeSingle();
+      if (oErr || !old) { out[athleteId] = "error"; continue; }
+      const d = await admin.from("objectives").delete().eq(l.owner.col, l.owner.val).eq("objective_id", rep);
+      if (d.error) { out[athleteId] = "error"; continue; }
+      const i = await admin.from("objectives").insert({ [l.owner.col]: l.owner.val, objective_id: objectiveId, start_date: today, deadline: t.deadline, set_by: user.id });
+      if (i.error) {
+        const back = await admin.from("objectives").insert({ [l.owner.col]: l.owner.val, ...old });
+        if (back.error) console.error("[group-objectives] remise de l'ancien objectif", back.error.message);
+        out[athleteId] = "error"; continue;
+      }
+      out[athleteId] = "replaced";
     } else {
       const i = await admin.from("objectives").insert({ [l.owner.col]: l.owner.val, objective_id: objectiveId, start_date: today, deadline: t.deadline, set_by: user.id });
       out[athleteId] = i.error ? "error" : "added";

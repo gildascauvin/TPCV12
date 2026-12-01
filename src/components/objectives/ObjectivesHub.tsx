@@ -149,7 +149,9 @@ export function RewardCard({ index, photo, label, current, target, hint, pct, ga
 /* « Pour y arriver » (P3, 24/11/2026) : trois moyens, du plus simple au plus engageant. 1) Tes séances
    comptent déjà (avec ou sans programme). 2) Un programme fait pour cet objectif (générateur). 3) Les
    modèles de la bibliothèque qui le servent, triés par séances par semaine (programServes, P2). */
-function ObjectiveWays({ metric, coach, deadline, followed = true }: { d: ObjectiveDef; metric: MetricKey; coach: boolean; counted: number; since: string; deadline: string; noValue: boolean; followed?: boolean }) {
+function ObjectiveWays({ metric, coach, deadline, followed = true, testPlanned = false }: { d: ObjectiveDef; metric: MetricKey; coach: boolean; counted: number; since: string; deadline: string; noValue: boolean; followed?: boolean;
+  /** `deadline` = jour du test planifié (sinon échéance par défaut, sans la nommer). */
+  testPlanned?: boolean }) {
   const router = useRouter();
   const [lib, setLib] = useState<LibraryProgram[] | null>(null);
   useEffect(() => { let alive = true; loadLibrary().then(l => { if (alive) setLib(l); }).catch(() => { if (alive) setLib([]); }); return () => { alive = false; }; }, []);
@@ -186,14 +188,15 @@ function ObjectiveWays({ metric, coach, deadline, followed = true }: { d: Object
       <div style={{ height: 10 }} />
       <Carousel itemWidth="200px" gap={12}>
         {[
-          ...(!coach ? [(
+          /* Coach aussi (30/11, P5) : même générateur pré-rempli, le sportif sélectionné est coché à l'assignation. */
+          ...[(
             <button key="create" type="button" onClick={() => openProgramSheet(h => router.push(h), { objectif: `metric:${metric}`, semaines: weeks }, coach ? "/coach/planning" : "/week")}
               style={{ width: "100%", height: 200, borderRadius: 22, border: "2px dashed rgba(255,138,85,.5)", background: "rgba(212,64,0,.08)", color: "#fff", cursor: "pointer", fontFamily: "inherit", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "flex-end", gap: 4, padding: 16, textAlign: "left" }}>
               <span style={{ fontSize: 26 }}>✨</span>
               <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2 }}>Créer un programme pour cet objectif</span>
-              <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.65)" }}>{weeks} semaines, jusqu&apos;à ton échéance</span>
+              <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.65)" }}>{weeks} semaines{testPlanned ? `, jusqu'à ${coach ? "son" : "ton"} test` : ""}</span>
             </button>
-          )] : []),
+          )],
           ...serving.map(({ p, s }) => (
             <button key={p.id} type="button" onClick={() => openProgramSheet(h => router.push(h), { modele: p.id }, coach ? "/coach/planning" : "/week")} className="tpc-lift"
               style={{ width: "100%", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: "inherit", background: "none" }}>
@@ -303,6 +306,7 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
   const [editing, setEditing] = useState<string | null>(null);
   /* Planifier le test (30/11) : la date d'un objectif vient d'une vraie séance du Programme. */
   const [planMetric, setPlanMetric] = useState<MetricKey | null>(null);
+  const [swapFor, setSwapFor] = useState<ObjectiveDef | null>(null);
   useEffect(() => {
     const on = (e: Event) => { const m = (e as CustomEvent<{ metric: MetricKey }>).detail?.metric; if (m) setPlanMetric(m); };
     window.addEventListener(OBJECTIVE_PLAN, on);
@@ -467,12 +471,14 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
   const api: TestsObjectivesAdapter = {
     isFollowed: m => items.some(i => i.id === metricId(m)),
     followedMetrics: items.filter(i => i.id.startsWith("metric:")).map(i => i.id.slice(7) as MetricKey),
-    canFollow: items.length < MAX_OBJECTIVES || !coach,
+    canFollow: true,
     onFollow: m => {
       const d = defById(metricId(m), sport);
       if (!d) return;
       /* Déjà 3 objectifs : remplacement sur place (feuille FollowProgramObjectives), plus de bouton grisé. */
       if (items.length >= MAX_OBJECTIVES && !coach) { notifyFollowObjective(m, d.defaultWeeks || 8); return; }
+      /* Coach (30/11, P5) : déjà 3 objectifs → il choisit lequel le nouveau remplace. */
+      if (items.length >= MAX_OBJECTIVES && coach) { setSwapFor(d); return; }
       follow(d);
     },
     onUnfollow: m => unfollow(metricId(m)),
@@ -526,8 +532,8 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
       if (!d) return null;
       const on = items.some(i => i.id === d.id);
       return on
-        ? <ObjectiveWays d={d} metric={m} coach={!!coach} counted={counted(d)} since={fmtDate(countFrom(d))} deadline={itemFor(d.id).deadline} noValue={!measure(d).points.length} />
-        : <ObjectiveWays d={d} metric={m} coach={!!coach} counted={0} since="" deadline={addDays(today, (d.defaultWeeks || 8) * 7)} noValue={false} followed={false} />;
+        ? <ObjectiveWays d={d} metric={m} coach={!!coach} counted={counted(d)} since={fmtDate(countFrom(d))} deadline={planOf(m).next ?? itemFor(d.id).deadline} testPlanned={!!planOf(m).next} noValue={!measure(d).points.length} />
+        : <ObjectiveWays d={d} metric={m} coach={!!coach} counted={0} since="" deadline={planOf(m).next ?? addDays(today, (d.defaultWeeks || 8) * 7)} testPlanned={!!planOf(m).next} noValue={false} followed={false} />;
     },
     openMetric,
     onOpenMetricHandled: () => setOpenMetric(null),
@@ -564,6 +570,30 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
   return (
     <>
       {planMetric && planSheet(planMetric, () => setPlanMetric(null))}
+      {swapFor && (
+        <Sheet title={`${T("Tu suis", "Il suit")} déjà 3 objectifs`} sub={`${swapFor.label} remplace lequel ?`} onClose={() => setSwapFor(null)}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {items.map(it => {
+              const d = defById(it.id, sport);
+              return (
+                <button key={it.id} type="button" onClick={async () => {
+                  const next = [...items.filter(i => i.id !== it.id), { id: swapFor.id, start: today, deadline: addDays(today, (swapFor.defaultWeeks || 8) * 7) }];
+                  if (await save(next)) {
+                    posthog.capture("objective_swapped", { from: it.id, to: swapFor.id, coach: !!coach });
+                    const m = swapFor.measure.kind === "metric" ? swapFor.measure.metric : null;
+                    setSwapFor(null);
+                    if (m) setPlanMetric(m);
+                  }
+                }}
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 16px", borderRadius: 14, border: "1px solid rgba(0,0,0,.08)", background: "#f7f6f4", color: "#171b1f", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                  <span style={{ fontSize: 15, fontWeight: 800 }}>{d?.label ?? it.id}</span>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: "#d44000" }}>Remplacer</span>
+                </button>
+              );
+            })}
+          </div>
+        </Sheet>
+      )}
       {/* P4 : la vue Progression porte déjà les cartes ; la liste des tests (détail) n'en remet pas. */}
       {hideRail ? (err ? <div role="alert" style={{ marginBottom: 12, fontSize: 13, color: "#ff8a55" }}>{err}</div> : null) : <section style={{ marginBottom: 26 }}>
         <div style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -16px", padding: "2px 16px 8px", scrollbarWidth: "none" }}>

@@ -329,34 +329,39 @@ function AssignObjective({ def, athletes, current, sport, valueOf, onClose, onDo
   const [sel, setSel] = useState<string[]>(() => athletes.filter(a => existing(a.id)).map(a => a.id));
   const [busy, setBusy] = useState(false);
   const toggle = (id: string) => setSel(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
+  /* Échange sur place (30/11, P5) : un sportif qui suit déjà 3 objectifs se coche aussi ; le coach choisit
+     lequel le nouveau remplace. Pas de choix = pas d'assignation possible pour lui. */
+  const [replace, setReplace] = useState<Record<string, string>>({});
+  const missingSwap = sel.filter(id => full(id) && !replace[id]);
+  const ready = sel.length > 0 && missingSwap.length === 0;
   const { isMd } = useBreakpoint();
   const isMetric = def.measure.kind === "metric";
 
   async function submit() {
-    if (!sel.length || busy) return;
+    if (!ready || busy) return;
     if (demo) { toast("Démo : rien n'est enregistré. Crée ton compte pour assigner tes objectifs."); onDone([]); return; }
     setBusy(true);
     /* Plus de date choisie (30/11) : la date vient de la séance test ; la colonne garde une échéance technique. */
-    const body = { objectiveId: def.id, athletes: sel.map(id => ({ athleteId: id, deadline: existing(id)?.deadline ?? fallback })) };
+    const body = { objectiveId: def.id, athletes: sel.map(id => ({ athleteId: id, deadline: existing(id)?.deadline ?? fallback, ...(full(id) && replace[id] ? { replace: replace[id] } : {}) })) };
     const r = await fetch("/api/coach/group-objectives", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const j = r ? await r.json().catch(() => null) : null;
     setBusy(false);
     if (!r || !j?.results) { toast("L'objectif n'a pas pu être assigné. Réessaie."); return; }
     const res = j.results as Record<string, string>;
     const who = (k: string) => sel.filter(id => res[id] === k).map(id => first(athletes.find(a => a.id === id)?.name ?? ""));
-    const ok = [...who("added"), ...who("updated")];
+    const ok = [...who("added"), ...who("updated"), ...who("replaced")];
     const fullN = who("full"), err = who("error");
-    posthog.capture("coach_objective_assigned", { objective: def.id, athletes: sel.length, added: who("added").length, full: fullN.length, errors: err.length });
+    posthog.capture("coach_objective_assigned", { objective: def.id, athletes: sel.length, added: who("added").length, replaced: who("replaced").length, full: fullN.length, errors: err.length });
     toast([ok.length ? `${def.label} : ${ok.join(", ")}` : null, fullN.length ? `${fullN.join(", ")} a déjà 3 objectifs` : null, err.length ? `échec pour ${err.join(", ")}` : null].filter(Boolean).join(" · "), { tone: err.length ? "default" : "success" });
-    onDone(sel.filter(id => res[id] === "added" || res[id] === "updated"));
+    onDone(sel.filter(id => res[id] === "added" || res[id] === "updated" || res[id] === "replaced"));
   }
 
   return (
     <SheetModal label={`Assigner ${def.label}`} onClose={onClose}
       footer={
-        <button type="button" disabled={!sel.length || busy} onClick={submit}
-          style={{ width: "100%", height: 52, border: 0, borderRadius: 16, background: sel.length ? CTA : "#d9d6d1", color: "#fff", fontSize: 15, fontWeight: 800, cursor: sel.length ? "pointer" : "default", fontFamily: "inherit", opacity: busy ? .7 : 1, boxShadow: sel.length ? "0 10px 24px rgba(212,64,0,.24)" : "none" }}>
-          {busy ? "…" : sel.length ? `Assigner à ${sel.length} sportif${sel.length > 1 ? "s" : ""}` : "Choisis au moins un sportif"}
+        <button type="button" disabled={!ready || busy} onClick={submit}
+          style={{ width: "100%", height: 52, border: 0, borderRadius: 16, background: ready ? CTA : "#d9d6d1", color: "#fff", fontSize: 15, fontWeight: 800, cursor: ready ? "pointer" : "default", fontFamily: "inherit", opacity: busy ? .7 : 1, boxShadow: ready ? "0 10px 24px rgba(212,64,0,.24)" : "none" }}>
+          {busy ? "…" : !sel.length ? "Choisis au moins un sportif" : missingSwap.length ? `Choisis l'objectif à remplacer pour ${first(athletes.find(a => a.id === missingSwap[0])?.name ?? "")}` : `Assigner à ${sel.length} sportif${sel.length > 1 ? "s" : ""}`}
         </button>
       }>
       <div style={{ position: "relative", height: 128, borderRadius: 22, overflow: "hidden", marginRight: 40 }}>
@@ -376,20 +381,33 @@ function AssignObjective({ def, athletes, current, sport, valueOf, onClose, onDo
         {athletes.map(a => {
           const on = sel.includes(a.id), had = existing(a.id), isFull = full(a.id), v = valueOf(a.id, def);
           const others = (current[a.id] ?? []).filter(o => o.id !== def.id).map(o => defOf(o.id)?.label).filter(Boolean);
-          const sub = isFull ? "a déjà 3 objectifs"
+          const sub = isFull ? (on ? "suit déjà 3 objectifs : lequel remplacer ?" : "suit déjà 3 objectifs · coche pour en remplacer un")
             : isMetric ? [had ? "le suit déjà" : null, v ? `dernier test ${fmtValue(v.last, v.unit)}` : "jamais testé"].filter(Boolean).join(" · ")
             : had ? "le suit déjà" : others.length ? `suit ${others.join(", ")}` : "aucun objectif";
           return (
-            <div key={a.id} style={{ borderRadius: 16, background: "#fff", border: `1.5px solid ${on ? "#d44000" : "rgba(0,0,0,.06)"}`, opacity: isFull ? .5 : 1, overflow: "hidden", transition: "border-color .15s ease" }}>
-              <button type="button" disabled={isFull} onClick={() => toggle(a.id)} aria-pressed={on}
-                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "11px 14px", border: 0, background: "none", cursor: isFull ? "default" : "pointer", textAlign: "left", fontFamily: "inherit", color: INK }}>
+            <div key={a.id} style={{ borderRadius: 16, background: "#fff", border: `1.5px solid ${on ? "#d44000" : "rgba(0,0,0,.06)"}`, overflow: "hidden", transition: "border-color .15s ease" }}>
+              <button type="button" onClick={() => { toggle(a.id); if (on) setReplace(r => { const n = { ...r }; delete n[a.id]; return n; }); }} aria-pressed={on}
+                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "11px 14px", border: 0, background: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: INK }}>
                 <span aria-hidden style={{ width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center", flexShrink: 0, fontSize: 13, fontWeight: 900, color: "#fff", background: on ? "#d44000" : "transparent", border: `1.5px solid ${on ? "#d44000" : "rgba(0,0,0,.22)"}` }}>{on ? "✓" : ""}</span>
                 <Avatar name={a.name} light />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <b style={{ display: "block", fontSize: 14.5 }}>{a.name}</b>
-                  <small style={{ fontSize: 12.5, color: MUTED }}>{sub}</small>
+                  <small style={{ fontSize: 12.5, color: isFull && on && !replace[a.id] ? "#d44000" : MUTED }}>{sub}</small>
                 </span>
               </button>
+              {isFull && on && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "0 14px 12px 48px" }}>
+                  {(current[a.id] ?? []).map(o => {
+                    const picked = replace[a.id] === o.id;
+                    return (
+                      <button key={o.id} type="button" aria-pressed={picked} onClick={() => setReplace(r => ({ ...r, [a.id]: o.id }))}
+                        style={{ border: `1.5px solid ${picked ? "#d44000" : "rgba(0,0,0,.12)"}`, background: picked ? "rgba(212,64,0,.08)" : "#faf9f7", color: picked ? "#d44000" : INK, borderRadius: 999, padding: "6px 11px", fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                        {picked ? "↺ " : ""}{defOf(o.id)?.label ?? o.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           );
         })}
