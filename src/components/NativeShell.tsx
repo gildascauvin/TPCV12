@@ -18,7 +18,13 @@ export default function NativeShell() {
     /* Pas de zoom dans l'app (2026-10-06) : iOS zoome sur un champ dont le texte fait moins de 16px
        et on ne pouvait plus dézoomer. Dans l'app seulement : le web garde le zoom (accessibilité). */
     const vp = document.querySelector('meta[name="viewport"]');
-    if (vp) vp.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no");
+    /* iOS (01/12/2026) : viewport-fit=cover, la page occupe tout l'écran, bande de l'heure comprise (sans nouveau
+       build : la coque garde contentInset "always", WebKit l'ignore avec cover). Les éléments fixes collés en haut
+       (courbe collée, tiroirs, modales plein écran) recouvrent enfin cette bande au lieu de laisser voir la page
+       défiler au-dessus d'eux ; le haut de la page garde sa place grâce à html.native-cover (globals.css). */
+    const ios = Capacitor.getPlatform() === "ios";
+    if (vp) vp.setAttribute("content", `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no${ios ? ", viewport-fit=cover" : ""}`);
+    if (ios) document.documentElement.classList.add("native-cover");
     hideSplash();
     /* Android (2026-10-28) : barres système toujours sombres, mais en mode clair du téléphone les
        icônes (heure, batterie) passaient en gris foncé, invisibles. On force les icônes claires. */
