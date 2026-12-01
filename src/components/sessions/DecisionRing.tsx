@@ -212,10 +212,12 @@ export function restZoneFromFeel(feel: "bad" | "mid" | "good" | null | undefined
 export function restTitle(zoneHigh: number | null): string | undefined {
   return zoneHigh == null ? undefined : zoneHigh > 1 ? "Tu pourrais bouger un peu" : "Repos bien placé";
 }
-export function RestDecisionRing({ size, light, hideHint, restZoneHigh = null, ...big }: { size?: number; light?: boolean; hideHint?: boolean; restZoneHigh?: number | null } & BigRingProps) {
+export function RestDecisionRing({ size, light, hideHint, restZoneHigh = null, restZone = null, ...big }: { size?: number; light?: boolean; hideHint?: boolean; restZoneHigh?: number | null;
+  /* Repos qui dure (01/12/2026, lib/planningCurve restNudgeOn) : zone au-dessus du repos, le curseur « Repos » passe dessous. */
+  restZone?: { low: number; high: number } | null } & BigRingProps) {
   return (
     <DecisionRing
-      zoneLow={1} zoneHigh={restZoneHigh ?? 2} value={1} readOnly hideZone={restZoneHigh == null} onChange={() => {}}
+      zoneLow={restZone?.low ?? 1} zoneHigh={restZone?.high ?? restZoneHigh ?? 2} value={1} readOnly hideZone={restZoneHigh == null && !restZone} onChange={() => {}}
       size={size} light={light} hideHint={hideHint} {...big}
       centerLabel={{ arrow: "→", verb: "Repos" }}
       hint="Jour de repos"

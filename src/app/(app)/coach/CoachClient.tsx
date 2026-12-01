@@ -1,4 +1,5 @@
 "use client";
+import { buildWeekCurve } from "@/lib/planningCurve";
 import { isEstimated } from "@/lib/watchEstimates";
 import { openCoachSession } from "@/components/coach/CoachResultHost";
 import { proposalPersonal } from "@/lib/autoregPersonal";
@@ -818,6 +819,20 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
         mode="day" seamless
         selectedDate={selectedDate} onDateChange={handleDateChange} onProfileClick={() => setProfileOpen(true)}
         showRings={!!selectedAthleteForRings} dotMap={headerDotMap} wellnessMap={headerWellnessMap}
+        /* Vue mois (01/12/2026) : la courbe de l'anneau sur chaque semaine du sportif sélectionné (sportif inscrit :
+           ses séances passées et à venir sont chargées ; sportif démo : chiffres seuls). */
+        weekCurveFor={selectedAthleteForRings?.user_id && !sandboxMode ? (mondayIso => {
+          const a = selectedAthleteForRings;
+          const ap = activePrograms[a.id];
+          const rows = wellnessBaselineHistory[a.user_id!] ?? [];
+          return buildWeekCurve({
+            monday: mondayIso, sessions: (recentSessions[a.id] ?? []).filter(x => !isEstimated(x)), todayStr: today,
+            wellnessOf: d => rows.find(w => w.date === d) ?? null,
+            recupOf: d => headerWellnessMap[d] ?? null,
+            program: !!(ap && findProgramForWeek([{ start_date: ap.start_date, acclimatation: ap.acclimatation, programs: ap.program }], mondayIso)),
+            voice: "coach",
+          });
+        }) : undefined}
         /* Programme ou nom de semaine au-dessus de chaque semaine du calendrier (2026-10-04, comme le Planning). */
         weekTitleFor={selectedAthleteForRings ? (mondayIso => {
           const ap = activePrograms[selectedAthleteForRings.id];

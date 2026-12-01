@@ -10,7 +10,7 @@ import { useSessionSeries } from "@/hooks/useSessionSeries";
 import { morphOpen, MORPH_SESSION } from "@/lib/morph";
 import { undoableDelete, isPendingDelete } from "@/lib/undoable";
 import { haptic } from "@/lib/native";
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { openProgramSheet } from "@/lib/programSheet";
@@ -40,6 +40,8 @@ import EmptyDayCard from "@/components/sessions/EmptyDayCard";
 import AutoregButtons from "@/components/sessions/AutoregButtons";
 import TodaySessionCard from "@/components/sessions/TodaySessionCard";
 import { findProgramForWeek, programWeekTag } from "@/lib/programAssignment";
+import { restNudgeOn, usualRestRun, REST_NUDGE_ZONE, buildWeekCurve } from "@/lib/planningCurve";
+import { todayRingState } from "@/components/calendar/SessionRing";
 import { revealLabel } from "@/lib/programReveal";
 import { ACTIVITY_LABEL_CHANGED } from "@/components/layout/ActivityPill";
 import { programSportEmoji } from "@/lib/sportCategories";
@@ -364,6 +366,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     };
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* Récup relative par jour (45 j) : un seul calcul par changement de point forme, partagé par le calendrier
+     et l'anneau de repos (01/12/2026 ; il était refait à chaque rendu, deux fois). */
+  const relativeWellnessMap = useMemo(() => relativeWellnessByDate(wellness ? [...baselineHistory, wellness] : baselineHistory, 45), [wellness, baselineHistory]);
   const todaySessions = allSessions.filter((s) => s.date === selectedDate);
   // `base_score` en priorité (jamais `score`, qui inclut le bonus/malus comportements) — voir
   // wellnessSignal() dans wellnessBaseline.ts pour le pourquoi. Nécessaire pour que ce "score du
@@ -619,8 +624,16 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
        des 7 jours (elle reste dans la légende « Charge »). */
     (() => {
       const zh = decisionLocked ? null : restZoneFromFeel(decision.restFeel);
-      return <RestDecisionRing hideHint fluid field glow={decisionColor} ambient={ringAmbient} breath="flat" legend={ringLegend} restZoneHigh={zh}
-        centerTitle={decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]} titleLocked={decisionLocked} />;
+      /* Repos qui dure (01/12/2026) : même règle que la courbe du Programme (planningCurve.restNudgeOn). */
+      const todayIso = format(new Date(), "yyyy-MM-dd");
+      const p = activeProgram?.program;
+      const mondayIso = format(startOfWeek(new Date(selectedDate + "T12:00:00"), { weekStartsOn: 1 }), "yyyy-MM-dd");
+      const inProgram = !!(activeProgram && p && findProgramForWeek([{ start_date: activeProgram.start_date, acclimatation: activeProgram.acclimatation, programs: p }], mondayIso));
+      const nudge = !decisionLocked && restNudgeOn(selectedDate, todayIso, new Set(allSessions.map(s => s.date)), usualRestRun(allSessions.filter(s => s.done).map(s => s.date), todayIso),
+        /* Même mesure de récup que la courbe du Programme : score relatif du jour, sinon score brut. */
+        { program: inProgram, recup: relativeWellnessMap[selectedDate] ?? (wellnessFilledToday ? score : null) });
+      return <RestDecisionRing hideHint fluid field glow={decisionColor} ambient={ringAmbient} breath="flat" legend={ringLegend} restZoneHigh={zh} restZone={nudge ? REST_NUDGE_ZONE : null}
+        centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]} titleLocked={decisionLocked} />;
     })()
   ) : (() => {
     /* Séance(s) déjà faite(s), aujourd'hui ou dans le passé : anneau en lecture seule sur le RPE
@@ -924,10 +937,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   // Score RELATIF, pas absolu (2026-09-25, fix — "les wellness ring dans le calendar expanded sont
   // fausses") : toutes les autres rings de l'app affichent relativeScore (Z-score vs norme perso)
   // depuis le chantier "Wellness relatif", relativeWellnessByDate() est le seul point qui le calcule.
-  const headerWellnessMap = relativeWellnessByDate(
-    wellness ? [...baselineHistory, wellness] : baselineHistory,
-    45,
-  );
+  const headerWellnessMap = relativeWellnessMap;
 
   /* Accueil mobile (2026-10-22, POC PgTQbMYpsUhqCounWHL28M) : séance du jour dans une feuille en bas ;
      tant que le point forme du jour n'est pas fait, c'est lui qui est dans la feuille, et son score se
@@ -1054,6 +1064,21 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         /* Programme ou nom de semaine au-dessus de chaque semaine du calendrier (2026-10-04, comme le Planning). */
         onOpenBilan={sandboxMode ? undefined : (kind, anchor) => setBilanOpen({ kind, anchor, source: "date_picker" })}
         bilanSince={profile.created_at ? profile.created_at.slice(0, 10) : undefined}
+        /* Vue mois (01/12/2026) : la courbe de l'anneau sur chaque semaine, comme le Programme. */
+        weekCurveFor={sandboxMode ? undefined : mondayIso => {
+          const p = activeProgram?.program;
+          const inProgram = !!(activeProgram && p && findProgramForWeek([{ start_date: activeProgram.start_date, acclimatation: activeProgram.acclimatation, programs: p }], mondayIso));
+          const todayIso = format(new Date(), "yyyy-MM-dd");
+          const rows = wellness ? [...baselineHistory, wellness] : baselineHistory;
+          const top = selectedDate === todayIso ? [...todaySessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] : undefined;
+          return buildWeekCurve({
+            monday: mondayIso, sessions: allSessions, todayStr: todayIso,
+            todayRing: top ? todayRingState(top, { suggestion: decision.suggestion, decided: !!validDecision(top), doneZone: decision.doneZone ?? null, locked: !isActive && !sandboxMode }) : null,
+            wellnessOf: d => rows.find(w => w.date === d) ?? null,
+            recupOf: d => headerWellnessMap[d] ?? null,
+            program: inProgram, reasonToday: selectedDate === todayIso ? decision.chronicReason ?? null : null,
+          });
+        }}
         weekTitleFor={mondayIso => {
           const p = activeProgram?.program;
           const match = activeProgram && p ? findProgramForWeek([{ start_date: activeProgram.start_date, acclimatation: activeProgram.acclimatation, programs: p }], mondayIso) : null;

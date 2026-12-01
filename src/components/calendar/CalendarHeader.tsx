@@ -17,6 +17,12 @@ import ActivityPill from "@/components/layout/ActivityPill";
 import { setDisplayedPeriod, refreshActivitySoon } from "@/lib/activityStatus";
 import OnboardingChecklist from "@/components/onboarding/OnboardingChecklist";
 import StreakPill from "@/components/streak/StreakPill";
+import dynamic from "next/dynamic";
+/* Mini-courbes du mois : chargées seulement quand le calendrier s'ouvre (01/12, poids de l'Accueil et de Coach Control). */
+const PlanningCurve = dynamic(() => import("@/components/calendar/PlanningCurve"), { ssr: false, loading: () => <div style={{ height: 38 }} /> });
+import { useSheetDismiss } from "@/hooks/useSheetDismiss";
+import { SHEET_IN } from "@/components/ui/sheetFrame";
+import type { CurveDay } from "@/lib/planningCurve";
 
 export type HeaderMode = "day" | "period" | "title";
 
@@ -76,6 +82,11 @@ interface CalendarHeaderProps {
   onOpenBilan?: (kind: "week" | "month" | "all", anchor: string) => void;
   /* Premier jour de données réelles du sportif : pas de lien vers une période d'avant. */
   bilanSince?: string;
+  /* Programme du sportif (01/12/2026) : chaque semaine du calendrier porte la courbe de l'anneau à la place
+     des 7 mini-anneaux (null = semaine pas encore chargée : chiffres seuls). La page charge le mois
+     affiché via onCalendarMonth (premier et dernier jour de la grille). */
+  weekCurveFor?: (mondayIso: string) => CurveDay[] | null;
+  onCalendarMonth?: (first: string, last: string) => void;
 }
 
 function cap(s: string) {
@@ -139,6 +150,8 @@ export default function CalendarHeader({
   theme = "dark",
   onOpenBilan,
   bilanSince,
+  weekCurveFor,
+  onCalendarMonth,
 }: CalendarHeaderProps) {
   const { isMd } = useBreakpoint();
   const today = format(new Date(), "yyyy-MM-dd");
@@ -151,6 +164,8 @@ export default function CalendarHeader({
   const triggerWrapRef = useRef<HTMLDivElement>(null);
   const triggerBtnRef = useRef<HTMLButtonElement>(null);
   const popupNodeRef = useRef<HTMLDivElement>(null);
+  /* Mobile : calendrier en feuille plein écran, fermée en la glissant vers le bas (comme les autres feuilles). */
+  const calDrag = useSheetDismiss(() => setCalendarOpen(false), calendarOpen && !isMd);
   const rowRef = useRef<HTMLDivElement>(null);
   // Largeur laissée de chaque côté de la date centrée : la pilule d'activité s'y adapte (texte
   // tronqué, puis badge seul) plutôt que de passer sous la date.
@@ -201,7 +216,9 @@ export default function CalendarHeader({
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setCalendarOpen(false);
     }
-    function onScroll() { setCalendarOpen(false); }
+    /* Un défilement DANS le calendrier (mois plus haut que l'écran) ne le ferme pas (01/12, bug : le bas du
+       mois était inatteignable) ; seul le défilement de la page le ferme, comme avant. */
+    function onScroll(e: Event) { if (popupNodeRef.current?.contains(e.target as Node)) return; setCalendarOpen(false); }
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, true);
@@ -299,20 +316,25 @@ export default function CalendarHeader({
   }
 
   const gridDays = monthGridDays(calendarViewDate);
+  const gridFirst = format(gridDays[0], "yyyy-MM-dd"), gridLast = format(gridDays[gridDays.length - 1], "yyyy-MM-dd");
+  useEffect(() => {
+    if (calendarOpen && onCalendarMonth) onCalendarMonth(gridFirst, gridLast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendarOpen, gridFirst, gridLast]);
   // Regroupé par semaine (6×7, au lieu d'une grille plate) pour porter un bandeau titre optionnel
   // (weekTitleFor) au-dessus de chaque ligne, façon "vue mois" (2026-09-26).
   const gridWeeks = Array.from({ length: 6 }, (_, i) => gridDays.slice(i * 7, i * 7 + 7));
 
   // Agrandi (2026-09-26, "tu peux agrandir ce datepicker") — cellule 30→38px, popup 300→340px.
-  function renderDayCell(d: Date) {
+  function renderDayCell(d: Date, curve = false) {
     const iso = format(d, "yyyy-MM-dd");
     const inMonth = format(d, "M") === format(calendarViewDate, "M");
     const isToday = iso === today;
     const isSelected = mode === "day"
       ? iso === format(currentDate, "yyyy-MM-dd")
       : days.some(wd => format(wd, "yyyy-MM-dd") === iso);
-    const ring = showRings && wellnessMap?.[iso] != null ? wellnessMap[iso] : null;
-    const dotKind = showRings ? dotMap?.[iso] : undefined;
+    const ring = !curve && showRings && wellnessMap?.[iso] != null ? wellnessMap[iso] : null;
+    const dotKind = !curve && showRings ? dotMap?.[iso] : undefined;
     return (
       <button
         key={iso}
@@ -328,7 +350,7 @@ export default function CalendarHeader({
            sous les ring"). Aujourd'hui = liseré orange sur la boîte plutôt qu'un 2e
            point, pour ne jamais concurrencer visuellement le point de séance. */}
         <div style={{
-          position: "relative", width: 38, height: 38, borderRadius: "50%",
+          position: "relative", width: curve ? 30 : 38, height: curve ? 30 : 38, borderRadius: "50%",
           background: isSelected ? "#f04a08" : "transparent",
           boxShadow: isToday && !isSelected ? "0 0 0 1.5px #f04a08" : "none",
           display: "flex", alignItems: "center", justifyContent: "center",
@@ -394,13 +416,32 @@ export default function CalendarHeader({
 
           {mounted && calendarOpen && hasPopup && popupPos && createPortal(
             <div
-              ref={popupNodeRef}
-              style={{
+              ref={el => { (popupNodeRef as React.MutableRefObject<HTMLDivElement | null>).current = el; (calDrag.contentRef as React.MutableRefObject<HTMLDivElement | null>).current = el; }}
+              /* Mobile (01/12, Gildas : le bas du mois était hors d'atteinte) : plein écran qui défile ; desktop :
+                 la fenêtre défile si elle dépasse la hauteur de l'écran. */
+              style={isMd ? {
                 position: "fixed", top: popupPos.top, left: popupPos.left, transform: "translateX(-50%)",
                 zIndex: 2147483100, width: 340, background: "#1c1c1e", border: "1px solid #3a3a3c",
                 borderRadius: 16, padding: 18, boxShadow: "0 16px 48px rgba(0,0,0,.55)",
+                maxHeight: `calc(100dvh - ${Math.round(popupPos.top)}px - 16px)`, overflowY: "auto", overscrollBehavior: "contain",
+              } : {
+                position: "fixed", inset: 0, zIndex: 2147483100, background: "#1c1c1e",
+                padding: "calc(env(safe-area-inset-top, 0px) + 6px) 18px calc(env(safe-area-inset-bottom, 0px) + 24px)",
+                overflowY: "auto", overscrollBehavior: "contain", animation: SHEET_IN, ...calDrag.style,
               }}
             >
+              {!isMd && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginBottom: 4, position: "relative" }}>
+                  <button type="button" aria-label="Fermer le calendrier" {...calDrag.handle}
+                    style={{ position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", width: 120, height: 32, border: 0, background: "none", display: "grid", placeItems: "center", ...calDrag.handle.style }}>
+                    <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: 999, background: "rgba(255,255,255,.25)" }} />
+                  </button>
+                  <button type="button" aria-label="Fermer le calendrier" onClick={() => setCalendarOpen(false)}
+                    style={{ width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(255,255,255,.08)", color: "#fff", cursor: "pointer" }}>
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+                  </button>
+                </div>
+              )}
               <div className="flex items-center justify-between mb-2">
                 <button onClick={() => setCalendarViewDate(subMonths(calendarViewDate, 1))} className="w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-white" style={{ background: "#2c2c2e" }}>‹</button>
                 {/* color:"#fff" explicite (2026-09-26, fix contraste) — ce span est portalé dans
@@ -448,9 +489,17 @@ export default function CalendarHeader({
                         )}
                       </div>
                     )}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4 }}>
-                      {week.map(d => renderDayCell(d))}
-                    </div>
+                    {(() => {
+                      const curve = weekCurveFor?.(mondayIso) ?? null;
+                      return (
+                        <>
+                          {curve && <PlanningCurve days={curve} variant="mini" gap={4} />}
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, marginTop: curve ? -4 : 0 }}>
+                            {week.map(d => renderDayCell(d, !!curve))}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 );
               })}

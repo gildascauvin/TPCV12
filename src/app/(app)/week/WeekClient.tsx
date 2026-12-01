@@ -20,6 +20,9 @@ import { PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-ki
 import { createClient } from "@/lib/supabase/client";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
 import DayColumn from "@/components/calendar/DayColumn";
+import PlanningCurve, { PlanningCurveBand } from "@/components/calendar/PlanningCurve";
+import { curveDay, curveNotes, usualRestRun, withRestNudge, flashDayCard, type CurveDay } from "@/lib/planningCurve";
+import posthog from "@/lib/ph";
 import { usePlanningScroll, PlanningScrollViews, PlanningLayoutToggle } from "@/components/calendar/PlanningScrollViews";
 import { DroppableDay, DraggableSessionCard, makePlanningDragEndHandler, PlanningDnd } from "@/components/calendar/DraggablePlanning";
 import DiffGauge from "@/components/calendar/DiffGauge";
@@ -347,6 +350,21 @@ export default function WeekClient({ userId, userName, userSport = null, initial
   }
 
   // Vue colonne : fetch d'une plage arbitraire, fusionnée comme loadWeek (la liste couvre plusieurs semaines).
+  /* Plages déjà chargées pour la courbe du calendrier du mois (01/12/2026) : une semaine hors de ces
+     plages et hors de la semaine affichée n'a pas de courbe (sinon elle aurait l'air vide). */
+  const [curveRanges, setCurveRanges] = useState<{ start: string; end: string }[]>([]);
+  async function loadCalendarMonth(first: string, last: string) {
+    if (sandboxMode || curveRanges.some(r => r.start <= first && r.end >= last)) return;
+    await loadRange(first, last);
+    setCurveRanges(prev => [...prev, { start: first, end: last }]);
+  }
+  function calendarWeekCurve(mondayIso: string): CurveDay[] | null {
+    const sunday = format(addDays(new Date(mondayIso + "T12:00:00"), 6), "yyyy-MM-dd");
+    const displayed = format(dates[0], "yyyy-MM-dd") === mondayIso;
+    if (!displayed && !curveRanges.some(r => r.start <= mondayIso && r.end >= sunday)) return null;
+    return curveWeek(new Date(mondayIso + "T12:00:00"));
+  }
+
   async function loadRange(start: string, end: string) {
     if (sandboxMode) return;
     const [{ data: s }, { data: w }] = await Promise.all([
@@ -691,6 +709,94 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     return freeLabels[mondayIso] || null;
   }
 
+  /* Décision du jour (carte « Aujourd'hui » et courbe du Programme) : UN calcul, comme /today. */
+  function todayDecisionState() {
+    const curMonday = startOfWeek(new Date(todayStr + "T12:00:00"), { weekStartsOn: 1 });
+    const curSince = format(subDays(curMonday, 42), "yyyy-MM-dd");
+    const curSun = format(addDays(curMonday, 6), "yyyy-MM-dd");
+    const todayHistory = planning.active ? popupWellnessHistory.filter(w => w.date >= curSince && w.date <= curSun) : wellnessBaselineHistory;
+    const todaySessions = sessions.filter(s => s.date === todayStr);
+    const wellnessToday = wellnessList.find(w => w.date === todayStr) ?? null;
+    const wellnessFilledToday = wellnessToday !== null && wellnessToday.bedtime != null;
+    const baseline = wellnessFilledToday
+      ? computeWellnessBaselineAt(todayHistory.filter(w => w.date < todayStr), wellnessToday)
+      : null;
+    const autoregTarget = [...todaySessions].filter(s => !s.done)
+      .sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
+    const trendAnchor = new Date(todayStr + "T12:00:00");
+    const { code: trendCode, input: trendInput } = computeWeekOverWeekTrend(
+      sessionsHistory, todayHistory, trendAnchor, wellnessZByDate(todayHistory, 14, trendAnchor),
+    );
+    const behaviorTip = wellnessFilledToday ? personalizedBehaviorTip(wellnessToday?.behaviors, todayHistory, sessionsHistory) : null;
+    /* État de la journée (2026-09-30) : mêmes libellés que /today et Coach Control
+       ("Jour de repos / Aucune séance prévue. Demain : …", "Séance faite", "Plan à
+       confirmer") au lieu d'un "Plan cohérent" générique. `sessions` = semaine affichée,
+       qui contient demain sauf un dimanche : dans ce cas on ne dit rien de demain. */
+    const tomorrowD = new Date(todayStr + "T12:00:00"); tomorrowD.setDate(tomorrowD.getDate() + 1);
+    const tomorrowStr = `${tomorrowD.getFullYear()}-${String(tomorrowD.getMonth() + 1).padStart(2, "0")}-${String(tomorrowD.getDate()).padStart(2, "0")}`;
+    const tomorrowList = sessions.filter(s => s.date === tomorrowStr);
+    const tomorrowDifficulty = tomorrowD.getDay() === 1 && tomorrowList.length === 0
+      ? undefined
+      : tomorrowList.length ? Math.max(...tomorrowList.map(s => s.target_difficulty ?? 0)) : null;
+    const doneTop = [...todaySessions].filter(s => s.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
+    const decisionDay: DecisionDay = todaySessions.length === 0 ? { kind: "rest", tomorrowDifficulty }
+      : todaySessions.some(s => !s.done) ? { kind: "planned", tomorrowDifficulty }
+      : { kind: "done", rpe: doneTop?.rpe ?? null, planned: doneTop?.target_difficulty ?? null, tomorrowDifficulty, decision: validDecision(doneTop), proposal: proposalOfDay(doneTop) };
+    const decision = computeDecisionCard({
+      day: decisionDay,
+      wellnessScore: wellnessToday ? wellnessSignal(wellnessToday) : null,
+      plannedDifficulty: autoregTarget?.target_difficulty ?? null,
+      personal: proposalPersonal(autoregTarget),
+      baseline, wellnessFilledToday, trendCode, trendInput,
+      sessions: withWatchEstimates(sessionsHistory, physio?.workouts, todayStr), anchor: trendAnchor, perspective: "athlete", behaviorTip, deviceNote,
+      physio: physioDecisionInputs(physio, todayStr),
+    });
+    const severityColor = decisionCardColor(decision.icon);
+    const decisionLocked = !canDecideToday;
+    let todayRing: SessionRingState | null = null;
+    {
+      const top = [...todaySessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
+      if (top) todayRing = todayRingState(top, { suggestion: decision.suggestion, decided: !!validDecision(top), doneZone: decision.doneZone ?? null, locked: decisionLocked });
+    }
+    return { decision, decisionLocked, severityColor, autoregTarget, todayRing };
+  }
+
+  /* Courbe du Programme (01/12/2026, lib/planningCurve.ts) : les 7 jours d'une semaine, lus comme l'anneau. */
+  /* Un seul calcul par affichage (01/12) : l'état du jour, les dates de séance et l'écart habituel sont
+     partagés par toutes les semaines demandées (grille, bande, calendrier du mois, mesure). */
+  const curveCache = new Map<string, CurveDay[]>();
+  let curveShared: { sessionDates: Set<string>; usual: number | null } | null = null;
+  const wellnessOf = (d: string) => wellnessList.find(w => w.date === d) ?? popupWellnessHistory.find(w => w.date === d) ?? null;
+  const recupOf = (dstr: string) => { const row = wellnessOf(dstr); return headerWellnessMap[dstr] ?? (row?.bedtime != null ? wellnessSignal(row) : null); };
+  function curveWeek(monday: Date): CurveDay[] {
+    const key = format(monday, "yyyy-MM-dd");
+    const hit = curveCache.get(key);
+    if (hit) return hit;
+    if (!curveShared) {
+      const allSess = [...sessions, ...sessionsHistory];
+      curveShared = { sessionDates: new Set(allSess.map(s => s.date)), usual: usualRestRun(allSess.filter(s => s.done).map(s => s.date), todayStr) };
+    }
+    const program = !!findProgramForWeek(activeAssignments, key);
+    const out = withRestNudge(curveNotes(Array.from({ length: 7 }, (_, i) => {
+      const dstr = format(addDays(monday, i), "yyyy-MM-dd");
+      return curveDay(dstr, sessions.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayState.todayRing : null, restRecup: recupOf(dstr) });
+    }), wellnessOf, "athlete", d => d === todayStr ? todayState.decision.chronicReason ?? null : null), todayStr, curveShared.sessionDates, curveShared.usual, { program, recupOf });
+    curveCache.set(key, out);
+    return out;
+  }
+  /* Point touché : on amène la carte du jour à l'écran. */
+  function scrollToDay(dstr: string) {
+    posthog.capture("planning_curve_point_tapped", { view: planning.active ? (isLg ? "bloc" : "column") : "week", when: dstr < todayStr ? "past" : dstr === todayStr ? "today" : "future" });
+    haptic("light");
+    if (!planning.active) { const col = dayRefs.current[dates.findIndex(d => format(d, "yyyy-MM-dd") === dstr)]; scrollIntoViewX(col); flashDayCard(col); return; }
+    const el = planning.view.dayRefs.current[dstr];
+    if (!el) return;
+    flashDayCard(el);
+    if (isLg) { scrollIntoViewX(el); return; }
+    // Colonne mobile : sous la courbe repliée collée en haut (≈ 56 px).
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
+  }
+
   /* Rendu d'un jour (carte DayColumn complète, avec la décision du jour sur "Aujourd'hui") —
      partagé par la vue semaine (grille horizontale) et la vue colonne (POC 2026-10-26). `prevStr`/
      `nextStr` : voisins lus par loadRule ; la vue semaine garde null aux bords de semaine
@@ -699,12 +805,8 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     /* Vues défilantes : `wellnessBaselineHistory` est ancré sur la semaine choisie au calendrier, alors
        que la liste couvre plusieurs semaines — chaque jour lit donc l'historique complet
        (popupWellnessHistory) pour être comparé à SES 21 points forme précédents. La décision du jour
-       garde la fenêtre de la vue semaine en cours (−42 j → dimanche), pour rester identique. */
-    const curMonday = startOfWeek(new Date(todayStr + "T12:00:00"), { weekStartsOn: 1 });
-    const curSince = format(subDays(curMonday, 42), "yyyy-MM-dd");
-    const curSun = format(addDays(curMonday, 6), "yyyy-MM-dd");
+       garde la fenêtre de la vue semaine en cours (−42 j → dimanche), pour rester identique (todayDecisionState). */
     const dayHistory = planning.active ? popupWellnessHistory : wellnessBaselineHistory;
-    const todayHistory = planning.active ? popupWellnessHistory.filter(w => w.date >= curSince && w.date <= curSun) : wellnessBaselineHistory;
     const dstr = format(date, "yyyy-MM-dd");
     const prevSess = prevStr ? sessions.filter(s => s.date === prevStr) : [];
     const nextSess = nextStr ? sessions.filter(s => s.date === nextStr) : [];
@@ -721,52 +823,14 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     let autoregTargetId: string | null = null;
     let todayRing: SessionRingState | null = null;
     if (dstr === todayStr) {
-      const todaySessions = sessions.filter(s => s.date === todayStr);
-      const wellnessToday = wellnessList.find(w => w.date === todayStr) ?? null;
-      const wellnessFilledToday = wellnessToday !== null && wellnessToday.bedtime != null;
-      const baseline = wellnessFilledToday
-        ? computeWellnessBaselineAt(todayHistory.filter(w => w.date < todayStr), wellnessToday)
-        : null;
-      const autoregTarget = [...todaySessions].filter(s => !s.done)
-        .sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
-      const trendAnchor = new Date(todayStr + "T12:00:00");
-      const { code: trendCode, input: trendInput } = computeWeekOverWeekTrend(
-        sessionsHistory, todayHistory, trendAnchor, wellnessZByDate(todayHistory, 14, trendAnchor),
-      );
-      const behaviorTip = wellnessFilledToday ? personalizedBehaviorTip(wellnessToday?.behaviors, todayHistory, sessionsHistory) : null;
-      /* État de la journée (2026-09-30) : mêmes libellés que /today et Coach Control
-         ("Jour de repos / Aucune séance prévue. Demain : …", "Séance faite", "Plan à
-         confirmer") au lieu d'un "Plan cohérent" générique. `sessions` = semaine affichée,
-         qui contient demain sauf un dimanche : dans ce cas on ne dit rien de demain. */
-      const tomorrowD = new Date(todayStr + "T12:00:00"); tomorrowD.setDate(tomorrowD.getDate() + 1);
-      const tomorrowStr = `${tomorrowD.getFullYear()}-${String(tomorrowD.getMonth() + 1).padStart(2, "0")}-${String(tomorrowD.getDate()).padStart(2, "0")}`;
-      const tomorrowList = sessions.filter(s => s.date === tomorrowStr);
-      const tomorrowDifficulty = tomorrowD.getDay() === 1 && tomorrowList.length === 0
-        ? undefined
-        : tomorrowList.length ? Math.max(...tomorrowList.map(s => s.target_difficulty ?? 0)) : null;
-      const doneTop = [...todaySessions].filter(s => s.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
-      const decisionDay: DecisionDay = todaySessions.length === 0 ? { kind: "rest", tomorrowDifficulty }
-        : todaySessions.some(s => !s.done) ? { kind: "planned", tomorrowDifficulty }
-        : { kind: "done", rpe: doneTop?.rpe ?? null, planned: doneTop?.target_difficulty ?? null, tomorrowDifficulty, decision: validDecision(doneTop), proposal: proposalOfDay(doneTop) };
-      const decision = computeDecisionCard({
-        day: decisionDay,
-        wellnessScore: wellnessToday ? wellnessSignal(wellnessToday) : null,
-        plannedDifficulty: autoregTarget?.target_difficulty ?? null,
-        personal: proposalPersonal(autoregTarget),
-        baseline, wellnessFilledToday, trendCode, trendInput,
-        sessions: withWatchEstimates(sessionsHistory, physio?.workouts, todayStr), anchor: trendAnchor, perspective: "athlete", behaviorTip, deviceNote,
-        physio: physioDecisionInputs(physio, todayStr),
-      });
-      const severityColor = decisionCardColor(decision.icon);
-      const decisionLocked = !canDecideToday;
-      {
-        const top = [...todaySessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
-        if (top) todayRing = todayRingState(top, { suggestion: decision.suggestion, decided: !!validDecision(top), doneZone: decision.doneZone ?? null, locked: decisionLocked });
-      }
+      const { decision, decisionLocked, severityColor, autoregTarget, todayRing: tr } = todayState;
+      todayRing = tr;
       alert = decisionLocked
         /* Freemium : le sens reste dit, le contenu de la décision non. */
         ? { border: `${severityColor}66`, glow: severityColor, text: "Analyse du jour prête\nActive l'ajustement pour la lire." }
-        : { border: `${severityColor}66`, glow: severityColor, text: decision.text };
+        /* Courbe du Programme (01/12, Gildas) : l'encadré ne reste que s'il y a une décision à prendre. « Séance
+           faite… » ou « Jour de repos… » redisent ce que la courbe et ses bulles montrent déjà. */
+        : autoregTarget ? { border: `${severityColor}66`, glow: severityColor, text: decision.text } : undefined;
       if (autoregTarget) {
         autoregTargetId = autoregTarget.id;
         // Jauge de décision montée DIRECTEMENT dans la carte séance ciblée (2026-09, 2e
@@ -835,6 +899,7 @@ export default function WeekClient({ userId, userName, userSport = null, initial
       <DroppableDay dstr={dstr}>
       {decisionGaugeNode /* hors de la carte : sans jauge, il ne rend que ses boutons dans l'encadré (portail) */}
       <DayColumn
+        curveMode
         lockDecision={!canDecideToday}
         todayRing={todayRing}
         date={date}
@@ -868,6 +933,16 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     );
   }
 
+  const todayState = todayDecisionState();
+  const curveView = planning.active ? (isLg ? "bloc" : "column") : "week";
+  const curveWeekKey = format(startOfWeek(new Date(selectedDate + "T12:00:00"), { weekStartsOn: 1 }), "yyyy-MM-dd");
+  useEffect(() => {
+    if (!planning.ready) return;
+    const restNudges = curveWeek(new Date(curveWeekKey + "T12:00:00")).filter(d => d.nudged).length;
+    posthog.capture("planning_curve_viewed", { view: curveView, scope: "week", rest_nudges: restNudges, when: curveWeekKey < format(startOfWeek(new Date(todayStr + "T12:00:00"), { weekStartsOn: 1 }), "yyyy-MM-dd") ? "past" : curveWeekKey === format(startOfWeek(new Date(todayStr + "T12:00:00"), { weekStartsOn: 1 }), "yyyy-MM-dd") ? "current" : "future" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planning.ready, curveView, curveWeekKey]);
+
   return (
     <>
       {/* Bannière du haut retirée hors sandbox (onboarding in-app, 2026-10-01) : l'étape "Débloque…"
@@ -898,6 +973,8 @@ export default function WeekClient({ userId, userName, userSport = null, initial
         /* Bilans aussi depuis le Planning (2026-10-27, Gildas), mêmes liens que le calendrier de l'Accueil. */
         onOpenBilan={sandboxMode ? undefined : (kind, anchor) => setBilanOpen({ kind, anchor })}
         bilanSince={bilanSince}
+        weekCurveFor={calendarWeekCurve}
+        onCalendarMonth={loadCalendarMonth}
       />
       {bilanOpen && <BilanCarousel userId={userId} kind={bilanOpen.kind} anchor={bilanOpen.anchor} today={todayStr} source="planning" locked={!sandboxMode && !isActive} onUnlock={() => setPaywallStep("priming")} onClose={() => setBilanOpen(null)} />}
       {profileOpen && <ProfileDrawer onClose={() => setProfileOpen(false)} sandboxMode={sandboxMode} sandboxRole="athlete" />}
@@ -912,6 +989,13 @@ export default function WeekClient({ userId, userName, userSport = null, initial
         }}>
 
       {/* ── Vue semaine ── */}
+      {planning.active && (
+        <div style={{ maxWidth: isLg ? undefined : 560, margin: "0 auto", padding: `6px ${isMd ? 20 : 14}px 0` }}>
+          {isLg
+            ? <PlanningCurve days={curveWeek(startOfWeek(new Date(selectedDate + "T12:00:00"), { weekStartsOn: 1 }))} variant="band" locked={!canDecideToday} onTap={scrollToDay} />
+            : <PlanningCurveBand days={curveWeek(startOfWeek(new Date(selectedDate + "T12:00:00"), { weekStartsOn: 1 }))} locked={!canDecideToday} onTap={scrollToDay} />}
+        </div>
+      )}
       {planning.active && (
         <PlanningScrollViews
           view={planning.view} bloc={isLg} todayStr={todayStr} weekTitleFor={weekTitleForPopup}
@@ -934,6 +1018,9 @@ export default function WeekClient({ userId, userName, userSport = null, initial
           pointerEvents: weekLocked ? "none" : "auto",
           userSelect: weekLocked ? "none" : "auto",
         }}>
+          <div style={{ gridColumn: "1 / -1", marginBottom: isMd ? -12 : -10 }}>
+            <PlanningCurve days={curveWeek(dates[0])} variant="grid" gap={isMd ? 12 : 10} locked={!canDecideToday} onTap={scrollToDay} />
+          </div>
           {dates.map((date, idx) => (
             <div key={format(date, "yyyy-MM-dd")} ref={el => { dayRefs.current[idx] = el; }}>
               {renderDay(

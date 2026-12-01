@@ -276,7 +276,10 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
 /* ─── Day column — extrait de WeekClient.tsx, réutilisé à l'identique par /coach/planning
    (CoachPlanningClient.tsx, générique sur CoachViewSession) et par l'aperçu programme de
    l'onboarding (WeekPreviewStep.tsx, générique sur Session). ─── */
-export default function DayColumn<T extends SessionLike>({ todayRing, ringState, lockDecision = false, date, sessions, wellness, todayStr, ctx, onAddSession, onComplete, onEdit, onDuplicate, onWellness, hideDayNumber, hideAddSession, emptyToday, emptyPerspective, recoveryAdvice, alert, alertActions, renderSession, columnRef, columnStyle, onProgram }: {
+export default function DayColumn<T extends SessionLike>({ curveMode = false, todayRing, ringState, lockDecision = false, date, sessions, wellness, todayStr, ctx, onAddSession, onComplete, onEdit, onDuplicate, onWellness, hideDayNumber, hideAddSession, emptyToday, emptyPerspective, recoveryAdvice, alert, alertActions, renderSession, columnRef, columnStyle, onProgram }: {
+  /* Programme du sportif (01/12/2026) : la courbe au-dessus des colonnes porte l'anneau et la zone de chaque
+     jour. La carte ne garde que la décision du jour (texte + boutons), sans anneau ni encadré de charge. */
+  curveMode?: boolean;
   /* Anneau du jour calculé comme /today (WeekClient). */
   todayRing?: SessionRingState | null;
   ringState?: SessionRingState | null;
@@ -337,7 +340,9 @@ export default function DayColumn<T extends SessionLike>({ todayRing, ringState,
          onboarding uniquement, amalgame /today+/week). Seul CE bloc passe en sombre avec halo +
          pastille pulsants (copie exacte de CoachAthleteCard.tsx, showBadge) — la carte du jour reste
          blanche, comme /week et /coach/planning en vrai. */}
-      {alert ? (
+      {curveMode ? (
+        alert ? <AlertBox alert={alert} actions={alertActions} /> : null
+      ) : alert ? (
         <AlertBox alert={alert} actions={alertActions} lead={<DayRing date={date} sessions={sessions} todayStr={todayStr} todayRing={todayRing} ringState={ringState} restRecup={wellness?.score ?? null} size={84} locked={lockDecision} />} />
       ) : recoveryAdvice ? (
         <div style={{ margin: "0 0 12px", padding: "11px 13px", borderRadius: 16, background: "#f5f5f5", border: "1px solid rgba(0,0,0,.06)" }}>

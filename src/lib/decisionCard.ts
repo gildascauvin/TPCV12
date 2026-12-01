@@ -136,6 +136,9 @@ export interface DecisionCard {
      depuis le point forme), pour que l'anneau "Faite" situe le RPE réel par rapport à elle. */
   /* `advised` = zone issue d'un conseil (alléger/pousser) : l'anneau dit « que conseillé », pas « que prévu ». */
   doneZone?: { low: number; high: number; advised?: boolean } | null;
+  /* Zone baissée par la charge seule (isChronicOnly) : nom court du signal (« Charge élevée »…), pour la
+     bulle de la courbe du Programme à la place de « Récup basse ». */
+  chronicReason?: string | null;
   /* Titre affiché sous l'anneau de décision, à la place de la 1re ligne de `text` (2026-10-12,
      Gildas) — repos et séance faite seulement ; une séance à ajuster prend le texte vivant de
      l'anneau (Dans / Sous / Au-dessus de la zone). `text` reste inchangé pour les autres usages. */
@@ -308,21 +311,23 @@ export function chronicPenaltyFor(sessions: Pick<Session, "date" | "rpe" | "dura
   // Chaque candidat porte son propre objet `{text,...}` déjà écrit et directionnellement correct
   // (mêmes objets que la carte ⚡ Charge de /conseils) — jamais juste un nom de métrique, pour que
   // chronicContextLine() puisse réutiliser TEL QUEL le texte du candidat gagnant (voir plus bas).
-  const chronicCandidates: { info: { text: string }; sev: Severity }[] = [
-    { info: loadInfo, sev: severityOf(loadInfo.color) },
-    { info: monotonyInfo, sev: severityOf(monotonyInfo.color) },
-    { info: strainInfo, sev: severityOf(strainInfo.color) },
-    { info: formInfo, sev: severityOf(formInfo.color) },
+  /* `short` : le nom court du signal, pour la bulle de la courbe du Programme (01/12/2026). */
+  const chronicCandidates: { info: { text: string }; sev: Severity; short: string }[] = [
+    { info: loadInfo, sev: severityOf(loadInfo.color), short: "Charge élevée" },
+    { info: monotonyInfo, sev: severityOf(monotonyInfo.color), short: "Semaine monotone" },
+    { info: strainInfo, sev: severityOf(strainInfo.color), short: "Contrainte élevée" },
+    { info: formInfo, sev: severityOf(formInfo.color), short: "Fatigue accumulée" },
   ];
   const chargeSeverity = worstOf(...chronicCandidates.map(c => c.sev));
-  const worstChronic = chronicCandidates
+  const worstEntry = chronicCandidates
     .filter(c => c.sev !== "good")
-    .sort((a, b) => (b.sev === "alert" ? 2 : 1) - (a.sev === "alert" ? 2 : 1))[0]?.info ?? null;
+    .sort((a, b) => (b.sev === "alert" ? 2 : 1) - (a.sev === "alert" ? 2 : 1))[0] ?? null;
+  const worstChronic = worstEntry?.info ?? null;
 
   // -10/-20 points sur le score effectif AVANT le calcul du mismatch (voir autoregulation.ts) —
   // même magnitude que le garde-fou watch/alert déjà en place ailleurs, pas une nouvelle échelle.
   const chronicPenalty = chargeSeverity === "alert" ? -20 : chargeSeverity === "watch" ? -10 : 0;
-  return { chronicPenalty, worstChronic };
+  return { chronicPenalty, worstChronic, worstShort: worstEntry?.short ?? null };
 }
 
 export function computeDecisionCard(params: {
@@ -518,6 +523,7 @@ function withPhase(
 ): DecisionCard {
   const anchor = params.anchor ?? new Date();
   const day = params.day;
+  const worstShort = chronicPenaltyFor(params.sessions, anchor, params.perspective).worstShort;
   const voice: Voice = { coach: params.perspective === "coach", subject: params.subject };
   const perspective = params.perspective;
 
@@ -663,7 +669,7 @@ function withPhase(
   }
   if (suggestion) {
     return {
-      suggestion, icon: suggestion.icon, phase,
+      suggestion, icon: suggestion.icon, phase, chronicReason: chronicOnly ? worstShort : null,
       text: `${autoregHeadline(suggestion.dir)}\n${personalLine ? `Appris sur ${voice.subject ? voice.subject : "toi"} : ${personalLine}` : phaseAdviceLine(suggestion, chronicOnly, feel, relative, voice, params)}${physioLine}`,
     };
   }

@@ -39,6 +39,8 @@ import EmptySessionState from "@/components/sessions/EmptySessionState";
 import ProgramBanner from "@/components/programs/ProgramBanner";
 import { scrollIntoViewX } from "@/lib/scrollIntoViewX";
 import { usePlanningScroll, PlanningScrollViews, PlanningLayoutToggle } from "@/components/calendar/PlanningScrollViews";
+import PlanningCurve, { PlanningCurveBand } from "@/components/calendar/PlanningCurve";
+import { curveDay, curveNotes, usualRestRun, withRestNudge, flashDayCard, type CurveDay } from "@/lib/planningCurve";
 import { ACTIVITY_RECONDUIRE, ACTIVITY_LABEL_CHANGED } from "@/components/layout/ActivityPill";
 import type { CoachAthlete, CoachViewSession, Session, CoachSession, SubscriptionStatus, Program, ExerciseAttachments, WellnessDaily } from "@/types";
 import { computeDecisionCard, decisionCardColor, type DecisionDay } from "@/lib/decisionCard";
@@ -429,6 +431,8 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
   /* Séances (vrais sportifs + démo) et wellness de tous les sportifs sur [mon, sun], fusionnés dans
      l'état ; `sinceBaseline` fourni = recharge aussi l'historique de baseline ancré sur `sun` (vue
      semaine). Sans lui (vues défilantes, plages successives), la baseline reste celle de la semaine. */
+  /* Plages chargées pour la courbe du calendrier du mois (en plus de la fenêtre initiale −42 / +21 j). */
+  const [curveRanges, setCurveRanges] = useState<{ start: string; end: string }[]>([]);
   async function loadRange(mon: string, sun: string, sinceBaseline?: string) {
     if (sandboxMode) return;
     const realUserIds = athletes.filter(a => a.user_id).map(a => a.user_id!);
@@ -833,24 +837,24 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
   /* Rendu d'un jour du sportif sélectionné (carte DayColumn complète, décision du jour sur
      "Aujourd'hui") — partagé par la vue semaine et les vues défilantes colonne/bloc (POC 2026-10-26,
      PlanningScrollViews.tsx). Vrais voisins partout, bords de semaine compris (30/11). */
-  function renderDay(athlete: CoachAthlete, date: Date, prevStr: string | null, nextStr: string | null) {
-    const dstr = format(date, "yyyy-MM-dd");
-    const isToday = dstr === todayStr;
+  /* Contexte d'un jour pour un sportif (01/12/2026) : partagé par la carte du jour et la courbe du Programme. */
+  /* Calculés une fois par affichage (01/12) : la courbe du mois (6 semaines) les redemandait pour chaque jour. */
+  const dayCtxCache = new Map<string, ReturnType<typeof dayCtxRaw>>();
+  const coachTodayCache = new Map<string, ReturnType<typeof coachTodayRaw>>();
+  function dayCtx(athlete: CoachAthlete, dstr: string) {
+    const k = `${athlete.id}:${dstr}`;
+    let v = dayCtxCache.get(k);
+    if (!v) { v = dayCtxRaw(athlete, dstr); dayCtxCache.set(k, v); }
+    return v;
+  }
+  function coachToday(athlete: CoachAthlete) {
+    let v = coachTodayCache.get(athlete.id);
+    if (!v) { v = coachTodayRaw(athlete); coachTodayCache.set(athlete.id, v); }
+    return v;
+  }
+  function dayCtxRaw(athlete: CoachAthlete, dstr: string) {
     const daySessions = sessions.filter(s => s.athlete_id === athlete.id && s.date === dstr);
     const wellness = dayWellness(athlete, dstr, wellnessMap, wellnessBaselineHistory);
-    const prevSess = prevStr ? sessions.filter(s => s.athlete_id === athlete.id && s.date === prevStr) : [];
-    const nextSess = nextStr ? sessions.filter(s => s.athlete_id === athlete.id && s.date === nextStr) : [];
-    const ctx = {
-      prevMax: prevSess.length ? Math.max(...prevSess.map(s => s.target_difficulty ?? 6)) : 0,
-      nextMax: nextSess.length ? Math.max(...nextSess.map(s => s.target_difficulty ?? 6)) : 0,
-    };
-    // Alerte "jour prioritaire" — uniquement sur la carte "Aujourd'hui" du sportif sélectionné,
-    // avec le vrai wellness/la vraie difficulté du jour (attention()/decisionText() réels de
-    // CoachAthleteCard.tsx). Le score doit venir de `wellness` (dayWellness() via wellnessMap,
-    // déjà utilisé pour la ring affichée) et non de `athlete.wellness_score` (dénormalisé au
-    // chargement de la page, peut être périmé pour un vrai sportif dont le point forme est arrivé
-    // après coup — bug trouvé par Gildas en test réel : score 30 visible sur la ring mais
-    // aucune alerte).
     const wellnessFilledToday = athlete.user_id ? wellnessMap[athlete.user_id]?.[dstr] !== undefined : true;
     // Baseline personnelle — calculée pour CHAQUE jour affiché (pas seulement "Aujourd'hui",
     // pour que la zone relative "Équilibré" s'affiche sur toute la semaine, pas juste la
@@ -882,57 +886,120 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
     // Même calcul que /today du sportif — un seul chiffre, jamais 2 valeurs différentes
     // pour le même jour.
     const dayRelativeScore = dayBaseline?.hasEnoughHistory ? dayBaseline.relativeScore : wellness;
+    return { daySessions, wellness, wellnessFilledToday, todayHistory, dayBaseline, dayZoneLabel, dayRelativeScore };
+  }
+
+  /* Courbe du Programme côté coach (01/12/2026, même composant que /week, voix coach) : les 7 jours d'une
+     semaine du sportif, lus comme son anneau. Calculée une fois par sportif et par semaine et par affichage. */
+  const curveCache = new Map<string, CurveDay[]>();
+  function coachCurveWeek(athlete: CoachAthlete, monday: Date): CurveDay[] {
+    const key = `${athlete.id}:${format(monday, "yyyy-MM-dd")}`;
+    const hit = curveCache.get(key);
+    if (hit) return hit;
+    const mine = sessions.filter(s => s.athlete_id === athlete.id);
+    const rows = athlete.user_id ? popupWellnessHistory[athlete.user_id] ?? [] : [];
+    const wellnessOf = (d: string) => rows.find(w => w.date === d) ?? null;
+    const recupOf = (d: string) => d > todayStr ? null : dayCtx(athlete, d).dayRelativeScore;
+    const today = coachToday(athlete), todayRing = today.todayRing;
+    const sessionDates = new Set(mine.map(s => s.date));
+    const usual = usualRestRun(mine.filter(s => s.done).map(s => s.date), todayStr);
+    const program = !!findProgramForWeek(activeAssignments, format(monday, "yyyy-MM-dd"));
+    const out = withRestNudge(curveNotes(Array.from({ length: 7 }, (_, i) => {
+      const dstr = format(addDays(monday, i), "yyyy-MM-dd");
+      return curveDay(dstr, mine.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayRing : null, restRecup: recupOf(dstr) });
+    }), wellnessOf, "coach", d => d === todayStr ? today.decision.chronicReason ?? null : null), todayStr, sessionDates, usual, { program, recupOf, voice: "coach" });
+    curveCache.set(key, out);
+    return out;
+  }
+  function scrollToDay(dstr: string) {
+    posthog.capture("planning_curve_point_tapped", { view: planning.active ? (isLg ? "bloc" : "column") : "week", when: dstr < todayStr ? "past" : dstr === todayStr ? "today" : "future", perspective: "coach" });
+    haptic("light");
+    if (!planning.active) { const col = dayRefs.current[weekDates.findIndex(d => format(d, "yyyy-MM-dd") === dstr)]; scrollIntoViewX(col); flashDayCard(col); return; }
+    const el = planning.view.dayRefs.current[dstr];
+    if (!el) return;
+    flashDayCard(el);
+    if (isLg) { scrollIntoViewX(el); return; }
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
+  }
+
+  /* Décision du jour d'un sportif : UN calcul pour la carte « Aujourd'hui » et la courbe (01/12/2026). */
+  function coachTodayRaw(athlete: CoachAthlete) {
+    const { daySessions, wellness, wellnessFilledToday, todayHistory, dayBaseline } = dayCtx(athlete, todayStr);
+    let todayRing: SessionRingState | null = null;
+    const baseline = dayBaseline;
+    const autoregTarget = [...daySessions].filter(s => !s.done)
+      .sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
+    // Carte décision unifiée (2026-09, decisionCard.ts) — même moteur que /today et Coach
+    // Control (jour × tendance 7j/7j × monotonie/contrainte). `sessions` couvre déjà -42/+21j
+    // depuis aujourd'hui (fetch initial de la page, jamais rétréci à la navigation — voir
+    // handleDateChange), filtré par sportif pour la tendance/monotonie.
+    const athleteSessionHistory = sessions.filter(s => s.athlete_id === athlete.id);
+    const trendAnchor = new Date(todayStr + "T12:00:00");
+    const { code: trendCode, input: trendInput } = computeWeekOverWeekTrend(
+      athleteSessionHistory, todayHistory, trendAnchor, wellnessZByDate(todayHistory, 14, trendAnchor),
+    );
+    /* État de la journée (2026-09-30) : mêmes libellés que /today et Coach Control au
+       lieu d'un "Plan cohérent" générique — `athleteSessionHistory` couvre -42/+21j,
+       donc demain est toujours connu. */
+    const tomorrowD = new Date(todayStr + "T12:00:00"); tomorrowD.setDate(tomorrowD.getDate() + 1);
+    const tomorrowStr = `${tomorrowD.getFullYear()}-${String(tomorrowD.getMonth() + 1).padStart(2, "0")}-${String(tomorrowD.getDate()).padStart(2, "0")}`;
+    const tomorrowList = athleteSessionHistory.filter(s => s.date === tomorrowStr);
+    const tomorrowDifficulty = tomorrowList.length ? Math.max(...tomorrowList.map(s => s.target_difficulty ?? 0)) : null;
+    const doneTop = [...daySessions].filter(s => s.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
+    const decisionDay: DecisionDay = daySessions.length === 0 ? { kind: "rest", tomorrowDifficulty }
+      : daySessions.some(s => !s.done) ? { kind: "planned", tomorrowDifficulty }
+      : { kind: "done", rpe: doneTop?.rpe ?? null, planned: doneTop?.target_difficulty ?? null, tomorrowDifficulty, decision: validDecision(doneTop), proposal: proposalOfDay(doneTop) };
+    const decision = computeDecisionCard({
+      day: decisionDay,
+      wellnessScore: wellness, plannedDifficulty: autoregTarget?.target_difficulty ?? null,
+      personal: proposalPersonal(autoregTarget),
+      baseline, wellnessFilledToday, trendCode, trendInput,
+      sessions: [...athleteSessionHistory, ...(watchEstimates[athlete.id] ?? [])], anchor: trendAnchor, perspective: "coach",
+      subject: athlete.name.split(" ")[0],
+    });
+    const severityColor = decisionCardColor(decision.icon);
+    const canDecide = canDecideFor(athlete);
+    const decisionLocked = !canDecide;
+    /* Même état d'anneau que le Planning sportif et Coach Control (08/11) : sans lui, l'anneau du jour montrait la séance brute. */
+    {
+      const top = [...daySessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
+      if (top) todayRing = todayRingState(top, { suggestion: decision.suggestion, decided: !!validDecision(top), doneZone: decision.doneZone ?? null, locked: decisionLocked });
+    }
+    /* Freemium : côté coach même la zone est cachée — un coach sait s'ajuster dès qu'il voit
+       "au-dessus de la zone". Le fait qu'une décision existe reste dit. */
+    return { decision, severityColor, canDecide, decisionLocked, autoregTarget, todayRing };
+  }
+
+  function renderDay(athlete: CoachAthlete, date: Date, prevStr: string | null, nextStr: string | null) {
+    const dstr = format(date, "yyyy-MM-dd");
+    const isToday = dstr === todayStr;
+    const { daySessions, wellness, dayZoneLabel, dayRelativeScore } = dayCtx(athlete, dstr);
+    const prevSess = prevStr ? sessions.filter(s => s.athlete_id === athlete.id && s.date === prevStr) : [];
+    const nextSess = nextStr ? sessions.filter(s => s.athlete_id === athlete.id && s.date === nextStr) : [];
+    const ctx = {
+      prevMax: prevSess.length ? Math.max(...prevSess.map(s => s.target_difficulty ?? 6)) : 0,
+      nextMax: nextSess.length ? Math.max(...nextSess.map(s => s.target_difficulty ?? 6)) : 0,
+    };
+    // Alerte "jour prioritaire" — uniquement sur la carte "Aujourd'hui" du sportif sélectionné,
+    // avec le vrai wellness/la vraie difficulté du jour (attention()/decisionText() réels de
+    // CoachAthleteCard.tsx). Le score doit venir de `wellness` (dayWellness() via wellnessMap,
+    // déjà utilisé pour la ring affichée) et non de `athlete.wellness_score` (dénormalisé au
+    // chargement de la page, peut être périmé pour un vrai sportif dont le point forme est arrivé
+    // après coup — bug trouvé par Gildas en test réel : score 30 visible sur la ring mais
+    // aucune alerte).
     let alert;
     let decisionGaugeNode: React.ReactNode;
     let actionsAllowed = true;
     let autoregTargetId: string | null = null;
     let todayRing: SessionRingState | null = null;
     if (isToday) {
-      const baseline = dayBaseline;
-      const autoregTarget = [...daySessions].filter(s => !s.done)
-        .sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
-      // Carte décision unifiée (2026-09, decisionCard.ts) — même moteur que /today et Coach
-      // Control (jour × tendance 7j/7j × monotonie/contrainte). `sessions` couvre déjà -42/+21j
-      // depuis aujourd'hui (fetch initial de la page, jamais rétréci à la navigation — voir
-      // handleDateChange), filtré par sportif pour la tendance/monotonie.
-      const athleteSessionHistory = sessions.filter(s => s.athlete_id === athlete.id);
-      const trendAnchor = new Date(todayStr + "T12:00:00");
-      const { code: trendCode, input: trendInput } = computeWeekOverWeekTrend(
-        athleteSessionHistory, todayHistory, trendAnchor, wellnessZByDate(todayHistory, 14, trendAnchor),
-      );
-      /* État de la journée (2026-09-30) : mêmes libellés que /today et Coach Control au
-         lieu d'un "Plan cohérent" générique — `athleteSessionHistory` couvre -42/+21j,
-         donc demain est toujours connu. */
-      const tomorrowD = new Date(todayStr + "T12:00:00"); tomorrowD.setDate(tomorrowD.getDate() + 1);
-      const tomorrowStr = `${tomorrowD.getFullYear()}-${String(tomorrowD.getMonth() + 1).padStart(2, "0")}-${String(tomorrowD.getDate()).padStart(2, "0")}`;
-      const tomorrowList = athleteSessionHistory.filter(s => s.date === tomorrowStr);
-      const tomorrowDifficulty = tomorrowList.length ? Math.max(...tomorrowList.map(s => s.target_difficulty ?? 0)) : null;
-      const doneTop = [...daySessions].filter(s => s.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
-      const decisionDay: DecisionDay = daySessions.length === 0 ? { kind: "rest", tomorrowDifficulty }
-        : daySessions.some(s => !s.done) ? { kind: "planned", tomorrowDifficulty }
-        : { kind: "done", rpe: doneTop?.rpe ?? null, planned: doneTop?.target_difficulty ?? null, tomorrowDifficulty, decision: validDecision(doneTop), proposal: proposalOfDay(doneTop) };
-      const decision = computeDecisionCard({
-        day: decisionDay,
-        wellnessScore: wellness, plannedDifficulty: autoregTarget?.target_difficulty ?? null,
-        personal: proposalPersonal(autoregTarget),
-        baseline, wellnessFilledToday, trendCode, trendInput,
-        sessions: [...athleteSessionHistory, ...(watchEstimates[athlete.id] ?? [])], anchor: trendAnchor, perspective: "coach",
-        subject: athlete.name.split(" ")[0],
-      });
-      const severityColor = decisionCardColor(decision.icon);
-      const canDecide = canDecideFor(athlete);
-      const decisionLocked = !canDecide;
+      const { decision, severityColor, canDecide, decisionLocked, autoregTarget, todayRing: tr } = coachToday(athlete);
+      todayRing = tr;
       actionsAllowed = canDecide;
-      /* Même état d'anneau que le Planning sportif et Coach Control (08/11) : sans lui, l'anneau du jour montrait la séance brute. */
-      {
-        const top = [...daySessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
-        if (top) todayRing = todayRingState(top, { suggestion: decision.suggestion, decided: !!validDecision(top), doneZone: decision.doneZone ?? null, locked: decisionLocked });
-      }
-      /* Freemium : côté coach même la zone est cachée — un coach sait s'ajuster dès qu'il voit
-         "au-dessus de la zone". Le fait qu'une décision existe reste dit. */
       alert = decisionLocked
         ? { border: "rgba(0,0,0,.08)", glow: "#8a8f94", text: "Analyse du jour prête\nActive le Coach Control pour la lire." }
-        : { border: `${severityColor}66`, glow: severityColor, text: decision.text };
+        /* Courbe du Programme (01/12) : l'encadré ne reste que s'il y a une décision à prendre. */
+        : autoregTarget ? { border: `${severityColor}66`, glow: severityColor, text: decision.text } : undefined;
       if (autoregTarget) {
         autoregTargetId = autoregTarget.id;
         // Jauge de décision montée DIRECTEMENT dans la carte séance ciblée (2026-09, 2e
@@ -987,6 +1054,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
       <DroppableDay dstr={dstr}>
       {decisionGaugeNode /* hors de la carte : sans jauge, il ne rend que ses boutons dans l'encadré (portail) */}
       <DayColumn
+        curveMode
         lockDecision={!!athlete && !canDecideFor(athlete)}
         todayRing={todayRing}
         date={date}
@@ -1055,6 +1123,17 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
         mode="period" selectedDate={selectedDate} onDateChange={handleDateChange} onProfileClick={() => setProfileOpen(true)}
         showRings dotMap={headerDotMap} wellnessMap={headerWellnessMap}
         weekTitleFor={weekTitleFor}
+        /* Vue mois (01/12/2026) : la courbe de l'anneau sur chaque semaine du sportif, comme son Programme. */
+        weekCurveFor={athlete && !sandboxMode ? (mondayIso => {
+          const sunday = format(addDays(new Date(mondayIso + "T12:00:00"), 6), "yyyy-MM-dd");
+          const known = [{ start: format(subDays(new Date(todayStr + "T12:00:00"), 42), "yyyy-MM-dd"), end: format(addDays(new Date(todayStr + "T12:00:00"), 21), "yyyy-MM-dd") }, ...curveRanges];
+          if (!known.some(r => r.start <= mondayIso && r.end >= sunday)) return null;
+          return coachCurveWeek(athlete, new Date(mondayIso + "T12:00:00"));
+        }) : undefined}
+        onCalendarMonth={athlete && !sandboxMode ? ((first, last) => {
+          if (curveRanges.some(r => r.start <= first && r.end >= last)) return;
+          loadRange(first, last).then(() => setCurveRanges(prev => [...prev, { start: first, end: last }]));
+        }) : undefined}
         leftControls={<PlanningLayoutToggle alt={planning.active} bloc={isLg} onChange={on => planning.enable(on, selectedDate)} />}
         /* Bilan du sportif sélectionné (2026-10-24) : mêmes liens que le calendrier du sportif. */
         onOpenBilan={athlete?.user_id && !sandboxMode ? (kind, anchor) => {
@@ -1092,6 +1171,13 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
 
 
       {planning.active && (
+        <div style={{ maxWidth: isLg ? undefined : 560, margin: "0 auto", padding: `6px ${isMd ? 24 : 16}px 0` }}>
+          {isLg
+            ? <PlanningCurve days={coachCurveWeek(athlete, startOfWeek(new Date(selectedDate + "T12:00:00"), { weekStartsOn: 1 }))} variant="band" zoneLabel="SA ZONE" locked={!canDecideFor(athlete)} onTap={scrollToDay} />
+            : <PlanningCurveBand days={coachCurveWeek(athlete, startOfWeek(new Date(selectedDate + "T12:00:00"), { weekStartsOn: 1 }))} locked={!canDecideFor(athlete)} onTap={scrollToDay} />}
+        </div>
+      )}
+      {planning.active && (
         <PlanningScrollViews
           view={planning.view} bloc={isLg} todayStr={todayStr} weekTitleFor={weekTitleFor}
           renderDay={(date, prevStr, nextStr) => renderDay(athlete, date, prevStr, nextStr)}
@@ -1115,6 +1201,9 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
           pointerEvents: weekLocked ? "none" : "auto",
           userSelect: weekLocked ? "none" : "auto",
         }}>
+          <div style={{ gridColumn: "1 / -1", marginBottom: isMd ? -12 : -10 }}>
+            <PlanningCurve days={coachCurveWeek(athlete, weekDates[0])} variant="grid" gap={isMd ? 12 : 10} zoneLabel="SA ZONE" locked={!canDecideFor(athlete)} onTap={scrollToDay} />
+          </div>
           {weekDates.map((date, idx) => (
             <div key={format(date, "yyyy-MM-dd")} ref={el => { dayRefs.current[idx] = el; }}>
               {renderDay(

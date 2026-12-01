@@ -1,7 +1,8 @@
 import { Skel } from "@/components/ui/Skeleton";
 import { DARK_CARD_BG } from "@/lib/theme";
+import CurveSkeleton from "@/components/calendar/CurveSkeleton";
 
-/* Squelette du Planning sportif (2026-10-27, qualité perçue) : calqué sur le 1er rendu de WeekClient.
+/* Squelette du Planning sportif (2026-10-27, qualité perçue) : calqué sur le 1er rendu (01/12/2026 : courbe en tête, cartes sans anneau) de WeekClient.
    Header = bandeau d'activité 49px + rangée 66px (bascule de vue à gauche, semaine au centre, profil
    à droite). Mobile (< 640px) : vue colonne par défaut (PlanningScrollViews, largeur 560, marges 14,
    libellé de semaine puis jours empilés). Dès 640px : grille 7 colonnes var(--wk-col), marges 20,
@@ -23,10 +24,7 @@ function DayCard({ today = false }: { today?: boolean }) {
           <Skel w={30} h={9} />
           <Skel w={34} h={24} r={6} />
         </div>
-        <Skel w={58} h={58} r="50%" />
       </div>
-      <Skel w={90} h={9} style={{ marginBottom: 10 }} />
-      <Skel h={62} r={16} style={{ marginBottom: 12 }} />
       <Skel w={70} h={8} style={{ marginBottom: 9 }} />
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <Skel h={92} r={16} />
@@ -63,12 +61,15 @@ export default function Loading() {
       </div>
 
       {/* ≥ 640px : grille semaine. */}
+      {/* Courbe du Programme (01/12/2026) : même hauteur que la vraie, posée sur les colonnes. */}
       <div className="skw-week">
+        <div style={{ gridColumn: "1 / -1", marginBottom: -12 }}><CurveSkeleton variant="grid" /></div>
         {Array.from({ length: 7 }, (_, i) => <DayCard key={i} />)}
       </div>
 
       {/* < 640px : vue colonne. */}
       <div className="skw-col">
+        <div style={{ marginBottom: 10 }}><CurveSkeleton variant="band" /></div>
         <div style={{ padding: "6px 2px 6px", borderBottom: "1px solid rgba(255,255,255,.1)", marginBottom: 8 }}>
           <Skel dark w={110} h={11} />
         </div>
