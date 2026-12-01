@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { addDays, format } from "date-fns";
@@ -428,7 +428,14 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
   // Étape "Construis ton entraînement" de la checklist et bandeau coach : ouvrent ce tiroir.
   useEffect(() => {
     const show = () => setOpen(true);
-    const showLib = (e: Event) => { const d = (e as CustomEvent<ProgramSheetRequest>).detail ?? {}; setLibReq(r => ({ ...d, n: r.n + 1 })); setOpen(true); };
+    /* La bibliothèque n'est remontée (clé `n`) que pour une demande précise (programme, modèle, générateur…) :
+       une simple ouverture garde la feuille telle quelle (01/12/2026, elle clignotait à chaque ouverture). */
+    const showLib = (e: Event) => {
+      const d = (e as CustomEvent<ProgramSheetRequest>).detail ?? {};
+      const specific = Object.values(d).some(v => v !== undefined && v !== false);
+      setLibReq(r => specific ? { ...d, n: r.n + 1 } : r);
+      setOpen(true);
+    };
     window.addEventListener(OPEN_PROGRAM_SHEET, showLib);
     window.addEventListener(OPEN_QUICKADD, show);
     window.addEventListener(OPEN_ACTIVITY_DRAWER, show);
@@ -446,9 +453,14 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
   }, []);
 
   const athletes = status?.athletes ?? [];
-  const focused: ActivitySubject | null = role === "coach"
+  const liveFocused: ActivitySubject | null = role === "coach"
     ? (filterId ? athletes.find(a => a.id === filterId) ?? null : null)
     : status?.self ?? null;
+  /* Pendant qu'une autre semaine se charge (défilement, navigation), la feuille garde le dernier sujet connu :
+     sinon elle se vidait une fraction de seconde et perdait ce qui y était ouvert (01/12/2026). */
+  const lastFocused = useRef<ActivitySubject | null>(null);
+  if (liveFocused) lastFocused.current = liveFocused;
+  const focused: ActivitySubject | null = liveFocused ?? (loading && (role !== "coach" || filterId) ? lastFocused.current : null);
   const isTeam = role === "coach" && !focused;
   const docked = onCoachPlanning && isTeam;
   const team = { active: athletes.filter(a => a.active).length, total: athletes.length };

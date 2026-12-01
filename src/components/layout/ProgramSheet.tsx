@@ -18,6 +18,8 @@ import type { ProgramSheetRequest } from "@/lib/programSheet";
 const INK = "#171b1f", MUTED = "#8a8f94";
 const dlabel = (d: string) => format(new Date(`${d}T12:00:00`), "EEE d", { locale: fr });
 
+const sheetCache: { me: { id: string; sport: string | null } | null; athletes: CoachAthlete[] } = { me: null, athletes: [] };
+
 export default function ProgramSheet({ role, subject, team, top, sandbox = false, req, bare = false }: {
   /** Feuille posée sur le Planning (coach) : son en-tête dit déjà qui, pas de titre ni de lien « Planning ». */
   bare?: boolean;
@@ -32,10 +34,12 @@ export default function ProgramSheet({ role, subject, team, top, sandbox = false
   /** Démo non connectée : la bibliothèque de démo, sans compte. */
   sandbox?: boolean;
 }) {
-  const [me, setMe] = useState<{ id: string; sport: string | null } | null>(null);
-  const [athletes, setAthletes] = useState<CoachAthlete[]>([]);
-  const prog = subject ? subject.program ?? subject.periodProgram : null;
   const coach = role === "coach";
+  /* Gardés d'une ouverture à l'autre (01/12/2026, feuille qui clignotait) : la feuille s'affiche tout de suite
+     avec les dernières valeurs connues, la relecture se fait derrière. */
+  const [me, setMe] = useState<{ id: string; sport: string | null } | null>(sheetCache.me);
+  const [athletes, setAthletes] = useState<CoachAthlete[]>(coach ? sheetCache.athletes : []);
+  const prog = subject ? subject.program ?? subject.periodProgram : null;
   const first = subject?.name.split(" ")[0] ?? "";
 
   useEffect(() => {
@@ -50,8 +54,12 @@ export default function ProgramSheet({ role, subject, team, top, sandbox = false
       ]);
       if (off) return;
       if (a.error) console.error("[feuille programme] sportifs", a.error.message);
-      setAthletes(((a.data ?? []) as CoachAthlete[]));
-      setMe({ id: user.id, sport: p.error ? null : (p.data?.sport as string | null) ?? null });
+      const list = (a.data ?? []) as CoachAthlete[];
+      const meNow = { id: user.id, sport: p.error ? null : (p.data?.sport as string | null) ?? null };
+      if (coach && !a.error) sheetCache.athletes = list;
+      sheetCache.me = meNow;
+      setAthletes(list);
+      setMe(prev => prev && prev.id === meNow.id && prev.sport === meNow.sport ? prev : meNow);
     })();
     return () => { off = true; };
   }, [coach]);
