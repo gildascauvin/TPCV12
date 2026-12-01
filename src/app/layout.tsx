@@ -50,6 +50,8 @@ export const viewport: Viewport = {
   themeColor: "#070a0d",
 };
 
+const IOS_APP_COVER = `(function(){try{var u=navigator.userAgent;if(u.indexOf("TPCHeart")<0||!/iPhone|iPad|iPod/.test(u))return;document.documentElement.classList.add("native-cover");var c="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";var m=document.querySelector('meta[name="viewport"]');if(m){m.setAttribute("content",c)}else{m=document.createElement("meta");m.name="viewport";m.content=c;document.head.appendChild(m)}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -64,6 +66,10 @@ export default function RootLayout({
         <link rel="preconnect" href="https://eu.i.posthog.com" />
         <link rel="preconnect" href="https://www.theperfclub.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://js.stripe.com" />
+        {/* App iOS (01/12/2026) : la page couvre la bande de l'heure dès le premier affichage. iOS ne relit pas
+            toujours viewport-fit quand il change après le chargement (NativeShell le faisait trop tard sur un vrai
+            iPhone). Reconnu au marqueur d'user agent des builds iOS (TPCHeart, capacitor.config.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: IOS_APP_COVER }} />
       </head>
       <body>
         <PHProvider>
