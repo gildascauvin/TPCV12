@@ -32,7 +32,7 @@ import type { CoachAthlete, SubscriptionStatus } from "@/types";
 import type { ObjectiveData } from "@/lib/objectives";
 import { mondayOf } from "@/lib/bilan";
 import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
-import { sessionDots, viewDayOf } from "@/lib/progressionAt";
+import { sessionDots, viewDayOf, weekCurveOf } from "@/lib/progressionAt";
 const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
 import type { AthleteSignature } from "@/lib/fatigueSignature";
 import type { LastTestByAthlete, AthleteTestVerdictByAthlete } from "@/lib/testSummary";
@@ -241,7 +241,7 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
       <CalendarHeader
         {...(selectedAthleteId && curveData && !sandboxMode
           ? { mode: "period" as const, selectedDate: selWeek, onDateChange: (d: string) => setSelWeek(mondayOf(d > todayIso ? todayIso : d)),
-              showRings: true, dotMap: curveDots, wellnessMap: curveWellness, onOpenBilan: (kind: "week" | "month" | "all", anchor: string) => setBilanFor({ kind, anchor }) }
+              showRings: true, dotMap: curveDots, wellnessMap: curveWellness, weekCurveFor: (monday: string) => weekCurveOf(curveData, monday, todayIso, curveWellness, "coach"), onOpenBilan: (kind: "week" | "month" | "all", anchor: string) => setBilanFor({ kind, anchor }) }
           : { mode: "title" as const, title: "Objectifs", selectedDate })}
         contentMaxWidth={contentMaxWidth}
         onProfileClick={() => setProfileOpen(true)}

@@ -231,18 +231,24 @@ export function computeProgression(sessions: CurveSession[], wellness: Pick<Well
   const judged = Array.from(byDay.values()).sort((a, b) => a.date.localeCompare(b.date)).map(s => {
     const w = wByDate.get(s.date);
     const kind = classify(s, !!w);
-    const score = kind === "harder" || kind === "lighter" ? 1 - 0.25 * Math.min(2, Math.abs(zoneGap(s))) : SCORE[kind];
+    /* 04/12 (Gildas) : 1 cran hors zone = une demi-séance, 2 crans ou plus = une séance entière (comme sautée). Un quart
+       était trop indulgent : une séance dans la zone en effaçait deux trop dures. */
+    const score = kind === "harder" || kind === "lighter" ? 1 - 0.5 * Math.min(2, Math.abs(zoneGap(s))) : SCORE[kind];
     const g = kind === "zone" ? null : groupOf(kind, w);
     return { date: s.date, kind, score, cause: kind === "zone" ? null : causeOf(w, kind), grp: g?.grp ?? null, why: g ? { icon: GROUPS[g.grp].icon, text: g.text } : { icon: "", text: "" } };
   });
 
 
   const spanWeeks = Math.max(1, (ms(today) - ms(start)) / (7 * DAY));
-  /* Avec ton rythme fixé, une séance vaut 7 / ce rythme (04/12) : une sautée se rattrape en 2 à 3 séances. */
-  const perWeek = opts.freqTarget ? Math.min(7, Math.max(1, Math.round(opts.freqTarget))) : Math.min(7, Math.max(2, judged.length / spanWeeks)), perSession = 7 / perWeek;
+  /* Ton rythme (04/12, Gildas : « mon rythme c'est 5 ») : le plus haut entre celui déclaré à l'inscription et celui
+     tenu sur les 4 dernières semaines complètes (jours de séance faits). Une séance vaut 7 / ce rythme. */
+  const lastMonday = mondayOf(today), from4 = addDaysIso(lastMonday, -28);
+  const held = Math.round(judged.filter(j => j.kind !== "skipped" && j.date >= from4 && j.date < lastMonday && j.date >= start).length / Math.max(1, Math.min(4, (ms(lastMonday) - ms(start < from4 ? from4 : start)) / (7 * DAY))));
+  const rhythm = opts.freqTarget ? Math.min(7, Math.max(1, Math.round(opts.freqTarget), held)) : 0;
+  const perWeek = rhythm || Math.min(7, Math.max(2, judged.length / spanWeeks)), perSession = 7 / perWeek;
   /* Semaines terminées sous ton rythme : chaque séance manquante est posée sur un jour libre de la semaine (en
      partant du dimanche) et coûte comme une sautée. La semaine de l'inscription (incomplète) ne compte pas. */
-  const target = Math.min(7, Math.max(1, Math.round(opts.freqTarget ?? 0)));
+  const target = rhythm;
   if (opts.freqTarget) {
     const firstFull = since ? (mondayOf(since) === since ? since : addDaysIso(mondayOf(since), 7)) : addDaysIso(start, 7);
     for (let wk = firstFull < start ? start : firstFull; addDaysIso(wk, 7) <= today; wk = addDaysIso(wk, 7)) {
@@ -348,12 +354,14 @@ export function computeProgression(sessions: CurveSession[], wellness: Pick<Well
   const topGood = Array.from(recentGood.reduce((m, g) => m.set(g.grp, (m.get(g.grp) ?? 0) + g.loss), new Map<string, number>()).entries()).sort((a, b) => b[1] - a[1]);
   const lastMon = addDaysIso(mondayOf(today), -7), thisMon = mondayOf(today);
   const lw = judged.filter(j => j.date >= lastMon && j.date < thisMon);
-  const lwBad = Array.from(lw.filter(j => j.score < 1 && j.grp).reduce((m, j) => { const o = m.get(j.grp!) ?? { n: 0, loss: 0 }; o.n++; o.loss += 1 - j.score; return m.set(j.grp!, o); }, new Map<string, { n: number; loss: number }>()).entries()).sort((a, b) => b[1].loss - a[1].loss);
+  /* Le conseil quand tu décroches lit tes 7 derniers jours (04/12) : la cause du verdict, pas la semaine d'avant. */
+  const from7 = addDaysIso(today, -6), r7 = judged.filter(j => j.date >= from7 && j.date <= today);
+  const lwBad = Array.from(r7.filter(j => j.score < 1 && j.grp).reduce((m, j) => { const o = m.get(j.grp!) ?? { n: 0, loss: 0 }; o.n++; o.loss += 1 - j.score; return m.set(j.grp!, o); }, new Map<string, { n: number; loss: number }>()).entries()).sort((a, b) => b[1].loss - a[1].loss);
   const lwIn = lw.filter(j => j.score >= 1).length;
   /* La raison du cap (03/12, Gildas) : les comportements déclarés la semaine passée qui baissent TA récup (mêmes
      corrélations que l'onglet Récupération), du plus pénalisant au moins. */
   const hurtKeys = new Map(effects.filter(e => e.impact < -0.5).map(e => [e.key, e.impact]));
-  const lwHabits = Array.from(wellness.filter(w => w.date >= lastMon && w.date < thisMon).reduce((m, w) => {
+  const lwHabits = Array.from(wellness.filter(w => w.date >= from7 && w.date <= today).reduce((m, w) => {
     (w.behaviors ?? []).forEach(b => { if (hurtKeys.has(b) && GROUPS[b]) m.set(b, (m.get(b) ?? 0) + 1); });
     return m;
   }, new Map<string, number>()).entries()).sort((a, b) => (hurtKeys.get(a[0]) ?? 0) * a[1] - (hurtKeys.get(b[0]) ?? 0) * b[1]);
@@ -362,7 +370,7 @@ export function computeProgression(sessions: CurveSession[], wellness: Pick<Well
      ligne avance avec les séances faites dans ta zone, en forme. Donc : t'entraîner et soigner ta récup. */
   const next = status === "start" ? { icon: "🎯", text: "Entraîne-toi dans ta zone et soigne ta récup.", sub: "Ta première séance dira si tu es dans les temps.", sessions: 0, week: lastMon }
     : status !== "ok"
-      ? (lwBad.length ? { ...lever(lwBad[0][0]), sub: lwHabits.length ? `La semaine passée : ${list(lwHabits)}, ce qui baisse ta récup.` : `La semaine passée : ${list(lwBad.map(([g, v]) => [g, v.n]))}.`, sessions: catchN, week: lastMon }
+      ? (lwBad.length ? { ...lever(lwBad[0][0]), sub: lwHabits.length ? `Ces 7 derniers jours : ${list(lwHabits)}, ce qui baisse ta récup.` : `Ces 7 derniers jours : ${list(lwBad.map(([g, v]) => [g, v.n]))}.`, sessions: catchN, week: lastMon }
         : topG.length ? { ...lever(topG[0][0]), sub: `${start > addDaysIso(today, -28) ? "Depuis ton inscription" : "Tes 4 dernières semaines"} : ${list(topG.map(([g, v]) => [g, v.n]))}.`, sessions: catchN, week: lastMon } : null)
       : { ...(topGood.length ? { icon: GOOD[topGood[0][0]].icon, text: GOOD[topGood[0][0]].lever } : { icon: "🎯", text: GOOD.week_zone.lever }),
         sub: lw.length ? `La semaine passée : ${lwIn} séance${lwIn > 1 ? "s" : ""} sur ${lw.length} dans ta zone.` : "Chaque séance dans ta zone te garde sur ta trajectoire.", sessions: 0, week: lastMon };

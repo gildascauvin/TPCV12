@@ -24,7 +24,7 @@ import ObjectivesHub from "@/components/objectives/ObjectivesHub";
 import ProgressionView from "@/components/objectives/ProgressionView";
 const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
 import type { PathState } from "@/lib/trainingPath";
-import { progressionAt, sessionDots, viewDayOf } from "@/lib/progressionAt";
+import { progressionAt, sessionDots, viewDayOf, weekCurveOf } from "@/lib/progressionAt";
 import { mondayOf } from "@/lib/bilan";
 import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
 import type { MetricKey } from "@/lib/testNorms";
@@ -87,7 +87,7 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
       }}>
       <CalendarHeader
         {...(progression ? { mode: "period" as const, selectedDate: selWeek, onDateChange: (d: string) => setSelWeek(mondayOf(d > todayIso ? todayIso : d)),
-          showRings: true, dotMap: headerDots, wellnessMap: headerWellness, onOpenBilan: sandboxMode || !userId ? undefined : (kind: "week" | "month" | "all", anchor: string) => setBilanOpen({ kind, anchor }) } : { mode: "title" as const, title: "Objectifs", selectedDate: todayIso })}
+          showRings: true, dotMap: headerDots, wellnessMap: headerWellness, weekCurveFor: (monday: string) => weekCurveOf(objectives!.data, monday, todayIso, headerWellness), bilanSince: objectives?.since ?? undefined, onOpenBilan: sandboxMode || !userId ? undefined : (kind: "week" | "month" | "all", anchor: string) => setBilanOpen({ kind, anchor }) } : { mode: "title" as const, title: "Objectifs", selectedDate: todayIso })}
         seamless
         onProfileClick={() => setProfileOpen(true)}
       />

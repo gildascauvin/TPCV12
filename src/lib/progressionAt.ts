@@ -3,6 +3,16 @@
 import { computeProgression, addDaysIso, type CurveSession } from "@/lib/progressionCurve";
 import { computeBehaviorCorrelations } from "@/lib/conseilsData";
 import type { ObjectiveData } from "@/lib/objectives";
+import { buildWeekCurve } from "@/lib/planningCurve";
+import type { CurveDay } from "@/lib/planningCurve";
+
+/** Courbe d'une semaine pour le calendrier (04/12, Gildas : le même que l'Accueil et le Programme). Hors des
+ *  ~200 jours chargés, pas de courbe (elle aurait l'air vide). */
+export function weekCurveOf(data: ObjectiveData, monday: string, today: string, recup: Record<string, number | null>, voice: "athlete" | "coach" = "athlete"): CurveDay[] | null {
+  if (monday < addDaysIso(today, -196)) return null;
+  return buildWeekCurve({ monday, sessions: data.sessions as never, todayStr: today, wellnessOf: d => data.wellness.find(w => w.date === d) ?? null,
+    recupOf: d => recup[d] ?? null, program: false, voice });
+}
 
 export function progressionAt(data: ObjectiveData, day: string, today: string, since?: string | null) {
   return computeProgression(data.sessions as unknown as CurveSession[], data.wellness, day,
