@@ -91,13 +91,6 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   const off = (w: number) => MAX_OFF * Math.min(1, Math.sqrt(lagAt(w) / OFF_DAYS));
   const offNow = off(wToday);
   const Yt = (w: number) => G(w) + off(Math.min(w, wToday));
-  /* Comme le POC « Se projeter » : TON ruban s'arrête à aujourd'hui ; devant, l'ombre de la trajectoire prévue. */
-  const band = (a: number, b: number, f: (w: number) => number) => {
-    if (b - a < 0.02) return "";
-    const n = Math.max(20, Math.ceil((b - a) * 14)), A: string[] = [], B: string[] = [];
-    for (let i = 0; i <= n; i++) { const w = a + (b - a) * i / n, x = X(w).toFixed(1), y = f(w); A.push(`${x} ${(y - HB).toFixed(1)}`); B.push(`${x} ${(y + HB).toFixed(1)}`); }
-    return `M${A.join(" L")} L${B.reverse().join(" L")}Z`;
-  };
   /* Style « primitive » (04/12, Gildas : l'anneau de prod est la référence) : la trajectoire prévue est la zone
      de l'anneau, bords blancs en pointillés sur le petit fond vert du POC (comme l'anneau et les barres) ; toi, un trait jusqu'à aujourd'hui. */
   /* Couleur du trait = celle du POC « Se projeter » (Gildas) : la couleur de l'anneau selon le retard, vert sur
@@ -123,8 +116,6 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   })();
   /* La zone commence à l'inscription quand elle est dans la fenêtre. */
   const xz = before ? X(wY) : x0;
-  const nextWk = next ? weeksBetween(T.start, next.date) : null;
-  const gold = nextWk !== null && nextWk <= wE && wToday >= nextWk - 2 ? band(Math.max(wLive, nextWk - 1), nextWk, G) : "";
 
 
   const late = prog.status === "late";
@@ -185,7 +176,6 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
         </>}
         {(() => { const wa = before ? wY : wS, ang = Math.atan2(G(wE) - G(wa), X(wE) - X(wa)) * 180 / Math.PI, lx = X(wa) + (before ? 10 : 4), ly = G(wa) + ((lx - X(wa)) / (X(wE) - X(wa))) * (G(wE) - G(wa)) - HB - 5;
           return <text x={lx} y={ly} transform={`rotate(${ang.toFixed(2)} ${lx} ${ly})`} fontFamily={MONO} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(126,226,160,.8)">OPTIMAL</text>; })()}
-        {gold && <path d={gold} fill="rgba(255,200,97,.32)" />}
         {/* Pas en blanc (04/12, Gildas) : le fantôme part de ta couleur d'aujourd'hui et finit au vert de la zone. */}
         {ghost && <>
           <defs><linearGradient id={`${uid}g`} gradientUnits="userSpaceOnUse" x1={xs} x2={ghost.xe} y1={0} y2={0}><stop offset="0" stopColor={sc(wToday)} /><stop offset="1" stopColor={braiseColor(6, 5.6, 6.4)} /></linearGradient></defs>
