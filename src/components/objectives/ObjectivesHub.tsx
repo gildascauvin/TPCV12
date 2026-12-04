@@ -15,7 +15,7 @@ import { servedBy } from "@/lib/programServes";
 import { notifyFollowObjective } from "@/components/objectives/FollowProgramObjectives";
 import PlanTestSheet from "@/components/objectives/PlanTestSheet";
 import CoachPlanTestSheet from "@/components/objectives/CoachPlanTestSheet";
-import { testPlanFor, cancelTestEdit } from "@/lib/objectivePlan";
+import { plannedTestDates, testPlanFor, cancelTestEdit } from "@/lib/objectivePlan";
 import { undoableDelete } from "@/lib/undoable";
 import { OBJECTIVE_PLAN_DONE } from "@/components/objectives/CoachPlanTestSheet";
 import type { LibraryProgram } from "@/components/programs/ProgramLibraryBrowser";
@@ -282,7 +282,7 @@ function Sheet({ title, sub, onClose, children }: { title: string; sub?: string;
   );
 }
 
-export default function ObjectivesHub({ initial, sport, data, sexe = null, poidsKg = null, children, initialOpenMetric = null, locked = false, persist = true, coach = null, hideRail = false }: {
+export default function ObjectivesHub({ initial, sport, data, sexe = null, poidsKg = null, children, initialOpenMetric = null, locked = false, persist = true, coach = null, hideRail = false, noFollow = false }: {
   initial: ObjectiveItem[]; sport: string | null; data: ObjectiveData; initialOpenMetric?: MetricKey | null;
   /** Compte gratuit : le statut (analyse) est flouté, comme dans TestsPanel ; les valeurs restent lisibles. */
   locked?: boolean;
@@ -290,6 +290,8 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
   persist?: boolean;
   /** Vue détail « Tests » (P4) : pas de carrousel des objectifs suivis, la Progression les montre déjà. */
   hideRail?: boolean;
+  /** Onglet du sportif avec « Ta progression » (02/12) : plus d'objectif suivi, chaque test daté est un objectif. */
+  noFollow?: boolean;
   /** Vue coach : objectifs d'un sportif, écrits via /api/coach/objectives (coach_athletes.id). */
   coach?: { athleteId: string; name?: string } | null;
   sexe?: "homme" | "femme" | null; poidsKg?: number | null;
@@ -468,9 +470,12 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
     );
   };
 
+  const dated = noFollow ? plannedTestDates(liveData.sessions, today) : null;
+  const isOn = (id: string) => items.some(i => i.id === id) || (!!dated && id.startsWith("metric:") && dated.has(id.slice(7) as MetricKey));
   const api: TestsObjectivesAdapter = {
-    isFollowed: m => items.some(i => i.id === metricId(m)),
-    followedMetrics: items.filter(i => i.id.startsWith("metric:")).map(i => i.id.slice(7) as MetricKey),
+    noFollow,
+    isFollowed: m => isOn(metricId(m)),
+    followedMetrics: dated ? Array.from(dated.keys()) : items.filter(i => i.id.startsWith("metric:")).map(i => i.id.slice(7) as MetricKey),
     canFollow: true,
     onFollow: m => {
       const d = defById(metricId(m), sport);
@@ -485,7 +490,7 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
     onEdit: m => setEditing(metricId(m)),
     headline: m => {
       const d = defById(metricId(m), sport);
-      if (!d || !items.some(i => i.id === d.id)) return null;
+      if (!d || !isOn(d.id)) return null;
       const p = measure(d), it = itemFor(d.id);
       const unit = METRIC_DISPLAY[m]?.unit ?? p.unit, n = counted(d);
       const plan = planOf(m);
@@ -520,7 +525,7 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
     /* La même trajectoire que la carte de l'onglet Objectifs (même calcul, même dessin), en grand (30/11). */
     panel: m => {
       const d = defById(metricId(m), sport);
-      if (!d || !items.some(i => i.id === d.id)) return null;
+      if (!d || !isOn(d.id)) return null;
       const t = objectiveTrajectory(d, itemFor(d.id), liveData, today);
       return t ? <ObjectiveTrajectory t={t} unit={METRIC_DISPLAY[m]?.unit ?? ""} size="page" /> : null;
     },
@@ -530,7 +535,7 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
     ways: m => {
       const d = defById(metricId(m), sport);
       if (!d) return null;
-      const on = items.some(i => i.id === d.id);
+      const on = isOn(d.id);
       return on
         ? <ObjectiveWays d={d} metric={m} coach={!!coach} counted={counted(d)} since={fmtDate(countFrom(d))} deadline={planOf(m).next ?? itemFor(d.id).deadline} testPlanned={!!planOf(m).next} noValue={!measure(d).points.length} />
         : <ObjectiveWays d={d} metric={m} coach={!!coach} counted={0} since="" deadline={planOf(m).next ?? addDays(today, (d.defaultWeeks || 8) * 7)} testPlanned={!!planOf(m).next} noValue={false} followed={false} />;
@@ -539,7 +544,9 @@ export default function ObjectivesHub({ initial, sport, data, sexe = null, poids
     onOpenMetricHandled: () => setOpenMetric(null),
     onDataChanged: () => { if (!coach) router.refresh(); },
     coachWords: !!coach,
-    extraCards: (
+    /* Objectifs hors test retirés de l'onglet du sportif (02/12, Gildas) : la courbe dit la régularité, la liste
+       « ce qui t'aide / te freine » la récup. */
+    extraCards: noFollow ? undefined : (
       <>
         {[FORME, REGULARITY, RECOVERY].map(d => {
           const on = items.some(i => i.id === d.id);

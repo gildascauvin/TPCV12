@@ -15,9 +15,15 @@ import TestsPanel from "@/components/tests/TestsPanel";
 import { Skel } from "@/components/ui/Skeleton";
 import type { ObjectiveData, ObjectiveItem } from "@/lib/objectives";
 import type { Sexe } from "@/lib/testNorms";
+import { progressionAt } from "@/lib/progressionAt";
 
-export default function CoachObjectivesTests({ coachId, athlete, locked, onUnlock, sandbox = false, initialMetric = null, onBack }: {
+export default function CoachObjectivesTests({ coachId, athlete, locked, onUnlock, sandbox = false, initialMetric = null, onBack, viewDay, onData, onOpenBilan }: {
   coachId: string; sandbox?: boolean;
+  /** « Sa progression » (04/12) : le jour lu sur la courbe, choisi dans le calendrier de la page. */
+  viewDay?: string;
+  /** Ses séances et points forme, pour les anneaux et points du calendrier de la page. */
+  onData?: (data: ObjectiveData | null) => void;
+  onOpenBilan?: (monday: string) => void;
   /** Arrivée depuis le classement du groupe : la fiche de ce test s'ouvre directement. */
   initialMetric?: string | null;
   /** Arrivée depuis le groupe : refermer cette fiche ramène au groupe. */
@@ -25,7 +31,7 @@ export default function CoachObjectivesTests({ coachId, athlete, locked, onUnloc
   athlete: { id: string; user_id: string | null; name: string; sport: string | null; sexe?: Sexe | null; poids_kg?: number | null };
   locked: boolean; onUnlock: () => void;
 }) {
-  const [state, setState] = useState<{ items: ObjectiveItem[]; data: ObjectiveData } | null>(null);
+  const [state, setState] = useState<{ items: ObjectiveItem[]; data: ObjectiveData; since?: string | null } | null>(null);
   const [failed, setFailed] = useState(false);
   const [rev, setRev] = useState(0);
   /* Remonte la liste des tests seulement quand la feuille se replie. Une donnée de test qui change relit les
@@ -47,7 +53,7 @@ export default function CoachObjectivesTests({ coachId, athlete, locked, onUnloc
     let alive = true;
     fetch(`/api/coach/objectives?athleteId=${encodeURIComponent(athlete.id)}`)
       .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(j => { if (alive) setState({ items: j.items, data: j.data }); })
+      .then(j => { if (alive) setState({ items: j.items, data: j.data, since: j.since ?? null }); })
       .catch(e => { console.error("[objectifs coach] lecture", e); if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [athlete.id, rev, sandbox]);
@@ -67,6 +73,12 @@ export default function CoachObjectivesTests({ coachId, athlete, locked, onUnloc
       .catch(e => console.error("[objectifs coach] parcours", e));
     return () => { alive = false; };
   }, [athlete.id, athlete.user_id, sandbox]);
+
+  useEffect(() => { onData?.(state?.data ?? null); }, [state, onData]);
+  const d0 = new Date(), today = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}-${String(d0.getDate()).padStart(2, "0")}`;
+  const day = viewDay && viewDay < today ? viewDay : today;
+  const progression = useMemo(() => state ? progressionAt(state.data, day, today, state.since) : null, [state, day, today]);
+  const progressionTrack = useMemo(() => !state ? null : day === today ? progression : progressionAt(state.data, today, today, state.since), [state, day, today, progression]);
 
   const panel = (objectives?: Parameters<typeof TestsPanel>[0]["objectives"]) => (
     <TestsPanel
@@ -95,9 +107,10 @@ export default function CoachObjectivesTests({ coachId, athlete, locked, onUnloc
   if (!state) return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{[0, 1, 2].map(i => <Skel key={i} dark h={i ? 64 : 200} r={24} />)}</div>;
   return (
     <ProgressionView light items={state.items} sport={athlete.sport} data={state.data} path={path} paid={!locked} who={athlete.name.split(" ")[0]}
+      progression={progression} progressionTrack={progressionTrack} onOpenBilan={onOpenBilan} since={state.since ?? undefined}
       onOpenMetric={m => setOpenReq(r => ({ m, n: r.n + 1 }))} onUnlock={onUnlock} onCollapse={() => { setRev(v => v + 1); setHubKey(v => v + 1); }}
       tests={
-        <ObjectivesHub key={`${hubKey}-${openReq.m ?? "list"}-${openReq.n}`} hideRail initialOpenMetric={(openReq.m as MetricKey | null) ?? null} initial={state.items} sport={athlete.sport} data={state.data} sexe={athlete.sexe ?? null} poidsKg={athlete.poids_kg ?? null} locked={locked} coach={{ athleteId: athlete.id, name: athlete.name }}>
+        <ObjectivesHub key={`${hubKey}-${openReq.m ?? "list"}-${openReq.n}`} hideRail noFollow initialOpenMetric={(openReq.m as MetricKey | null) ?? null} initial={state.items} sport={athlete.sport} data={state.data} sexe={athlete.sexe ?? null} poidsKg={athlete.poids_kg ?? null} locked={locked} coach={{ athleteId: athlete.id, name: athlete.name }}>
           {api => panel({ ...api, onDataChanged: () => setRev(v => v + 1), onPageClosed: initialMetric ? onBack : undefined })}
         </ObjectivesHub>
       } />

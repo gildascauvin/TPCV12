@@ -30,7 +30,7 @@ type Props = {
   /* Un jour de la période (n'importe lequel) ; pour « depuis le début », la date de fin. */
   anchor: string;
   today: string;
-  source: "home_card" | "date_picker" | "planning" | "coach";
+  source: "home_card" | "date_picker" | "planning" | "coach" | "objectives";
   /* Coach (2026-10-24) : bilan d'un de ses sportifs, lu via /api/coach/bilan (RLS). */
   subject?: { athleteId: string; name: string };
   /* Coach, vue Groupe (2026-10-26) : bilan de tous ses sportifs inscrits (GET /api/coach/group-bilan). */

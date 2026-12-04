@@ -85,3 +85,20 @@ export function cancelTestEdit(metric: MetricKey, s: PlanSession): { kind: "dele
   }
   return { kind: "update", notes: s.notes ?? "", exercise_media: media };
 }
+
+/** Tests datés (02/12/2026) : chaque mesure dont un test est marqué (testName) dans une séance à venir, sans
+ *  résultat, à sa date la plus proche. Plus d'« objectif suivi » côté sportif : un test daté = un trophée.
+ *  Strict sur testName (le rapprochement par nom de ligne servirait une quinzaine de mouvements voisins). */
+export function plannedTestDates(sessions: PlanSession[], today: string): Map<MetricKey, string> {
+  const out = new Map<MetricKey, string>();
+  for (const s of sessions) {
+    if (!s?.date || s.done || s.date < today) continue;
+    for (const m of Object.values(s.exercise_media ?? {})) {
+      const r = m?.result;
+      if (!r?.testName || String(r.value ?? "").trim()) continue;
+      const k = canonicalMetricKey(r.testName.trim().toLowerCase());
+      if (k && (!out.has(k) || s.date < out.get(k)!)) out.set(k, s.date);
+    }
+  }
+  return out;
+}

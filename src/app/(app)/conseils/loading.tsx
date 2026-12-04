@@ -1,44 +1,20 @@
 import { Skel } from "@/components/ui/Skeleton";
 import { DARK_CARD_BG } from "@/lib/theme";
 
-/* Squelette de l'onglet Objectifs (01/12/2026, remplace celui de l'ancienne page Performance) : calqué sur
-   ConseilsClient + ProgressionView. Header = bandeau d'activité 48 px + rangée 66 px (titre « Objectifs »
-   centré, profil à droite). Les trois places d'objectif : côte à côte dès 640 px (cartes de 340 px), en
-   carrousel sur téléphone (310 px de large, la suivante qui dépasse, points de pagination). Puis la feuille
-   « Tes objectifs » repliée en bas (blanche, 140 px, largeur de sheetWidth). CSS seul. */
+/* Squelette de l'onglet Objectifs, calqué sur ConseilsClient + ProgressionCurve (04/12/2026) : bandeau d'activité
+   48 px + rangée du haut, puis le verdict centré, la courbe « Ta progression » (aux proportions du POC) et
+   l'encadré du conseil ; la feuille « Tes objectifs » repliée en bas (blanche, 140 px, largeur de sheetWidth). CSS seul. */
 const CSS = `
-.sko-rail{display:flex;gap:12px;overflow:hidden;margin:8px -16px 0;padding:6px calc(50% - 155px) 4px}
-.sko-rail .sko-slot{flex:0 0 310px}
-.sko-card{height:clamp(280px,calc(100dvh - 340px),560px)}
-.sko-dots{display:flex}
 .sko-sheet{width:100vw}
 @media (min-width:640px){
-  .sko-rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0;padding:0}
-  .sko-rail .sko-slot{flex:none}
-  .sko-card{height:340px}
-  .sko-dots{display:none}
   .sko-sheet{width:672px}
 }
 @media (min-width:1024px){ .sko-sheet{width:936px} }
+@media (min-width:640px){ .sko-curve-m{display:none!important} .sko-curve-d{display:block!important} }
+.sko-pulse{animation:skoPulse 1.4s ease-in-out infinite}@keyframes skoPulse{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sko-pulse{animation:none}}
 `;
 
-function ObjectiveCard() {
-  return (
-    <div className="sko-slot" style={{ padding: 5, borderRadius: 32, minWidth: 0, boxSizing: "border-box" }}>
-      <div className="sko-card" style={{ position: "relative", borderRadius: 26, overflow: "hidden", background: "rgba(255,255,255,.05)" }}>
-        <div style={{ position: "absolute", left: 21, top: 18 }}><Skel dark w={116} h={26} r={999} /></div>
-        <div style={{ position: "absolute", right: 19, top: 19 }}><Skel dark w={40} h={40} r="50%" /></div>
-        <div style={{ position: "absolute", left: 18, top: 62, display: "flex", flexDirection: "column", gap: 8 }}>
-          <Skel dark w={96} h={13} />
-          <Skel dark w={150} h={34} r={8} />
-          <Skel dark w={92} h={10} />
-        </div>
-        {/* La trajectoire en bas de la carte. */}
-        <div style={{ position: "absolute", left: 14, right: 14, bottom: 34 }}><Skel dark h={56} r={12} /></div>
-      </div>
-    </div>
-  );
-}
 
 export default function Loading() {
   return (
@@ -63,21 +39,24 @@ export default function Loading() {
       </div>
 
       <div className="page-shell">
-        <div className="sko-rail">
-          <ObjectiveCard />
-          <ObjectiveCard />
-          {/* Place libre : « Suivre un test ». */}
-          <div className="sko-slot" style={{ padding: 5, borderRadius: 32, minWidth: 0, boxSizing: "border-box" }}>
-            <div className="sko-card" style={{ borderRadius: 26, border: "2px dashed rgba(255,255,255,.14)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
-              <Skel dark w={56} h={56} r="50%" />
-              <Skel dark w={110} h={13} />
-            </div>
-          </div>
-        </div>
-        <div className="sko-dots" style={{ justifyContent: "center", gap: 6, marginTop: 14 }}>
-          <span style={{ width: 18, height: 6, borderRadius: 3, background: "rgba(255,255,255,.35)" }} />
-          <span style={{ width: 6, height: 6, borderRadius: 3, background: "rgba(255,255,255,.18)" }} />
-          <span style={{ width: 6, height: 6, borderRadius: 3, background: "rgba(255,255,255,.18)" }} />
+        {/* Depuis le 04/12 : la courbe « Ta progression » (ProgressionCurve) : verdict centré, sous-titre, la courbe aux
+            proportions du POC (358 × 176 sur mobile, 1000 × 236 sur desktop), puis l'encadré du conseil. */}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "8px 4px 0" }}>
+          <Skel dark w={250} h={30} r={8} />
+                  </div>
+        <svg className="sko-curve-m" viewBox="0 0 358 196" style={{ display: "block", width: "100%", height: "auto", marginTop: 36 }}>
+          <path className="sko-pulse" d="M14 110 L332 36 L332 52 L14 126 Z" fill="rgba(95,174,126,.13)" />
+          <path d="M14 118 L332 44" stroke="rgba(255,255,255,.25)" strokeWidth={1.2} strokeDasharray="4 5" />
+        </svg>
+        <svg className="sko-curve-d" viewBox="0 0 1000 266" style={{ display: "none", width: "100%", height: "auto", marginTop: 52 }}>
+          <path className="sko-pulse" d="M14 149 L974 50 L974 72 L14 171 Z" fill="rgba(95,174,126,.13)" />
+          <path d="M14 160 L974 61" stroke="rgba(255,255,255,.25)" strokeWidth={1.2} strokeDasharray="4 5" />
+        </svg>
+        <div style={{ maxWidth: 560, margin: "14px auto 0", padding: "14px 18px", borderRadius: 20, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+          <Skel dark w={190} h={10} />
+          <Skel dark w={260} h={13} />
+          <Skel dark w={220} h={13} />
+          <Skel dark w={130} h={34} r={12} />
         </div>
       </div>
 

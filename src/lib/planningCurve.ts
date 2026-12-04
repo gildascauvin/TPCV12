@@ -39,6 +39,9 @@ export interface CurveDay {
   /* Programme (sans dates) : flèche conseillée du prévu vers la zone (simulation de /p/), nom du jour. */
   advise?: boolean;
   label?: string;
+  /* Frise d'événements du Programme (04/12/2026, POC « Se projeter ») : ce que ta vie a fait ce jour-là
+     (comportements déclarés qui pèsent, nuit courte mesurée), posé sur la ligne au-dessus des barres. */
+  events?: { icon: string; label: string }[];
 }
 
 type CurveSession = { date: string; done?: boolean | null; rpe?: number | null; target_difficulty?: number | null };
@@ -105,6 +108,14 @@ export function curveNotes(days: CurveDay[], wellnessOf: (date: string) => Welln
   reasonOf?: (date: string) => string | null): CurveDay[] {
   const ta = voice === "coach" ? "sa" : "ta";
   return days.map(d => {
+    /* Le point forme du lendemain déclare la soirée et la nuit de la veille : ses événements se posent ici. */
+    const eve = addDaysIso(d.date, 1);
+    const w0 = d.when === "future" || d.when === "today" ? null : wellnessOf(eve);
+    const events = !w0 ? [] : [
+      ...(w0.device_sleep_minutes != null && w0.device_sleep_minutes < 420 ? [{ icon: "🌙", label: `Nuit courte · ${fmtSleep(w0.device_sleep_minutes)}` }] : []),
+      ...(w0.behaviors ?? []).map(b => BEHAVIOR_META[b]).filter(m => m && !m.positive).map(m => ({ icon: m.emoji, label: m.label })),
+    ];
+    d = { ...d, events };
     if (d.when === "future" || d.rest) return { ...d, note: null };
     const r = Math.round(d.value);
     const out = d.real && (r > d.zone.high || r < d.zone.low);

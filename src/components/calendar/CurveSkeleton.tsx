@@ -1,16 +1,21 @@
-/* Squelette de la courbe du Programme (01/12/2026) : un ruban calme et 7 points, à la hauteur exacte de la
-   vraie courbe (grille desktop : 119 px dont les traits vers les cartes ; bande mobile : 88 px), pour que rien
-   ne bouge quand elle arrive. Sans hook : utilisable dans les loading.tsx (rendu serveur). */
-const WAVE = "M0 46 C 10 40, 20 38, 30 44 S 50 58, 60 52 S 80 34, 90 40 S 100 46, 100 46";
+/* Squelette de la courbe du Programme : depuis le 04/12/2026, 7 barres pâles dans leur zone (la vraie courbe est
+   en barres), à la hauteur exacte du dessin (grille desktop : 101 px ; bande mobile : 82 px, jours compris) pour
+   que rien ne bouge quand elle arrive. Sans hook : utilisable dans les loading.tsx (rendu serveur). */
+const BARS = [.62, .14, .48, .7, .14, .55, .4];
 
 export default function CurveSkeleton({ variant = "grid", height }: { variant?: "grid" | "band"; height?: number }) {
-  const h = height ?? (variant === "grid" ? 119 : 88);
+  const h = height ?? (variant === "grid" ? 101 : 82);
+  const desk = variant === "grid", plot = desk ? h - 21 : h - 36;
   return (
     <div aria-hidden style={{ position: "relative", width: "100%", height: h }}>
-      <svg width="100%" height={variant === "grid" ? h - 13 : h - 28} viewBox="0 0 100 80" preserveAspectRatio="none" style={{ display: "block" }}>
-        <path d={WAVE} fill="none" stroke="rgba(95,191,134,.18)" strokeWidth={16} vectorEffect="non-scaling-stroke" className="tpc-skel-pulse" />
-        <path d={WAVE} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth={2.5} strokeDasharray="1 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: desk ? 12 : 0, padding: desk ? 0 : "0 15px", height: plot, alignItems: "end" }}>
+        {BARS.map((v, i) => (
+          <div key={i} style={{ position: "relative", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+            <span style={{ position: "absolute", bottom: `${Math.max(0, v * 100 - 22)}%`, height: "30%", width: desk ? "min(92%, 108px)" : "86%", borderRadius: desk ? 9 : 5, background: "rgba(95,174,126,.13)" }} />
+            <span className="tpc-skel-pulse" style={{ width: desk ? "min(38%, 54px)" : "40%", maxWidth: desk ? 54 : 22, height: `${v * 100}%`, borderRadius: desk ? "10px 10px 0 0" : "6px 6px 0 0", background: "rgba(255,255,255,.10)" }} />
+          </div>
+        ))}
+      </div>
       <style>{".tpc-skel-pulse{animation:tpcSkelPulse 1.4s ease-in-out infinite}@keyframes tpcSkelPulse{0%,100%{opacity:.6}50%{opacity:1}}@media (prefers-reduced-motion:reduce){.tpc-skel-pulse{animation:none}}"}</style>
     </div>
   );

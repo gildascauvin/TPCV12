@@ -27,25 +27,30 @@ export async function GET(req: Request) {
   const l = await linkFor(new URL(req.url).searchParams.get("athleteId"));
   if ("error" in l) return l.error;
   const admin = createAdminClient();
-  const since = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  /* 200 j et les champs de décision (04/12) : « Sa progression », la même courbe que celle du sportif. */
+  const since = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10);
   const subj = l.athleteUserId ? `subject_user_id.eq.${l.athleteUserId},subject_coach_athlete_id.eq.${l.coachAthleteId}` : `subject_coach_athlete_id.eq.${l.coachAthleteId}`;
-  const sessQ = admin.from("sessions").select("id,date,done,rpe,duration,name,notes,exercise_media").gte("date", since);
-  const [objs, results, reps, sessions, profile] = await Promise.all([
+  const sessQ = admin.from("sessions").select("id,date,done,rpe,duration,name,notes,exercise_media,target_difficulty,autoreg_decision,autoreg_proposal,autoreg_followed").gte("date", since);
+  const [objs, results, reps, sessions, profile, wellness] = await Promise.all([
     admin.from("objectives").select("objective_id,start_date,deadline").eq(l.owner.col, l.owner.val).order("created_at"),
     admin.from("test_results").select("id,test_id,date,value,unit,video_url").or(subj).order("date"),
     admin.from("strength_reps").select("id,test_id,date,reps,weight").or(subj).order("date"),
     /* Sans compte, ses séances vivent dans coach_sessions (athlete_id = fiche coach). */
-    l.athleteUserId ? sessQ.eq("user_id", l.athleteUserId) : admin.from("coach_sessions").select("id,date,done,rpe,duration,name,notes,exercise_media").eq("athlete_id", l.coachAthleteId).gte("date", since),
-    l.athleteUserId ? admin.from("profiles").select("freq_target").eq("user_id", l.athleteUserId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    l.athleteUserId ? sessQ.eq("user_id", l.athleteUserId) : admin.from("coach_sessions").select("id,date,done,rpe,duration,name,notes,exercise_media,target_difficulty,autoreg_decision,autoreg_proposal").eq("athlete_id", l.coachAthleteId).gte("date", since),
+    l.athleteUserId ? admin.from("profiles").select("freq_target,created_at").eq("user_id", l.athleteUserId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    /* Point forme : sur son compte (le coach qui le saisit écrit aussi là) ; sans compte, il n'en a pas. */
+    l.athleteUserId ? admin.from("wellness_daily").select("*").eq("user_id", l.athleteUserId).gte("date", since).order("date") : Promise.resolve({ data: [], error: null }),
   ]);
-  const err = [objs, results, reps, sessions, profile].find(r => r.error)?.error;
+  const err = [objs, results, reps, sessions, profile, wellness].find(r => r.error)?.error;
   if (err) return Response.json({ error: err.message }, { status: 500 });
   const testIds = Array.from(new Set([...(results.data ?? []), ...(reps.data ?? [])].map(r => r.test_id)));
   const tests = testIds.length ? await admin.from("tests").select("id,name,name_key,unit,qualities").in("id", testIds) : { data: [], error: null };
   if (tests.error) return Response.json({ error: tests.error.message }, { status: 500 });
   return Response.json({
+    /* Jour d'inscription (04/12) : l'« avant » en stagnation sur sa courbe. Sans compte, pas d'avant dessiné. */
+    since: ((profile.data as { created_at?: string } | null)?.created_at ?? "").slice(0, 10) || null,
     items: (objs.data ?? []).map(o => ({ id: o.objective_id, start: o.start_date, deadline: o.deadline })),
-    data: { tests: tests.data ?? [], results: results.data ?? [], strengthReps: reps.data ?? [], sessions: sessions.data ?? [], wellness: [], freqTarget: (profile.data as { freq_target?: number | null } | null)?.freq_target ?? 3 },
+    data: { tests: tests.data ?? [], results: results.data ?? [], strengthReps: reps.data ?? [], sessions: sessions.data ?? [], wellness: wellness.data ?? [], freqTarget: (profile.data as { freq_target?: number | null } | null)?.freq_target ?? 3 },
   });
 }
 

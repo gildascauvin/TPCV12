@@ -711,7 +711,10 @@ export function computeBilan(input: {
   // la semaine passée se termine naturellement sur la suivante).
   const learnedSorted = period.end >= today && period.start <= today ? bringForward(learned, morningSignals(checkins, today)) : learned;
   const late = [tendance(period, checkins), tests(period, input.tests), prochaine(input.upcoming ?? [], sessions, checkins, today)];
-  const slides = [...periodSlides, ...(period.kind === "week" ? learnedSorted.slice(0, 2) : learnedSorted), ...late].filter((x): x is BilanSlide => !!x);
+  /* 04/12 (Gildas) : « ce qui t'aide / te freine » a quitté l'onglet Objectifs pour le bilan ; la semaine garde
+     donc toujours « Tes leviers » quand il a assez de données, en plus de ses 2 écrans appris. */
+  const weekLearned = period.kind === "week" ? [...learnedSorted.filter(s => s.kind !== "leviers").slice(0, 2), ...learnedSorted.filter(s => s.kind === "leviers")] : learnedSorted;
+  const slides = [...periodSlides, ...weekLearned, ...late].filter((x): x is BilanSlide => !!x);
 
   const kpis: { value: string; label: string }[] = [];
   for (const s of slides) {

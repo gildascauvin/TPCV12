@@ -20,15 +20,15 @@ export default async function ConseilsPage({ searchParams }: { searchParams?: Pr
 
   /* Perf (2026-10-04) : profil, tests, résultats et séries lus en parallèle, et passés à TestsPanel
      (initialData) pour un affichage immédiat, au lieu d'attendre le composant puis ses requêtes. */
-  /* Objectifs (22/11/2026) : séances et points forme des 120 derniers jours pour mesurer régularité,
+  /* Objectifs (22/11/2026) : séances et points forme des 200 derniers jours (la courbe « Ta progression » se consulte dans le passé, 02/12) pour mesurer régularité,
      forme et récupération (src/lib/objectives.ts). */
-  const since = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  const since = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10);
   const [{ data: profileRow }, { data: ownTests }, { data: ownResults }, { data: strengthReps }, { data: objSessions }, { data: objWellness }, path] = await Promise.all([
     supabase.from("profiles").select("*").eq("user_id", user!.id).single(),
     supabase.from("tests").select("id,name,name_key,unit,qualities").eq("owner_id", user!.id).order("name"),
     supabase.from("test_results").select("id,test_id,date,value,unit,video_url").eq("subject_user_id", user!.id).order("date"),
     supabase.from("strength_reps").select("id,test_id,date,reps,weight").eq("subject_user_id", user!.id).order("date"),
-    supabase.from("sessions").select("id,date,done,rpe,duration,name,notes,exercise_media").eq("user_id", user!.id).gte("date", since),
+    supabase.from("sessions").select("id,date,done,rpe,duration,name,notes,exercise_media,target_difficulty,autoreg_decision,autoreg_proposal,autoreg_followed").eq("user_id", user!.id).gte("date", since),
     supabase.from("wellness_daily").select("*").eq("user_id", user!.id).gte("date", since).order("date"),
     /* P4 (28/11) : « Ta progression », le parcours calculé sur tout l'historique (trainingPath.ts). */
     loadTrainingPath(supabase, user!.id, new Date().toISOString().slice(0, 10)),
@@ -62,6 +62,7 @@ export default async function ConseilsPage({ searchParams }: { searchParams?: Pr
         initial: objectiveItems,
         weak: Array.isArray(meta.ob_vecu?.weak) ? meta.ob_vecu.weak : null,
         goal: (profile?.objective as string | null | undefined) ?? null,
+        since: profile?.created_at ? String(profile.created_at).slice(0, 10) : null,
         data: {
           tests: (ownTests ?? []) as TestRow[], results: (ownResults ?? []) as TestResultRow[], strengthReps: (strengthReps ?? []) as StrengthRepRow[],
           sessions: (objSessions ?? []) as ObjectiveData["sessions"], wellness: (objWellness ?? []) as WellnessDaily[],

@@ -1244,6 +1244,8 @@ function unifiedRowFromRaw(key: string, name: string, emoji: string, metric: Met
 }
 
 export interface TestsObjectivesAdapter {
+  /** 02/12 : plus de notion d'objectif suivi (pas de ✓/+) ; un test daté dans le Programme est l'objectif. */
+  noFollow?: boolean;
   isFollowed: (metric: MetricKey) => boolean;
   /** Mesures des objectifs suivis : une ligne « pas encore testé » est créée si aucune n'existe (24/11). */
   followedMetrics?: MetricKey[];
@@ -2141,7 +2143,12 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
             {!val && <span style={{ fontSize: 12, color: "rgba(255,255,255,.6)" }}>Pas encore testé</span>}
           </span>
         </button>
-        {m && objectives && (on
+        {m && objectives?.noFollow && on && objectives.plan?.(m)?.next && (
+          <span style={{ position: "absolute", right: 12, top: 12, fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, padding: "3px 7px", borderRadius: 999, background: "#e8470c", color: "#fff", pointerEvents: "none" }}>
+            🏆 {new Date(`${objectives.plan(m)!.next}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).toUpperCase()}
+          </span>
+        )}
+        {m && objectives && !objectives.noFollow && (on
           ? <button type="button" onClick={() => objectives.onUnfollow(m)} aria-label={`Retirer l'objectif ${r.name}`} style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "#fff", color: "#111", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 900, cursor: "pointer" }}>✓</button>
           : <button type="button" onClick={() => objectives.onFollow(m)} disabled={!objectives.canFollow} aria-label={`Suivre ${r.name} comme objectif`}
               style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 19, fontWeight: 700, cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.35 }}>+</button>)}
@@ -2187,7 +2194,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
             {/* Suivre / ne plus suivre (30/11, Gildas) : la même case ronde que dans le listing, à côté du titre. */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{r.name}</div>
-              {m && objectives && (on
+              {m && objectives && !objectives.noFollow && (on
                 ? <button type="button" onClick={() => objectives.onUnfollow(m)} aria-label={`Retirer l'objectif ${r.name}`} title="Retirer de mes objectifs"
                     style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", border: 0, background: "#fff", color: "#111", display: "grid", placeItems: "center", cursor: "pointer" }}>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>

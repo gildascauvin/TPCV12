@@ -126,7 +126,7 @@ export function DecisionRingMini({ state, size = 40, hideZone = false, showValue
       <circle cx={sx} cy={sy} r={sw / 2} fill={c0} />
       {value > MIN && <circle cx={ex} cy={ey} r={sw / 2} fill={c1} />}
       {!hideZone && <path d={sectorPath(cx, cy, rIn, rOut, ang(Math.max(MIN, zoneLow - 0.35)), ang(Math.min(MAX, zoneHigh + 0.35)))}
-        fill="none" stroke="rgba(255,255,255,.75)" strokeWidth={1.1} strokeDasharray="2 1.5" />}
+        fill="rgba(95,174,126,.13)" stroke="rgba(255,255,255,.75)" strokeWidth={1.1} strokeDasharray="2 1.5" />}
       <circle cx={ex} cy={ey} r={thin ? Math.max(4.5, sw * 0.62) : sw * 0.62} fill={inZone ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={1.1} />
     </svg>
   );
@@ -675,7 +675,7 @@ export default function DecisionRing({
           })()}
           {!hideZone && (locked
             ? <path d={sectorPath(cx, cy, rIn, rOut, zoneA0, zoneA1)} fill="rgba(95,174,126,.16)" stroke="#5fae7e" strokeWidth={2.5} />
-            : <path d={sectorPath(cx, cy, rIn, rOut, zoneA0, zoneA1)} fill="none" stroke={light ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.75)"} strokeWidth={2} strokeDasharray="3 3" />)}
+            : <path d={sectorPath(cx, cy, rIn, rOut, zoneA0, zoneA1)} fill="rgba(95,174,126,.13)" stroke={light ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.75)"} strokeWidth={2} strokeDasharray="3 3" />)}
           {/* Même curseur que la jauge horizontale du Planning (DecisionGauge.tsx) : 19px, sombre,
               vert dans la zone, halo doux et poignée à 3 traits. Liseré blanc sur fond sombre
               seulement, sinon le curseur sombre se perd sur le track sombre. */}

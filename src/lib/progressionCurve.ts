@@ -1,0 +1,387 @@
+/* Ta progression (onglet Objectifs, 02/12/2026, POC « Se projeter » Xj5bDDG2NowLZeitdE2LiA).
+
+   UNE courbe générale, illustrative, rattachée à aucun objectif : la progression prévue (régulière)
+   et la tienne, qui décroche quand tu t'engages moins ou que ta vie pèse sur ta récup. Le verdict
+   de l'onglet (dans les temps / en retard) vient d'elle seule, jamais du record estimé. Les objectifs
+   ne sont que des dates posées dessus.
+
+   Calcul EN JOURS, volontairement simple (02/12, Gildas : « voir les sorties de route, même petites, et
+   qu'il faut quelques jours pour rattraper ») : une séance vaut 7/n jours de progression (n = séances par
+   semaine du sportif) ; ce qu'elle perd (1 − score) s'ajoute aussitôt au retard. Chaque séance pleine en
+   rattrape CATCH_DAY (une journée depuis le 04/12). Verdict : dans les temps sous un quart de jour, léger retard
+   jusqu'à LATE_DAYS, en retard au-delà. Aucun bouton ne remet le compteur à zéro. */
+
+import type { WellnessDaily } from "@/types";
+import { adviceOf, resolveFollow, type JudgedSession } from "@/lib/adviceJudge";
+import { BEHAVIOR_META } from "@/lib/behaviors";
+import { sessionZone, type ResultSession } from "@/lib/sessionInsight";
+import { zoneRange } from "@/lib/autoregulation";
+
+export type CurveSession = JudgedSession & { id?: string; done: boolean };
+export type SessionKind = "zone" | "lightened" | "kept_alert" | "harder" | "lighter" | "blind" | "skipped";
+export type Cause = "night" | "travel" | "evening" | "recovery" | "none";
+
+export const LATE_DAYS = 2;
+export const CATCH_UP = 0.4;
+export const MAX_LAG_WEEKS = 2;
+export const CATCH_DAY = 1;  // 04/12 (Gildas) : une journée par séance dans ta zone (une sautée se rattrape en 2-3 séances)
+const ON_TIME_DAYS = 0.25;
+const HISTORY_WEEKS = 12;
+/* Allégée et faite dans ta zone (04/12, Gildas) : presque pleine (une seule reste « dans les temps », même à 2 séances par semaine). Un point forme honnête ne doit rien coûter, sinon
+   on pousse à se déclarer en forme. */
+const SCORE: Record<SessionKind, number> = { zone: 1, lightened: 0.94, kept_alert: 0.5, harder: 0.5, lighter: 0.5, blind: 0.5, skipped: 0 };
+
+const DAY = 86400000;
+const ms = (d: string) => Date.parse(`${d}T12:00:00Z`);
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+export const addDaysIso = (d: string, n: number) => iso(ms(d) + n * DAY);
+const mondayOf = (d: string) => { const t = ms(d), wd = (new Date(t).getUTCDay() + 6) % 7; return iso(t - wd * DAY); };
+
+/** Écart du RPE à la zone, en crans (0 dans la zone). */
+export function zoneGap(s: CurveSession): number {
+  /* Faite vs CONSEILLÉ (02/12, Gildas), pas vs prévu : sans conseil enregistré ce jour-là (pas de point forme,
+     ou séance d'avant l'enregistrement des conseils), le RPE n'est pas jugé. */
+  if (s.rpe == null || !s.target_difficulty || !adviceOf(s)) return 0;
+  const sz = sessionZone(s as unknown as ResultSession), z = sz ?? (({ zoneLow, zoneHigh }) => ({ low: zoneLow, high: zoneHigh }))(zoneRange(Math.round(s.target_difficulty), "low"));
+  const r = Math.round(s.rpe);
+  return r > z.high ? r - z.high : r < z.low ? r - z.low : 0;
+}
+export function classify(s: CurveSession, hasCheckin: boolean): SessionKind {
+  if (!s.done) return "skipped";
+  const a = adviceOf(s);
+  if (a?.proposed === "low" && !resolveFollow(s, "low").followed) return "kept_alert";
+  /* Le RPE face à la zone de la séance, comme la courbe du Planning (planningCurve.inZone) : décision
+     enregistrée, sinon proposition, sinon zone par défaut du prévu. Oublié avant le 02/12 (Gildas : « le
+     16 juillet j'étais hors zone ») : une séance faite plus dure que sa zone comptait comme dans la zone. */
+  const gap = zoneGap(s);
+  if (gap > 0) return "harder";
+  if (gap < 0) return "lighter";
+  if (a?.proposed === "low") return "lightened";
+  if (!a && !hasCheckin) return "blind";
+  return "zone";
+}
+
+export function causeOf(w: Pick<WellnessDaily, "sleep" | "behaviors"> | undefined, kind: SessionKind): Cause {
+  const b = w?.behaviors ?? [];
+  if (b.includes("travel")) return "travel";
+  if (b.includes("alcohol") || b.includes("social_out")) return "evening";
+  if (b.includes("late_sleep") || b.includes("screen_late") || (w && w.sleep < 5)) return "night";
+  return kind === "lightened" || kind === "kept_alert" ? "recovery" : "none";
+}
+
+export const CAUSE_META: Record<Cause, { icon: string; label: string }> = {
+  night: { icon: "🌙", label: "Nuits courtes" },
+  travel: { icon: "✈️", label: "Voyage" },
+  evening: { icon: "🍷", label: "Soirées" },
+  recovery: { icon: "🔋", label: "Récupération basse" },
+  none: { icon: "⏸️", label: "Séances sautées" },
+};
+
+/* Les événements de vie déclarés au point forme (comportements négatifs, nuit courte), tous, qu'ils aient
+   ou non coûté une séance : ils se posent sur la ligne d'événements au-dessus de la courbe. */
+/* Filtrés (02/12, Gildas) : les événements RARES (≤ 20 % des jours de point forme, positifs comme négatifs) et
+   ceux qui ont COÛTÉ une séance (déclarés le jour d'une séance allégée, faite malgré l'alerte ou sautée). */
+export type CurveEvent = { key: string; icon: string; label: string; n: number; costly: boolean; positive: boolean };
+const RARE_SHARE = 0.2;
+/** Pourquoi la semaine a décroché, posé sous le ruban (02/12) : ce qui a coûté le plus, en mots. */
+export type CurveReason = { icon: string; text: string; loss: number };
+export type CurveDay = { date: string; lag: number };
+export type CurveWeek = { start: string; score: number | null; lag: number; cause: Cause | null; events: CurveEvent[]; reason: CurveReason | null };
+export type FreinRow = { icon: string; label: string; sub: string; value: string; good?: boolean };
+export type Progression = {
+  status: "start" | "ok" | "slight" | "late";
+  start: string; today: string;
+  weeks: CurveWeek[];
+  /** Retard jour par jour, EN JOURS, pour dessiner les décrochages d'un jour. */
+  days: CurveDay[];
+  /** Chaque sortie de route (jour jugé sous 1) avec sa raison et ce qu'elle a coûté en jours. */
+  drops: { date: string; grp: string; icon: string; text: string; loss: number }[];
+  lagDays: number;
+  line: string; title: string; rows: FreinRow[];
+  /** Sous la courbe (02/12, Gildas : « lister davantage ce qui aide et ce qui pèche ») : séances des 4 dernières
+   *  semaines + effet de chaque comportement sur la récup (les mêmes corrélations que l'Accueil). */
+  helps: FreinRow[]; hurts: FreinRow[];
+  /** Pour te remettre dans les temps : le geste à faire (d'après la dernière sortie de route) et combien de
+   *  séances pleines il faut pour effacer le retard. */
+  /** « Ton cap cette semaine » (02/12, Gildas : bilan + « pour revenir / rester » fusionnés) : le levier tiré de la
+   *  semaine passée (sinon des 4 dernières), sa raison en mots, et le lundi de la semaine passée (ouvre son bilan). */
+  next: { icon: string; text: string; sub: string; sessions: number; week: string } | null;
+  /** Ce qui te garde sur ta trajectoire (02/12, Gildas : « comme pour les mauvaises, le faire pour le bien ») :
+   *  semaines entières dans ta zone, retard rattrapé, bonnes habitudes (rares, ou qui montent ta récup). */
+  goods: { date: string; grp: string; icon: string; text: string; loss: number }[];
+  /** Fantôme du retour (04/12, POC « La piste ») : séances pleines dans ta zone pour effacer le retard, et ton rythme
+   *  de séances par semaine (pour dessiner quand tu rejoins la trajectoire). */
+  catchN: number; perWeek: number;
+  /** Récup basse aujourd'hui, séance pas encore faite (04/12, Gildas) : ce que coûterait la séance sans alléger, en
+   *  jours. La courbe l'annonce en pointillé (plonge puis remonte dans la zone) ; le point, lui, ne bouge pas. */
+  dip: number;
+};
+/** Effet d'un comportement sur la récup (BehaviorCorrelation de conseilsData, mêmes seuils ±0,5 que l'Accueil). */
+export type RecoveryEffect = { key: string; emoji: string; label: string; impact: number; occurrences: number };
+const fmtPts = (x: number) => `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(1).replace(".", ",")} pts`;
+
+const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? "s" : ""}`;
+
+type WRow = Pick<WellnessDaily, "sleep" | "stress" | "recovery" | "motivation" | "behaviors">;
+type Dim = "sleep" | "stress" | "recovery" | "motivation";
+const DIMS: Dim[] = ["sleep", "stress", "recovery", "motivation"];
+/** Valeur « plus haut = mieux » (le stress est la seule question inversée, comme checkinInsight). */
+const oriented = (w: WRow, k: Dim) => (k === "stress" ? 11 - Number(w.stress) : Number(w[k]));
+
+/** Un groupe de cause : son emoji (sous la courbe), ses mots (la phrase), son explication (au tap) et le levier. */
+/* lever : le conseil de l'encadré, une phrase de moins de 10 mots (04/12, Gildas : moins de texte). */
+type Group = { icon: string; one: string; many: string; f: boolean; tip: string; lever: string };
+export const GROUPS: Record<string, Group> = {
+  harder: { icon: "⬆️", one: "séance plus dure que conseillé", many: "séances plus dures que conseillé", f: true, tip: "Plus dure que conseillé", lever: "Arrête-toi aux charges conseillées." },
+  lighter: { icon: "⬇️", one: "séance plus légère que conseillé", many: "séances plus légères que conseillé", f: true, tip: "Plus légère que conseillé", lever: "Va jusqu'aux charges conseillées." },
+  kept_alert: { icon: "⚠️", one: "alerte maintenue", many: "alertes maintenues", f: true, tip: "Alerte maintenue", lever: "Allège tes séances les jours de récup basse." },
+  blind: { icon: "❔", one: "séance sans point forme", many: "séances sans point forme", f: true, tip: "Sans point forme", lever: "Fais ton point forme avant chaque séance." },
+  /* Sous ton rythme (04/12, Gildas) : séances manquantes face au nombre par semaine que tu t'es fixé, prévues ou non. */
+  missed: { icon: "📅", one: "séance manquante", many: "séances manquantes", f: true, tip: "Sous ton rythme", lever: "Tiens ton rythme de séances chaque semaine." },
+  skipped: { icon: "⏸️", one: "séance sautée", many: "séances sautées", f: true, tip: "Séance sautée", lever: "Raccourcis ta séance plutôt que de la sauter." },
+  recovery: { icon: "🔋", one: "jour de récup basse", many: "jours de récup basse", f: false, tip: "Récup basse · séance allégée", lever: "Protège ton sommeil les veilles de séance." },
+  dim_sleep: { icon: "🌙", one: "nuit courte", many: "nuits courtes", f: true, tip: "Sommeil bas", lever: "Couche-toi plus tôt les veilles de séance." },
+  dim_stress: { icon: "🧠", one: "jour de stress", many: "jours de stress", f: false, tip: "Stress élevé", lever: "Place tes séances dures les jours calmes." },
+  dim_recovery: { icon: "🦵", one: "jour de courbatures", many: "jours de courbatures", f: false, tip: "Courbatures", lever: "Laisse 48 h entre deux séances dures." },
+  dim_motivation: { icon: "😶", one: "jour sans envie", many: "jours sans envie", f: false, tip: "Envie basse", lever: "Sans envie, fais la version courte." },
+  alcohol: { icon: "🍷", one: "soirée arrosée", many: "soirées arrosées", f: true, tip: "Alcool", lever: "Évite l'alcool la veille d'une séance dure." },
+  social_out: { icon: "🎉", one: "sortie", many: "sorties", f: true, tip: "Sortie", lever: "Après une sortie, garde une séance légère." },
+  travel: { icon: "✈️", one: "voyage", many: "voyages", f: false, tip: "Voyage", lever: "En déplacement, fais une séance courte." },
+  late_sleep: { icon: "🌙", one: "coucher tardif", many: "couchers tardifs", f: false, tip: "Couché tard", lever: "Couche-toi plus tôt les veilles de séance." },
+  screen_late: { icon: "📱", one: "soirée sur écran", many: "soirées sur écran", f: true, tip: "Écran tard", lever: "Coupe les écrans une heure avant de dormir." },
+  heavy_meal: { icon: "🍔", one: "repas lourd", many: "repas lourds", f: false, tip: "Repas lourd", lever: "Allège le dîner la veille d'une séance dure." },
+  caffeine_late: { icon: "☕", one: "café tardif", many: "cafés tardifs", f: false, tip: "Caféine tard", lever: "Pas de café après 14 h les veilles de séance." },
+  tobacco: { icon: "🚬", one: "jour de tabac", many: "jours de tabac", f: false, tip: "Tabac", lever: "Réduis le tabac les veilles de séance." },
+};
+export const GOOD: Record<string, Group> = {
+  week_zone: { icon: "🎯", one: "semaine dans ta zone", many: "semaines dans ta zone", f: true, tip: "Semaine entière dans ta zone", lever: "Continue aux charges conseillées." },
+  caught_up: { icon: "✅", one: "retard rattrapé", many: "retards rattrapés", f: false, tip: "Retard rattrapé", lever: "Continue aux charges conseillées." },
+  stretching: { icon: "🧘", one: "séance d'étirements", many: "séances d'étirements", f: true, tip: "Étirements", lever: "Garde tes étirements." },
+  meditation: { icon: "🧘‍♂️", one: "méditation", many: "méditations", f: true, tip: "Méditation", lever: "Garde tes méditations." },
+  cold_shower: { icon: "🧊", one: "douche froide", many: "douches froides", f: true, tip: "Douche froide", lever: "Garde tes douches froides." },
+  reading: { icon: "📖", one: "soirée lecture", many: "soirées lecture", f: true, tip: "Lecture", lever: "Garde la lecture le soir." },
+  hydration: { icon: "💧", one: "jour bien hydraté", many: "jours bien hydratés", f: false, tip: "Bonne hydratation", lever: "Garde ta bouteille d'eau." },
+  walk: { icon: "🚶", one: "marche détente", many: "marches détente", f: true, tip: "Marche détente", lever: "Garde tes marches les jours de repos." },
+};
+const NUM = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
+const say = (g: string, n: number) => { const m = GROUPS[g] ?? GOOD[g]; return `${n === 1 ? (m.f ? "une" : "un") : n <= 10 ? NUM[n] : String(n)} ${n === 1 ? m.one : m.many}`; };
+export const list = (groups: [string, number][]) => { const p = groups.map(([g, n]) => say(g, n)); return p.length > 1 ? `${p.slice(0, -1).join(", ")} et ${p[p.length - 1]}` : p[0]; };
+/** La phrase sous la courbe, dite à partir des emojis visibles (02/12, Gildas : le compte doit coller à ce qu'on voit). */
+export function phraseOf(groups: [string, number][]): string {
+  if (!groups.length) return "Tes dernières séances ont ralenti ta progression.";
+  const many = groups.length > 1 || groups[0][1] > 1;
+  return `${list(groups).replace(/^./, m => m.toUpperCase())} ${many ? "ont" : "a"} ralenti ta progression.`;
+}
+/** Le même, pour le positif : tous les groupes nommés, jamais « autres ». */
+export function phraseGood(groups: [string, number][]): string {
+  if (!groups.length) return "Tes séances tombent dans ta zone : tu gardes le cap.";
+  const many = groups.length > 1 || groups[0][1] > 1;
+  return `${list(groups).replace(/^./, m => m.toUpperCase())} ${many ? "te gardent" : "te garde"} sur ta trajectoire.`;
+}
+
+export function computeProgression(sessions: CurveSession[], wellness: Pick<WellnessDaily, "date" | "sleep" | "stress" | "recovery" | "motivation" | "behaviors">[], today: string, effects: RecoveryEffect[] = [],
+  /** Départ commun (02/12) : la courbe au jour regardé et la courbe entière partagent les mêmes semaines. */
+  startFrom?: string,
+  /** Ton rythme (séances par semaine, fixé à l'inscription) et ton jour d'inscription (04/12) : chaque semaine
+   *  terminée sous ce rythme compte les séances manquantes comme sautées, qu'elles aient été prévues ou non. Sans
+   *  ça, arrêter de programmer gardait « dans les temps » indéfiniment. */
+  opts: { freqTarget?: number | null; since?: string | null } = {}): Progression {
+  wellness = wellness.filter(w => w.date <= today);
+  const wByDate = new Map(wellness.map(w => [w.date, w]));
+  const past = sessions.filter(s => s.date < today || (s.date === today && s.done)).sort((a, b) => a.date.localeCompare(b.date));
+  const since = opts.since && opts.since <= today ? opts.since : null;
+  const first = since && since < (past[0]?.date ?? today) ? since : past[0]?.date ?? today;
+  const floor = startFrom ?? addDaysIso(today, -HISTORY_WEEKS * 7);
+  const start = mondayOf(first < floor ? floor : first);
+
+  const declared = wellness.filter(w => w.date >= start), freq = new Map<string, number>();
+  declared.forEach(w => {
+    const keys = new Set(w.behaviors ?? []);
+    if (w.sleep < 5 && !keys.has("late_sleep")) keys.add("short_night");
+    keys.forEach(k => freq.set(k, (freq.get(k) ?? 0) + 1));
+  });
+  freq.forEach((n, k) => freq.set(k, n / Math.max(1, declared.length)));
+  /* La CAUSE PROBABLE d'un jour qui coûte (02/12, Gildas) : le geste (plus dure, alerte maintenue…) ; pour une
+     séance allégée ou sautée, l'événement de vie le plus RARE déclaré ce jour-là (un « couché tard » quotidien
+     n'explique rien), sinon la question du point forme la plus basse face à ta moyenne (sommeil, stress, état
+     physique, envie). Le même groupe donne l'emoji sous la courbe, la phrase et le levier. */
+  const dimMean = (k: Dim) => { const v = wellness.map(w => oriented(w, k)).filter(x => Number.isFinite(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 5; };
+  const means = Object.fromEntries(DIMS.map(k => [k, dimMean(k)])) as Record<Dim, number>;
+  /* 03/12 (Gildas) : d'abord le comportement déclaré qui baisse le plus TA récup (corrélations < −0,5), plutôt que
+     le geste ; le geste reste dans l'explication au tap. */
+  const hurtImpact = new Map(effects.filter(e => e.impact < -0.5).map(e => [e.key, e.impact]));
+  const GESTURE: Partial<Record<SessionKind, string>> = { harder: "plus dure que conseillé", lighter: "plus légère que conseillé", kept_alert: "alerte maintenue", blind: "sans point forme", skipped: "séance sautée", lightened: "séance allégée" };
+  function groupOf(kind: SessionKind, w: WRow | undefined): { grp: string; text: string } {
+    const gesture = GESTURE[kind] ?? "";
+    const hurt = (w?.behaviors ?? []).filter(b => GROUPS[b] && hurtImpact.has(b)).sort((a, b) => hurtImpact.get(a)! - hurtImpact.get(b)!)[0];
+    if (hurt) return { grp: hurt, text: `${GROUPS[hurt].tip} · ${gesture}` };
+    if (kind === "harder" || kind === "lighter" || kind === "kept_alert" || kind === "blind") return { grp: kind, text: GROUPS[kind].tip };
+    const rare = (w?.behaviors ?? []).filter(b => GROUPS[b] && (freq.get(b) ?? 0) <= RARE_SHARE).sort((a, b) => (freq.get(a) ?? 0) - (freq.get(b) ?? 0))[0];
+    const dim = w ? DIMS.map(k => ({ k, d: oriented(w, k) - means[k] })).filter(x => x.d <= -1).sort((a, b) => a.d - b.d)[0]?.k : undefined;
+    const g = rare ?? (dim ? `dim_${dim}` : kind === "skipped" ? "skipped" : "recovery");
+    return { grp: g, text: g === "skipped" || g === "recovery" ? GROUPS[g].tip : `${GROUPS[g].tip} · ${gesture}` };
+  }
+
+
+  /* Un jugement par jour, la séance la plus dure, comme l'anneau du jour et la courbe du Planning (02/12). Hors de
+     la zone, dans un sens comme dans l'autre (l'autorégulation vise la zone) : 1 cran coûte un quart de séance,
+     2 crans ou plus une demi (Gildas, 02/12). */
+  const byDay = new Map<string, CurveSession>();
+  past.filter(s => s.date >= start).forEach(s => { const o = byDay.get(s.date); if (!o || (s.target_difficulty ?? 0) > (o.target_difficulty ?? 0)) byDay.set(s.date, s); });
+  const judged = Array.from(byDay.values()).sort((a, b) => a.date.localeCompare(b.date)).map(s => {
+    const w = wByDate.get(s.date);
+    const kind = classify(s, !!w);
+    const score = kind === "harder" || kind === "lighter" ? 1 - 0.25 * Math.min(2, Math.abs(zoneGap(s))) : SCORE[kind];
+    const g = kind === "zone" ? null : groupOf(kind, w);
+    return { date: s.date, kind, score, cause: kind === "zone" ? null : causeOf(w, kind), grp: g?.grp ?? null, why: g ? { icon: GROUPS[g.grp].icon, text: g.text } : { icon: "", text: "" } };
+  });
+
+
+  const spanWeeks = Math.max(1, (ms(today) - ms(start)) / (7 * DAY));
+  /* Avec ton rythme fixé, une séance vaut 7 / ce rythme (04/12) : une sautée se rattrape en 2 à 3 séances. */
+  const perWeek = opts.freqTarget ? Math.min(7, Math.max(1, Math.round(opts.freqTarget))) : Math.min(7, Math.max(2, judged.length / spanWeeks)), perSession = 7 / perWeek;
+  /* Semaines terminées sous ton rythme : chaque séance manquante est posée sur un jour libre de la semaine (en
+     partant du dimanche) et coûte comme une sautée. La semaine de l'inscription (incomplète) ne compte pas. */
+  const target = Math.min(7, Math.max(1, Math.round(opts.freqTarget ?? 0)));
+  if (opts.freqTarget) {
+    const firstFull = since ? (mondayOf(since) === since ? since : addDaysIso(mondayOf(since), 7)) : addDaysIso(start, 7);
+    for (let wk = firstFull < start ? start : firstFull; addDaysIso(wk, 7) <= today; wk = addDaysIso(wk, 7)) {
+      const end = addDaysIso(wk, 7), inW = judged.filter(j => j.date >= wk && j.date < end);
+      let miss = target - inW.length;
+      for (let d = addDaysIso(end, -1); miss > 0 && d >= wk; d = addDaysIso(d, -1)) {
+        if (inW.some(j => j.date === d)) continue;
+        judged.push({ date: d, kind: "skipped", score: 0, cause: "none", grp: "missed", why: { icon: GROUPS.missed.icon, text: GROUPS.missed.tip } });
+        miss--;
+      }
+    }
+    judged.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  const jByDate = new Map(judged.map(j => [j.date, j]));
+  const days: CurveDay[] = [];
+  let lag = 0;
+  for (let d = start; d <= today; d = addDaysIso(d, 1)) {
+    const j = jByDate.get(d);
+    /* Plafond (04/12, Gildas) : n'importe qui revient en 2 semaines d'entraînement à son rythme. */
+    if (j) lag = j.score >= 1 ? Math.max(0, lag - CATCH_DAY) : Math.min(MAX_LAG_WEEKS * perWeek * CATCH_DAY, lag + (1 - j.score) * perSession);
+    days.push({ date: d, lag });
+  }
+  const lagOn = (d: string) => days[Math.min(days.length - 1, Math.round((ms(d) - ms(start)) / DAY))]?.lag ?? 0;
+
+  const weeks: CurveWeek[] = [];
+  for (let wk = start; wk <= today; wk = addDaysIso(wk, 7)) {
+    const end = addDaysIso(wk, 7), inW = judged.filter(j => j.date >= wk && j.date < end);
+    const score = inW.length ? inW.reduce((a, j) => a + j.score, 0) / inW.length : null;
+    const lag = lagOn(addDaysIso(end, -1) > today ? today : addDaysIso(end, -1));
+    const counts = new Map<Cause, number>();
+    inW.forEach(j => { if (j.cause) counts.set(j.cause, (counts.get(j.cause) ?? 0) + 1); });
+    const cause = score !== null && score < 1 ? Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null : null;
+    const ev = new Map<string, CurveEvent>();
+    const costlyDays = new Set(inW.filter(j => j.kind !== "zone").map(j => j.date));
+    wellness.filter(w => w.date >= wk && w.date < end).forEach(w => {
+      const keys = (w.behaviors ?? []).filter(b => BEHAVIOR_META[b]);
+      if (w.sleep < 5 && !keys.includes("late_sleep")) keys.push("short_night");
+      keys.forEach(k => {
+        const costly = costlyDays.has(w.date) && k !== "short_night" ? !BEHAVIOR_META[k].positive : costlyDays.has(w.date);
+        if (!costly && (freq.get(k) ?? 0) > RARE_SHARE) return;
+        const m = k === "short_night" ? { emoji: "🌙", label: "Nuit courte", positive: false } : BEHAVIOR_META[k];
+        const e = ev.get(k) ?? { key: k, icon: m.emoji, label: m.label, n: 0, costly: false, positive: m.positive };
+        e.n++; e.costly = e.costly || costly; ev.set(k, e);
+      });
+    });
+    const loss = new Map<string, CurveReason>();
+    inW.forEach(j => { if (j.score >= 1) return; const r = loss.get(j.why.text) ?? { ...j.why, loss: 0 }; r.loss += 1 - j.score; loss.set(j.why.text, r); });
+    const reason = score !== null && score < 1 ? Array.from(loss.values()).sort((a, b) => b.loss - a.loss)[0] ?? null : null;
+    weeks.push({ start: wk, score, lag, cause, reason, events: Array.from(ev.values()).sort((a, b) => Number(b.costly) - Number(a.costly) || b.n - a.n) });
+  }
+  const lagDays = Math.round(lag * 10) / 10;
+
+  /* Ce qui te freine / ce qui t'aide : les 4 dernières semaines. */
+  const from = addDaysIso(today, -28), recent = judged.filter(j => j.date >= from);
+  const inZone = recent.filter(j => j.kind === "zone").length;
+  const byCause = new Map<Cause, { light: number; skip: number }>();
+  recent.forEach(j => {
+    if (!j.cause || j.kind === "kept_alert" || j.kind === "blind" || j.kind === "harder" || j.kind === "lighter") return;
+    const c = byCause.get(j.cause) ?? { light: 0, skip: 0 };
+    if (j.kind === "skipped") c.skip++; else c.light++;
+    byCause.set(j.cause, c);
+  });
+  const harder = recent.filter(j => j.kind === "harder").length, lighter = recent.filter(j => j.kind === "lighter").length;
+  const kept = recent.filter(j => j.kind === "kept_alert").length, blind = recent.filter(j => j.kind === "blind").length;
+  const causes = Array.from(byCause.entries()).sort((a, b) => (b[1].light + b[1].skip) - (a[1].light + a[1].skip));
+
+  const rows: FreinRow[] = [];
+  causes.forEach(([c, n]) => {
+    const parts = [n.light ? `${plural(n.light, "séance")} allégée${n.light > 1 ? "s" : ""}` : null, n.skip ? `${plural(n.skip, "séance")} sautée${n.skip > 1 ? "s" : ""}` : null].filter(Boolean);
+    rows.push({ icon: CAUSE_META[c].icon, label: CAUSE_META[c].label, sub: parts.join(", "), value: "" });
+  });
+  if (harder || lighter) rows.push({ icon: "↕️", label: "Hors de ta zone", sub: [harder ? `${plural(harder, "séance")} plus dure${harder > 1 ? "s" : ""}` : null, lighter ? `${plural(lighter, "séance")} plus légère${lighter > 1 ? "s" : ""}` : null].filter(Boolean).join(", ") + " que conseillé", value: "" });
+  if (kept) rows.push({ icon: "⚠️", label: "Alerte maintenue", sub: `${plural(kept, "séance")} faite${kept > 1 ? "s" : ""} hors de ta zone`, value: "" });
+  if (blind) rows.push({ icon: "❔", label: "Sans point forme", sub: `${plural(blind, "séance")} non ajustée${blind > 1 ? "s" : ""}`, value: "" });
+  if (recent.length) rows.push({ icon: "🎯", label: "Séances dans ta zone", sub: "C'est ce qui te fait avancer", value: `${inZone} sur ${recent.length}`, good: true });
+
+  /* Verdict dès la 1re séance (04/12, Gildas) : « start » = aucune séance jugée encore. */
+  const status: Progression["status"] = judged.length < 1 ? "start" : lagDays > LATE_DAYS ? "late" : lagDays >= ON_TIME_DAYS ? "slight" : "ok";
+  const grpLoss = new Map<string, { n: number; loss: number }>();
+  recent.filter(j => j.score < 1 && j.grp).forEach(j => { const g = grpLoss.get(j.grp!) ?? { n: 0, loss: 0 }; g.n++; g.loss += 1 - j.score; grpLoss.set(j.grp!, g); });
+  const topG = Array.from(grpLoss.entries()).sort((a, b) => b[1].loss - a[1].loss);
+  const worst = effects.filter(e => e.impact < -0.5).sort((a, b) => a.impact - b.impact)[0];
+  const lever = (g: string) => g === "recovery" && worst
+    ? { icon: worst.emoji, text: `${worst.label} : à éviter les veilles de séance.` }
+    : { icon: GROUPS[g].icon, text: GROUPS[g].lever };
+  /* Le positif. */
+  const goods: Progression["goods"] = [];
+  const helpKeys = new Set(effects.filter(e => e.impact > 0.5).map(e => e.key));
+  weeks.forEach(wk => {
+    const inW = judged.filter(j => j.date >= wk.start && j.date < addDaysIso(wk.start, 7));
+    if (inW.length >= 2 && inW.every(j => j.score >= 1)) goods.push({ date: inW[inW.length - 1].date, grp: "week_zone", icon: GOOD.week_zone.icon, text: GOOD.week_zone.tip, loss: inW.length });
+  });
+  for (let i = 1, was = false; i < days.length; i++) {
+    if (days[i - 1].lag >= ON_TIME_DAYS) was = true;
+    if (was && days[i].lag < 0.05 && days[i - 1].lag >= 0.05) { goods.push({ date: days[i].date, grp: "caught_up", icon: GOOD.caught_up.icon, text: GOOD.caught_up.tip, loss: 3 }); was = false; }
+  }
+  wellness.filter(w => w.date >= start).forEach(w => (w.behaviors ?? []).forEach(b => {
+    if (!GOOD[b] || !((freq.get(b) ?? 0) <= RARE_SHARE || helpKeys.has(b))) return;
+    goods.push({ date: w.date, grp: b, icon: GOOD[b].icon, text: GOOD[b].tip, loss: 1 });
+  }));
+  goods.sort((a, b) => a.date.localeCompare(b.date));
+  const recentGood = goods.filter(g => g.date >= from);
+  const topGood = Array.from(recentGood.reduce((m, g) => m.set(g.grp, (m.get(g.grp) ?? 0) + g.loss), new Map<string, number>()).entries()).sort((a, b) => b[1] - a[1]);
+  const lastMon = addDaysIso(mondayOf(today), -7), thisMon = mondayOf(today);
+  const lw = judged.filter(j => j.date >= lastMon && j.date < thisMon);
+  const lwBad = Array.from(lw.filter(j => j.score < 1 && j.grp).reduce((m, j) => { const o = m.get(j.grp!) ?? { n: 0, loss: 0 }; o.n++; o.loss += 1 - j.score; return m.set(j.grp!, o); }, new Map<string, { n: number; loss: number }>()).entries()).sort((a, b) => b[1].loss - a[1].loss);
+  const lwIn = lw.filter(j => j.score >= 1).length;
+  /* La raison du cap (03/12, Gildas) : les comportements déclarés la semaine passée qui baissent TA récup (mêmes
+     corrélations que l'onglet Récupération), du plus pénalisant au moins. */
+  const hurtKeys = new Map(effects.filter(e => e.impact < -0.5).map(e => [e.key, e.impact]));
+  const lwHabits = Array.from(wellness.filter(w => w.date >= lastMon && w.date < thisMon).reduce((m, w) => {
+    (w.behaviors ?? []).forEach(b => { if (hurtKeys.has(b) && GROUPS[b]) m.set(b, (m.get(b) ?? 0) + 1); });
+    return m;
+  }, new Map<string, number>()).entries()).sort((a, b) => (hurtKeys.get(a[0]) ?? 0) * a[1] - (hurtKeys.get(b[0]) ?? 0) * b[1]);
+  const catchN = Math.ceil(lag / CATCH_DAY);
+  /* Départ (04/12, Gildas : l'état le plus vu ; le point forme est déjà obligatoire pour entrer dans l'app) : ta
+     ligne avance avec les séances faites dans ta zone, en forme. Donc : t'entraîner et soigner ta récup. */
+  const next = status === "start" ? { icon: "🎯", text: "Entraîne-toi dans ta zone et soigne ta récup.", sub: "Ta première séance dira si tu es dans les temps.", sessions: 0, week: lastMon }
+    : status !== "ok"
+      ? (lwBad.length ? { ...lever(lwBad[0][0]), sub: lwHabits.length ? `La semaine passée : ${list(lwHabits)}, ce qui baisse ta récup.` : `La semaine passée : ${list(lwBad.map(([g, v]) => [g, v.n]))}.`, sessions: catchN, week: lastMon }
+        : topG.length ? { ...lever(topG[0][0]), sub: `${start > addDaysIso(today, -28) ? "Depuis ton inscription" : "Tes 4 dernières semaines"} : ${list(topG.map(([g, v]) => [g, v.n]))}.`, sessions: catchN, week: lastMon } : null)
+      : { ...(topGood.length ? { icon: GOOD[topGood[0][0]].icon, text: GOOD[topGood[0][0]].lever } : { icon: "🎯", text: GOOD.week_zone.lever }),
+        sub: lw.length ? `La semaine passée : ${lwIn} séance${lwIn > 1 ? "s" : ""} sur ${lw.length} dans ta zone.` : "Chaque séance dans ta zone te garde sur ta trajectoire.", sessions: 0, week: lastMon };
+  /* Le matin d'une récup basse (décision du jour : alléger, séance pas encore faite). Le texte reste macro (04/12,
+     Gildas) : la règle qui tient la trajectoire, pas la consigne du jour. */
+  const todayPlanned = sessions.filter(s => s.date === today && !s.done);
+  const lowToday = !sessions.some(s => s.date === today && s.done) && todayPlanned.some(s => adviceOf(s)?.proposed === "low");
+  const dip = lowToday ? (1 - SCORE.kept_alert) * perSession : 0;
+  const nextOut = lowToday && next
+    ? { ...next, icon: "🔋", text: "Allège tes séances les jours de récup basse.", sub: status === "late" || status === "slight" ? "C'est ce qui te ramène sur ta trajectoire." : "C'est ce qui te garde sur ta trajectoire." }
+    : lowToday ? { icon: "🔋", text: "Allège tes séances les jours de récup basse.", sub: "C'est ce qui te garde sur ta trajectoire.", sessions: 0, week: lastMon } : next;
+  const line = status === "start"
+    ? "Chaque séance faite dans ta zone fait avancer ta progression. Demain, ton point forme règle la suivante."
+    : status !== "ok" ? phraseOf(topG.map(([g, v]) => [g, v.n])) : "Tes séances tombent dans ta zone : tu gardes le cap.";
+  const title = status === "late" ? "CE QUI TE FREINE" : status === "start" ? "TON RENDEZ-VOUS" : "CE QUI T'AIDE";
+
+  const recov = (e: RecoveryEffect): FreinRow => ({ icon: e.emoji, label: e.label,
+    sub: `Ta récup ${e.impact > 0 ? "plus haute" : "plus basse"} les jours où tu le déclares (${plural(e.occurrences, "jour")})`, value: fmtPts(e.impact), good: e.impact > 0 });
+  const helps = [...rows.filter(r => r.good), ...effects.filter(e => e.impact > 0.5).sort((a, b) => b.impact - a.impact).slice(0, 4).map(recov)];
+  const hurts = [...rows.filter(r => !r.good), ...effects.filter(e => e.impact < -0.5).sort((a, b) => a.impact - b.impact).slice(0, 4).map(recov)];
+  return { status, start, today, weeks, days, drops: judged.filter(j => j.score < 1 && j.grp).map(j => ({ date: j.date, grp: j.grp!, ...j.why, loss: (1 - j.score) * perSession })), lagDays, next: nextOut, goods, catchN, perWeek, dip, line, title, rows: status === "start" ? [] : status === "ok" ? rows.filter(r => r.good) : rows, helps, hurts };
+}

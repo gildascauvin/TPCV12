@@ -4,8 +4,8 @@ import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from "react
 import CurveSkeleton from "@/components/calendar/CurveSkeleton";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { mixLab } from "@/lib/ringColors";
-import { inZone, isLived, lineValue, type CurveDay } from "@/lib/planningCurve";
+import { braiseColor, mixLab } from "@/lib/ringColors";
+import { inZone, type CurveDay } from "@/lib/planningCurve";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
    lib/planningCurve.ts). Ruban = la zone de chaque jour, trait plein = le vécu, pointillés = le prévu ; couleur = difficulté (bleu facile, rouge
@@ -24,9 +24,10 @@ const GEOM: Record<CurveVariant, Geom> = {
   /* labels de « grid » = les traits pointillés qui descendent de chaque point jusqu'à sa carte (POC).
      Hauteur (01/12, Gildas) : ≈ celle de l'encadré anneau + charge retiré des cartes, les exercices restent
      à la même hauteur qu'avant la courbe ; ≈ 13 px par point de RPE. */
-  grid: { top: 10, bottom: 98, labels: 13, pad: 0, r: 5, lw: 3, rT: 7.5, swT: 3.5, rP: 5.5, swP: 1.8, swR: 1.6 },
+  /* 04/12 (Gildas) : plus basse, les séances remontent dans l'écran. */
+  grid: { top: 10, bottom: 80, labels: 13, pad: 0, r: 5, lw: 3, rT: 7.5, swT: 3.5, rP: 5.5, swP: 1.8, swR: 1.6 },
   /* Mobile (01/12, Gildas : trop haut, trop chargé) : pas de légende ni de bulles, jours sous les points. */
-  band: { top: 8, bottom: 52, labels: 28, pad: 33, r: 3.6, lw: 2.2, rT: 5.5, swT: 2.6, rP: 3.8, swP: 1.4, swR: 1.3 },
+  band: { top: 8, bottom: 46, labels: 28, pad: 33, r: 3.6, lw: 2.2, rT: 5.5, swT: 2.6, rP: 3.8, swP: 1.4, swR: 1.3 },
   compact: { top: 5, bottom: 27, labels: 15, pad: 33, r: 2.6, lw: 1.8, rT: 4, swT: 2, rP: 2.8, swP: 1.1, swR: 1 },
   mini: { top: 4, bottom: 30, labels: 0, pad: 0, r: 2.8, lw: 1.8, rT: 4, swT: 2, rP: 2.8, swP: 1.1, swR: 1 },
 };
@@ -41,15 +42,6 @@ export function diffColor(v: number): string {
   return DIFF_STOPS[DIFF_STOPS.length - 1][1];
 }
 
-const smooth = (P: [number, number][]) => {
-  if (P.length < 2) return "";
-  let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
-  for (let i = 0; i < P.length - 1; i++) {
-    const p0 = P[i - 1] ?? P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] ?? p2;
-    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-  }
-  return d;
-};
 
 /* Le trait se dessine à la première ouverture seulement (01/12/2026) : changer de semaine ne rejoue pas l'animation. */
 let drawnOnce = false;
@@ -90,11 +82,13 @@ function useGlidingDays(days: CurveDay[]): CurveDay[] {
 const CURVE_CSS = `
   .tpc-cv-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:tpcCvDraw .8s cubic-bezier(.23,1,.32,1) forwards}
   @keyframes tpcCvDraw{to{stroke-dashoffset:0}}
+  .tpc-cv-grow{transform-box:fill-box;transform-origin:50% 100%;animation:tpcCvGrow .6s cubic-bezier(.23,1,.32,1) both}
+  @keyframes tpcCvGrow{from{transform:scaleY(0)}}
   .tpc-cv-fade{opacity:0;animation:tpcCvFade .45s ease-out forwards}
   @keyframes tpcCvFade{to{opacity:1}}
   .tpc-cv-pulse{transform-box:fill-box;transform-origin:center;animation:tpcCvPulse 1.8s ease-out infinite}
   @keyframes tpcCvPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2);opacity:0}}
-  @media (prefers-reduced-motion:reduce){.tpc-cv-draw,.tpc-cv-fade{animation:none;opacity:1;stroke-dashoffset:0}.tpc-cv-pulse{animation:none;opacity:0}}
+  @media (prefers-reduced-motion:reduce){.tpc-cv-draw,.tpc-cv-fade,.tpc-cv-grow{animation:none;opacity:1;stroke-dashoffset:0;transform:none}.tpc-cv-pulse{animation:none;opacity:0}}
 `;
 
 function dayLabel(d: CurveDay): string {
@@ -131,6 +125,11 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
   useEffect(() => { drawnOnce = true; }, []);
   const g = GEOM[variant];
   const H = g.bottom + 8 + g.labels;
+  /* Frise d'événements au-dessus des barres (04/12, POC) : grande vue et mobile seulement. */
+  /* Masquée les semaines sans événement (04/12) : pas de ligne vide. */
+  const anyEvent = rawDays.some(d => (d.events ?? []).length > 0);
+  const LANE = !anyEvent ? 0 : variant === "grid" ? 42 : variant === "band" ? 30 : 0;
+  const [openEv, setOpenEv] = useState<string | null>(null);
   const aligned = variant === "grid" || variant === "mini";
   const col = aligned ? (W - 6 * gap) / 7 : 0;
   const X = (i: number) => aligned ? i * (col + gap) + col / 2 : g.pad + (i * (W - 2 * g.pad)) / 6;
@@ -145,7 +144,6 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
   };
   /* Couleur = difficulté, comme le long de l'arc de l'anneau (01/12, Gildas) : bas = bleu, dur = rouge,
      quelle que soit la zone. Dégradé vertical (palette Braise étalée sur l'échelle 1-10). */
-  const planColor = diffColor;
   const ready = W > 0 && days.length === 7;
   const big = variant === "grid" || variant === "band";
   const desk = variant === "grid";
@@ -158,19 +156,8 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
 
   let body: React.ReactNode = null;
   if (ready) {
-    /* Le ruban colle à la vraie zone (± un demi-trait) : un point au-dessus ou en dessous se voit. */
+    /* Le cadre de zone déborde d'un demi-trait : une barre au ras de la zone reste lisible. */
     const pad = big ? 4 : 2;
-    const xs = [0, ...days.map((_, i) => X(i)), W];
-    const zs = [days[0].zone, ...days.map(d => d.zone), days[6].zone];
-    const top: [number, number][] = xs.map((x, i) => [x, Y(zs[i].high) - pad]);
-    const bot: [number, number][] = xs.map((x, i) => [x, Y(zs[i].low) + pad]);
-    const rb = smooth([...bot].reverse());
-    const bandD = `${smooth(top)} L${rb.slice(1)} Z`;
-    const lived = days.map((d, i) => ({ d, i })).filter(({ d }) => isLived(d));
-    const lastLived = lived.length ? lived[lived.length - 1].i : -1;
-    const pastPts: [number, number][] = lived.length ? [[0, Y(lineValue(days[0]))], ...lived.map(({ d, i }) => [X(i), Y(lineValue(d))] as [number, number])] : [];
-    const futStart = lastLived >= 0 ? [[X(lastLived), Y(lineValue(days[lastLived]))] as [number, number]] : [[0, Y(lineValue(days[0]))] as [number, number]];
-    const futPts: [number, number][] = lastLived < 6 ? [...futStart, ...days.slice(lastLived + 1).map((d, k) => [X(lastLived + 1 + k), Y(lineValue(d))] as [number, number]), [W, Y(lineValue(days[6]))]] : [];
     const yTop = Y(peak), yBot = Y(1);
     const vStops = [...DIFF_STOPS.filter(([v]) => v < peak), [peak, diffColor(peak)] as [number, string]]
       .map(([v, c]) => ({ o: Math.max(0, Math.min(1, (Y(v) - yTop) / (yBot - yTop))), c }));
@@ -178,70 +165,92 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
     const lockX = locked ? (todayIdx >= 0 ? X(todayIdx) + (aligned ? (col + gap) / 2 : (W - 2 * g.pad) / 12) : days[0].when === "past" ? W : 0) : 0;
     const showLabels = big;
 
+    /* Barres (03/12/2026, POC « Se projeter ») : une barre par jour, la zone du jour en cadre pointillé vert
+       derrière, comme le secteur OPTIMAL de l'anneau. Couleur de la barre = l'arc de l'anneau (bleu sous la
+       zone, vert dedans, braise au-dessus). Repos : petite barre dans sa petite zone. Prévu : barre pâle en
+       pointillés. Séance manquée : cadre vide en pointillés. */
+    const step = aligned ? col + gap : (W - 2 * g.pad) / 6;
+    const bw = Math.max(4, Math.min(desk ? 54 : 22, step * (variant === "mini" ? .34 : .38)));
+    const zw = Math.min(step * .92, bw * 2);
+    const base = Y(1), rr = Math.min(desk ? 10 : 6, bw / 2);
+    const barD = (x: number, v: number) => {
+      const y = Math.min(base - 3, Y(v)), r = Math.min(rr, (base - y) / 2);
+      return `M${x - bw / 2} ${base} L${x - bw / 2} ${y + r} Q${x - bw / 2} ${y} ${x - bw / 2 + r} ${y} L${x + bw / 2 - r} ${y} Q${x + bw / 2} ${y} ${x + bw / 2} ${y + r} L${x + bw / 2} ${base} Z`;
+    };
+    /* « TA ZONE » sur le premier jour sans « TROP DUR / TROP LÉGER » au-dessus de sa barre. */
+    const labelDay = days.findIndex(d => !(d.real && !d.rest && !inZone(d)) && !d.rest);
     const lived_ = (
       <>
-        <path d={bandD} fill="rgba(95,191,134,.17)" className="tpc-cv-fade" style={{ animationDelay: ".25s" }} />
-        {pastPts.length > 1 && <>
-          <path d={smooth(pastPts)} fill="none" stroke={`url(#${uid}g)`} strokeWidth={g.lw} strokeLinecap="round" pathLength={1} className="tpc-cv-draw" />
-        </>}
-        {futPts.length > 1 && <path d={smooth(futPts)} fill="none" stroke={`url(#${uid}g)`} strokeWidth={g.lw * .85} strokeLinecap="round" strokeDasharray={variant === "mini" ? "1 5" : "1 7"} className="tpc-cv-fade" style={{ animationDelay: ".55s" }} />}
-        {variant === "grid" && days.map((d, i) => {
-          const x = X(i), y = Y(d.value), r = d.when === "today" && !d.real ? g.rT : d.real ? g.r : g.rP;
-          return (
-            <g key={`c${i}`} className="tpc-cv-fade" style={{ animationDelay: ".35s" }}>
-              <line x1={x} x2={x} y1={y + r + 3} y2={H - 3} stroke="rgba(255,255,255,.22)" strokeWidth={1.5} strokeDasharray="2 4" />
-              <circle cx={x} cy={H - 3} r={3} fill="rgba(255,255,255,.4)" />
-            </g>
-          );
-        })}
+        {variant === "grid" && days.map((d, i) => (
+          <g key={`c${i}`} className="tpc-cv-fade" style={{ animationDelay: ".35s" }}>
+            <line x1={X(i)} x2={X(i)} y1={base + 3} y2={H - 3} stroke="rgba(255,255,255,.22)" strokeWidth={1.5} strokeDasharray="2 4" />
+            <circle cx={X(i)} cy={H - 3} r={3} fill="rgba(255,255,255,.4)" />
+          </g>
+        ))}
+        <line x1={X(0) - zw / 2} x2={X(6) + zw / 2} y1={base} y2={base} stroke="rgba(255,255,255,.14)" strokeWidth={1} />
+        {/* Le petit fond vert de la zone (POC), derrière la barre ; le cadre pointillé blanc passe par-dessus. */}
+        {days.map((d, i) => (
+          <rect key={`zf${i}`} className="tpc-cv-fade" style={{ animationDelay: ".2s" }} x={X(i) - zw / 2} y={Y(d.zone.high) - pad} width={zw} height={Math.max(3, Y(d.zone.low) - Y(d.zone.high) + 2 * pad)} rx={desk ? 9 : 5} fill="rgba(95,174,126,.13)" />
+        ))}
         {days.map((d, i) => {
-          const x = X(i), y = Y(d.value);
+          const x = X(i), v = d.missed ? d.plan : d.value, y = Y(v);
+          const gid = `${uid}b${i}`;
+          const grad = (
+            <defs><linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={base} y2={Math.min(base - 3, y)}>
+              {[0, .2, .4, .6, .8, 1].map(t => <stop key={t} offset={t} stopColor={braiseColor(v <= 3 ? v : 3 + (v - 3) * t, d.zone.low, d.zone.high)} />)}
+            </linearGradient></defs>
+          );
           const ghost = d.ghost != null && variant !== "mini" && variant !== "compact" ? (() => {
             const up = d.ghost < d.zone.low, gy = Y(d.ghost), ey = up ? Y(d.zone.low) + pad : Y(d.zone.high) - pad;
             const delta = Math.round(d.value - d.ghost);
             return (
-              <g key={`g${i}`} className="tpc-cv-fade" style={{ animationDelay: ".6s" }}>
-                <circle cx={x} cy={gy} r={g.rP} fill="#0d1114" stroke="rgba(255,255,255,.6)" strokeWidth={g.swP} strokeDasharray="2.5 2.5" />
-                <line x1={x} x2={x} y1={gy + (up ? -g.r - 2 : g.r + 2)} y2={ey} stroke="rgba(255,255,255,.6)" strokeWidth={1.4} strokeDasharray="2 3" />
-                <text x={x - 10} y={(gy + ey) / 2 + 4} textAnchor="end" fontSize={12} fontWeight={800} fill="#fff" fontFamily="inherit">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</text>
+              <g className="tpc-cv-fade" style={{ animationDelay: ".6s" }}>
+                <line x1={x - zw / 2} x2={x + zw / 2} y1={gy} y2={gy} stroke="rgba(255,255,255,.6)" strokeWidth={1.4} strokeDasharray="3 3" />
+                <line x1={x} x2={x} y1={gy + (up ? -2 : 2)} y2={ey} stroke="rgba(255,255,255,.6)" strokeWidth={1.4} strokeDasharray="2 3" />
+                <text x={x - zw / 2 - 4} y={(gy + ey) / 2 + 4} textAnchor="end" fontSize={12} fontWeight={800} fill="#fff" fontFamily="inherit">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</text>
               </g>
             );
           })() : null;
           const lo = d.zone.low, hi = d.zone.high, outUp = d.value > hi + .01, outDown = d.value < lo - .01;
-          const adviceFor = (rr: number) => big && (outUp || outDown) ? (() => {
-              const tgt = outUp ? hi : lo, y0 = y + (outUp ? rr + 3 : -rr - 3), y1 = Y(tgt) + (outUp ? -pad : pad), dir = outUp ? 1 : -1;
-              const delta = Math.round(tgt - d.value);
-              return (
-                <g className="tpc-cv-fade" style={{ animationDelay: ".7s" }}>
-                  <line x1={x} x2={x} y1={y0} y2={y1} stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
-                  <path d={`M${x - 4} ${y1 - 4 * dir} L${x} ${y1} L${x + 4} ${y1 - 4 * dir}`} fill="none" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-                  <text x={x - 9} y={(y0 + y1) / 2 + 4} textAnchor="end" fontSize={12} fontWeight={800} fill="#fff" fontFamily="inherit">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</text>
-                </g>
-              );
-            })() : null;
-          if (d.when === "today" && !d.real) {
-            const advice = adviceFor(g.rT);
+          const advice = big && (outUp || outDown) && ((d.when === "today" && !d.real) || (!d.real && d.advise)) ? (() => {
+            /* La flèche conseillée longe la barre (à gauche), du haut de la barre jusqu'au bord de la zone. */
+            const tgt = outUp ? hi : lo, y0 = y, y1 = Y(tgt) + (outUp ? -pad : pad), dir = outUp ? 1 : -1, ax = x - bw / 2 - (desk ? 10 : 6);
+            const delta = Math.round(tgt - d.value);
             return (
-              <g key={i}>{ghost}{advice}
-                <circle className="tpc-cv-pulse" cx={x} cy={y} r={g.rT} fill="none" stroke="#f0612a" strokeWidth={1.6} />
-                <circle cx={x} cy={y} r={g.rT} fill="#fff" stroke="#f0612a" strokeWidth={g.swT} />
+              <g className="tpc-cv-fade" style={{ animationDelay: ".7s" }}>
+                <line x1={ax} x2={ax} y1={y0} y2={y1} stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
+                <path d={`M${ax - 4} ${y1 - 4 * dir} L${ax} ${y1} L${ax + 4} ${y1 - 4 * dir}`} fill="none" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+                <text x={ax - 6} y={(y0 + y1) / 2 + 4} textAnchor="end" fontSize={12} fontWeight={800} fill="#fff" fontFamily="inherit">{delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}</text>
+              </g>
+            );
+          })() : null;
+          const grow = { animationDelay: `${(.15 + i * .05).toFixed(2)}s` };
+          if (d.missed) return <g key={i}>{ghost}<path d={barD(x, v)} fill="none" stroke="rgba(255,255,255,.4)" strokeWidth={.9} strokeDasharray={big ? "3 3" : "1.5 2"} className="tpc-cv-fade" style={grow} /></g>;
+          if (!d.real) {
+            const today = d.when === "today";
+            return (
+              <g key={i}>{grad}{ghost}
+                {today && <rect className="tpc-cv-pulse" x={x - bw / 2 - 4} y={y - 4} width={bw + 8} height={base - y + 4} rx={rr + 3} fill="none" stroke="#f0612a" strokeWidth={1.4} />}
+                <path d={barD(x, v)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} fillOpacity={today ? 1 : .28}
+                  stroke={today ? "none" : "rgba(255,255,255,.4)"} strokeWidth={.9} strokeDasharray={today ? undefined : big ? "3 3" : "1.5 2"} />
+                {advice}
               </g>
             );
           }
-          if (d.real) {
-            const inz = inZone(d);
-            /* Prévu en pointillés seulement si le réel est sorti de la zone (±1 dans la zone = comme l'anneau, rien). */
-            const planRing = !d.rest && !inz && Math.round(d.plan) !== Math.round(d.value) && (d.ghost == null || Math.round(d.ghost) !== Math.round(d.plan))
-              ? <circle cx={x} cy={Y(d.plan)} r={g.rP} fill="#0d1114" stroke={diffColor(d.plan)} strokeWidth={g.swP} strokeDasharray={big ? "2.5 2.5" : "1.6 1.6"} /> : null;
-            return (
-              <g key={i}>{ghost}{planRing}
-                <circle cx={x} cy={y} r={g.r} fill={inz ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={g.swR} />
-                {d.when === "today" && <circle className="tpc-cv-pulse" cx={x} cy={y} r={g.r + 2} fill="none" stroke="#f0612a" strokeWidth={1.6} />}
-              </g>
-            );
-          }
-          return <g key={i}>{ghost}{d.advise ? adviceFor(g.rP) : null}<circle cx={x} cy={y} r={g.rP} fill="#0d1114" stroke={d.rest ? "rgba(255,255,255,.5)" : planColor(d.value)} strokeWidth={g.swP} strokeDasharray={big ? "2.5 2.5" : "1.6 1.6"} /></g>;
+          const out = !d.rest && !inZone(d);
+          return (
+            <g key={i}>{grad}{ghost}
+              <path d={barD(x, v)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
+              {d.when === "today" && <rect className="tpc-cv-pulse" x={x - bw / 2 - 4} y={y - 4} width={bw + 8} height={base - y + 4} rx={rr + 3} fill="none" stroke="#f0612a" strokeWidth={1.4} />}
+              {out && big && <text x={x} y={y - 6} textAnchor="middle" fontSize={desk ? 10.5 : 8.5} fontWeight={700} fontFamily="var(--font-mono), monospace" fill={braiseColor(d.value, lo, hi)} className="tpc-cv-fade" style={{ animationDelay: ".6s" }}>{outUp ? "TROP DUR" : "TROP LÉGER"}</text>}
+            </g>
+          );
         })}
+        {/* La zone par-dessus la barre, comme sur l'anneau : cadre blanc en pointillés fins (04/12, Gildas : moins gros). */}
+        {days.map((d, i) => (
+          <rect key={`z${i}`} className="tpc-cv-fade" style={{ animationDelay: ".2s" }} x={X(i) - zw / 2} y={Y(d.zone.high) - pad} width={zw} height={Math.max(3, Y(d.zone.low) - Y(d.zone.high) + 2 * pad)} rx={desk ? 9 : 5}
+            fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={desk ? 1.1 : variant === "mini" ? .6 : .9} strokeDasharray={desk ? "2 3" : "1.5 2"} />
+        ))}
       </>
     );
 
@@ -260,7 +269,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
             <filter id={`${uid}b`}><feGaussianBlur stdDeviation="5" /></filter>
           </>}
         </defs>
-        {desk && <text x={6} y={(top[0][1] + bot[0][1]) / 2 + 3.5} fontSize={10} fontWeight={700} letterSpacing=".06em" fill="rgba(170,230,195,.9)" fontFamily="var(--font-mono), monospace">{zoneLabel}</text>}
+        {desk && labelDay >= 0 && <text x={X(labelDay) - zw / 2 + 2} y={Math.min(Y(days[labelDay].zone.high) - pad, Y(days[labelDay].value)) - 8} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(255,255,255,.8)" fontFamily="var(--font-mono), monospace">{zoneLabel}</text>}
         {locked
           ? <>
               <g clipPath={`url(#${uid}l)`} filter={`url(#${uid}b)`} opacity={.7}>{lived_}</g>
@@ -289,41 +298,14 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
   }
 
   return (
-    <div ref={wrapRef} style={{ position: "relative", width: "100%", height: H, ...style }}>
+    <div ref={wrapRef} style={{ position: "relative", width: "100%", height: H + LANE, ...style }}>
       {!ready && (variant === "grid" || variant === "band") && <div style={{ position: "absolute", inset: 0 }}><CurveSkeleton variant={variant} height={H} /></div>}
-      {body}
+      {LANE > 0 && ready && <Lane days={rawDays} X={X} W={W} step={aligned ? col + gap : (W - 2 * g.pad) / 6} desk={desk} open={openEv} setOpen={setOpenEv} locked={locked} />}
+      <div style={{ position: "absolute", left: 0, right: 0, top: LANE }}>{body}</div>
       {/* Sans abonnement, pas de bulle : elles diraient en clair le contenu de la décision (Elite). */}
-      {ready && desk && !locked && (() => {
-        let prevRight = -Infinity, lift = 0;
-        return days.map((d, i) => {
-          if (!d.note) return null;
-          const w = 34 + d.note.text.length * 6.1, x = X(i) + 14;
-          const left = Math.min(x, W - w - 2);
-          lift = left < prevRight + 6 ? (lift ? 0 : 26) : 0;
-          prevRight = left + w;
-          /* Au-dessus de tous les points que la bulle traverse (sinon elle masque le jour d'à côté). */
-          const peakOf = (e: CurveDay) => Y(Math.max(e.value, e.zone.high, e.plan, e.ghost ?? 0));
-          const under = days.map((e, k) => ({ e, x: X(k) })).filter(o => o.x >= left - 10 && o.x <= left + w + 10);
-          const above = Math.min(peakOf(d), ...under.map(o => peakOf(o.e))) - 30 - lift;
-          /* Pas la place au-dessus : sous le ruban, au-dessus des points les plus bas qu'elle traverse. */
-          const lowOf = (e: CurveDay) => Y(Math.min(e.value, e.zone.low)) + 8;
-          const crowded = under.some(o => o.e.date !== d.date);
-          const noteTop = above >= 2 || !crowded ? Math.max(2, above) : Math.max(lowOf(d), ...under.map(o => lowOf(o.e))) + lift;
-          const warm = d.note.icon === "above" || d.note.icon === "below";
-          return (
-            <div key={`n${i}`} className="tpc-cv-fade" style={{
-              position: "absolute", left, top: Math.max(2, noteTop), height: 22, display: "flex", alignItems: "center", gap: 6, padding: "0 10px 0 8px",
-              borderRadius: 11, background: "#16191c", border: `1px solid ${warm ? "rgba(240,97,42,.6)" : "rgba(159,211,236,.45)"}`,
-              color: "#fff", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap", pointerEvents: "none", animationDelay: ".8s",
-            }}>
-              <NoteIcon icon={d.note.icon} />{d.note.text}
-            </div>
-          );
-        });
-      })()}
       {ready && onTap && variant !== "mini" && rawDays.map((d, i) => (
         <button key={d.date} type="button" aria-label={dayLabel(d)} onClick={() => onTap(d.date)}
-          style={{ position: "absolute", left: X(i) - 22, top: Y(days[i].value) - 22, width: 44, height: 44, padding: 0, border: 0, background: "transparent", borderRadius: "50%", cursor: "pointer" }} />
+          style={{ position: "absolute", left: X(i) - 22, top: LANE + Math.min(Y(days[i].value), Y(days[i].zone.high)) - 10, width: 44, height: Math.max(44, Y(1) - Math.min(Y(days[i].value), Y(days[i].zone.high)) + 10), padding: 0, border: 0, background: "transparent", borderRadius: "50%", cursor: "pointer" }} />
       ))}
     </div>
   );
@@ -334,7 +316,7 @@ const sameDays = (a: CurveDay[], b: CurveDay[]) => a === b || (a.length === b.le
   const e = b[i];
   return d.date === e.date && d.value === e.value && d.plan === e.plan && d.real === e.real && d.rest === e.rest && d.when === e.when
     && d.zone.low === e.zone.low && d.zone.high === e.zone.high && d.ghost === e.ghost && d.missed === e.missed && d.advise === e.advise
-    && (d.note?.text ?? null) === (e.note?.text ?? null);
+    && (d.note?.text ?? null) === (e.note?.text ?? null) && (d.events ?? []).map(x => x.label).join() === (e.events ?? []).map(x => x.label).join();
 }));
 /* `onTap` est une nouvelle fonction à chaque rendu de la page : on garde la dernière dans une référence, sans redessiner. */
 function PlanningCurveTap(props: CurveProps) {
@@ -375,10 +357,46 @@ export function PlanningCurveBand({ days, locked, onTap }: { days: CurveDay[]; l
   );
 }
 
-function NoteIcon({ icon }: { icon: NonNullable<CurveDay["note"]>["icon"] }) {
-  if (icon === "moon") return <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M2.6 -4.6 A5 5 0 1 0 4.8 2.2 A4 4 0 0 1 2.6 -4.6 Z" fill="#9fd3ec" /></svg>;
-  if (icon === "behavior") return <span aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: "#9fd3ec" }} />;
-  const up = icon === "up" || icon === "above";
-  return <span aria-hidden style={{ fontSize: 12, lineHeight: 1, color: icon === "above" || icon === "below" ? "#ff8a55" : "#9fd3ec" }}>{up ? "↑" : "↓"}</span>;
+/* Frise d'événements (04/12/2026, POC « Se projeter ») : une ligne, un emoji par événement posé sur le jour où
+   il s'est passé. Les comportements se déclarent au point forme du lendemain : ils sont posés la veille (voir
+   curveNotes). Au tap : le détail et ce que la séance du lendemain en a fait. Remplace les bulles de contexte.
+   Sans abonnement, les jours vécus restent flous comme les barres. */
+function Lane({ days, X, W, step, desk, open, setOpen, locked }: { days: CurveDay[]; X: (i: number) => number; W: number; step: number; desk: boolean; open: string | null; setOpen: (k: string | null) => void; locked: boolean }) {
+  const b = desk ? 30 : 22, y = 4;
+  const dayName = (iso: string) => format(new Date(iso + "T12:00:00"), "EEEE d", { locale: fr }).toUpperCase();
+  const chips = days.flatMap((d, i) => {
+    /* Mobile : deux emojis au plus le même soir, puis « +N » (la colonne fait ≈ 50 px). */
+    const all = d.events ?? [], cap = desk ? 4 : 2;
+    const ev = all.length > cap ? [...all.slice(0, cap - 1), { icon: `+${all.length - cap + 1}`, label: all.slice(cap - 1).map(e => e.label).join(", ") }] : all, n = ev.length;
+    /* Plusieurs le même jour : côte à côte, centrés sur le jour, resserrés si la colonne est étroite. */
+    const sp = Math.min(desk ? 96 : b + 6, (step * .96) / Math.max(1, n));
+    return ev.map((e, k) => ({ d, i, e, x: X(i) + (k - (n - 1) / 2) * sp, key: `${d.date}:${k}`, label: false }));  /* 04/12 : plus de libellé sous l'emoji, même en desktop (ils se chevauchaient) ; le détail est au tap. */
+  });
+  const sel = chips.find(c => c.key === open);
+  return (
+    <>
+      <div aria-hidden style={{ position: "absolute", left: 6, right: 6, top: y + b / 2 - 1, height: 2, borderRadius: 1, background: "rgba(159,211,236,.28)" }} />
+      {chips.map(c => {
+        const on = open === c.key;
+        return (
+          <button key={c.key} type="button" onClick={() => setOpen(on ? null : c.key)} aria-label={`${dayName(c.d.date)} : ${c.e.label}`}
+            style={{ position: "absolute", left: c.x, top: y, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, background: "transparent", padding: 0, cursor: "pointer", zIndex: 3, filter: locked ? "blur(4px)" : undefined }}>
+            <span style={{ width: b, height: b, borderRadius: desk ? 9 : 7, display: "grid", placeItems: "center", fontSize: desk ? 15 : 11, fontWeight: 900, color: "#111", background: on || c.e.icon.startsWith("+") ? "#fff" : "#2f6d8f", boxShadow: `0 0 0 ${desk ? 4 : 3}px #142a34${on ? ", 0 0 0 " + (desk ? 6 : 5) + "px #9fd3ec" : ""}` }}>{c.e.icon}</span>
+            {c.label && <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".06em", color: "rgba(159,211,236,.95)", textTransform: "uppercase", whiteSpace: "nowrap" }}>{c.e.label}</span>}
+          </button>
+        );
+      })}
+      {sel && (() => {
+        const all = sel.d.events ?? [], nextNote = days[sel.i + 1]?.note ?? null;
+        const w = Math.min(280, W - 8), left = Math.max(4, Math.min(W - w - 4, sel.x - 40));
+        return (
+          <div role="dialog" onClick={() => setOpen(null)} style={{ position: "absolute", zIndex: 8, left, top: y + b + 10, width: w, background: "#16191c", border: "1px solid rgba(159,211,236,.5)", borderRadius: 16, padding: "12px 14px", boxShadow: "0 18px 40px rgba(0,0,0,.5)", display: "flex", flexDirection: "column", gap: 6, color: "#fff", cursor: "pointer" }}>
+            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".1em", color: "rgba(255,255,255,.5)" }}>{dayName(sel.d.date)}</span>
+            <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: 14, fontWeight: 700 }}>{all.map(e => <span key={e.label}>{e.icon} {e.label}</span>)}</span>
+            {nextNote && <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.7)", lineHeight: 1.4 }}>Le lendemain : {nextNote.text.split(" · ")[0].toLowerCase()}.</span>}
+          </div>
+        );
+      })()}
+    </>
+  );
 }
-

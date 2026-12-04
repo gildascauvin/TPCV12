@@ -22,7 +22,11 @@ import type { SubscriptionStatus } from "@/types";
 import TestsPanel from "@/components/tests/TestsPanel";
 import ObjectivesHub from "@/components/objectives/ObjectivesHub";
 import ProgressionView from "@/components/objectives/ProgressionView";
+const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
 import type { PathState } from "@/lib/trainingPath";
+import { progressionAt, sessionDots, viewDayOf } from "@/lib/progressionAt";
+import { mondayOf } from "@/lib/bilan";
+import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
 import type { MetricKey } from "@/lib/testNorms";
 import type { ObjectiveData, ObjectiveItem } from "@/lib/objectives";
 const ProfileDrawer = dynamic(() => import("@/components/profile/ProfileDrawer"));
@@ -30,14 +34,30 @@ const PaywallModal = dynamic(() => import("@/components/paywall/PaywallModal"));
 const PrimingJourneyModal = dynamic(() => import("@/components/paywall/PrimingJourneyModal"));
 const SandboxGateModal = dynamic(() => import("@/components/paywall/SandboxGateModal"));
 
-export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, userId, sandboxMode = false, sport = null, sexe = null, poidsKg = null, testsFixture, exampleTests, initialTests, objectives, openMetric = null, path = null }: { subscriptionStatus: SubscriptionStatus; hasActiveCoach: boolean; userId?: string; sandboxMode?: boolean; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null; testsFixture?: { merged: MergedTest[]; results: TestResultRow[] }; exampleTests?: { merged: MergedTest[]; results: TestResultRow[]; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null }; initialTests?: { ownTests: TestRow[]; ownResults: TestResultRow[]; strengthReps: StrengthRepRow[] }; objectives?: { initial: ObjectiveItem[]; weak: string[] | null; goal: string | null; data: ObjectiveData }; openMetric?: string | null; path?: PathState | null }) {
+export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, userId, sandboxMode = false, sport = null, sexe = null, poidsKg = null, testsFixture, exampleTests, initialTests, objectives, openMetric = null, path = null }: { subscriptionStatus: SubscriptionStatus; hasActiveCoach: boolean; userId?: string; sandboxMode?: boolean; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null; testsFixture?: { merged: MergedTest[]; results: TestResultRow[] }; exampleTests?: { merged: MergedTest[]; results: TestResultRow[]; sport?: string | null; sexe?: "homme" | "femme" | null; poidsKg?: number | null }; initialTests?: { ownTests: TestRow[]; ownResults: TestResultRow[]; strengthReps: StrengthRepRow[] }; objectives?: { initial: ObjectiveItem[]; weak: string[] | null; goal: string | null; since?: string | null; data: ObjectiveData }; openMetric?: string | null; path?: PathState | null }) {
   const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
+  /* Le bilan de la semaine s'ouvre depuis « Ton cap cette semaine » (02/12). */
+  const [bilanOpen, setBilanOpen] = useState<{ kind: "week" | "month" | "all"; anchor: string } | null>(null);
   /* P4 : « me » = le parcours + la feuille « Ta destination » (qui contient la liste des tests) ; la sandbox
      garde l'ancien contenu de l'onglet (« tests »). ?open= ouvre la fiche du test depuis la feuille. */
   const space: "me" | "tests" = sandboxMode ? "tests" : "me";
   // Carte ou puce d'objectif dans la feuille « Ta destination » : ouvre sa fiche (n force le remontage).
   const [openReq, setOpenReq] = useState<{ m: string | null; n: number }>({ m: openMetric, n: 0 });
+  /* Ta progression (02/12) : la courbe générale, recalculée au jour choisi dans le calendrier (jamais après aujourd'hui). */
+  const todayIso = new Date().toISOString().slice(0, 10);
+  /* Calendrier à la semaine, le même que le Programme (04/12, Gildas). La semaine choisie se lit comme le lundi
+     qui la suit : son verdict, son conseil (« la semaine passée » = elle) et son bilan ; la semaine en cours = aujourd'hui.
+     Rien ne se recharge : seule la courbe change. */
+  const [selWeek, setSelWeek] = useState(() => mondayOf(todayIso));
+  const viewDate = viewDayOf(selWeek, todayIso);
+  const progAt = (d: string) => !objectives || sandboxMode ? null : progressionAt(objectives.data, d, todayIso, objectives.since);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const progression = useMemo(() => progAt(viewDate), [objectives, sandboxMode, viewDate]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const progressionTrack = useMemo(() => viewDate === todayIso ? progression : progAt(todayIso), [objectives, sandboxMode, viewDate === todayIso, progression]);
+  const headerDots = useMemo(() => !objectives ? {} : sessionDots(objectives.data.sessions as never), [objectives]);
+  const headerWellness = useMemo(() => !objectives ? {} : relativeWellnessByDate(objectives.data.wellness, 400), [objectives]);
   const sandboxPath = useMemo(() => sandboxMode && objectives ? buildSandboxPath(objectives.initial, objectives.data) : null, [sandboxMode, objectives]);
   // Exemple affiché tant qu'aucun test n'est loggué ; "Ajouter mon 1er test" bascule sur le vrai panneau.
   /* Pas d'exemple dès qu'un objectif est suivi : la fiche mélangeait les valeurs d'exemple et l'objectif réel,
@@ -66,20 +86,22 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
         marginBottom: -132, paddingBottom: 132,
       }}>
       <CalendarHeader
-        mode="title" title="Objectifs" seamless
-        selectedDate={new Date().toISOString().slice(0, 10)}
+        {...(progression ? { mode: "period" as const, selectedDate: selWeek, onDateChange: (d: string) => setSelWeek(mondayOf(d > todayIso ? todayIso : d)),
+          showRings: true, dotMap: headerDots, wellnessMap: headerWellness, onOpenBilan: sandboxMode || !userId ? undefined : (kind: "week" | "month" | "all", anchor: string) => setBilanOpen({ kind, anchor }) } : { mode: "title" as const, title: "Objectifs", selectedDate: todayIso })}
+        seamless
         onProfileClick={() => setProfileOpen(true)}
       />
+      {bilanOpen && userId && <BilanCarousel userId={userId} kind={bilanOpen.kind} anchor={bilanOpen.anchor} today={todayIso} source="objectives" locked={!sandboxMode && !isActive} onUnlock={() => setPaywallStep("priming")} onClose={() => setBilanOpen(null)} />}
       {profileOpen && <ProfileDrawer onClose={() => setProfileOpen(false)} sandboxMode={sandboxMode} sandboxRole="athlete" />}
       <div className="page-shell">
         {objectives && ((userId && !sandboxMode && space === "me") || (sandboxMode && testsFixture)) ? (
           /* P4 : la démo a la même vue (parcours de démo, rien n'est écrit). Feuille claire (29/11). */
-          <ProgressionView light items={objectives.initial} sport={sport} data={objectives.data} path={sandboxMode ? sandboxPath : path} paid={isActive || sandboxMode}
+          <ProgressionView light items={objectives.initial} sport={sport} data={objectives.data} path={sandboxMode ? sandboxPath : path} progression={progression} progressionTrack={progressionTrack} since={objectives.since ?? undefined} paid={isActive || sandboxMode} onOpenBilan={sandboxMode || !userId ? undefined : (monday: string) => setBilanOpen({ kind: "week", anchor: monday })}
             onOpenMetric={m => setOpenReq(r => ({ m, n: r.n + 1 }))}
             onCollapse={() => { if (!sandboxMode) router.refresh(); }}
             onUnlock={() => setPaywallStep("priming")}
             tests={
-              <ObjectivesHub key={`${openReq.m ?? "list"}-${openReq.n}`} hideRail initial={objectives.initial} sport={sport} data={objectives.data} sexe={sexe} poidsKg={poidsKg} locked={!isActive && !sandboxMode} persist={!sandboxMode} initialOpenMetric={(openReq.m as MetricKey | null) ?? null}>
+              <ObjectivesHub key={`${openReq.m ?? "list"}-${openReq.n}`} hideRail noFollow={!!progression} initial={objectives.initial} sport={sport} data={objectives.data} sexe={sexe} poidsKg={poidsKg} locked={!isActive && !sandboxMode} persist={!sandboxMode} initialOpenMetric={(openReq.m as MetricKey | null) ?? null}>
                 {api => sandboxMode && testsFixture ? (
                   <TestsPanel layout="objectives" objectives={api} ownerId="sandbox" subject={{ subjectUserId: "sandbox" }}
                     sport={sport} sexe={sexe} poidsKg={poidsKg} fixture={testsFixture} onDarkPage light />

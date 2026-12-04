@@ -29,6 +29,11 @@ const TestsPanel = dynamic(() => import("@/components/tests/TestsPanel"));
 const CoachObjectivesTests = dynamic(() => import("@/components/objectives/CoachObjectivesTests"));
 const CoachGroupObjectives = dynamic(() => import("@/components/objectives/CoachGroupObjectives"));
 import type { CoachAthlete, SubscriptionStatus } from "@/types";
+import type { ObjectiveData } from "@/lib/objectives";
+import { mondayOf } from "@/lib/bilan";
+import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
+import { sessionDots, viewDayOf } from "@/lib/progressionAt";
+const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
 import type { AthleteSignature } from "@/lib/fatigueSignature";
 import type { LastTestByAthlete, AthleteTestVerdictByAthlete } from "@/lib/testSummary";
 import type { Verdict } from "@/lib/testNorms";
@@ -129,6 +134,14 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
   // affiche directement SA page de tests — même principe que /conseils côté sportif.
   const athleteFilterStorage = useCoachAthleteFilterStorage();
   const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
+  /* « Sa progression » (04/12, Gildas : aligné sur le sportif) : un sportif choisi, le calendrier passe à la
+     semaine, comme son Programme et son onglet Objectifs ; seule la courbe change, rien ne se recharge. */
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [selWeek, setSelWeek] = useState(() => mondayOf(todayIso));
+  const [curveData, setCurveData] = useState<ObjectiveData | null>(null);
+  const [bilanFor, setBilanFor] = useState<{ kind: "week" | "month" | "all"; anchor: string } | null>(null);
+  const curveDots = useMemo(() => curveData ? sessionDots(curveData.sessions as never) : {}, [curveData]);
+  const curveWellness = useMemo(() => curveData ? relativeWellnessByDate(curveData.wellness, 400) : {}, [curveData]);
   useEffect(() => { setSelectedAthleteId(athleteFilterStorage.read()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* "+" central de la bottom nav, option "Inviter un sportif" (2026-09-26) : ?quickadd=invite ouvre
@@ -148,6 +161,7 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
 
   function selectAthleteFilter(id: string | null) {
     setSelectedAthleteId(id);
+    setCurveData(null); setSelWeek(mondayOf(todayIso));
     athleteFilterStorage.write(id);
   }
   const realPaywall = usePaywall(subscriptionStatus);
@@ -225,11 +239,18 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
       {/* Sélecteur de sportif au-dessus du header de date — voir CoachClient.tsx pour le pourquoi. */}
       <AthleteFilterBar athletes={athletes} selectedId={selectedAthleteId} onSelect={selectAthleteFilter} contentMaxWidth={contentMaxWidth} />
       <CalendarHeader
-        mode="title" title="Objectifs" contentMaxWidth={contentMaxWidth}
-        selectedDate={selectedDate}
+        {...(selectedAthleteId && curveData && !sandboxMode
+          ? { mode: "period" as const, selectedDate: selWeek, onDateChange: (d: string) => setSelWeek(mondayOf(d > todayIso ? todayIso : d)),
+              showRings: true, dotMap: curveDots, wellnessMap: curveWellness, onOpenBilan: (kind: "week" | "month" | "all", anchor: string) => setBilanFor({ kind, anchor }) }
+          : { mode: "title" as const, title: "Objectifs", selectedDate })}
+        contentMaxWidth={contentMaxWidth}
         onProfileClick={() => setProfileOpen(true)}
         seamless
       />
+      {bilanFor && selectedAthleteId && (() => {
+        const a = athletes.find(x => x.id === selectedAthleteId);
+        return a ? <BilanCarousel userId={a.id} kind={bilanFor.kind} anchor={bilanFor.anchor} today={todayIso} source="coach" subject={{ athleteId: a.id, name: a.name.split(" ")[0] }} locked={!isActive} onUnlock={() => setPaywallStep("priming")} onClose={() => setBilanFor(null)} /> : null;
+      })()}
       {profileOpen && <ProfileDrawer onClose={() => setProfileOpen(false)} sandboxMode={sandboxMode} sandboxRole="coach" />}
 
       <div className="page-shell">
@@ -243,7 +264,8 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
                  sportif est déjà visible via la puce active dans AthleteFilterBar juste au-dessus,
                  le répéter est redondant. */}
               {/* Objectifs pour tous (24/11) : inscrit = sur son compte, sans compte = sur sa fiche, sandbox = démo sans écriture. */}
-              <CoachObjectivesTests key={a.id} initialMetric={openMetricFor?.id === a.id ? openMetricFor.m : null} onBack={() => { setOpenMetricFor(null); selectAthleteFilter(null); }} coachId={userId} athlete={{ ...a, user_id: a.user_id ?? null }} locked={analysisLocked} onUnlock={() => setPaywallStep("priming")} sandbox={sandboxMode} />
+              <CoachObjectivesTests key={a.id} initialMetric={openMetricFor?.id === a.id ? openMetricFor.m : null} onBack={() => { setOpenMetricFor(null); selectAthleteFilter(null); }} coachId={userId} athlete={{ ...a, user_id: a.user_id ?? null }} locked={analysisLocked} onUnlock={() => setPaywallStep("priming")} sandbox={sandboxMode}
+                viewDay={viewDayOf(selWeek, todayIso)} onData={setCurveData} onOpenBilan={sandboxMode ? undefined : (monday: string) => setBilanFor({ kind: "week", anchor: monday })} />
             </>
           );
         })() : (

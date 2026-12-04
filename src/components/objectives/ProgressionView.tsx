@@ -6,11 +6,13 @@ import { defById, fmtValue, MAX_OBJECTIVES, type ObjectiveData, type ObjectiveIt
 import { objectiveTrajectory } from "@/lib/objectiveTrajectory";
 import ObjectiveTrajectory from "@/components/objectives/ObjectiveTrajectory";
 import { objectivePhoto, OBJECTIVE_UNFOLLOW, OBJECTIVES_CHANGED, OBJECTIVE_PLAN, OBJECTIVE_TEST_CANCELLED } from "@/components/objectives/ObjectivesHub";
-import type { TestPlan } from "@/lib/objectivePlan";
+import { plannedTestDates, type TestPlan } from "@/lib/objectivePlan";
 import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
 import type { PathState } from "@/lib/trainingPath";
 import DestinationSheet from "@/components/objectives/DestinationSheet";
 import { toast } from "@/lib/toast";
+import ProgressionCurve from "@/components/objectives/ProgressionCurve";
+import type { Progression } from "@/lib/progressionCurve";
 
 /* Onglet Objectifs (P4, 30/11/2026, spec « Écran Objectifs » de Gildas + carte « v2 » du canevas) :
    « où ça me mène ? ». Tes objectifs épinglés (3 au plus) en grandes cartes, comme les cartes de la
@@ -33,9 +35,14 @@ type Card = {
   best: number | null; newRecord: boolean; chart: React.ReactElement | null;
 };
 
-export default function ProgressionView({ items, sport, data, path, onOpenMetric, onCollapse, tests, who }: {
+export default function ProgressionView({ items, sport, data, path, progression = null, progressionTrack = null, since, onOpenMetric, onOpenBilan, onCollapse, tests, who }: {
   items: ObjectiveItem[]; sport: string | null; data: ObjectiveData; path: PathState | null; paid: boolean;
-  onOpenMetric?: (metric: string) => void; onUnlock?: () => void; onCollapse?: () => void; tests?: React.ReactNode; light?: boolean;
+  /** Onglet du sportif (02/12) : la courbe générale remplace les cartes ; les objectifs restent dans la feuille. */
+  progression?: Progression | null;
+  progressionTrack?: Progression | null;
+  /** Jour d'inscription : l'« avant » en stagnation sur la courbe (04/12). */
+  since?: string;
+  onOpenMetric?: (metric: string) => void; onOpenBilan?: (monday: string) => void; onUnlock?: () => void; onCollapse?: () => void; tests?: React.ReactNode; light?: boolean;
   /** Vue coach : prénom du sportif (3e personne). */
   who?: string;
 }) {
@@ -80,6 +87,10 @@ export default function ProgressionView({ items, sport, data, path, onOpenMetric
     return { it, label: def.label, unit, photo: objectivePhoto(def, sport), metric, plan, days: plan?.next ? daysTo(today, plan.next) : null, best, newRecord, chart };
   }).filter((x): x is Card => !!x), [live, removed, sport, liveData, today, path]);
 
+  /* Plus d'« objectif suivi » (02/12, Gildas) : chaque test daté dans le Programme est un trophée. */
+  /* Plus d'« objectif suivi » (02/12, Gildas) : chaque test daté dans le Programme est un trophée. */
+  const trophies = useMemo(() => !progression ? [] : Array.from(plannedTestDates(liveData.sessions, today))
+    .filter(([m]) => METRIC_DISPLAY[m]).map(([m, date]) => ({ id: `metric:${m}`, label: METRIC_DISPLAY[m].name, date, metric: m as string })), [progression, liveData, today]);
   const hasFree = cards.length < MAX_OBJECTIVES;
   const total = cards.length + (hasFree ? 1 : 0);
   const cur = Math.min(sel, Math.max(0, total - 1));
@@ -119,6 +130,12 @@ export default function ProgressionView({ items, sport, data, path, onOpenMetric
         .tpo-rail::-webkit-scrollbar{display:none}
       `}</style>
 
+      {progression ? (
+        <div style={{ margin: "6px 0 0", paddingBottom: 170 }}>
+          <ProgressionCurve prog={progression} track={progressionTrack ?? undefined} onOpenMetric={onOpenMetric} onOpenBilan={onOpenBilan} wide={isMd} he={he} since={since}
+            trophies={trophies} />
+        </div>
+      ) : <>
       {/* Mobile : carrousel. Desktop : les trois places côte à côte, il y a la place. */}
       <div ref={rail} onScroll={isMd ? undefined : onScroll} className="tpo-rail" role="list" aria-label={he ? "Ses objectifs" : "Tes objectifs"}
         style={isMd
@@ -183,9 +200,11 @@ export default function ProgressionView({ items, sport, data, path, onOpenMetric
         </div>
       )}
 
+      </>}
+
       <DestinationSheet open={open} onOpenChange={setSheet} light scrollerRef={scroller} label={he ? "Ses objectifs" : "Tes objectifs"} more="tous les tests"
         collapsedH="calc(140px + env(safe-area-inset-bottom,0px))"
-        title={he ? "Ses objectifs" : "Tes objectifs"} sub={`${cards.length} sur ${MAX_OBJECTIVES}`}>
+        title={he ? "Ses objectifs" : "Tes objectifs"} sub={progression ? (trophies.length ? `${trophies.length} test${trophies.length > 1 ? "s" : ""} daté${trophies.length > 1 ? "s" : ""}` : `Date un test pour le poser sur ${he ? "sa" : "ta"} courbe`) : `${cards.length} sur ${MAX_OBJECTIVES}`}>
         {/* Toujours monté : la fiche d'un test et le retrait d'un objectif passent par lui, feuille repliée aussi. */}
         <div style={{ display: open ? "block" : "none" }}>{tests}</div>
       </DestinationSheet>
