@@ -27,7 +27,8 @@ const GEOM: Record<CurveVariant, Geom> = {
   /* 04/12 (Gildas) : plus basse, les séances remontent dans l'écran. */
   grid: { top: 10, bottom: 80, labels: 13, pad: 0, r: 5, lw: 3, rT: 7.5, swT: 3.5, rP: 5.5, swP: 1.8, swR: 1.6 },
   /* Mobile (01/12, Gildas : trop haut, trop chargé) : pas de légende ni de bulles, jours sous les points. */
-  band: { top: 8, bottom: 46, labels: 28, pad: 33, r: 3.6, lw: 2.2, rT: 5.5, swT: 2.6, rP: 3.8, swP: 1.4, swR: 1.3 },
+  /* 05/12 (Gildas, POC « tête fusionnée ») : le numéro du jour seul sous la barre, la place gagnée va à l'échelle. */
+  band: { top: 8, bottom: 58, labels: 16, pad: 33, r: 3.6, lw: 2.2, rT: 5.5, swT: 2.6, rP: 3.8, swP: 1.4, swR: 1.3 },
   compact: { top: 5, bottom: 27, labels: 15, pad: 33, r: 2.6, lw: 1.8, rT: 4, swT: 2, rP: 2.8, swP: 1.1, swR: 1 },
   mini: { top: 4, bottom: 30, labels: 0, pad: 0, r: 2.8, lw: 1.8, rT: 4, swT: 2, rP: 2.8, swP: 1.1, swR: 1 },
 };
@@ -157,7 +158,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
   let body: React.ReactNode = null;
   if (ready) {
     /* Le cadre de zone déborde d'un demi-trait : une barre au ras de la zone reste lisible. */
-    const pad = big ? 4 : 2;
+    const pad = variant === "mini" ? 2 : 1.5;
     const yTop = Y(peak), yBot = Y(1);
     const vStops = [...DIFF_STOPS.filter(([v]) => v < peak), [peak, diffColor(peak)] as [number, string]]
       .map(([v, c]) => ({ o: Math.max(0, Math.min(1, (Y(v) - yTop) / (yBot - yTop))), c }));
@@ -171,13 +172,14 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
        pointillés. Séance manquée : cadre vide en pointillés. */
     const step = aligned ? col + gap : (W - 2 * g.pad) / 6;
     const bw = Math.max(4, Math.min(desk ? 54 : 22, step * (variant === "mini" ? .34 : .38)));
-    const zw = Math.min(step * .92, bw * 2);
+    /* Cadre ajusté à la barre (05/12, retour d'une novice : zones pas assez précises) : on voit si le haut de la barre est dedans. */
+    const zw = variant === "mini" ? Math.min(step * .92, bw * 2) : Math.min(step * .92, bw + (desk ? 14 : 8));
     const base = Y(1), rr = Math.min(desk ? 10 : 6, bw / 2);
     const barD = (x: number, v: number) => {
       const y = Math.min(base - 3, Y(v)), r = Math.min(rr, (base - y) / 2);
       return `M${x - bw / 2} ${base} L${x - bw / 2} ${y + r} Q${x - bw / 2} ${y} ${x - bw / 2 + r} ${y} L${x + bw / 2 - r} ${y} Q${x + bw / 2} ${y} ${x + bw / 2} ${y + r} L${x + bw / 2} ${base} Z`;
     };
-    /* « TA ZONE » sur le premier jour sans « TROP DUR / TROP LÉGER » au-dessus de sa barre. */
+    /* « TA ZONE » sur le premier jour d'entraînement dont la barre ne dépasse pas la zone. */
     const labelDay = days.findIndex(d => !(d.real && !d.rest && !inZone(d)) && !d.rest);
     const lived_ = (
       <>
@@ -237,20 +239,27 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
               </g>
             );
           }
-          const out = !d.rest && !inZone(d);
           return (
             <g key={i}>{grad}{ghost}
               <path d={barD(x, v)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
               {d.when === "today" && <rect className="tpc-cv-pulse" x={x - bw / 2 - 4} y={y - 4} width={bw + 8} height={base - y + 4} rx={rr + 3} fill="none" stroke="#f0612a" strokeWidth={1.4} />}
-              {out && big && <text x={x} y={y - 6} textAnchor="middle" fontSize={desk ? 10.5 : 8.5} fontWeight={700} fontFamily="var(--font-mono), monospace" fill={braiseColor(d.value, lo, hi)} className="tpc-cv-fade" style={{ animationDelay: ".6s" }}>{outUp ? "TROP DUR" : "TROP LÉGER"}</text>}
             </g>
           );
         })}
         {/* La zone par-dessus la barre, comme sur l'anneau : cadre blanc en pointillés fins (04/12, Gildas : moins gros). */}
         {days.map((d, i) => (
           <rect key={`z${i}`} className="tpc-cv-fade" style={{ animationDelay: ".2s" }} x={X(i) - zw / 2} y={Y(d.zone.high) - pad} width={zw} height={Math.max(3, Y(d.zone.low) - Y(d.zone.high) + 2 * pad)} rx={desk ? 9 : 5}
-            fill="none" stroke="rgba(255,255,255,.55)" strokeWidth={desk ? 1.1 : variant === "mini" ? .6 : .9} strokeDasharray={desk ? "2 3" : "1.5 2"} />
+            fill="none" stroke={variant === "mini" ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.75)"} strokeWidth={variant === "mini" ? .6 : 1.1} strokeDasharray={variant === "mini" ? "1.5 2" : "2 1.5"} />
         ))}
+        {/* Curseur de l'anneau en haut de la barre (05/12) : vert plein dans la zone, sombre hors zone, creux pointillé
+            pour une séance prévue. La forme double la couleur (daltonisme), plus besoin de « TROP DUR ». */}
+        {variant !== "mini" && days.map((d, i) => {
+          if (d.rest || d.missed) return null;
+          const cy = Math.min(base - 3, Y(d.value)), r = desk ? 5 : variant === "compact" ? 2.6 : 3.8;
+          return d.real
+            ? <circle key={`k${i}`} className="tpc-cv-fade" style={{ animationDelay: ".6s" }} cx={X(i)} cy={cy} r={r} fill={inZone(d) ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={1.2} />
+            : <circle key={`k${i}`} className="tpc-cv-fade" style={{ animationDelay: ".6s" }} cx={X(i)} cy={cy} r={r} fill="#0d1114" stroke="#fff" strokeWidth={1.1} strokeDasharray={d.when === "today" ? undefined : "1.6 1.6"} />;
+        })}
       </>
     );
 
@@ -287,10 +296,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
         {variant === "band" && days.map((d, i) => {
           const dt = new Date(d.date + "T12:00:00"), today = d.when === "today";
           return (
-            <g key={`l${i}`}>
-              <text x={X(i)} y={g.bottom + 18} textAnchor="middle" fontSize={9} fontWeight={700} fill={today ? "#ff8a55" : "rgba(255,255,255,.5)"} fontFamily="var(--font-mono), monospace">{format(dt, "EEEEE", { locale: fr }).toUpperCase()}</text>
-              <text x={X(i)} y={g.bottom + 30} textAnchor="middle" fontSize={12} fontWeight={800} fill={today ? "#ff8a55" : "#fff"} fontFamily="inherit">{dt.getDate()}</text>
-            </g>
+            <text key={`l${i}`} x={X(i)} y={g.bottom + 16} textAnchor="middle" fontSize={12} fontWeight={800} fill={today ? "#ff8a55" : "#fff"} fontFamily="inherit">{dt.getDate()}</text>
           );
         })}
       </svg>
