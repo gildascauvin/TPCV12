@@ -1165,7 +1165,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                 radius={16}
               >
               {decisionGaugeSlot && (
-                <div key={`ring-${checkinReplay}`} onClick={e => e.stopPropagation()} style={{ position: "relative", zIndex: 2, marginTop: 26, marginBottom: 26, animation: checkinReplay ? "tpcFadeUp .35s cubic-bezier(.2,0,0,1)" : undefined }}>
+                <div key={`ring-${checkinReplay}`} data-zoom="ring" onClick={e => e.stopPropagation()} style={{ position: "relative", zIndex: 2, marginTop: 26, marginBottom: 26, animation: checkinReplay ? "tpcFadeUp .35s cubic-bezier(.2,0,0,1)" : undefined }}>
                   {decisionGaugeSlot}
                 </div>
               )}

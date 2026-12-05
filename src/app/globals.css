@@ -408,6 +408,9 @@ html.native input, html.native textarea, html.native [contenteditable="true"] { 
 /* Carte de séance → tiroir (lib/morph.ts) : un peu plus lent que la navigation, la carte doit se lire. */
 ::view-transition-group(tpc-session) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2,0,0,1); }
 ::view-transition-old(tpc-session), ::view-transition-new(tpc-session) { animation-duration: .32s; height: 100%; object-fit: cover; }
+/* Zoom entre onglets (lib/tabZoom.ts) : la forme garde ses proportions en changeant de taille (anneau → barre → point). */
+::view-transition-group(tpc-zoom) { animation-duration: .36s; animation-timing-function: cubic-bezier(.2,0,0,1); }
+::view-transition-old(tpc-zoom), ::view-transition-new(tpc-zoom) { animation-duration: .36s; width: 100%; height: 100%; object-fit: contain; }
 
 /* Souffle de l'anneau de décision (2026-11-04, DecisionRing `breath`) : deux rythmes décalés (--p1, --p2)
    qui ne se recalent jamais, d'où un mouvement organique. Seuls la taille (±1,5 % max) et le halo bougent ;

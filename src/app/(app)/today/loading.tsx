@@ -79,7 +79,7 @@ export default function Loading() {
         <div className="skt-block">
           {/* Anneau de décision (DecisionRing 188 → 188×147). */}
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
-            <Skel dark w={188} h={147} r="94px 94px 40px 40px" />
+            <div data-zoom="ring" style={{ display: "flex" }}><Skel dark w={188} h={147} r="94px 94px 40px 40px" /></div>
           </div>
           {/* Carte décision (AlertBox darkColor centrée). */}
           <div style={{ margin: "0 0 12px", padding: "12px 16px", borderRadius: 16, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>

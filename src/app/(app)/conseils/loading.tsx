@@ -44,14 +44,21 @@ export default function Loading() {
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "8px 4px 0" }}>
           <Skel dark w={250} h={30} r={8} />
                   </div>
-        <svg className="sko-curve-m" viewBox="0 0 358 196" style={{ display: "block", width: "100%", height: "auto", marginTop: 36 }}>
+        {/* Point AUJ. : arrivée du zoom entre onglets (lib/tabZoom.ts), là où tombe le vrai point quand aucun test n'est daté. */}
+        <div className="sko-curve-m" style={{ position: "relative", marginTop: 36 }}>
+        <div data-zoom="dot" aria-hidden style={{ position: "absolute", left: "57%", top: "37.5%", width: 30, height: 30, transform: "translate(-50%, -50%)" }} />
+        <svg viewBox="0 0 358 196" style={{ display: "block", width: "100%", height: "auto" }}>
           <path className="sko-pulse" d="M14 110 L332 36 L332 52 L14 126 Z" fill="rgba(95,174,126,.13)" />
           <path d="M14 118 L332 44" stroke="rgba(255,255,255,.25)" strokeWidth={1.2} strokeDasharray="4 5" />
         </svg>
-        <svg className="sko-curve-d" viewBox="0 0 1000 266" style={{ display: "none", width: "100%", height: "auto", marginTop: 52 }}>
+        </div>
+        <div className="sko-curve-d" style={{ display: "none", position: "relative", marginTop: 52 }}>
+        <div data-zoom="dot" aria-hidden style={{ position: "absolute", left: "59%", top: "37.8%", width: 30, height: 30, transform: "translate(-50%, -50%)" }} />
+        <svg viewBox="0 0 1000 266" style={{ display: "block", width: "100%", height: "auto" }}>
           <path className="sko-pulse" d="M14 149 L974 50 L974 72 L14 171 Z" fill="rgba(95,174,126,.13)" />
           <path d="M14 160 L974 61" stroke="rgba(255,255,255,.25)" strokeWidth={1.2} strokeDasharray="4 5" />
         </svg>
+        </div>
         <div style={{ maxWidth: 560, margin: "14px auto 0", padding: "14px 18px", borderRadius: 20, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
           <Skel dark w={190} h={10} />
           <Skel dark w={260} h={13} />

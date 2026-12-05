@@ -146,7 +146,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
 
       {/* 04/12 : plus de glissement ni de remontage à chaque semaine (Gildas : « naviguer sans rafraîchir ») : le
           calendrier du haut change la semaine, la courbe se redessine en place ; l'animation d'arrivée ne joue qu'une fois. */}
-      <div>
+      <div style={{ position: "relative" }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ display: "block", width: "100%", height: "auto", overflow: "visible" }} role="img"
         aria-label={`${big} Ruban : ${he ? "sa" : "ta"} progression, qui plonge quand ${he ? "il prend" : "tu prends"} du retard. Pointillé fin : la progression prévue, avec les tests datés.`}>
         <style>{`.tpc-pc-pulse{animation:tpcPcPulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0}}.tpc-pc-reveal{animation:tpcPcReveal 1.8s cubic-bezier(.4,0,.2,1) both;transform-box:fill-box;transform-origin:left center}@keyframes tpcPcReveal{from{transform:scaleX(0)}to{transform:scaleX(1)}}.tpc-pc-pop{animation:tpcPcPop .4s cubic-bezier(.3,1.4,.5,1) both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPop{from{opacity:0;transform:translateY(-8px) scale(.6)}to{opacity:1;transform:none}}.tpc-pc-in{animation:tpcPcIn .45s ease both}@keyframes tpcPcIn{from{opacity:0}to{opacity:1}}.tpc-pc-glow{animation:tpcPcGlow 1.1s ease-out 1.9s both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcGlow{0%{transform:scale(.4);opacity:0}35%{opacity:1}100%{transform:scale(1.9);opacity:0}}@media (prefers-reduced-motion:reduce){.tpc-pc-glow{animation:none;opacity:0}.tpc-pc-pulse{animation:none;opacity:0}.tpc-pc-reveal,.tpc-pc-pop,.tpc-pc-in{animation:none}}`}</style>
@@ -248,6 +248,8 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
         {/* Jour regardé : un simple curseur sur la courbe réelle. */}
         {past && <circle cx={xv} cy={yv} r={6} fill="#fff" stroke="#0b1013" strokeWidth={2.5} />}
       </svg>
+      {/* Toi aujourd'hui : point d'arrivée du zoom depuis l'anneau ou la semaine (lib/tabZoom.ts). */}
+      {showNow && <div data-zoom="dot" aria-hidden style={{ position: "absolute", left: `${(xs / W) * 100}%`, top: `${(ys / H) * 100}%`, width: 30, height: 30, transform: "translate(-50%, -50%)", pointerEvents: "none" }} />}
       </div>
       </div>
 

@@ -156,6 +156,8 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
   })() : undefined;
 
   let body: React.ReactNode = null;
+  /* Barre du jour : point d'arrivée du zoom depuis l'anneau d'Aujourd'hui (lib/tabZoom.ts). */
+  let zoomBox: { left: number; top: number; width: number; height: number } | null = null;
   if (ready) {
     /* Le cadre de zone déborde d'un demi-trait : une barre au ras de la zone reste lisible. */
     const pad = variant === "mini" ? 2 : 1.5;
@@ -175,6 +177,10 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
     /* Cadre ajusté à la barre (05/12, retour d'une novice : zones pas assez précises) : on voit si le haut de la barre est dedans. */
     const zw = variant === "mini" ? Math.min(step * .92, bw * 2) : Math.min(step * .92, bw + (desk ? 14 : 8));
     const base = Y(1), rr = Math.min(desk ? 10 : 6, bw / 2);
+    if (todayIdx >= 0 && variant !== "mini") {
+      const dz = days[todayIdx], top = Math.min(Math.min(base - 3, Y(dz.value)), Y(dz.zone.high) - pad) - 4;
+      zoomBox = { left: X(todayIdx) - zw / 2, top: LANE + top, width: zw, height: base - top + 2 };
+    }
     const barD = (x: number, v: number) => {
       const y = Math.min(base - 3, Y(v)), r = Math.min(rr, (base - y) / 2);
       return `M${x - bw / 2} ${base} L${x - bw / 2} ${y + r} Q${x - bw / 2} ${y} ${x - bw / 2 + r} ${y} L${x + bw / 2 - r} ${y} Q${x + bw / 2} ${y} ${x + bw / 2} ${y + r} L${x + bw / 2} ${base} Z`;
@@ -304,7 +310,8 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
   }
 
   return (
-    <div ref={wrapRef} style={{ position: "relative", width: "100%", height: H + LANE, ...style }}>
+    <div ref={wrapRef} data-zoom={variant === "mini" ? undefined : "week"} style={{ position: "relative", width: "100%", height: H + LANE, ...style }}>
+      {zoomBox && <div data-zoom="day" aria-hidden style={{ position: "absolute", ...zoomBox, pointerEvents: "none" }} />}
       {!ready && (variant === "grid" || variant === "band") && <div style={{ position: "absolute", inset: 0 }}><CurveSkeleton variant={variant} height={H} /></div>}
       {LANE > 0 && ready && <Lane days={rawDays} X={X} W={W} step={aligned ? col + gap : (W - 2 * g.pad) / 6} desk={desk} open={openEv} setOpen={setOpenEv} locked={locked} />}
       <div style={{ position: "absolute", left: 0, right: 0, top: LANE }}>{body}</div>

@@ -32,10 +32,11 @@ description: Performance web de ThePerfClub. Web Vitals PostHog (`$web_vitals`, 
 - `src/lib/morph.ts` : View Transition carte → tiroir, /today uniquement. `src/components/sessions/DoneBurst.tsx` : coche de séance validée.
 - `PlanningDnd` (`DraggablePlanning.tsx`) : `DragOverlay` rendu dans `<body>` via portail (sinon coupé par le scroll du jour).
 - Onglets : `pendingHref` dans `BottomNav` allume l'onglet au clic ; `src/app/(app)/template.tsx` fait un fondu en opacité seule (un `transform` décalerait les éléments `fixed`).
+- Zoom entre onglets sportif (05/12/2026, local, POC `planning-editeur/poc-transitions-onglets`) : `src/lib/tabZoom.ts`, appelé par `BottomNav` (pas côté coach). Anneau d'Aujourd'hui ↔ barre du jour de Programme ↔ point AUJ. d'Objectifs ; la semaine entière ↔ le point AUJ. View Transition nommée `tpc-zoom` (globals.css, 0,36 s, `object-fit: contain`). L'écran ne reste figé que 150 ms au plus : sans forme d'arrivée à temps, `skipTransition()`. Comme `staleTimes.dynamic = 0`, l'arrivée est presque toujours le squelette : les points d'accroche existent donc en double, dans le vrai composant et dans le `loading.tsx` (`data-zoom="ring|day|week|dot"`, `data-zoom-days` sur la grille de `CurveSkeleton`). Ne se voit qu'en build de prod (`next dev` ne précharge pas les squelettes). Option écartée : garder les 3 onglets montés (routes parallèles), trop lourd (fraîcheur des données, PostHog, mémoire iOS).
 - Les 8 `loading.tsx` reprennent la vraie mise en page de leur page ; `PageSkeleton` (`src/components/ui/Skeleton.tsx`) n'est plus utilisé.
 
 ## Volontairement non fait / abandonné
-- View Transitions entre onglets (écran figé pendant le chargement).
+- View Transitions entre onglets en attendant la page complète (écran figé pendant le chargement) : remplacé par le zoom plafonné à 150 ms ci-dessus.
 - Chargement différé de posthog-js (~96 Ko gzip, 29 fichiers l'importent) et allègement de l'inscription : risque de perdre des events de funnel.
 - Découpage de `TodayClient` / `OnboardingFlow` : trop risqué sans tests automatisés.
 

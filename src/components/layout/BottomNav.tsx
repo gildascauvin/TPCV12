@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { haptic } from "@/lib/native";
+import { zoomTabOf, zoomTo } from "@/lib/tabZoom";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 
 const athleteTabs = [
@@ -123,6 +124,7 @@ function sandboxHref(href: string, basePath: string) {
    programmes. */
 export default function BottomNav({ role = "athlete", basePath }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
   const { isMd } = useBreakpoint();
   const tabs = role === "coach" ? coachTabs : athleteTabs;
 
@@ -163,7 +165,14 @@ export default function BottomNav({ role = "athlete", basePath }: Props) {
         key={tab.href}
         href={href}
         className="tpc-press"
-        onClick={e => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !active) { haptic("light"); setPendingHref(href); } }}
+        onClick={e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || active) return;
+          haptic("light"); setPendingHref(href);
+          /* Zoom entre les onglets sportif (05/12/2026, lib/tabZoom.ts) : le jour, la semaine, la saison. */
+          const cur = role === "coach" ? undefined : tabs.find(t => isTabActive(t));
+          const from = cur ? zoomTabOf(cur.href) : null, to = role === "coach" ? null : zoomTabOf(tab.href);
+          if (from && to && zoomTo(from, to, () => router.push(href))) e.preventDefault();
+        }}
         {...(tourId ? { "data-tour": tourId } : {})}
         style={{
           display: "flex",

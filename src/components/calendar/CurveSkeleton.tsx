@@ -7,8 +7,8 @@ export default function CurveSkeleton({ variant = "grid", height }: { variant?: 
   const h = height ?? (variant === "grid" ? 101 : 82);
   const desk = variant === "grid", plot = desk ? h - 21 : h - 24;
   return (
-    <div aria-hidden style={{ position: "relative", width: "100%", height: h }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: desk ? 12 : 0, padding: desk ? 0 : "0 15px", height: plot, alignItems: "end" }}>
+    <div aria-hidden data-zoom="week" style={{ position: "relative", width: "100%", height: h }}>
+      <div data-zoom-days style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: desk ? 12 : 0, padding: desk ? 0 : "0 15px", height: plot, alignItems: "end" }}>
         {BARS.map((v, i) => (
           <div key={i} style={{ position: "relative", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
             <span style={{ position: "absolute", bottom: `${Math.max(0, v * 100 - 22)}%`, height: "30%", width: desk ? "min(52%, 68px)" : "62%", borderRadius: desk ? 9 : 5, background: "rgba(95,174,126,.13)" }} />
