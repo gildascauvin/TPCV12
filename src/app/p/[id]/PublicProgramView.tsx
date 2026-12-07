@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import posthog from "@/lib/ph";
 import { createClient } from "@/lib/supabase/client";
 import type { Program, SessionTemplate, WeekTemplate } from "@/types";
-import { avgWeekRpe, loadBarColor } from "@/components/programs/SessionTemplateCard";
+import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import DayColumn, { WeekSessionCard } from "@/components/calendar/DayColumn";
 import PlanningCurve from "@/components/calendar/PlanningCurve";
 import { DARK_CARD_BG } from "@/lib/theme";
@@ -172,7 +172,7 @@ export default function PublicProgramView({ program, coachName }: Props) {
     else window.location.href = dest;
   }
 
-  const weekAvgLoads = program.template.weeks.map(w => avgWeekRpe(w as WeekTemplate));
+  const weekAvgLoads = program.template.weeks.map(w => templateWeekLoad(w));
   const maxAvgLoad = Math.max(...weekAvgLoads, 0.01);
   const week = program.template.weeks[weekIdx] ?? {};
   /* Inséré dans la fiche d'un programme de l'app (2026-10-05) : `?inapp=1` retire la barre du haut et
@@ -339,7 +339,7 @@ export default function PublicProgramView({ program, coachName }: Props) {
               onClick={() => setWeekIdx(i)}
               style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 3, padding: "0 4px 8px", borderBottom: isActive ? "2.5px solid #d44000" : "2.5px solid transparent", flexShrink: 0, cursor: "pointer" }}
             >
-              <div style={{ width: 18, height: barH, borderRadius: "2px 2px 0 0", background: loadBarColor(avg), opacity: isActive ? 1 : 0.55 }} />
+              <div style={{ width: 18, height: barH, borderRadius: "2px 2px 0 0", background: weekLoadColor(avg, maxAvgLoad), opacity: isActive ? 1 : 0.55 }} />
               <span style={{ fontSize: 11, fontWeight: isActive ? 800 : 500, color: isActive ? "#fff" : "rgba(255,255,255,.5)", padding: "0 4px" }}>S{i + 1}</span>
             </div>
           );

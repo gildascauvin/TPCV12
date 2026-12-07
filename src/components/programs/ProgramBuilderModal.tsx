@@ -15,7 +15,7 @@ import { moveExerciseLine } from "@/lib/exerciseMediaReindex";
 import { newSeriesId, editSummary, following, propagateEdit, moveFollowing, deleteFollowing, repeatSession, seriesLabel, hasSessionChange, type SessionState } from "@/lib/sessionSeries";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
-import { avgWeekRpe, loadBarColor } from "@/components/programs/SessionTemplateCard";
+import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import PeriodPill from "@/components/calendar/PeriodPill";
 import { computeAutoregSuggestion, suggestionSeverityColor, autoregHeadline, autoregAdvice, applyAutoregDifficulty, zoneRange } from "@/lib/autoregulation";
 import PlanningCurve from "@/components/calendar/PlanningCurve";
@@ -370,7 +370,7 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
      flouté/inerte visuellement, avec un CTA par-dessus. Les onglets de semaine restent cliquables
      (pas de raison de les cacher, seul le contenu se floute une fois dessus). */
   const weekLocked = isActive === false && weekIdx > 0;
-  const weekAvgLoads = template.weeks.map(w => avgWeekRpe(w as WeekTemplate));
+  const weekAvgLoads = template.weeks.map(w => templateWeekLoad(w));
   const maxAvgLoad = Math.max(...weekAvgLoads, 0.01);
   const dndSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -704,7 +704,7 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
               const avg = weekAvgLoads[i];
               const on = i === weekIdx;
               return (
-                <div {...pressable(() => setWeekIdx(i))} aria-label={`Semaine ${i + 1}`} key={i} onClick={() => setWeekIdx(i)} title={`Semaine ${i + 1}`} style={{ width: 14, flexShrink: 0, height: Math.max(4, Math.round((avg / maxAvgLoad) * 24)), borderRadius: "2px 2px 0 0", background: loadBarColor(avg), opacity: on ? 1 : 0.35, outline: on ? "2px solid #fff" : "none", outlineOffset: 1, cursor: "pointer" }} />
+                <div {...pressable(() => setWeekIdx(i))} aria-label={`Semaine ${i + 1}`} key={i} onClick={() => setWeekIdx(i)} title={`Semaine ${i + 1}`} style={{ width: 14, flexShrink: 0, height: Math.max(4, Math.round((avg / maxAvgLoad) * 24)), borderRadius: "2px 2px 0 0", background: weekLoadColor(avg, maxAvgLoad), opacity: on ? 1 : 0.35, outline: on ? "2px solid #fff" : "none", outlineOffset: 1, cursor: "pointer" }} />
               );
             })}
           </div>

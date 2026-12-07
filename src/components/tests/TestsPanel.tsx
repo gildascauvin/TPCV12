@@ -2118,7 +2118,36 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   const q = fold(objQuery.trim());
   const objRows = !isObj ? [] : q
     ? objAll.filter(r => fold(`${r.name} ${r.batteryName ?? ""} ${r.cardProps.batteryInfo?.desc ?? ""} ${r.cardProps.metric ? METRIC_DISPLAY[r.cardProps.metric].name : ""}`).includes(q))
-    : (objFilter === "foryou" && !activeQuality ? objAll.filter(isSportRow) : objAll);
+    : (objFilter === "foryou" && !activeQuality && !LT ? objAll.filter(isSportRow) : objAll);
+  /* Feuille Objectifs (07/12/2026, POC Vg35, Gildas : « la section Pour toi en carrousel ») : « Pour toi » en tête,
+     puis tous les tests dessous. D'abord tes tests prévus (un test daté dans le Programme est l'objectif) ou suivis,
+     puis ton point faible lu dans tes tests, puis les tests clés de ton sport, une qualité à la fois. */
+  const top3: { row: UnifiedRow; tag: string }[] = (() => {
+    if (!LT || q) return [];
+    const out: { row: UnifiedRow; tag: string }[] = [];
+    const used = new Set<string>(), quals = new Set<string>();
+    const add = (r: UnifiedRow | undefined, tag: string) => {
+      if (!r || used.has(r.key) || out.length >= 8) return;
+      used.add(r.key); quals.add(r.group ?? "autres"); out.push({ row: r, tag });
+    };
+    const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "").toUpperCase();
+    objAll.map(r => ({ r, m: rowMetric(r) }))
+      .map(x => ({ ...x, next: x.m ? objectives?.plan?.(x.m)?.next ?? null : null, on: !!x.m && !objectives?.noFollow && !!objectives?.isFollowed(x.m) }))
+      .filter(x => x.next || x.on)
+      .sort((a, b) => (a.next ?? "9").localeCompare(b.next ?? "9"))
+      .forEach(x => add(x.r, x.next ? `🏆 ${day(x.next)}` : "Ton objectif"));
+    const axis = !locked && testProfile.verdictOn ? testProfile.axis : null;
+    if (axis) {
+      const inAxis = objAll.filter(r => r.group === axis && !used.has(r.key));
+      add(inAxis.find(r => rowStatus(r) === "red") ?? inAxis.find(isSportRow) ?? inAxis[0], "▼ Point faible");
+    }
+    const sportRows = objAll.filter(isSportRow);
+    const qLabel = (r: UnifiedRow) => r.group && r.group !== "autres" ? groupMeta(r.group).label.split(" / ")[0] : "Ton sport";
+    sportRows.filter(r => !quals.has(r.group ?? "autres")).forEach(r => add(r, qLabel(r)));
+    sportRows.forEach(r => add(r, qLabel(r)));
+    return out;
+  })();
+  const topKeys = new Set(activeQuality ? [] : top3.map(t => t.row.key));
   const pageRow = pageKey ? (isObj ? objAll : unifiedRows).find(r => r.key === pageKey) ?? null : null;
   objRowsRef.current = unifiedRows;
 
@@ -2127,28 +2156,32 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
       {OBJ_STATUS_TXT[st]}{delta && st !== "green" && !/^[−-]?0(,0+)? /.test(delta) ? ` · ${delta}` : ""}
     </span>
   );
-  const objCard = (r: UnifiedRow) => {
+  /* `tag` : carte compacte des 3 du haut de la feuille (07/12/2026), son étiquette remplace le statut. */
+  const objCard = (r: UnifiedRow, tag?: string) => {
     const m = rowMetric(r), on = !!m && !!objectives?.isFollowed(m), st = rowStatus(r), val = rowValue(r);
+    const compact = tag != null;
     return (
-      <div key={r.key} style={{ position: "relative", height: 200, borderRadius: 24, overflow: "hidden", border: `${on ? 2 : 1}px solid ${on ? "#fff" : "rgba(255,255,255,.1)"}`, background: "#11161a" }}>
+      <div key={r.key} style={{ position: "relative", height: compact ? 156 : 200, borderRadius: compact ? 20 : 24, overflow: "hidden", border: `${on ? 2 : 1}px solid ${on ? "#fff" : "rgba(255,255,255,.1)"}`, background: "#11161a" }}>
         <button type="button" onClick={() => setPageKey(r.key)} aria-label={r.name} style={{ position: "absolute", inset: 0, border: 0, padding: 0, background: "none", color: "#fff", textAlign: "left", cursor: "pointer" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={rowImage(r)} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.1) brightness(.5)" }} />
           <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(7,10,13,.05),rgba(7,10,13,.3) 45%,rgba(7,10,13,.94))" }} />
-          {st && <span style={{ position: "absolute", top: 12, left: 12 }}>{objChip(st, rowDelta(r))}</span>}
+          {compact
+            ? tag && <span style={{ position: "absolute", top: 9, left: 9, right: 9, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 10.5, fontWeight: 800, padding: "3px 7px", borderRadius: 999, background: tag.startsWith("🏆") ? "#e8470c" : "rgba(0,0,0,.55)", color: "#fff", maxWidth: "fit-content" }}>{tag}</span>
+            : st && <span style={{ position: "absolute", top: 12, left: 12 }}>{objChip(st, rowDelta(r))}</span>}
           {example && <span style={{ position: "absolute", top: 12, right: 12, fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 6, background: "rgba(0,0,0,.55)", color: "#ffc24a" }}>EXEMPLE</span>}
-          <span style={{ position: "absolute", left: 14, right: 52, bottom: 14, display: "flex", flexDirection: "column", gap: 3 }}>
-            {val && <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", lineHeight: 1.05 }}>{val}</span>}
-            <span style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.2 }}>{r.name}</span>
-            {!val && <span style={{ fontSize: 12, color: "rgba(255,255,255,.6)" }}>Pas encore testé</span>}
+          <span style={{ position: "absolute", left: compact ? 10 : 14, right: compact ? 10 : 52, bottom: compact ? 10 : 14, display: "flex", flexDirection: "column", gap: compact ? 2 : 3 }}>
+            {val && <span style={{ fontSize: compact ? 17 : 22, fontWeight: 900, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", lineHeight: 1.05 }}>{val}</span>}
+            <span style={{ fontSize: compact ? 13 : 14.5, fontWeight: 800, lineHeight: 1.2, ...(compact ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" } : {}) }}>{r.name}</span>
+            {!val && <span style={{ fontSize: compact ? 10.5 : 12, color: "rgba(255,255,255,.6)" }}>Pas encore testé</span>}
           </span>
         </button>
-        {m && objectives?.noFollow && on && objectives.plan?.(m)?.next && (
+        {!compact && m && objectives?.noFollow && on && objectives.plan?.(m)?.next && (
           <span style={{ position: "absolute", right: 12, top: 12, fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, padding: "3px 7px", borderRadius: 999, background: "#e8470c", color: "#fff", pointerEvents: "none" }}>
             🏆 {new Date(`${objectives.plan(m)!.next}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).toUpperCase()}
           </span>
         )}
-        {m && objectives && !objectives.noFollow && (on
+        {!compact && m && objectives && !objectives.noFollow && (on
           ? <button type="button" onClick={() => objectives.onUnfollow(m)} aria-label={`Retirer l'objectif ${r.name}`} style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "#fff", color: "#111", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 900, cursor: "pointer" }}>✓</button>
           : <button type="button" onClick={() => objectives.onFollow(m)} disabled={!objectives.canFollow} aria-label={`Suivre ${r.name} comme objectif`}
               style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 19, fontWeight: 700, cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.35 }}>+</button>)}
@@ -2164,8 +2197,8 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
       {objQuery && <button type="button" onClick={() => setObjQuery("")} aria-label="Effacer la recherche" style={{ border: 0, background: "none", color: soft, fontSize: 16, cursor: "pointer" }}>✕</button>}
     </label>
     {!q && <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px", padding: "0 16px 2px", scrollbarWidth: "none", marginBottom: hasVerdict ? 14 : 0 }}>
-      {([["foryou", "Pour toi"], ["all", "Tous"], ...QUALITY_ORDER.filter(q => q !== "polyvalence").map(q => [q, QUALITY_META[q].label.split(" / ")[0]])] as [string, string][]).map(([k, l]) => {
-        const on = k === "foryou" ? objFilter === "foryou" && !activeQuality : k === "all" ? objFilter === "all" && !activeQuality : activeQuality === k;
+      {([...(LT ? [] : [["foryou", "Pour toi"]]), ["all", "Tous"], ...QUALITY_ORDER.filter(q => q !== "polyvalence").map(q => [q, QUALITY_META[q].label.split(" / ")[0]])] as [string, string][]).map(([k, l]) => {
+        const on = k === "foryou" ? objFilter === "foryou" && !activeQuality : k === "all" ? (objFilter === "all" || LT) && !activeQuality : activeQuality === k;
         const g = (["force", "puissance", "reactivite", "vitesse", "endurance"] as string[]).includes(k) ? k as ProfileGroup : null;
         const w = g ? groupWord(testProfile, g, doneRows.some(r => r.group === g)) : null;
         const mark = !w || locked ? "" : w.tone === "axis" ? " ▼" : w.tone === "strong" ? " ✓" : "";
@@ -2280,8 +2313,16 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
       {/* Une colonne, comme en prod : Recommandations (profil, filtres, verdict), test conseillé,
           tests faits groupés par qualité, tests du sport à faire, « Tous les tests » replié. Les
           filtres affinent la reco ET la liste. */}
+      {top3.length > 0 && (
+        <>
+          <div style={{ fontSize: 12, fontWeight: 700, color: soft, marginBottom: 10 }}>Pour toi</div>
+          <div role="list" aria-label="Pour toi" style={{ display: "flex", gap: 9, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -20px 22px", padding: "0 20px 2px", scrollPaddingLeft: 20, scrollbarWidth: "none" }}>
+            {top3.map(t => <div key={t.row.key} role="listitem" style={{ flex: "0 0 132px", minWidth: 0, scrollSnapAlign: "start" }}>{objCard(t.row, t.tag)}</div>)}
+          </div>
+        </>
+      )}
       <div style={isObj ? { color: ink, marginBottom: 18 } : recoCard}>
-        {isObj ? (LT ? null : (
+        {isObj ? (LT ? (top3.length > 0 ? <div style={{ fontSize: 12, fontWeight: 700, color: soft, marginBottom: 10 }}>Tous les tests</div> : null) : (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <span style={{ fontSize: 20, fontWeight: 900, letterSpacing: "-0.01em" }}>{coachWords ? "Ses objectifs possibles" : "Choisis tes objectifs"}</span>
@@ -2388,8 +2429,8 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
           {advised && !q && !LT && <div style={{ border: "1px solid rgba(240,74,8,.45)", background: "rgba(240,74,8,.08)", borderRadius: 16, padding: "12px 12px 12px", marginBottom: 16 }}><div style={{ ...KICKER, color: "#ff8a5c", marginBottom: 6 }}>Test conseillé</div>{objCard(advised)}</div>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(158px,1fr))", gap: 12 }}>
             {/* Le test conseillé est déjà en tête : pas une 2e fois dans la grille. */}
-            {(advised && !q && !LT ? objRows.filter(r => r.key !== advised.key) : objRows).map(objCard)}
-            {objFilter === "all" && !activeQuality && objectives?.extraCards}
+            {(advised && !q && !LT ? objRows.filter(r => r.key !== advised.key) : objRows).filter(r => !topKeys.has(r.key)).map(r => objCard(r))}
+            {(objFilter === "all" || LT) && !activeQuality && objectives?.extraCards}
             {!fixture && !addingCustomTest && (
               <button type="button" onClick={() => setAddingCustomTest(true)} className="tpc-press"
                 style={{ height: 200, borderRadius: 24, border: `2px dashed ${LT ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.2)"}`, background: LT ? "#f7f6f4" : "rgba(255,255,255,.03)", color: LT ? "#171b1f" : "rgba(255,255,255,.75)", cursor: "pointer", fontSize: 14, fontWeight: 700, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 12, textAlign: "center" }}>

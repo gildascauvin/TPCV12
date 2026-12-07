@@ -34,8 +34,10 @@ function testLine(metric: MetricKey, s: PlanSession): { has: boolean; noted: boo
     const r = m?.result;
     if (!r) continue;
     const line = lines[Number(k)] ?? "";
+    /* Le nom du test, quand la séance le donne, fait foi (07/12/2026 : « Clean & Jerk : test » se lisait aussi
+       comme un test de Jerk et de Power jerk, la ligne contenant « jerk »). La ligne ne sert qu'à défaut. */
     const byName = r.testName ? canonicalMetricKey(r.testName.trim().toLowerCase()) === metric : false;
-    if (!byName && !(line.trim() && lineServesMetric(metric, line))) continue;
+    if (r.testName ? !byName : !(line.trim() && lineServesMetric(metric, line))) continue;
     has = true;
     if ((r.value ?? "").toString().trim()) noted = true;
     const tg = r.target ? Number(String(r.target).replace(",", ".")) : NaN;
@@ -69,7 +71,7 @@ export function cancelTestEdit(metric: MetricKey, s: PlanSession): { kind: "dele
     const r = m?.result;
     if (!r) continue;
     const line = lines[Number(k)] ?? "";
-    const mine = (r.testName ? canonicalMetricKey(r.testName.trim().toLowerCase()) === metric : false) || (line.trim() && lineServesMetric(metric, line));
+    const mine = r.testName ? canonicalMetricKey(r.testName.trim().toLowerCase()) === metric : !!(line.trim() && lineServesMetric(metric, line));
     if (!mine) continue;
     const at = Number(k);
     if (/:\s*test\b/i.test(line)) {

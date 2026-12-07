@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { addDays, format } from "date-fns";
@@ -19,6 +19,7 @@ import { useSheetDismiss } from "@/hooks/useSheetDismiss";
 import { SHEET_RADIUS, SHEET_SHADOW, SheetClose, SHEET_BACKDROP, SHEET_IN } from "@/components/ui/sheetFrame";
 import ProgramSheet from "@/components/layout/ProgramSheet";
 import DestinationSheet from "@/components/objectives/DestinationSheet";
+import ProgramPreview from "@/components/layout/ProgramPreview";
 import { OPEN_PROGRAM_SHEET, takeProgramSheetRequest, type ProgramSheetRequest } from "@/lib/programSheet";
 
 /* Bandeau d'activité (2026-10-04, POC poc-element-activation-v5.html v14) : pilule du header et
@@ -78,43 +79,6 @@ function Led({ size, light }: { size: number; light?: boolean }) {
   );
 }
 
-/* Même carte que les options de ProgramCreatePicker (tiroirs clairs de l'app). */
-function SheetRow({ icon, title, sub, onClick, compact = false }: { icon: React.ReactNode; title: string; sub?: string; onClick: () => void; compact?: boolean }) {
-  /* Côte à côte (30/11, Gildas) : icône au-dessus, texte dessous, pas de flèche. */
-  if (compact) return (
-    <button onClick={onClick} style={{
-      width: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10, padding: 14, borderRadius: 16,
-      border: "1px solid rgba(0,0,0,.08)", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.03)", cursor: "pointer", textAlign: "left", fontFamily: "inherit",
-    }}>
-      <div style={{ width: 38, height: 38, borderRadius: 11, background: "#f1f0ee", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 19, color: "#171b1f" }}>{icon}</div>
-      <div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 14.5, fontWeight: 700, color: "#171b1f", lineHeight: 1.25 }}>{title}</div>
-        {sub && <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 3, lineHeight: 1.35 }}>{sub}</div>}
-      </div>
-    </button>
-  );
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        width: "100%", display: "flex", alignItems: "center", gap: 14,
-        padding: 18, borderRadius: 16, border: "1px solid rgba(0,0,0,.08)",
-        background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.03)",
-        cursor: "pointer", textAlign: "left", fontFamily: "inherit",
-      }}
-    >
-      <div style={{ width: 46, height: 46, borderRadius: 12, background: "#f1f0ee", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0, color: "#171b1f" }}>
-        {icon}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#171b1f", lineHeight: 1.25 }}>{title}</div>
-        {sub && <div style={{ fontSize: 12.5, color: "#8a8f94", marginTop: 2 }}>{sub}</div>}
-      </div>
-      <span style={{ color: "#c7ccd1", fontSize: 16, flexShrink: 0 }}>›</span>
-    </button>
-  );
-}
-
 function initials(name: string) {
   return name.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
 }
@@ -151,12 +115,6 @@ export function ActivityStripSkeleton({ prefix }: { prefix?: React.ReactNode }) 
       <span className="tpc-skel" style={{ width: 54, height: 18, flexShrink: 0 }} />
     </div>
   );
-}
-
-function loadColor(avg: number): string {
-  if (avg <= 4) return "#2f9e44";
-  if (avg <= 7) return "#f28a00";
-  return "#d44000";
 }
 
 const DAY_LETTERS = ["L", "M", "M", "J", "V", "S", "D"];
@@ -205,34 +163,6 @@ async function saveWeekLabel(o: { role: "athlete" | "coach"; athleteId?: string 
   }
 }
 
-/** Dans le tiroir : nommer la semaine affichée (séances sans programme). */
-function WeekThemeRow({ subject, role, period, basePath }: { subject: ActivitySubject; role: "athlete" | "coach"; period: ActivityPeriod; basePath?: string }) {
-  const [value, setValue] = useState(subject.freeLabel ?? "");
-  useEffect(() => { setValue(subject.freeLabel ?? ""); }, [subject.freeLabel, subject.weekMonday]);
-  const save = () => {
-    const v = value.trim() || null;
-    if ((v ?? "") === (subject.freeLabel ?? "")) return;
-    posthog.capture("activity_strip_action", { role, action: "name_week" });
-    saveWeekLabel({ role, athleteId: role === "coach" ? subject.id : null, monday: subject.weekMonday, value: v, period, basePath });
-  };
-  return (
-    <div style={{ marginBottom: 22 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: "#8a8f94", marginBottom: 6 }}>Nom de la semaine</div>
-      <input
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        onBlur={save}
-        onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-        placeholder="Séances libres"
-        style={{
-          width: "100%", height: 46, borderRadius: 12, border: "1px solid rgba(0,0,0,.12)", padding: "0 14px",
-          fontSize: 16, fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: "#171b1f", outline: "none", boxSizing: "border-box",
-        }}
-      />
-    </div>
-  );
-}
-
 /** Bandeau d'un sujet (sportif ou sportif sélectionné côté coach), sur la période affichée. */
 export function ActivityStripBar({ subject, period, athleteId, who, prefix, onOpen, basePath, role }: {
   subject: ActivitySubject | null;
@@ -277,23 +207,10 @@ export function ActivityStripBar({ subject, period, athleteId, who, prefix, onOp
     ? Math.round((new Date(period.from + "T12:00:00").getTime() - new Date(monday + "T12:00:00").getTime()) / 86400000)
     : -1;
 
+  /* Rythme de la semaine pour tous, programme compris (07/12/2026, Gildas) : les barres de charge des semaines
+     vivent dans la feuille (aperçu). */
   let viz: React.ReactNode = null;
-  if (prog && prog.loads.length) {
-    const max = Math.max(...prog.loads, 1);
-    viz = (
-      <span aria-hidden="true" style={{ display: "flex", alignItems: "flex-end", gap: isMd ? 3 : 2.5, height: 22, flexShrink: 0 }}>
-        {prog.loads.map((v, i) => (
-          <i key={i} style={{
-            display: "block", width: isMd ? 6 : 5, borderRadius: 1.5,
-            height: `${Math.max(22, Math.round((v / max) * 100))}%`,
-            background: i < prog.week ? `${loadColor(v)}88` : i === prog.week ? loadColor(v) : "rgba(255,255,255,.2)",
-            boxShadow: i === prog.week ? "0 0 0 1px #fff" : "none",
-            filter: active ? "none" : "grayscale(1)", opacity: active ? 1 : 0.6,
-          }} />
-        ))}
-      </span>
-    );
-  } else if (!prog && active) {
+  if (prog || active) {
     const d = isMd ? 13 : 9;
     viz = (
       <span aria-hidden="true" style={{ display: "flex", gap: isMd ? 3 : 2.5, flexShrink: 0 }}>
@@ -490,40 +407,33 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
   ) : null;
 
   const who = role === "coach" && focused ? focused.name.split(" ")[0] : null;
-  const planRow = (
-    <SheetRow compact
-      icon={<PlusIcon size={20} color="#171b1f" />}
-      title="Ajouter une séance"
-      sub={who ? `Pour ${who}, à la date de ton choix` : "À la date de ton choix"}
-      onClick={() => go("plan_session", `${planningPath}?${athleteQ}quickadd=session`)}
-    />
-  );
-  // Deux actions : côte à côte ; une seule : pleine largeur.
-  const rows = (items: React.ReactNode[]) => {
-    const list = items.filter(Boolean);
-    return <div style={{ display: "grid", gridTemplateColumns: list.length > 1 ? "1fr 1fr" : "1fr", gap: 10 }}>{list.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</div>;
-  };
-
-  /* P4 (29/11, POC JXgk v63) : sportif et coach, une feuille du bas au gabarit de « Ta destination ».
-     D'abord ce qui s'active (semaine libre, ou la liste du groupe), puis les programmes et la bibliothèque. */
-  const reconduireRow = (s: ActivitySubject) => s.weekTotal > 0 && (
-    <SheetRow compact icon="↻" title="Reconduire la semaine" sub={who ? "Ses séances, sur les semaines suivantes" : "Tes séances, sur les semaines suivantes"} onClick={() => {
-      const detail = { monday: s.weekMonday, athleteId: role === "coach" ? s.id : null, handled: false };
-      window.dispatchEvent(new CustomEvent(ACTIVITY_RECONDUIRE, { detail }));
-      if (detail.handled) { posthog.capture("activity_pill_action", { role, state, action: "reconduire" }); setOpen(false); }
-      else go("reconduire", `${planningPath}?${role === "coach" ? `athlete=${s.id}&` : ""}reconduire=${s.weekMonday}`);
-    }} />
-  );
+  /* « Ajouter une séance » retiré de la feuille (07/12/2026, Gildas : le Programme derrière le fait déjà).
+     « Reconduire » vit dans l'aperçu, sous la date de fin qu'il prolonge. */
+  const reconduire = (s: ActivitySubject) => s.weekTotal > 0 ? () => {
+    const detail = { monday: s.weekMonday, athleteId: role === "coach" ? s.id : null, handled: false };
+    window.dispatchEvent(new CustomEvent(ACTIVITY_RECONDUIRE, { detail }));
+    if (detail.handled) { posthog.capture("activity_pill_action", { role, state, action: "reconduire" }); setOpen(false); }
+    else go("reconduire", `${planningPath}?${role === "coach" ? `athlete=${s.id}&` : ""}reconduire=${s.weekMonday}`);
+  } : undefined;
   const sheet: React.ReactNode = isTeam ? (
     <ProgramSheet key={libReq.n} req={libReq} role="coach" subject={null} team={team} onGo={go} sandbox={!!basePath} bare={docked}
       /* Plus de rangée des sportifs (30/11, Gildas) : la barre du header porte déjà les mêmes prénoms. */
     />
   ) : focused ? (
     <ProgramSheet key={libReq.n} req={libReq} role={role} subject={focused} onGo={go} sandbox={!!basePath} 
-      top={focused.program ? null : <>
-        <WeekThemeRow subject={focused} role={role} period={period} basePath={basePath} />
-        {rows([planRow, reconduireRow(focused)])}
-      </>} />
+      /* Aperçu (07/12/2026, POC Vg35) : même haut de feuille avec ou sans programme ; rien de prévu ni de récent,
+         pas d'aperçu (le titre de la feuille reste). « Ajouter » et « Reconduire » toujours là. */
+      head={focused.preview ? (
+        <ProgramPreview preview={focused.preview} emoji={focused.periodEmoji || focused.emoji}
+          title={focused.program ? focused.program.name : focused.freeLabel || "Séances libres"}
+          tag={focused.program ? `S${focused.program.week} sur ${focused.program.weeks}` : null}
+          onReconduire={reconduire(focused)} who={who}
+          onRename={focused.program ? undefined : v => {
+            posthog.capture("activity_strip_action", { role, action: "name_week" });
+            saveWeekLabel({ role, athleteId: role === "coach" ? focused.id : null, monday: focused.weekMonday, value: v, period, basePath });
+          }} />
+      ) : undefined}
+ />
   ) : null;
 
   return (

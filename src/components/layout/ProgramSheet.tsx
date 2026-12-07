@@ -20,7 +20,9 @@ const dlabel = (d: string) => format(new Date(`${d}T12:00:00`), "EEE d", { local
 
 const sheetCache: { me: { id: string; sport: string | null } | null; athletes: CoachAthlete[] } = { me: null, athletes: [] };
 
-export default function ProgramSheet({ role, subject, team, top, sandbox = false, req, bare = false }: {
+export default function ProgramSheet({ role, subject, team, top, head, sandbox = false, req, bare = false }: {
+  /** Remplace le titre de la feuille (aperçu du programme ou des séances, 07/12/2026). */
+  head?: React.ReactNode;
   /** Feuille posée sur le Planning (coach) : son en-tête dit déjà qui, pas de titre ni de lien « Planning ». */
   bare?: boolean;
   /** Demande d'un ancien lien /programmes : programme ciblé, modèle, générateur prérempli, création. */
@@ -73,7 +75,8 @@ export default function ProgramSheet({ role, subject, team, top, sandbox = false
 
   return (
     <>
-      {!bare && <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 18, paddingRight: 40 /* la croix de la feuille */ }}>
+      {!bare && head && <div style={{ marginBottom: 14 }}>{head}</div>}
+      {!bare && !head && <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 18, paddingRight: 40 /* la croix de la feuille */ }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: INK, letterSpacing: "-0.02em" }}>{title}</div>
           <div style={{ fontSize: 12.5, color: MUTED, marginTop: 3 }}>

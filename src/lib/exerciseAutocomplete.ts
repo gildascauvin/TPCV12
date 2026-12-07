@@ -370,7 +370,10 @@ function untilNextToken(text: string): string {
   return m ? text.slice(0, m.index) : text;
 }
 
-function extractNameCandidate(line: string): string | null {
+function extractNameCandidate(raw0: string): string | null {
+  /* 07/12/2026 : « Snatch : test » et « + Front squat » finissaient en noms de tests (puce « + » en tête, marque
+     « : test… » des séances test). Le nom s'arrête avant « : test », la puce n'en fait pas partie. */
+  const line = raw0.replace(/^\s*[+•\-–]\s+/, "").replace(/\s*[:·]\s*test\b.*$/i, "");
   const afterLabel = line.replace(LEADING_LABEL_RE, "");
   const preVolume = afterLabel.length !== line.length ? afterLabel : line;
   const afterVolume = preVolume.replace(LEADING_VOLUME_RE, "");

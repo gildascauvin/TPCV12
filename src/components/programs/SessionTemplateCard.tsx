@@ -5,18 +5,8 @@ import { ExerciseLineView, ExerciseLinesBox, SessionSynthesis, exerciseViews, ty
 
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
-export function avgWeekRpe(week: WeekTemplate): number {
-  const sessions = DAYS.flatMap(d => (week[d] ?? []) as SessionTemplate[]);
-  if (!sessions.length) return 0;
-  return sessions.reduce((sum, s) => sum + (s.target_difficulty ?? 5), 0) / sessions.length;
-}
-
-export function loadBarColor(avg: number): string {
-  if (!avg) return "#e5e7eb";
-  if (avg <= 4) return "#2f9e44";
-  if (avg <= 7) return "#f28a00";
-  return "#d44000";
-}
+/* Charge de semaine partagée (07/12/2026) : somme des difficultés, plus la moyenne. */
+export { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 
 export function SessionTemplateCard({ session, onClick, dragHandleProps, cardRef, cardStyle, renderExerciseLine, badgeOverride, gaugeOverride, gaugeSlot, concealed, adjustPct }: {
   session: SessionTemplate;

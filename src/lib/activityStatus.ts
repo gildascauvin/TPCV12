@@ -24,14 +24,26 @@ export interface ActivitySubject {
   /** Période affichée (jour sur l'Accueil, semaine sur le Planning) : séance prévue à venir dedans. */
   periodActive: boolean;
   periodEmoji: string;
-  /** Programme qui couvre la semaine affichée ; `week` en base 0, `loads` = difficulté moyenne par semaine. */
-  periodProgram: { id: string; name: string; week: number; weeks: number; loads: number[] } | null;
+  /** Programme qui couvre la semaine affichée ; `week` en base 0. */
+  periodProgram: { id: string; name: string; week: number; weeks: number } | null;
   /** Lundi de la semaine affichée (clé du thème de semaine). */
   weekMonday: string;
   /** 7 jours de la semaine affichée : 0 rien, 1 prévue, 2 faite. */
   weekDays: (0 | 1 | 2)[];
   /** Thème de la semaine affichée (séances sans programme), null = "Séances libres". */
   freeLabel: string | null;
+  /** Aperçu de la feuille (07/12/2026) : programme ou séances libres, même forme ; null = rien de prévu ni de récent. */
+  preview?: ActivityPreview | null;
+}
+export interface ActivityPreviewWeek { monday: string; /** Somme des difficultés prévues (lib/weekLoad). */ load: number | null; count: number; when: "past" | "cur" | "future"; trophy: string | null }
+export interface ActivityPreview {
+  weeks: ActivityPreviewWeek[];
+  /** Séances par semaine : médiane des semaines affichées qui ont des séances. */
+  perWeek: number;
+  /** Fin du programme, sinon dernière séance prévue (null = rien de prévu). */
+  end: string | null;
+  endIsProgram: boolean;
+  upcoming: number;
 }
 export interface ActivityStatus { role: "athlete" | "coach"; self: ActivitySubject | null; athletes: ActivitySubject[] }
 export interface ActivityPeriod { from: string; to: string }

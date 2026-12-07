@@ -1,5 +1,6 @@
 "use client";
 
+import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import { useState } from "react";
 import type { Program } from "@/types";
 import { programSportEmoji } from "@/lib/sportCategories";
@@ -7,17 +8,7 @@ import { programSportEmoji } from "@/lib/sportCategories";
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const DEFAULT_FREE_LABEL = "Séances libres";
 
-function avgWeekRpe(week: Record<string, { target_difficulty: number }[]>): number {
-  const sessions = DAYS.flatMap(d => week[d] ?? []);
-  if (!sessions.length) return 0;
-  return sessions.reduce((sum, s) => sum + (s.target_difficulty ?? 5), 0) / sessions.length;
-}
 
-function loadColor(avg: number): string {
-  if (avg <= 4) return "#2f9e44";
-  if (avg <= 7) return "#f28a00";
-  return "#d44000";
-}
 
 interface Props {
   program?: Program | null;
@@ -168,7 +159,7 @@ export default function ProgramBanner({
     );
   }
 
-  const bars = program!.template.weeks.map(w => avgWeekRpe(w as Record<string, { target_difficulty: number }[]>));
+  const bars = program!.template.weeks.map(w => templateWeekLoad(w));
   const maxBar = Math.max(...bars, 1);
   const focusLabel = acclimatation ? "S0 · Acclimatation" : `S${curWi + 1}/${program!.weeks_count}`;
 
@@ -211,7 +202,7 @@ export default function ProgramBanner({
           <div key={i} style={{
             width: 10, borderRadius: "2px 2px 0 0",
             height: Math.max(4, Math.round((b / maxBar) * 24)),
-            background: loadColor(b),
+            background: weekLoadColor(b, maxBar),
             outline: i === curWi ? "2px solid #d44000" : "none",
             outlineOffset: 1,
           }} />

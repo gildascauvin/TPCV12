@@ -1,5 +1,6 @@
 "use client";
 
+import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import { isThePerfClubProgram, revealLabel, NOT_STARTED_LABEL } from "@/lib/programReveal";
 import { effectiveAnchor, addDaysStr } from "@/lib/programSchedule";
 import { Skel } from "@/components/ui/Skeleton";
@@ -28,17 +29,7 @@ import { useExitAnimation } from "@/hooks/useExitAnimation";
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 function weekAvgRpes(program: Program): number[] {
-  return program.template.weeks.map(week => {
-    const sessions = DAYS.flatMap(d => (week[d] ?? []) as { target_difficulty: number }[]);
-    if (!sessions.length) return 0;
-    return sessions.reduce((s, x) => s + (x.target_difficulty ?? 5), 0) / sessions.length;
-  });
-}
-
-function loadBarColor(avg: number): string {
-  if (avg <= 4) return "#2f9e44";
-  if (avg <= 7) return "#f28a00";
-  return "#d44000";
+  return program.template.weeks.map(w => templateWeekLoad(w));
 }
 
 function initials(name: string): string {
@@ -584,7 +575,7 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
                     <div style={{ display: "flex", gap: 2, alignItems: "flex-end", height: 18, flexShrink: 0 }}>
                       {bars.map((b, i) => (
-                        <div key={i} style={{ width: 6, borderRadius: "2px 2px 0 0", height: Math.max(3, Math.round((b / maxBar) * 16)), background: loadBarColor(b) }} />
+                        <div key={i} style={{ width: 6, borderRadius: "2px 2px 0 0", height: Math.max(3, Math.round((b / maxBar) * 16)), background: weekLoadColor(b, maxBar) }} />
                       ))}
                     </div>
                     <span style={{ fontSize: 11, color: "#d44000", fontWeight: 700, cursor: "pointer" }}>Charge planifiée →</span>
