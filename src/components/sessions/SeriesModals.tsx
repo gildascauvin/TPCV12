@@ -104,12 +104,39 @@ export function RepeatModal({ sessionName, dayLabel, untilOptions, untilDate, on
 }
 
 /** Ligne du tiroir : « ↻ Chaque lundi jusqu'au 30/11 » ou bouton « ↻ Répéter chaque semaine ». */
-export function SeriesRow({ label, onRepeat }: { label: string | null; onRepeat?: () => void }) {
-  if (label) return <div style={{ fontSize: 13, fontWeight: 700, color: "#62686e" }}>{label}</div>;
-  if (!onRepeat) return null;
+/* Pastille de contexte (09/12/2026, POC « Séance épurée » v6) : même forme que la pastille de date du tiroir. */
+export const CONTEXT_CHIP: React.CSSProperties = { height: 36, padding: "0 12px", borderRadius: 999, background: "#f2f3f4", border: "none", display: "inline-flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 700, color: "#30363b", fontFamily: "inherit", cursor: "pointer", whiteSpace: "nowrap", maxWidth: "100%" };
+export const ChipChevron = () => <svg width={10} height={10} viewBox="0 0 10 10" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M2 3.5l3 3 3-3" fill="none" stroke="#8a8f94" strokeWidth={1.6} strokeLinecap="round" /></svg>;
+/* « Mar. 8 déc. » : la date du tiroir en pastille, le sélecteur natif posé par-dessus, invisible. */
+export function chipDate(d: string): string {
+  const [y, m, day] = d.split("-").map(Number);
+  if (!y || !m || !day) return d;
+  const dt = new Date(y, m - 1, day, 12);
+  const wd = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."][dt.getDay()];
+  const mo = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][m - 1];
+  return `${wd} ${day} ${mo}${y !== new Date().getFullYear() ? ` ${y}` : ""}`;
+}
+export function DateChip({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   return (
-    <button onClick={onRepeat} style={{ background: "#f7f8f9", border: "1px solid rgba(0,0,0,.08)", borderRadius: 12, padding: "7px 11px", fontSize: 13, fontWeight: 700, color: "#62686e", cursor: "pointer" }}>
-      ↻ Répéter chaque semaine
+    <label style={{ ...CONTEXT_CHIP, position: "relative" }}>
+      <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0 }}><rect x="2" y="3" width="12" height="11" rx="2.5" fill="none" stroke="#30363b" strokeWidth={1.6} /><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="#30363b" strokeWidth={1.6} strokeLinecap="round" /></svg>
+      {chipDate(value)}
+      <ChipChevron />
+      <input type="date" value={value} onChange={e => e.target.value && onChange(e.target.value)} aria-label="Date de la séance"
+        style={{ position: "absolute", inset: 0, opacity: 0, width: "100%", height: "100%", border: 0, padding: 0, cursor: "pointer", fontSize: 16 }} />
+    </label>
+  );
+}
+const RepeatIcon = () => <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M3 7a5 5 0 0 1 8.6-3.4M13 9a5 5 0 0 1-8.6 3.4" fill="none" stroke="#30363b" strokeWidth={1.6} strokeLinecap="round" /><path d="M11.8 1.2v2.6H9.2M4.2 14.8v-2.6h2.6" fill="none" stroke="#30363b" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+/** Pastille du tiroir : « ↻ Chaque lundi jusqu'au 30/11 » ou « ↻ Une fois », qui ouvre la répétition. */
+export function SeriesRow({ label, onRepeat }: { label: string | null; onRepeat?: () => void }) {
+  if (!label && !onRepeat) return null;
+  const text = (label ?? "Une fois").replace(/^↻\s*/, "");
+  if (!onRepeat) return <span style={{ ...CONTEXT_CHIP, cursor: "default" }}><RepeatIcon /><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{text}</span></span>;
+  return (
+    <button type="button" onClick={onRepeat} aria-label={label ? `Répétition : ${text}` : "Répéter cette séance"} style={CONTEXT_CHIP}>
+      <RepeatIcon /><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{text}</span><ChipChevron />
     </button>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { DifficultyCrans } from "@/components/wellness/PointFormeRing";
+import { DateChip } from "@/components/sessions/SeriesModals";
 import { CR10_LABELS } from "@/components/ui/ScaleBars";
 
 import { useState, useEffect, useRef } from "react";
@@ -297,25 +298,24 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
         display: "flex", flexDirection: "column", overflow: "hidden",
         animation: isMd ? "drawerInRight 0.22s cubic-bezier(0.2,0,0,1)" : "modalIn 0.18s cubic-bezier(0.2,0,0,1)",
       }}>
-      <div style={{ flex: 1, overflowY: "auto", padding: 28, overscrollBehavior: "contain", scrollbarWidth: "thin" as const }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: isMd ? 28 : "max(20px, env(safe-area-inset-top)) 22px 28px", overscrollBehavior: "contain", scrollbarWidth: "thin" as const }}>
 
-        {/* Nom, date et récurrence à gauche, anneau de difficulté aligné à droite, fermeture tout en haut (06/11). */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-          <input
-            type="text" value={name} onChange={e => setName(e.target.value)}
-            placeholder="Nom de la séance"
-            style={{ display: "block", width: "100%", minWidth: 0, fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "#171b1f", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "var(--font-display)" }}
-          />
-        <input
-          type="date" value={sessionDate} onChange={e => setSessionDate(e.target.value)}
-          style={{ fontSize: 14, color: "#62686e", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit", marginTop: 4, cursor: "pointer" }}
-        />
-            {belowTitle && <div style={{ marginTop: 8 }}>{belowTitle}</div>}
+        {/* Séance épurée v6 (09/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : comme le tiroir sportif, date et répétition
+            en pastilles, titre en grand, difficulté juste sous le titre. Fermeture gardée en haut à droite. */}
+        <style>{`.csm-title::placeholder{color:#c4c8cc;opacity:1}`}</style>
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flex: 1, minWidth: 0 }}>
+            <DateChip value={sessionDate} onChange={setSessionDate} />
+            {belowTitle}
           </div>
-          <button onClick={flushAndClose} style={{ alignSelf: "flex-start", width: 34, height: 34, borderRadius: 12, background: "#f0efed", border: "none", cursor: "pointer", fontSize: 16, color: "#62686e", flexShrink: 0 }}>✕</button>
+          <button onClick={flushAndClose} aria-label="Fermer" style={{ width: 36, height: 36, borderRadius: 12, background: "#f0efed", border: "none", cursor: "pointer", fontSize: 16, color: "#62686e", flexShrink: 0 }}>✕</button>
         </div>
-        <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 6, marginBottom: reviewContext ? 12 : 20, display: "flex", alignItems: "center", gap: 8 }}>
+        <input
+          type="text" value={name} onChange={e => setName(e.target.value)}
+          placeholder="Nom de la séance" className="csm-title"
+          style={{ display: "block", width: "100%", minWidth: 0, margin: "16px 0 4px", fontSize: 32, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.08, color: "#171b1f", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit" }}
+        />
+        <div style={{ fontSize: 13, color: "#8a8f94", marginTop: 2, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
           {reviewContext ? (
             <>
               <span>Réviser · {athleteName}</span>
@@ -326,6 +326,10 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
           ) : (
             isEdit ? `Pour ${athleteName}` : "Choisir les destinataires ci-dessous"
           )}
+        </div>
+
+        <div style={{ margin: "0 0 16px", padding: "12px 14px", borderRadius: 16, background: "#f7f8f9" }}>
+          <DifficultyCrans compact value={difficulty} onChange={setDifficulty} labels={CR10_LABELS} />
         </div>
 
         {/* Wellness + attention block (combined) */}
@@ -389,8 +393,6 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
         })()}
 
 
-        {/* Le curseur de difficulté revient à sa place d'avant (06/11), en crans ; l'anneau en haut reste l'aperçu. */}
-        <DifficultyCrans value={difficulty} onChange={setDifficulty} labels={CR10_LABELS} />
 
         {/* Séance vide : raccourcis Modèle / Importer / Générer (2026-10-02). Sport du sportif ciblé
             présélectionné seulement s'il est renseigné et reconnu ; sinon tout est proposé. */}

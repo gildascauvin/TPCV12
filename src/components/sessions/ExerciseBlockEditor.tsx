@@ -577,9 +577,11 @@ interface CardProps {
   /* Séance en direct : contenu posé entre la ligne et la démo (cases des séries, lib/liveSets). */
   belowLine?: React.ReactNode;
   dark?: boolean;
+  /* Séance en direct (09/12/2026) : le menu « ⋯ » ouvre la carte sur la vidéo, les commentaires ou le test. */
+  autoOpen?: "media" | "comments" | "test";
 }
 
-function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiveEdit, onDeleteEmpty, onDelete, attachments, authorRole, authorName, onUpdateAttachments, isPanelOwner, requestPanel, releasePanel, ownerId, testSubject, sessionDate, large = false, belowLine, dark = false }: CardProps) {
+function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiveEdit, onDeleteEmpty, onDelete, attachments, authorRole, authorName, onUpdateAttachments, isPanelOwner, requestPanel, releasePanel, ownerId, testSubject, sessionDate, large = false, belowLine, dark = false, autoOpen }: CardProps) {
   const { isMd } = useBreakpoint();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: line.id });
   const [open, setOpen] = useState<"media" | "comments" | null>(null);
@@ -589,6 +591,14 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
     window.addEventListener(LINE_MEDIA_EVENT, fn);
     return () => window.removeEventListener(LINE_MEDIA_EVENT, fn);
   }, [line.text]);
+  const autoDone = useRef(false);
+  useEffect(() => {
+    if (autoDone.current || !autoOpen) return;
+    autoDone.current = true;
+    if (autoOpen === "test") { if (!attachments.result) handleMarkAsTest(); }
+    else setOpen(autoOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpen]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement | null>(null);
@@ -1391,9 +1401,10 @@ interface Props {
   focusSlot?: React.ReactNode;
   /* Séance en direct sur fond sombre (07/12/2026, POC « Séance épurée ») : la démo est en tête d'écran. */
   dark?: boolean;
+  focusAction?: "media" | "comments" | "test";
 }
 
-export default function ExerciseBlockEditor({ value, onChange, authorRole, authorName, initialMedia, onMediaChange, sessionDate, testSubject, disableLiveTestSync, focusIndex, focusSlot, dark }: Props) {
+export default function ExerciseBlockEditor({ value, onChange, authorRole, authorName, initialMedia, onMediaChange, sessionDate, testSubject, disableLiveTestSync, focusIndex, focusSlot, dark, focusAction }: Props) {
   const [lines, setLines] = useState<Line[]>(() =>
     value.split("\n").filter(l => l.trim()).map(text => ({ id: crypto.randomUUID(), text }))
   );
@@ -1500,6 +1511,7 @@ export default function ExerciseBlockEditor({ value, onChange, authorRole, autho
                 large={focused}
                 dark={focused && dark}
                 belowLine={focusSlot}
+                autoOpen={focused ? focusAction : undefined}
                 line={l}
                 lineCtx={lineCtxById[l.id]}
                 editing={editingId === l.id}

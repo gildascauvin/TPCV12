@@ -83,27 +83,33 @@ export const FAMILY_IMG: Partial<Record<ExerciseCategory, string>> = {
 
 /** Séance en direct sur fond sombre (07/12/2026) : la démo (ou l'illustration de la famille) en tête,
     noir et blanc, fondue dans le fond. « ▶ Démo » ouvre la vidéo comme avant. */
-export function DemoHero({ text, children }: { text: string; children?: React.ReactNode }) {
-  useDemoPrefs();
+/** Image de tête d'une ligne : démo, sinon illustration de sa famille (null pour un test ou une ligne inconnue). */
+export function heroSrcOf(text: string): string | null {
   const media = resolveLineMedia(text);
   const cat = bestExerciseMatch(text)?.cat;
-  const src = media?.kind === "image" ? media.src : media ? ytFrame(media.items[0].yt) : cat && FAMILY_IMG[cat] ? `/illustrations/${FAMILY_IMG[cat]}.jpg` : null;
+  return media?.kind === "image" ? media.src : media ? ytFrame(media.items[0].yt) : cat && FAMILY_IMG[cat] ? `/illustrations/${FAMILY_IMG[cat]}.jpg` : null;
+}
+
+export function DemoHero({ text, children, height = 230, demoTop = 14 }: { text: string; children?: React.ReactNode; height?: number | string; demoTop?: number | string }) {
+  useDemoPrefs();
+  const media = resolveLineMedia(text);
+  const src = heroSrcOf(text);
   return (
-    <div style={{ position: "relative", height: 230, overflow: "hidden", background: "#1a1f24" }}>
+    <div style={{ position: "relative", height, overflow: "hidden", background: "#1a1f24", transition: "height .25s ease" }}>
       {src && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: THUMB_FILTER }} />
         </>
       )}
-      <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(20,24,27,.15) 0%, rgba(20,24,27,0) 40%, rgba(20,24,27,.95) 100%)" }} />
+      <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(20,24,27,.45) 0%, rgba(20,24,27,0) 35%, rgba(11,16,19,.7) 70%, #0b1013 100%)" }} />
       {media && media.kind !== "image" && (
         <button type="button" onClick={e => { stop(e); openDemoSheet(text, false); }}
-          style={{ position: "absolute", right: 14, top: 14, border: 0, borderRadius: 999, padding: "7px 12px", background: "rgba(255,255,255,.92)", color: "#171b1f", fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+          style={{ position: "absolute", right: 14, top: demoTop, border: 0, borderRadius: 999, padding: "7px 12px", background: "rgba(255,255,255,.92)", color: "#171b1f", fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
           ▶ Démo
         </button>
       )}
-      <div style={{ position: "absolute", left: 18, right: 18, bottom: 12 }}>{children}</div>
+      <div style={{ position: "absolute", left: 20, right: 20, bottom: 12 }}>{children}</div>
     </div>
   );
 }

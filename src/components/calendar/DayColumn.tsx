@@ -336,7 +336,9 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
   const isToday = dstr === todayStr;
   const score = wellness?.score ?? null;
   const rule = loadRule(sessions, ctx);
-  const showEmptyToday = isToday && sessions.length === 0 && !!emptyToday && !hideAddSession;
+  /* Séance épurée v6 (09/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : sur le Planning, un jour vide = bloc « Repos »
+     sous la même date, et le même bouton texte « + Ajouter une séance » sous chaque jour, sans cas particulier. */
+  const showEmptyToday = !curveMode && isToday && sessions.length === 0 && !!emptyToday && !hideAddSession;
   const topSession = [...sessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
   const alertInSession = curveMode && !!alert && !!topSession;
   const alertSlot = alertInSession ? { sessionId: topSession.id, node: <AlertBox alert={alert!} actions={alertActions} /> } : null;
@@ -408,20 +410,27 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
             <WeekSessionCard key={s.id} session={s} onComplete={onComplete} onEdit={onEdit} onDuplicate={onDuplicate} />
           ))}
         </DayAlertSlot.Provider>
+        {curveMode && sessions.length === 0 && (
+          <div style={{ minHeight: 52, borderRadius: 18, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.06)", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,.62)" }}>
+            Repos
+          </div>
+        )}
         {!hideAddSession && !showEmptyToday && (
           <div {...pressable(() => onAddSession(dstr))}
             data-tour="add-session-btn"
             onClick={e => { e.stopPropagation(); onAddSession(dstr); }}
+            aria-label={curveMode ? `Ajouter une séance le ${format(date, "EEEE d", { locale: fr })}` : undefined}
             style={curveMode
-              ? { border: "1px dashed rgba(255,255,255,.28)", color: "rgba(255,255,255,.78)", background: "transparent", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11.5, cursor: "pointer", fontWeight: 700 }
+              ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, marginTop: -2, color: "#fff", background: "transparent", fontSize: 14, cursor: "pointer", fontWeight: 800, letterSpacing: "-0.005em" }
               : { border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11, cursor: "pointer", fontWeight: 700, transition: "background-color .15s ease, border-color .15s ease" }}
           >
-            + Ajouter une séance
+            {curveMode && <svg width={13} height={13} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth={2} strokeLinecap="round" /></svg>}
+            {curveMode ? "Ajouter une séance" : "+ Ajouter une séance"}
           </div>
         )}
         {/* Jour vide hors aujourd'hui : même lien que EmptyDayCard ; "Repos / libre" retiré
            (2026-10-05), la carte de charge au-dessus dit déjà que c'est un jour de repos. */}
-        {!hideAddSession && !showEmptyToday && sessions.length === 0 && onProgram && (
+        {!curveMode && !hideAddSession && !showEmptyToday && sessions.length === 0 && onProgram && (
           <div style={{ textAlign: "center", marginTop: 4 }}>
             <button type="button" onClick={e => { e.stopPropagation(); onProgram(); }} style={{ border: "none", background: "none", cursor: "pointer", color: curveMode ? "rgba(255,255,255,.55)" : "#8a8f94", fontSize: 10.5, fontWeight: 700, textDecoration: "underline", fontFamily: "inherit" }}>
               Ou démarrer un programme

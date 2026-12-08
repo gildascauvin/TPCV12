@@ -22,6 +22,18 @@ import { getSessionTemplates } from "@/lib/sessionTemplates";
 export type QuickMode = "model" | "import" | "generate";
 export type QuickFillResult = { name: string; notes: string; target_difficulty: number; source: QuickMode };
 
+const ROW_TEXT: Record<QuickMode, [string, string]> = {
+  model: ["Depuis ma bibliothèque", "Une séance de tes programmes"],
+  import: ["Coller ou photographier", "Ta séance écrite, on la lit pour toi"],
+  generate: ["Générer", "Selon ton sport et ce que tu veux travailler"],
+};
+const rowIcon = (d: React.ReactNode) => <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke="#30363b" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const ROW_ICON: Record<QuickMode, React.ReactNode> = {
+  model: rowIcon(<><rect x="3" y="4" width="4" height="14" rx="1.2" /><rect x="9" y="4" width="4" height="14" rx="1.2" /><path d="M13 5.2l3.4-.9 3 12.6-3.4.9z" /></>),
+  import: rowIcon(<><rect x="5" y="4" width="12" height="15" rx="2.5" /><path d="M8.5 9h5M8.5 12h5M8.5 15h3" /><rect x="8" y="2.5" width="6" height="3" rx="1.2" fill="#f2f3f4" /></>),
+  generate: rowIcon(<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z" />),
+};
+
 const LABEL: Record<QuickMode, { icon: string; short: string }> = {
   model: { icon: "📚", short: "Modèle" },
   import: { icon: "📷", short: "Importer" },
@@ -85,14 +97,18 @@ export default function SessionQuickFill({ sport, initialMode, onFill }: {
   );
 
   if (mode === null) {
-    /* Une seule ligne de 3 options compactes (2026-10-02, retour de Gildas : moins de bruit). */
+    /* Trois vraies lignes (09/12/2026, POC « Séance épurée » v6) : ce que fait chaque option, sans intertitre. */
     return (
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8, marginBottom: 14 }}>
-        {(Object.keys(LABEL) as QuickMode[]).map(k => (
+      <div style={{ marginBottom: 6 }}>
+        {(Object.keys(LABEL) as QuickMode[]).map((k, n) => (
           <button key={k} onClick={() => { setMode(k); posthog.capture("session_quick_fill_opened", { source: k }); }}
-            style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: "10px 4px", borderRadius: 12, border: "1px solid rgba(0,0,0,.09)", background: "#fff", cursor: "pointer", fontFamily: "inherit", color: "#171b1f" }}>
-            <span style={{ fontSize: 18, lineHeight: 1 }}>{LABEL[k].icon}</span>
-            <span style={{ fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" }}>{LABEL[k].short}</span>
+            style={{ width: "100%", display: "grid", gridTemplateColumns: "44px minmax(0,1fr) 16px", gap: 12, alignItems: "center", padding: "12px 0", border: "none", borderTop: n ? "1px solid rgba(0,0,0,.08)" : "none", background: "none", cursor: "pointer", fontFamily: "inherit", color: "#171b1f", textAlign: "left" }}>
+            <span style={{ width: 44, height: 44, borderRadius: 13, background: "#f2f3f4", display: "grid", placeItems: "center" }}>{ROW_ICON[k]}</span>
+            <span>
+              <b style={{ display: "block", fontSize: 16, letterSpacing: "-0.01em" }}>{ROW_TEXT[k][0]}</b>
+              <span style={{ fontSize: 13.5, color: "#62686e" }}>{ROW_TEXT[k][1]}</span>
+            </span>
+            <svg width={8} height={12} viewBox="0 0 8 12" aria-hidden="true"><path d="M2 2l4 4-4 4" fill="none" stroke="#b5babe" strokeWidth={1.8} strokeLinecap="round" /></svg>
           </button>
         ))}
       </div>

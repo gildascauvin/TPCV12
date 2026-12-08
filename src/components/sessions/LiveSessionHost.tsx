@@ -14,7 +14,6 @@ import {
 } from "@/lib/liveSession";
 import { notifyOnboardingProgressSoon } from "@/lib/onboardingProgress";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { DARK_CARD_BG } from "@/lib/theme";
 import { isOffline, rememberLive, updateOwnSession } from "@/lib/offlineSessions";
 import {
   logFor, applyFeel, rewriteLineFor, restSecOf, valueTxt, activeCount, sessionPct, sessionSummary,
@@ -42,7 +41,18 @@ function cellValue(log: LineLog, v: number): string {
 }
 
 const ExerciseBlockEditor = dynamic(() => import("@/components/sessions/ExerciseBlockEditor"));
-import { DemoHero } from "@/components/sessions/ExerciseDemo";
+import { DemoHero, heroSrcOf, THUMB_FILTER } from "@/components/sessions/ExerciseDemo";
+import { validDecision } from "@/lib/autoregDecisionRecord";
+
+const ic = (d: React.ReactNode) => <svg width={20} height={20} viewBox="0 0 20 20" fill="none" stroke="#171b1f" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const MENU_ICON = {
+  edit: ic(<path d="M4 14.5V16h1.5l8.6-8.6-1.5-1.5zM13.6 4.9l1.5 1.5 1.2-1.2-1.5-1.5z" />),
+  cam: ic(<><rect x="2.5" y="5.5" width="11" height="9" rx="2" /><path d="M13.5 9l4-2.5v7l-4-2.5" /></>),
+  msg: ic(<path d="M3.5 4.5h13v9h-8l-3.5 3v-3h-1.5z" />),
+  test: ic(<path d="M7.5 2.5h5M8.5 2.5v5l-4.5 8a1.3 1.3 0 0 0 1.1 2h9.8a1.3 1.3 0 0 0 1.1-2l-4.5-8v-5" />),
+  pause: ic(<path d="M7.5 5v10M12.5 5v10" />),
+  stop: <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2" fill="#c81e1e" /></svg>,
+};
 const CompleteModal = dynamic(() => import("@/components/sessions/CompleteModal"));
 
 /* Séance en direct (2026-10-02, POC seance-live) — monté une fois dans le layout (app), côté sportif.
@@ -72,6 +82,8 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
   const [feelDrag, setFeelDrag] = useState<number | null>(null);
   /* Série déjà faite dont on corrige le ressenti (tap sur sa case). */
   const [editSet, setEditSet] = useState<number | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [sheet, setSheet] = useState<null | "all" | "media" | "comments" | "test">(null);
   /* La réponse reste affichée sur la jauge un court instant seulement (10/11, Gildas : « trop long ») ;
      le toast et son Annuler gardent leurs 4 s. */
   const [feelFlash, setFeelFlash] = useState<{ feel: Feel; idx: number } | null>(null);
@@ -263,59 +275,94 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
     const el = feelBarRef.current?.children[i] as HTMLElement | undefined;
     if (el) tapFeel(FEEL_ORDER[i], el);
   };
-  const unit = log?.kind === "reps" ? "Reps" : log?.kind === "pace" ? "Allure" : log?.kind === "count" ? "Volume" : log?.kind === "pct" ? "Intensité" : "Charge";
-  const setCells = log ? (
-
-                      <div style={{ marginTop: 12, marginBottom: 12 }}>
-                        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.55)", marginBottom: 6 }}>
-                          {unit} par série · {Math.min(log.done, nSets)} / {nSets} faite{log.done > 1 ? "s" : ""}
-                        </div>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          {log.vals.map((v, i) => {
-                            if (i >= nSets) {
-                              return (
-                                <div key={i} aria-label={`Série ${i + 1}, retirée`} style={{ minWidth: 56, minHeight: 58, padding: "6px 8px", borderRadius: 12, boxSizing: "border-box", border: "1.5px dashed rgba(255,255,255,.2)", color: "rgba(255,255,255,.45)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "var(--font-mono), monospace", textDecoration: "line-through" }}>
-                                  <span style={{ fontSize: 10.5, fontWeight: 700 }}>S{i + 1} ✕</span>
-                                  <span style={{ fontSize: 14, fontWeight: 800 }}>{cellValue(log, v)}</span>
-                                </div>
-                              );
-                            }
-                            const isDone = i < log.done;
-                            const skip = !!log.skipped && i >= log.done;
-                            const cur = i === log.done && !skip;
-                            const o = log.orig[i];
-                            const changed = o != null && v !== o;
-                            const pv = elitePreview && elitePreview.idx === safeIdx && i >= log.done ? elitePreview.log : null;
-                            const teased = !!pv && (i >= activeCount(pv) || pv.vals[i] !== v);
-                            const sign = o == null ? " +" : changed ? ((log.kind === "pace" ? v < o : v > o) ? " ↑" : " ↓") : "";
-                            const bg = isDone ? "#fff" : changed ? "rgba(255,138,85,.16)" : "rgba(255,255,255,.08)";
-                            const color = isDone ? "#171b1f" : changed ? "#ffb08a" : "#fff";
-                            let border = "1.5px solid transparent";
-                            if (cur) border = "2px solid #fff";
-                            if (isDone && changed) border = "2px solid #d44000";
-                            if (skip) border = "1.5px dashed rgba(255,255,255,.3)";
-                            if (teased) border = "1.5px dashed rgba(212,64,0,.55)";
-                            if (editSet === i) border = "2px solid #ff8a55";
-                            return (
-                              <div key={i} data-live-set={i}
-                                role={isDone ? "button" : undefined} tabIndex={isDone ? 0 : undefined}
-                                onClick={isDone ? () => setEditSet(editSet === i ? null : i) : undefined}
-                                onKeyDown={isDone ? e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setEditSet(editSet === i ? null : i); } } : undefined}
-                                aria-label={`Série ${i + 1}, ${valueTxt(log, v)}${skip ? ", non notée" : isDone ? ", faite" : cur ? ", en cours" : ", à faire"}${changed ? ", ajustée" : ""}`}
-                                style={{ minWidth: 56, minHeight: 58, padding: "6px 8px", borderRadius: 12, boxSizing: "border-box", background: bg, color, border, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "var(--font-mono), monospace", cursor: isDone ? "pointer" : undefined }}>
-                                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".04em", color: isDone ? "#62686e" : changed ? "#ffb08a" : "rgba(255,255,255,.55)" }}>
-                                  {teased ? "Elite" : skip ? `S${i + 1} –` : `${isDone ? "✓ " : ""}S${i + 1}${sign}`}
-                                </span>
-                                {changed && <s style={{ fontSize: 10.5, fontWeight: 500, opacity: 0.6 }}>{cellValue(log, o!)}</s>}
-                                <span aria-hidden={teased || undefined} style={{ fontSize: 14, fontWeight: 800, filter: teased ? "blur(4px)" : undefined, userSelect: teased ? "none" : undefined }}>
-                                  {cellValue(log, teased && pv && i < activeCount(pv) ? pv.vals[i] : v)}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    
+  /* Séance en direct v6 (09/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : les séries en lignes, celle en cours en
+     grand sur fond blanc, le ressenti noté en mini jauge ; plus de pastilles ni de cases. */
+  const exName = curLine ? parseLine(curLine).name || live.name : live.name;
+  const origLines = (validDecision(live)?.original?.notes ?? "").split("\n").filter(l => l.trim());
+  const whyTxt = (() => {
+    if (!log || !curLine || origLines.length !== lines.length) return null;
+    const o = logFor(origLines[safeIdx], undefined);
+    if (!o || o.kind !== log.kind || o.kind === "count") return null;
+    const a = o.vals[0], b = log.orig[0] ?? log.vals[0];
+    if (a == null || b == null || a === b) return null;
+    const lighter = log.kind === "pace" ? b > a : b < a;
+    return { word: lighter ? "Allégé" : "Augmenté", from: cellValue(log, a), to: valueTxt(log, b) };
+  })();
+  const lineRest = (l: string) => { const n = parseLine(l).name; return (n && l.startsWith(n) ? l.slice(n.length) : l).trim(); };
+  const nextLine = safeIdx < lines.length - 1 ? lines[safeIdx + 1] : null;
+  const restShown = !!rest && rest.sec != null && restLeft != null && restLeft > 0 && editSet == null;
+  const gaugeShown = !restShown && (tracking || editSet != null);
+  const mono = "var(--font-mono), monospace";
+  const setLeft = (i: number): { v: string; u: string } => {
+    const r = log?.reps[i] ?? null;
+    if (log && (log.kind === "load" || log.kind === "pct") && r) return { v: r, u: r.includes("+") ? "" : "reps" };
+    if (log && (log.kind === "pace" || log.kind === "reps") && log.work) return { v: log.work, u: "" };
+    return { v: "", u: "" };
+  };
+  const setMain = (v: number): { v: string; u: string } => {
+    if (!log) return { v: "", u: "" };
+    if (log.kind === "load") return { v: fmtNum(v), u: "kg" };
+    if (log.kind === "pct") return { v: fmtNum(v), u: "%" };
+    if (log.kind === "reps") return { v: String(v), u: v > 1 ? "reps" : "rep" };
+    if (log.kind === "pace") return { v: paceTxt(v), u: "/km" };
+    return { v: log.work ?? "Série", u: "" };
+  };
+  const miniGauge = (f: Feel | null) => {
+    const k = f ? FEEL_ORDER.indexOf(f) : -1;
+    return (
+      <span role="img" aria-label={f ? FEEL_LABEL[f] : "Ressenti non noté"} style={{ display: "inline-flex", alignItems: "flex-end", gap: 2, height: 18 }}>
+        {FEEL_ORDER.map((x, j) => <i key={x} style={{ width: 5, height: 6 + j * 3, borderRadius: 1.5, background: j === k ? "#fff" : "rgba(255,255,255,.2)", display: "block" }} />)}
+      </span>
+    );
+  };
+  const setRows = log ? (
+    <div style={{ margin: "14px 14px 0", display: "flex", flexDirection: "column", gap: 2 }}>
+      {log.vals.map((v, i) => {
+        const removed = i >= nSets;
+        const isDone = !removed && i < log.done;
+        const skip = !removed && !!log.skipped && i >= log.done;
+        const cur = !removed && i === log.done && !skip && !restShown;
+        const o = log.orig[i];
+        const changed = o != null && v !== o;
+        const pv = elitePreview && elitePreview.idx === safeIdx && i >= log.done ? elitePreview.log : null;
+        const teased = !!pv && (i >= activeCount(pv) || pv.vals[i] !== v);
+        const left = setLeft(i);
+        const main = setMain(teased && pv && i < activeCount(pv) ? pv.vals[i] : v);
+        const big = cur ? 30 : 20;
+        const dim = cur ? "#8a8f94" : "rgba(255,255,255,.5)";
+        const valColor = isDone ? "rgba(255,255,255,.55)" : undefined;
+        const editable = isDone;
+        return (
+          <div key={i} data-live-set={i}
+            role={editable ? "button" : undefined} tabIndex={editable ? 0 : undefined}
+            onClick={editable ? () => setEditSet(editSet === i ? null : i) : undefined}
+            onKeyDown={editable ? e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setEditSet(editSet === i ? null : i); } } : undefined}
+            aria-label={`Série ${i + 1}, ${valueTxt(log, v)}${removed ? ", retirée" : skip ? ", non notée" : isDone ? ", faite" : cur ? ", en cours" : ", à faire"}${changed ? ", ajustée" : ""}`}
+            style={{
+              display: "grid", gridTemplateColumns: "30px minmax(0,1fr) minmax(0,1fr) auto", gap: 8, alignItems: "center",
+              padding: cur ? "14px 12px" : "10px 12px", borderRadius: 16,
+              background: cur ? "#fff" : "transparent", color: cur ? "#171b1f" : "#fff",
+              boxShadow: cur ? "0 14px 30px rgba(0,0,0,.35)" : editSet === i ? "inset 0 0 0 2px #ff8a55" : "none",
+              opacity: removed ? 0.35 : !isDone && !cur && !(restShown && i === log.done) ? 0.5 : 1,
+              textDecoration: removed ? "line-through" : undefined,
+              cursor: editable ? "pointer" : undefined,
+              transition: "background .2s ease, padding .2s ease, opacity .2s ease",
+            }}>
+            <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: cur ? "#d44000" : "rgba(255,255,255,.45)" }}>{i + 1}</span>
+            <b style={{ fontFamily: mono, fontSize: big, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap", color: valColor, overflow: "hidden", textOverflow: "ellipsis" }}>
+              {left.v}{left.u && <small style={{ fontFamily: "inherit", fontSize: 12, fontWeight: 700, color: dim, marginLeft: 4, letterSpacing: 0 }}>{left.u}</small>}
+            </b>
+            <b style={{ fontFamily: mono, fontSize: big, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap", color: valColor, filter: teased ? "blur(4px)" : undefined, userSelect: teased ? "none" : undefined }}>
+              {changed && !isDone && <s style={{ fontSize: 13, fontWeight: 500, color: cur ? "#a9aeb3" : "rgba(255,255,255,.4)", marginRight: 6 }}>{cellValue(log, o!)}</s>}
+              {main.v}{main.u && <small style={{ fontSize: 12, fontWeight: 700, color: dim, marginLeft: 4, letterSpacing: 0 }}>{main.u}</small>}
+            </b>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: "rgba(255,255,255,.55)", whiteSpace: "nowrap" }}>
+              {isDone ? miniGauge(log.feels[i] ?? null) : skip ? "–" : teased ? "Elite" : removed ? "✕" : ""}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   ) : null;
 
 
@@ -395,189 +442,215 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
       )}
 
       {open && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 2147483050, background: DARK_CARD_BG, color: "#fff", display: "flex", flexDirection: "column" }}>
-          <div style={{ width: "100%", maxWidth: 640, margin: "0 auto", flex: 1, display: "flex", flexDirection: "column", minHeight: 0, paddingTop: "env(safe-area-inset-top,0px)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 16px 6px" }}>
-              <button onClick={() => setOpen(false)} aria-label="Réduire la séance" style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: "rgba(255,255,255,.1)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, flexShrink: 0 }}>
-                <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-              </button>
-              <div style={{ flex: 1, minWidth: 0, fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{live.name}</div>
-              <button onClick={() => setStopAsk("choice")} style={{ border: "1px solid rgba(255,255,255,.2)", background: "rgba(255,255,255,.08)", color: "#fff", borderRadius: 999, padding: "8px 13px", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>
-                ■ Arrêter
-              </button>
-            </div>
-
-            {rest ? (
-              <div style={{ textAlign: "center", padding: "6px 0 12px" }}>
-                <div style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, fontSize: 52, letterSpacing: "-0.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: restLeft != null && restLeft <= 0 ? "#fff" : "#ff8a55" }}>
-                  {restLeft == null ? mmss(restElapsed) : restLeft > 0 ? mmss(Math.ceil(restLeft)) : `+${mmss(-restLeft)}`}
-                </div>
-                <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.65)", marginTop: 8, padding: "0 16px" }}>
-                  {restLeft == null ? "Repos libre" : restLeft > 0 ? "Repos" : "Repos fini"} · ensuite {rest.next}
-                </div>
-                <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 10 }}>
-                  {restLeft != null && restLeft > 0 && (
-                    <button onClick={() => setRest({ ...rest, sec: (rest.sec ?? 0) + 30 })} style={{ height: 44, padding: "0 16px", borderRadius: 999, border: "1px solid rgba(255,255,255,.2)", background: "rgba(255,255,255,.08)", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>+30 s</button>
+        <div style={{ position: "fixed", inset: 0, zIndex: 2147483050, background: "#0b1013", color: "#fff", display: "flex", flexDirection: "column" }}>
+          <div style={{ width: "100%", maxWidth: 640, margin: "0 auto", flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBottom: 12 }}>
+              <div style={{ position: "relative" }}>
+                <DemoHero text={curLine ?? ""} height={`calc(env(safe-area-inset-top,0px) + ${restShown ? 188 : 214}px)`} demoTop="calc(env(safe-area-inset-top,0px) + 70px)">
+                  {lines.length > 0 && (
+                    <>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.75)" }}>Exercice {safeIdx + 1} sur {lines.length}</div>
+                      <h2 style={{ margin: "3px 0 0", fontSize: 32, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.02, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{exName}</h2>
+                    </>
                   )}
-                  <button onClick={() => setRest(null)} style={{ height: 44, padding: "0 16px", borderRadius: 999, border: "1px solid rgba(255,255,255,.2)", background: "rgba(255,255,255,.08)", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
-                    {restLeft != null && restLeft <= 0 ? "Fermer" : "Passer le repos"}
+                </DemoHero>
+                <div style={{ position: "absolute", top: "calc(env(safe-area-inset-top,0px) + 8px)", left: 12, right: 12, display: "flex", alignItems: "center", justifyContent: "space-between", zIndex: 2 }}>
+                  <button onClick={() => setOpen(false)} aria-label="Réduire la séance" style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.4)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+                    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                   </button>
+                  <span aria-label={paused ? `Séance en pause, ${chrono}` : `Durée de séance ${chrono}`} style={{ fontFamily: mono, fontSize: 16, fontWeight: 700, letterSpacing: ".02em", fontVariantNumeric: "tabular-nums", color: paused ? "#fbbf24" : "#fff" }}>
+                    {paused ? `Pause · ${chrono}` : chrono}
+                  </span>
+                  <button onClick={() => setMenu(true)} aria-label="Plus d'actions" style={{ height: 34, minWidth: 44, padding: "0 13px", borderRadius: 999, border: "1px solid rgba(255,255,255,.25)", background: "rgba(0,0,0,.4)", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer", lineHeight: 1 }}>⋯</button>
                 </div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.55)", marginTop: 8 }}>
-                  Séance {chrono}{paused ? " · en pause" : ""}
-                </div>
-              </div>
-            ) : (
-            <div style={{ textAlign: "center", padding: "6px 0 12px" }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, fontSize: 52, letterSpacing: "-0.02em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{chrono}</div>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: paused ? "#fbbf24" : "rgba(255,255,255,.5)", marginTop: 8 }}>
-                {paused ? "En pause" : "Durée de séance"}
-              </div>
-              <button onClick={togglePause} style={{ marginTop: 6, border: "none", background: "none", color: "rgba(255,255,255,.7)", fontSize: 12.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
-                {paused ? "Reprendre le chrono" : "Mettre en pause"}
-              </button>
-            </div>
-            )}
-
-            {lines.length > 1 && (
-              <div style={{ display: "flex", gap: 4, padding: "0 16px 12px" }}>
-                {lines.map((_, i) => (
-                  <button key={i} onClick={() => go(i)} aria-label={`Exercice ${i + 1}`}
-                    style={{ flex: 1, height: 5, borderRadius: 999, border: "none", padding: 0, cursor: "pointer", background: i === safeIdx ? "#ff8a55" : i < safeIdx ? "#2f9e44" : "rgba(255,255,255,.16)" }} />
-                ))}
-              </div>
-            )}
-
-            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "0 16px 12px" }}>
-              {/* Séance épurée (07/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : plus de carte blanche ; la démo en tête
-                 teintée par la décision, l'exercice en grand sur le fond sombre, pastilles toujours touchables. */}
-              <div style={{ color: "#fff", ["--exl-text" as string]: "#fff", ["--exl-muted" as string]: "rgba(255,255,255,.6)", ["--exl-line" as string]: "rgba(255,255,255,.16)", ["--exl-ghost" as string]: "rgba(255,255,255,.10)", ["--exl-tap" as string]: "1px dashed rgba(255,255,255,.4)" }}>
-                {lines.length > 0 ? (
-                  <>
-                    <div style={{ margin: "0 -16px 4px" }}>
-                      <DemoHero text={lines[safeIdx] ?? ""}>
-                        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.8)" }}>
-                          {safeIdx + 1} sur {lines.length}
-                        </div>
-                      </DemoHero>
-                    </div>
-                    <ExerciseBlockEditor
-                      dark
-                      key={`${live.id}-${editorRev}`}
-                      focusIndex={safeIdx}
-                      value={live.notes ?? ""}
-                      onChange={saveNotes}
-                      authorRole="athlete"
-                      authorName={userName}
-                      initialMedia={live.exercise_media}
-                      onMediaChange={saveMedia}
-                      sessionDate={live.date}
-                      focusSlot={setCells}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", marginBottom: 10 }}>Pas encore d&apos;exercice : ajoute-les ici, ils s&apos;enregistrent dans la séance.</div>
-                    <ExerciseBlockEditor
-                      key={`${live.id}-empty`}
-                      value=""
-                      onChange={saveNotes}
-                      authorRole="athlete"
-                      authorName={userName}
-                      initialMedia={live.exercise_media}
-                      onMediaChange={saveMedia}
-                      sessionDate={live.date}
-                    />
-                  </>
+                {lines.length > 1 && (
+                  <div style={{ position: "absolute", top: "calc(env(safe-area-inset-top,0px) + 50px)", left: 16, right: 16, display: "flex", gap: 4, zIndex: 2 }}>
+                    {lines.map((_, i) => {
+                      const part = i === safeIdx && log && nSets ? Math.round((Math.min(log.done, nSets) / nSets) * 100) : 0;
+                      const bg = i < safeIdx ? "#fff" : i === safeIdx ? `linear-gradient(90deg,#fff ${Math.max(part, 8)}%,rgba(255,255,255,.25) ${Math.max(part, 8)}%)` : "rgba(255,255,255,.25)";
+                      return (
+                        <button key={i} onClick={() => go(i)} aria-label={`Exercice ${i + 1}`} aria-current={i === safeIdx ? "step" : undefined}
+                          style={{ flex: 1, height: 15, padding: "6px 0", border: "none", background: "none", cursor: "pointer" }}>
+                          <span style={{ display: "block", height: 3, borderRadius: 999, background: bg }} />
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
+
+              {whyTxt && (
+                <div style={{ margin: "8px 20px 0", fontSize: 13.5, color: "rgba(255,255,255,.6)" }}>
+                  <b style={{ color: "#ffb08a", fontWeight: 700 }}>{whyTxt.word} : {whyTxt.from} → {whyTxt.to}</b>
+                </div>
+              )}
+              {curLine && !log && lineRest(curLine) && (
+                <div style={{ margin: "8px 20px 0", fontFamily: mono, fontSize: 17, fontWeight: 700, lineHeight: 1.45, color: "rgba(255,255,255,.9)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{lineRest(curLine)}</div>
+              )}
+              {setRows}
+              {lines.length === 0 && (
+                <div style={{ margin: "16px 16px 0", ["--exl-text" as string]: "#fff", ["--exl-muted" as string]: "rgba(255,255,255,.6)", ["--exl-line" as string]: "rgba(255,255,255,.16)", ["--exl-ghost" as string]: "rgba(255,255,255,.10)" }}>
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", marginBottom: 10 }}>Pas encore d&apos;exercice : ajoute-les ici, ils s&apos;enregistrent dans la séance.</div>
+                  <button onClick={() => setSheet("all")} style={{ height: 46, padding: "0 18px", borderRadius: 14, border: "1px solid rgba(255,255,255,.4)", background: "rgba(255,255,255,.08)", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>+ Ajouter des exercices</button>
+                </div>
+              )}
             </div>
 
-            {feelToast && (
-              <div role="status" style={{ margin: "0 16px 6px", display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: feelToast.elite ? 16 : 999, background: "#fff", color: "#171b1f", boxShadow: "0 12px 30px rgba(0,0,0,.35)" }}>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700 }}>{feelToast.text}</span>
-                {feelToast.elite ? (
-                  <button onClick={tryElite} style={{ border: "none", background: "none", padding: "4px 2px", color: "#d44000", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>Essayer Elite</button>
-                ) : (
-                  <button onClick={undoFeel} style={{ border: "none", background: "none", padding: "4px 2px", color: "#d44000", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
-                )}
-              </div>
-            )}
-
-            {tracking || editSet != null ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "14px 16px calc(10px + env(safe-area-inset-bottom,0px))", background: "#1a1f24", borderRadius: "22px 22px 0 0", borderTop: "1px solid rgba(255,255,255,.12)", boxShadow: "0 -12px 34px rgba(0,0,0,.55)" }}>
-                {/* Jauge de fin de séance à 5 niveaux (POC T3, 09/11) : rien de prérempli (une échelle remplie
-                    se lirait comme une réponse déjà donnée), la zone prévue en pointillés, la réponse
-                    remplace la question le temps du toast. */}
-                <div style={{ textAlign: "center", fontSize: 14, fontWeight: 900, letterSpacing: "-0.01em" }}>
-                  {editSet != null && feelDrag == null
-                    ? <>Série {editSet + 1} : corrige ton ressenti{editFeel ? ` (${FEEL_LABEL[editFeel].toLowerCase()})` : ""}</>
-                    : shownFeel ? FEEL_LABEL[shownFeel] : <>Série {log!.done + 1} faite ? C&apos;était…</>}
-                </div>
-                <div ref={feelBarRef} role="slider" tabIndex={0} aria-label="Ressenti de la série"
-                  aria-valuemin={1} aria-valuemax={5} aria-valuenow={shownFeel ? FEEL_ORDER.indexOf(shownFeel) + 1 : undefined}
-                  aria-valuetext={shownFeel ? FEEL_LABEL[shownFeel] : undefined}
-                  onPointerDown={e => { feelDragging.current = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ } setFeelDrag(feelIdxAt(e.clientX)); haptic("light"); }}
-                  onPointerMove={e => { if (!feelDragging.current) return; const i = feelIdxAt(e.clientX); if (i !== feelDrag) { setFeelDrag(i); haptic("light"); } }}
-                  onPointerUp={e => { if (!feelDragging.current) return; feelDragging.current = false; releaseFeel(feelDrag ?? feelIdxAt(e.clientX)); }}
-                  onPointerCancel={() => { feelDragging.current = false; setFeelDrag(null); }}
-                  onKeyDown={e => {
-                    const cur = feelDrag ?? 2;
-                    if (e.key === "ArrowLeft") { e.preventDefault(); setFeelDrag(Math.max(0, cur - 1)); }
-                    else if (e.key === "ArrowRight") { e.preventDefault(); setFeelDrag(Math.min(4, cur + 1)); }
-                    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); releaseFeel(cur); }
-                  }}
-                  style={{ display: "flex", gap: 5, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", cursor: "pointer", outline: "none" }}>
-                  {FEEL_ORDER.map((f, k) => {
-                    const sel = shownFeel ? FEEL_ORDER.indexOf(shownFeel) : -1;
-                    const filled = sel >= 0 && k <= sel;
-                    const col = chargeColor(0.15 + 0.85 * (k / 4));
-                    return (
-                      <span key={f} aria-hidden="true"
-                        style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 8, boxSizing: "border-box",
-                          transition: "background .12s, transform .12s",
-                          border: `1px solid ${filled ? col : "rgba(255,255,255,.16)"}`, background: filled ? col : "rgba(255,255,255,.08)",
-                          outline: sel < 0 && f === "prevu" ? "1.5px dashed rgba(255,255,255,.85)" : "none", outlineOffset: 3,
-                          boxShadow: k === sel ? "0 0 0 2px #fff" : "none", transform: k === sel ? "scaleY(1.08)" : "none" }} />
-                    );
-                  })}
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>
-                  <span style={{ flex: 1 }}>+ facile</span>
-                  <span style={{ flex: "0 0 auto", color: "rgba(255,255,255,.85)" }}>Comme prévu</span>
-                  <span style={{ flex: 1, textAlign: "right" }}>+ dur</span>
-                </div>
-                {editSet != null && (
-                  <button onClick={() => setEditSet(null)} style={{ alignSelf: "center", border: "none", background: "none", padding: "6px 10px", color: "rgba(255,255,255,.75)", fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
-                    Ne rien changer
-                  </button>
-                )}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <button onClick={() => go(Math.max(0, safeIdx - 1))} aria-label="Exercice précédent"
-                    style={{ border: "none", background: "none", padding: "8px 0", fontSize: 12.5, fontWeight: 700, cursor: "pointer", color: "rgba(255,255,255,.75)", fontFamily: "inherit", visibility: safeIdx === 0 ? "hidden" : "visible" }}>‹ Précédent</button>
-                  {safeIdx < lines.length - 1 ? (
-                    <button onClick={() => go(safeIdx + 1)} style={{ border: "none", background: "none", padding: "8px 0", fontSize: 12.5, fontWeight: 700, cursor: "pointer", color: "rgba(255,255,255,.75)", fontFamily: "inherit" }}>Passer à l&apos;exercice suivant ›</button>
+            <div style={{ flexShrink: 0, padding: "16px 16px calc(20px + env(safe-area-inset-bottom,0px))", background: "linear-gradient(rgba(11,16,19,0),#0b1013 24%)" }}>
+              {feelToast && (
+                <div role="status" style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: feelToast.elite ? 16 : 999, background: "#fff", color: "#171b1f", boxShadow: "0 12px 30px rgba(0,0,0,.35)" }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, fontWeight: 700 }}>{feelToast.text}</span>
+                  {feelToast.elite ? (
+                    <button onClick={tryElite} style={{ border: "none", background: "none", padding: "4px 2px", color: "#d44000", fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>Essayer Elite</button>
                   ) : (
-                    <button onClick={() => setCompleting(true)} style={{ border: "none", background: "none", padding: "8px 0", fontSize: 12.5, fontWeight: 700, cursor: "pointer", color: "rgba(255,255,255,.75)", fontFamily: "inherit" }}>Terminer la séance ›</button>
+                    <button onClick={undoFeel} style={{ border: "none", background: "none", padding: "4px 2px", color: "#d44000", fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Annuler</button>
                   )}
                 </div>
-              </div>
-            ) : (
-            <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "10px 16px calc(18px + env(safe-area-inset-bottom,0px))" }}>
-              {/* Le geste fréquent est "exercice suivant" : c'est lui le bouton principal ; Terminer ne le
-                  devient qu'au dernier exercice (sinon via ■ Arrêter en haut). */}
-              <button onClick={() => go(Math.max(0, safeIdx - 1))} disabled={safeIdx === 0} aria-label="Exercice précédent" style={arrowBtn(safeIdx === 0)}>‹</button>
-              {safeIdx < lines.length - 1 ? (
-                <button onClick={() => go(Math.min(lines.length - 1, safeIdx + 1))} style={{ flex: 1, height: 50, borderRadius: 16, border: "none", cursor: "pointer", color: "#fff", fontSize: 15, fontWeight: 800, background: "linear-gradient(180deg,#f04a08,#d44000)", boxShadow: "0 8px 20px rgba(212,64,0,.3)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", padding: "0 14px" }}>
-                  Exercice suivant →
-                </button>
+              )}
+
+              {restShown ? (
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,.6)" }}>Récup · ensuite {rest!.next}</div>
+                  <div style={{ fontFamily: mono, fontSize: 64, fontWeight: 700, lineHeight: 1, letterSpacing: "-0.03em", margin: "6px 0 12px", fontVariantNumeric: "tabular-nums" }}>{mmss(Math.ceil(restLeft!))}</div>
+                  <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,.12)", overflow: "hidden" }}>
+                    <i style={{ display: "block", height: "100%", width: `${Math.max(0, Math.min(100, (restLeft! / Math.max(1, rest!.sec!)) * 100))}%`, background: "#fff", borderRadius: 999, transition: "width 1s linear" }} />
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 14 }}>
+                    <button onClick={() => setRest({ ...rest!, sec: (rest!.sec ?? 0) + 30 })} style={{ height: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.08)", color: "#fff", fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>+30 s</button>
+                    <button onClick={() => setRest(null)} style={{ height: 44, padding: "0 18px", borderRadius: 999, border: "none", background: "rgba(255,255,255,.08)", color: "#fff", fontSize: 13.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Passer</button>
+                  </div>
+                </div>
+              ) : gaugeShown ? (
+                <>
+                  {rest && rest.sec == null && editSet == null && (
+                    <div style={{ textAlign: "center", fontFamily: mono, fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.55)", marginBottom: 6, fontVariantNumeric: "tabular-nums" }}>Repos libre · {mmss(restElapsed)}</div>
+                  )}
+                  <div style={{ textAlign: "center", fontSize: 15, fontWeight: 800, marginBottom: 10 }}>
+                    {editSet != null && feelDrag == null
+                      ? <>Série {editSet + 1} : corrige ton ressenti</>
+                      : shownFeel ? FEEL_LABEL[shownFeel] : <>Série {log!.done + 1} : comment c&apos;était ?</>}
+                  </div>
+                  <div ref={feelBarRef} role="slider" tabIndex={0} aria-label="Ressenti de la série"
+                    aria-valuemin={1} aria-valuemax={5} aria-valuenow={shownFeel ? FEEL_ORDER.indexOf(shownFeel) + 1 : undefined}
+                    aria-valuetext={shownFeel ? FEEL_LABEL[shownFeel] : undefined}
+                    onPointerDown={e => { feelDragging.current = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ } setFeelDrag(feelIdxAt(e.clientX)); haptic("light"); }}
+                    onPointerMove={e => { if (!feelDragging.current) return; const i = feelIdxAt(e.clientX); if (i !== feelDrag) { setFeelDrag(i); haptic("light"); } }}
+                    onPointerUp={e => { if (!feelDragging.current) return; feelDragging.current = false; releaseFeel(feelDrag ?? feelIdxAt(e.clientX)); }}
+                    onPointerCancel={() => { feelDragging.current = false; setFeelDrag(null); }}
+                    onKeyDown={e => {
+                      const c = feelDrag ?? 2;
+                      if (e.key === "ArrowLeft") { e.preventDefault(); setFeelDrag(Math.max(0, c - 1)); }
+                      else if (e.key === "ArrowRight") { e.preventDefault(); setFeelDrag(Math.min(4, c + 1)); }
+                      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); releaseFeel(c); }
+                    }}
+                    style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 6, alignItems: "end", height: 70, touchAction: "none", userSelect: "none", WebkitUserSelect: "none", cursor: "pointer", outline: "none" }}>
+                    {FEEL_ORDER.map((f, k) => {
+                      const sel = shownFeel ? FEEL_ORDER.indexOf(shownFeel) : -1;
+                      const filled = sel >= 0 && k <= sel;
+                      const col = chargeColor(0.15 + 0.85 * (k / 4));
+                      const hint = sel < 0 && f === "prevu";
+                      return (
+                        <span key={f} aria-hidden="true"
+                          style={{ height: 30 + k * 9, borderRadius: 12, boxSizing: "border-box",
+                            transition: "background .12s ease, transform .12s ease, border-color .12s ease",
+                            border: hint ? "1.5px dashed rgba(255,255,255,.75)" : `1px solid ${filled ? col : "rgba(255,255,255,.16)"}`,
+                            background: filled ? col : "rgba(255,255,255,.09)",
+                            boxShadow: k === sel ? "0 0 0 2px #fff" : "none", transform: k === sel ? "scaleY(1.06)" : "none", transformOrigin: "bottom" }} />
+                      );
+                    })}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", marginTop: 8, fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "rgba(255,255,255,.55)" }}>
+                    <span>+ facile</span><span style={{ color: "rgba(255,255,255,.85)" }}>Comme prévu</span><span style={{ textAlign: "right" }}>+ dur</span>
+                  </div>
+                  {editSet != null && (
+                    <button onClick={() => setEditSet(null)} style={{ display: "block", margin: "8px auto 0", border: "none", background: "none", padding: "6px 10px", color: "rgba(255,255,255,.75)", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                      Ne rien changer
+                    </button>
+                  )}
+                </>
               ) : (
-                <button onClick={() => setCompleting(true)} style={{ flex: 1, height: 50, borderRadius: 16, border: "none", cursor: "pointer", color: "#fff", fontSize: 15, fontWeight: 800, background: "linear-gradient(180deg,#f04a08,#d44000)", boxShadow: "0 8px 20px rgba(212,64,0,.3)" }}>
-                  Terminer la séance
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <button onClick={() => go(Math.max(0, safeIdx - 1))} disabled={safeIdx === 0} aria-label="Exercice précédent" style={arrowBtn(safeIdx === 0)}>‹</button>
+                  {safeIdx < lines.length - 1 ? (
+                    <button onClick={() => go(Math.min(lines.length - 1, safeIdx + 1))} style={{ flex: 1, height: 50, borderRadius: 16, border: "none", cursor: "pointer", color: "#fff", fontSize: 15, fontWeight: 800, background: "linear-gradient(180deg,#f04a08,#d44000)", boxShadow: "0 8px 20px rgba(212,64,0,.3)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", padding: "0 14px" }}>
+                      Exercice suivant →
+                    </button>
+                  ) : (
+                    <button onClick={() => setCompleting(true)} style={{ flex: 1, height: 50, borderRadius: 16, border: "none", cursor: "pointer", color: "#fff", fontSize: 15, fontWeight: 800, background: "linear-gradient(180deg,#f04a08,#d44000)", boxShadow: "0 8px 20px rgba(212,64,0,.3)" }}>
+                      Terminer la séance
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {nextLine && (gaugeShown || restShown) && (
+                <button onClick={() => go(safeIdx + 1)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, marginTop: 14, padding: "12px 0 0", border: "none", borderTop: "1px solid rgba(255,255,255,.08)", background: "none", color: "rgba(255,255,255,.6)", fontSize: 13.5, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                  {heroSrcOf(nextLine) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={heroSrcOf(nextLine)!} alt="" style={{ width: 32, height: 32, borderRadius: 9, objectFit: "cover", filter: THUMB_FILTER, flexShrink: 0 }} />
+                  )}
+                  <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    Ensuite · <b style={{ color: "#fff" }}>{parseLine(nextLine).name || nextLine}</b> {lineRest(nextLine)}
+                  </span>
+                  <span aria-hidden="true" style={{ color: "rgba(255,255,255,.45)" }}>›</span>
                 </button>
               )}
             </div>
-            )}
+          </div>
+        </div>
+      )}
+
+      {open && menu && (
+        <div onClick={() => setMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 2147483060, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 640, background: "#fff", color: "#171b1f", borderRadius: "26px 26px 0 0", padding: "10px 18px calc(24px + env(safe-area-inset-bottom,0px))", animation: "modalIn .18s cubic-bezier(0.2,0,0,1)" }}>
+            <span aria-hidden="true" style={{ display: "block", width: 40, height: 5, borderRadius: 3, background: "#d6d9dc", margin: "0 auto 10px" }} />
+            {([
+              ...(lines.length ? [
+                { k: "all", icon: MENU_ICON.edit, t: "Modifier la séance", s: "Exercices, séries, charges" },
+                { k: "media", icon: MENU_ICON.cam, t: "Filmer ma série", s: "Ta vidéo, jointe à l'exercice" },
+                { k: "comments", icon: MENU_ICON.msg, t: "Commentaire", s: "Sur cet exercice" },
+                { k: "test", icon: MENU_ICON.test, t: "Noter un test", s: "Le résultat compte dans tes tests" },
+              ] : []),
+              { k: "pause", icon: MENU_ICON.pause, t: paused ? "Reprendre le chrono" : "Mettre en pause", s: "" },
+              { k: "stop", icon: MENU_ICON.stop, t: "Arrêter la séance", s: "" },
+            ] as { k: string; icon: React.ReactNode; t: string; s: string }[]).map((it, n) => (
+              <button key={it.k} onClick={() => {
+                setMenu(false);
+                if (it.k === "pause") togglePause();
+                else if (it.k === "stop") setStopAsk("choice");
+                else setSheet(it.k as "all" | "media" | "comments" | "test");
+              }} style={{ width: "100%", display: "grid", gridTemplateColumns: "40px minmax(0,1fr)", gap: 12, alignItems: "center", padding: "11px 0", border: "none", borderTop: n ? "1px solid rgba(0,0,0,.08)" : "none", background: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: "inherit" }}>
+                <span style={{ width: 40, height: 40, borderRadius: 12, background: "#f2f3f4", display: "grid", placeItems: "center" }}>{it.icon}</span>
+                <span>
+                  <b style={{ display: "block", fontSize: 16, color: it.k === "stop" ? "#c81e1e" : undefined }}>{it.t}</b>
+                  {it.s && <span style={{ fontSize: 13, color: "#62686e" }}>{it.s}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {open && sheet && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 2147483070, background: "rgba(0,0,0,.5)", display: "flex", justifyContent: "center" }}>
+          <div style={{ width: "100%", maxWidth: 640, background: "#fff", color: "#171b1f", display: "flex", flexDirection: "column", overflow: "hidden", marginTop: "env(safe-area-inset-top,0px)", borderRadius: "24px 24px 0 0", animation: "modalIn .18s cubic-bezier(0.2,0,0,1)" }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "22px 22px 12px", overscrollBehavior: "contain" }}>
+              <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", marginBottom: 12 }}>{sheet === "all" ? live.name : exName}</div>
+              <ExerciseBlockEditor
+                key={`${live.id}-${sheet}-${editorRev}`}
+                value={live.notes ?? ""}
+                onChange={saveNotes}
+                authorRole="athlete"
+                authorName={userName}
+                initialMedia={live.exercise_media}
+                onMediaChange={saveMedia}
+                sessionDate={live.date}
+                {...(sheet !== "all" && lines.length ? { focusIndex: safeIdx, focusAction: sheet } : {})}
+              />
+            </div>
+            <div style={{ flexShrink: 0, padding: "14px 22px calc(20px + env(safe-area-inset-bottom,0px))", borderTop: "1px solid rgba(0,0,0,.08)" }}>
+              <button onClick={() => setSheet(null)} style={{ width: "100%", height: 46, borderRadius: 16, border: "1px solid rgba(0,0,0,.12)", background: "#fff", color: "#62686e", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Fermer</button>
+            </div>
           </div>
         </div>
       )}

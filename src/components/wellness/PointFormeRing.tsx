@@ -438,7 +438,7 @@ export function RecupRing({ score, cap, width, norm }: { score: number; cap?: st
 
 /* Difficulté prévue dans l'éditeur de séance (06/11, Gildas : « remettre le curseur au même endroit
    qu'avant ») : les mêmes dix crans que la feuille de notation, en ligne, sons et vibrations compris. */
-export function DifficultyCrans({ value, onChange, labels }: { value: number; onChange: (n: number) => void; labels: Record<number, string> }) {
+export function DifficultyCrans({ value, onChange, labels, compact = false }: { value: number; onChange: (n: number) => void; labels: Record<number, string>; compact?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const down = useRef(false);
   const cur = useRef(value);
@@ -446,7 +446,7 @@ export function DifficultyCrans({ value, onChange, labels }: { value: number; on
   const at = (e: React.PointerEvent) => { const r = ref.current!.getBoundingClientRect(); return 1 + Math.min(9, Math.floor(Math.max(0, Math.min(0.9999, (e.clientX - r.left) / r.width)) * 10)); };
   const move = (e: React.PointerEvent) => { const n = at(e); if (n !== cur.current) { hapticTick(cur.current, n); gaugeTick(n); cur.current = n; onChange(n); } };
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div style={{ marginBottom: compact ? 0 : 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
         <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#8a8f94" }}>Difficulté prévue</span>
         <span style={{ fontSize: 15, fontWeight: 900, color: "#171b1f" }}>{labels[value]}</span>
@@ -457,15 +457,17 @@ export function DifficultyCrans({ value, onChange, labels }: { value: number; on
         onPointerMove={e => { if (down.current) move(e); }}
         onPointerUp={() => { if (down.current) { down.current = false; gaugeLock(); } }}
         onPointerCancel={() => { down.current = false; }}
-        style={{ display: "flex", gap: 5, height: 40, touchAction: "none", cursor: "pointer", userSelect: "none", WebkitUserSelect: "none", outline: "none" }}>
+        style={{ display: "flex", gap: compact ? 4 : 5, height: compact ? 26 : 40, touchAction: "none", cursor: "pointer", userSelect: "none", WebkitUserSelect: "none", outline: "none" }}>
         {Array.from({ length: 10 }, (_, i) => {
           const v = i + 1, on = v <= value;
-          return <span key={v} style={{ flex: 1, borderRadius: 8, background: on ? chargeColor(0.15 + 0.85 * (i / 9)) : "#ebe9e4", boxShadow: v === value ? "0 0 0 2px #171b1f" : undefined, transition: "background .15s" }} />;
+          return <span key={v} style={{ flex: 1, borderRadius: compact ? 6 : 8, background: on ? chargeColor(0.15 + 0.85 * (i / 9)) : "#ebe9e4", boxShadow: v === value ? "0 0 0 2px #171b1f" : undefined, transition: "background .15s" }} />;
         })}
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "#8a8f94" }}>
-        <span>{labels[1]}</span><span>{labels[10]}</span>
-      </div>
+      {!compact && (
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "#8a8f94" }}>
+          <span>{labels[1]}</span><span>{labels[10]}</span>
+        </div>
+      )}
     </div>
   );
 }

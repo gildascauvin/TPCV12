@@ -15,6 +15,7 @@ import { syncTestResultsFromSession } from "@/lib/testResults";
 import { createClient } from "@/lib/supabase/client";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
+import { DateChip } from "@/components/sessions/SeriesModals";
 
 interface AddSessionModalProps {
   date: string;
@@ -224,33 +225,24 @@ export default function AddSessionModal({ date, session, initialName, hideDate, 
         animation: morphName ? undefined : isMd ? "drawerInRight 0.22s cubic-bezier(0.2,0,0,1)" : "modalIn 0.18s cubic-bezier(0.2,0,0,1)",
         viewTransitionName: morphName,
       }}>
-        <div style={{ flex: 1, overflowY: "auto", padding: 28, overscrollBehavior: "contain", scrollbarWidth: "thin" as const }}>
-          {/* Nom, date et récurrence à gauche, anneau de difficulté aligné à droite (06/11, Gildas). */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <input
-              type="text" value={name} onChange={e => setName(e.target.value)}
-              placeholder="Nom de la séance"
-              style={{ display: "block", width: "100%", minWidth: 0, fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: "#171b1f", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "var(--font-display)" }}
-            />
-            {!hideDate && (
-              <input
-                type="date" value={selectedDate} onChange={e => setSelectedDate(e.target.value)}
-                style={{ fontSize: 16, color: "#62686e", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit", marginTop: 4, cursor: "pointer" }}
-              />
-            )}
-            {belowTitle && <div style={{ marginTop: 8 }}>{belowTitle}</div>}
-            </div>
-          </div>
-          {!isEdit && (
-            <div style={{ fontSize: 15, color: "#62686e", lineHeight: 1.5, marginTop: 10, marginBottom: 16 }}>
-              Planifie ta séance et ajoute tes exercices.
+        <div style={{ flex: 1, overflowY: "auto", padding: isMd ? 28 : "max(20px, env(safe-area-inset-top)) 22px 28px", overscrollBehavior: "contain", scrollbarWidth: "thin" as const }}>
+          {/* Séance épurée v6 (09/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : date et répétition en pastilles de
+              contexte, titre en grand, difficulté juste dessous, puis les exercices. */}
+          <style>{`.asm-title::placeholder{color:#c4c8cc;opacity:1}`}</style>
+          {(!hideDate || belowTitle) && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {!hideDate && <DateChip value={selectedDate} onChange={setSelectedDate} />}
+              {belowTitle}
             </div>
           )}
-          {isEdit && <div style={{ marginBottom: 16 }} />}
-          {/* Le curseur de difficulté revient à sa place d'avant (06/11), en crans ; l'anneau en haut reste l'aperçu. */}
-          <DifficultyCrans value={targetDiff} onChange={setTargetDiff} labels={CR10_LABELS} />
-
+          <input
+            type="text" value={name} onChange={e => setName(e.target.value)}
+            placeholder="Nom de la séance" className="asm-title"
+            style={{ display: "block", width: "100%", minWidth: 0, margin: "16px 0 4px", fontSize: 32, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.08, color: "#171b1f", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit" }}
+          />
+          <div style={{ margin: "12px 0 16px", padding: "12px 14px", borderRadius: 16, background: "#f7f8f9" }}>
+            <DifficultyCrans compact value={targetDiff} onChange={setTargetDiff} labels={CR10_LABELS} />
+          </div>
 
           {/* Séance vide : raccourcis modèle / import / générer au-dessus de l'éditeur, repliés dès qu'un
               exercice existe. Aussi dans l'éditeur de programme (2026-10-08) : mêmes features partout. */}
