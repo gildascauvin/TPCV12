@@ -55,13 +55,32 @@ function workTxt(p: ParsedLine): string | undefined {
 /* Séries lisibles sur une ligne, ou null si la ligne ne se découpe pas en séries sûres. */
 const WOD_RE = /\b(for time|amrap|e\d?mom|tabata|wod|chipper)\b/i;
 
+/* Charge écrite sans unité en fin de ligne (« Front squat 3x3 110 », 08/12/2026) : lue en kg quand elle suit
+   un schéma séries × reps et qu'aucune autre charge ni % n'est écrit. */
+function patchBareLoad(line: string): string | null {
+  const p = parseLine(line);
+  if (!p.ok || p.pct != null) return null;
+  const bare = p.toks.filter(t => t.k === "bare");
+  if (bare.length !== 1) return null;
+  const b = bare[0];
+  const v = parseFloat(b.src.replace(",", "."));
+  if (!(v >= 20 && v <= 500)) return null;
+  if (p.toks.some(t => t.start > b.start)) return null;
+  if (!p.toks.some(t => t.k === "scheme" && t.end <= b.start)) return null;
+  if (p.toks.some(t => t.k === "load" || t.k === "atload" || /kg/i.test(t.src))) return null;
+  return line.slice(0, b.end) + "kg" + line.slice(b.end);
+}
+
 function extract(line: string): Omit<LineLog, "key" | "feels" | "done" | "net" | "cut" | "orig"> | null {
+  const fixed = patchBareLoad(line);
+  if (fixed) return extract(fixed);
   const p = parseLine(line);
   if (!p.ok || p.kind !== "full" || p.ambiguous || p.header || p.otm || WOD_RE.test(line)) return null;
   // Nombre nu ou multiplicateur isolé = lecture incertaine ; tours = circuit, pas des séries.
   // Deux exercices sur une ligne (« Tractions 4×5 + Dips 3×8 ») : pas de séries communes.
   const firstTok = p.toks.length ? Math.min(...p.toks.map(t => t.start)) : line.length;
-  if (/\s\+\s/.test(line.slice(firstTok))) return null;
+  // Complexe d'haltéro (« 3x(1+1) Hang snatch + snatch ») : le « + » relie les mouvements d'un même complexe.
+  if (!p.toks.some(t => t.k === "complex") && /\s\+\s/.test(line.slice(firstTok))) return null;
   if (p.toks.some(t => t.k === "bare" || t.k === "mult" || t.k === "otm" || t.k === "interval" || (t.k === "series" && /tour|round/i.test(t.src)))) return null;
   const word = p.toks.filter(t => t.k === "series" || t.k === "reps");
   if (word.length === 1 && !p.toks.some(t => t.k === "scheme" || t.k === "complex" || t.k === "load" || t.k === "atload")) {
@@ -92,7 +111,7 @@ function extract(line: string): Omit<LineLog, "key" | "feels" | "done" | "net" |
     return { kind: "pct", vals, reps, work: workTxt(p) };
   }
   if (p.entries.length) {
-    if (!p.toks.some(t => t.k === "load" || t.k === "atload")) return null;
+    if (!p.toks.some(t => t.k === "load" || t.k === "atload" || ((t.k === "scheme" || t.k === "mult") && /kg/i.test(t.src)))) return null;
     const vals: number[] = [];
     const reps: (string | null)[] = [];
     for (const e of p.entries) for (let i = 0; i < e.n; i++) { vals.push(e.load); reps.push(e.item.scheme?.reps ?? null); }
@@ -248,6 +267,13 @@ const VOLUME_TOKS = new Set(["complex", "scheme", "series", "count", "reps", "ti
 /* Réécrit la partie volume de la ligne. Si le texte obtenu ne se relit pas exactement en ces séries,
    la ligne reste telle quelle (le journal garde la vérité). */
 export function rewriteLineFor(line: string, log: LineLog): string {
+  // Rien n'a bougé : le texte du coach reste tel quel (pas de « kg » ajouté ni de liste réécrite).
+  if (sameVals(line, log)) return line;
+  const fixed = patchBareLoad(line);
+  if (fixed) {
+    const out = rewriteLineFor(fixed, log);
+    return out === fixed ? line : out;
+  }
   const full = rewriteVolume(line, log);
   if (full !== line || log.kind !== "load") return full;
   return rewriteLoadList(line, log) ?? line;
@@ -264,7 +290,8 @@ const sameVals = (next: string, log: LineLog) => {
    (volume de tête, parenthèses) ne bouge pas. 10/11 : ces lignes restaient figées. */
 function rewriteLoadList(line: string, log: LineLog): string | null {
   const p = parseLine(line);
-  const isLoad = (t: { k: string; src: string }) => t.k === "load" || t.k === "atload" || ((t.k === "scheme" || t.k === "mult" || t.k === "series") && /kg/i.test(t.src));
+  // « 2x77.5 » sans unité au milieu d'une liste de charges : des reps décimales n'existent pas, c'est une charge.
+  const isLoad = (t: { k: string; src: string }) => t.k === "load" || t.k === "atload" || ((t.k === "scheme" || t.k === "mult" || t.k === "series") && (/kg/i.test(t.src) || /[x×]\s*\d+[.,]\d+\s*$/i.test(t.src)));
   // La plage annoncée (« 90kg - 112,5kg ») reste telle quelle : seules les charges par série sont réécrites.
   const rangeToks = new Set(p.schemes.flatMap(sc => [...(sc.range ?? []), ...sc.items.filter(x => x.rangeStart || x.rangeEnd)].map(x => x.ref?.t)).filter(Boolean));
   const toks = p.toks.filter(t => isLoad(t) && !rangeToks.has(t));
