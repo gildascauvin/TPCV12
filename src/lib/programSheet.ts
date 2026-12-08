@@ -5,6 +5,28 @@
    session et on va sur le Planning, où le bandeau l'ouvre au montage. */
 
 export const OPEN_PROGRAM_SHEET = "tpc:open-program-sheet";
+export const CLOSE_PROGRAM_SHEET = "tpc:close-program-sheet";
+const RETURN_KEY = "tpc_program_return";
+
+/* Retour d'où on vient (08/12/2026, Gildas : « quand je fais retour, je suis censé arriver à la page depuis
+   laquelle j'ai cliqué »). Fiche d'un modèle ouverte depuis ailleurs (Objectifs) : son retour ferme la feuille.
+   Fiche d'un test ouverte depuis un programme : en la refermant, on rouvre ce programme. */
+export function closeProgramSheet() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CLOSE_PROGRAM_SHEET));
+}
+export function rememberProgramReturn(templateId: string) {
+  try { sessionStorage.setItem(RETURN_KEY, JSON.stringify({ id: templateId, at: Date.now() })); } catch { /* stockage indisponible */ }
+}
+/** Lu une fois à la fermeture de la fiche du test : rouvre le programme d'où on venait (30 min au plus). */
+export function takeProgramReturn(): string | null {
+  try {
+    const raw = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY);
+    const r = raw ? JSON.parse(raw) as { id: string; at: number } : null;
+    return r && Date.now() - r.at < 30 * 60_000 ? r.id : null;
+  } catch { return null; }
+}
+/** Ouvrir la fiche d'un test dans Objectifs : événement si on y est déjà, sinon la page avec ?open=. */
+export const OPEN_OBJECTIVE = "tpc:open-objective";
 const KEY = "tpc_program_sheet";
 
 export interface ProgramSheetRequest {

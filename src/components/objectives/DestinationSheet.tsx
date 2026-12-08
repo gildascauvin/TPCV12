@@ -1,5 +1,6 @@
 "use client";
 
+import { lockBodyScroll } from "@/lib/scrollLock";
 import { useEffect, useRef, useState } from "react";
 import { useBreakpoint, sheetWidth, SHEET_OPEN_H } from "@/hooks/useBreakpoint";
 import { SHEET_RADIUS, SHEET_SHADOW, SheetClose, SHEET_BACKDROP } from "@/components/ui/sheetFrame";
@@ -64,13 +65,12 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
   // Feuille tirée : la page derrière ne défile plus.
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockBodyScroll();
     requestAnimationFrame(() => scroller.current?.scrollTo({ top: 0 }));
     // Échap replie, sauf si une fiche est ouverte par-dessus (elle gère son propre retour).
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector('[aria-modal="true"]')) onOpenChange(false); };
     window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+    return () => { unlock(); window.removeEventListener("keydown", onKey); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Comme la feuille de Today (30/11, Gildas) : arrivé en bas de la page, continuer à descendre ouvre la feuille ;

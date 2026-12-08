@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { OPEN_OBJECTIVE, takeProgramReturn, openProgramSheet } from "@/lib/programSheet";
+import { useEffect, useMemo, useState } from "react";
 import { buildSandboxPath } from "@/lib/sandboxFixtures";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -44,6 +45,14 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
   const space: "me" | "tests" = sandboxMode ? "tests" : "me";
   // Carte ou puce d'objectif dans la feuille « Ta destination » : ouvre sa fiche (n force le remontage).
   const [openReq, setOpenReq] = useState<{ m: string | null; n: number }>({ m: openMetric, n: 0 });
+  // Fiche d'un test demandée depuis un programme alors qu'on est déjà sur Objectifs (08/12).
+  useEffect(() => {
+    const on = (e: Event) => { const m = (e as CustomEvent<string>).detail; if (m) setOpenReq(r => ({ m, n: r.n + 1 })); };
+    window.addEventListener(OPEN_OBJECTIVE, on);
+    return () => window.removeEventListener(OPEN_OBJECTIVE, on);
+  }, []);
+  /* Fiche refermée : si elle venait d'un programme, on rouvre ce programme (retour d'où on venait). */
+  const backToProgram = () => { const id = takeProgramReturn(); if (id) openProgramSheet(h => router.push(h), { modele: id }); };
   /* Ta progression (02/12) : la courbe générale, recalculée au jour choisi dans le calendrier (jamais après aujourd'hui). */
   const todayIso = new Date().toISOString().slice(0, 10);
   /* Calendrier à la semaine, le même que le Programme (04/12, Gildas). La semaine choisie se lit comme le lundi
@@ -107,7 +116,7 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
                     sport={sport} sexe={sexe} poidsKg={poidsKg} fixture={testsFixture} onDarkPage light />
                 ) : (
                   <TestsPanel light
-                    layout="objectives" objectives={api}
+                    layout="objectives" objectives={{ ...api, onPageClosed: backToProgram }}
                     ownerId={userId ?? ""} subject={{ subjectUserId: userId ?? "" }} mergeCoach
                     initialData={initialTests}
                     sport={sport} sexe={sexe} poidsKg={poidsKg}

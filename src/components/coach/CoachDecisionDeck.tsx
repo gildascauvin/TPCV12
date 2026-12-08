@@ -1,5 +1,6 @@
 "use client";
 
+import { lockBodyScroll } from "@/lib/scrollLock";
 import { useEffect, useRef, useState } from "react";
 import { DARK_CARD_BG } from "@/lib/theme";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
@@ -42,10 +43,7 @@ export default function CoachDecisionDeck({ items, startId, title, isDecided, re
   const initiallyDecided = useRef(new Set(items.filter(x => isDecided(x.id)).map(x => x.id)));
   const topDecided = top ? isDecided(top.id) && !initiallyDecided.current.has(top.id) : false;
 
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
+  useEffect(() => lockBodyScroll(), []);
 
   // La décision est enregistrée (bouton de la carte OU geste) : la carte part, puis la suivante.
   useEffect(() => {

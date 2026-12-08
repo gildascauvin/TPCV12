@@ -418,9 +418,9 @@ export default function PublicProgramView({ program, coachName }: Props) {
               ringState={top && zr ? { value: planned, zone: { low: zr.zoneLow, high: zr.zoneHigh } } : undefined}
               alert={suggestion && targetSession ? { border: `${severityColor}40`, glow: severityColor!, text: `${suggestion.icon} ${autoregHeadline(suggestion.dir)}\n${autoregAdvice(suggestion.dir, planned)}` } : undefined}
               onAddSession={() => {}} onComplete={() => {}} onEdit={() => {}} onWellness={() => {}}
-              columnStyle={{ border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 6px 18px rgba(0,0,0,0.05)" }}
+              /* Séance épurée (08/12, Gildas : « le style des programmes comme le Planning ») : mêmes feuilles. */
               renderSession={c => (
-                <WeekSessionCard key={c.id} session={c} hideActions cardStyle={{ cursor: "default" }}
+                <WeekSessionCard key={c.id} session={c} hideActions flat cardStyle={{ cursor: "default", boxShadow: "0 6px 18px rgba(0,0,0,0.06)" }}
                   adjustPct={suggestion && c === top ? suggestion.reco : null}
                   onComplete={() => {}} onEdit={() => {}} />
               )}

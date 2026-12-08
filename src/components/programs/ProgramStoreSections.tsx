@@ -7,7 +7,6 @@ import { SPORT_CATEGORIES, EXTRA_CATEGORIES, OTHER_CATEGORY, programSportEmoji }
 import { programCover } from "@/lib/programCovers";
 import { sportShortLabel, DEFAULT_SHORT_LABEL } from "@/lib/sportShortLabel";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { useFollowedObjectives } from "@/lib/objectivesClient";
 import { serveFamily } from "@/lib/programServes";
 import type { MetricKey } from "@/lib/testNorms";
 
@@ -199,7 +198,8 @@ function ServeTags({ p, mine, light = false }: { p: LibraryProgram; mine: string
 
 export function TemplateSections({ userSport, onSelect }: { userSport?: string | null; onSelect: (p: LibraryProgram) => void }) {
   const { isMd } = useBreakpoint();
-  const mine = useFollowedObjectives();
+  /* 08/12 : plus de 🎯 « tes objectifs » sur les tags : le sportif ne suit plus d'objectif depuis P4. */
+  const mine: string[] | null = null;
   const [programs, setPrograms] = useState<LibraryProgram[] | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [query, setQuery] = useState("");

@@ -964,3 +964,6 @@ Pourquoi : simplifier (Gildas : « la simplicité est la clé ») et viser l'act
 
 ## 08/12/2026 Séance en direct : lignes d'haltéro lues comme séries
 Gildas ne voyait plus les cases de série ni la jauge de ressenti sur sa séance « SN/ FS » : 4 lignes sur 6 n'étaient pas découpées (« Front squat 3x3 110 » sans kg, complexe « 3x(1+1) … + snatch 60kg 65kg 70kg » rejeté par la règle des deux exercices, « 2x77.5 » sans kg). Rien n'avait été retiré du code : c'était l'écriture de ses lignes. `liveSets.ts` élargi (charge nue en fin de ligne = kg, « + » toléré dans un complexe, schéma à décimale = charge) et une ligne qui ne bouge pas n'est plus réécrite.
+
+## 08/12/2026 Objectifs suivis retirés des programmes, feuilles stables, retour d'où on vient
+Retours de Gildas après la séance épurée : les pages programmes proposaient encore de suivre des objectifs (limite de 3) que l'onglet Objectifs n'affiche plus depuis P4 ; l'encart de fin de séance « Elle fait avancer tes objectifs » lisait ces mêmes objectifs (rebranché sur les tests datés) ; les feuilles du bas sautaient (glisser accroché en cours de défilement) et laissaient défiler la page derrière (overflow hidden inefficace sur iOS → `lockBodyScroll`) ; style des programmes aligné sur le Planning ; retour Objectifs ↔ programme vers la page d'origine.

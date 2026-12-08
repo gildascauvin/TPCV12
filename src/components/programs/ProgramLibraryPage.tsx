@@ -4,7 +4,8 @@ import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import { isThePerfClubProgram, revealLabel, NOT_STARTED_LABEL } from "@/lib/programReveal";
 import { effectiveAnchor, addDaysStr } from "@/lib/programSchedule";
 import { Skel } from "@/components/ui/Skeleton";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { closeProgramSheet } from "@/lib/programSheet";
 import { useRouter } from "next/navigation";
 import type { Program, CoachAthlete, ProgramAssignment } from "@/types";
 import ProgramCriteriaModal, { type ProgramMeta } from "./ProgramCriteriaModal";
@@ -15,7 +16,6 @@ import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { DARK_CARD_BG } from "@/lib/theme";
 import ProgramTemplateDetail from "./ProgramTemplateDetail";
 import { weaknessForMetric } from "@/lib/objectives";
-import { rememberProgramObjective } from "@/components/objectives/FollowProgramObjectives";
 import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
 import { programWeekIndex } from "@/lib/programAssignment";
 import ProgramBuilderModal from "./ProgramBuilderModal";
@@ -174,10 +174,11 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
     setLoading(false);
   }
 
+  const directTemplate = useRef<string | null>(null);
   useEffect(() => { fetchPrograms(); }, []);
   useEffect(() => {
     if (!openTemplateId) return;
-    loadLibrary().then(list => { const t = list.find(x => x.id === openTemplateId); if (t) setStep({ type: "detail", program: t }); }).catch(() => {});
+    loadLibrary().then(list => { const t = list.find(x => x.id === openTemplateId); if (t) { directTemplate.current = t.id; setStep({ type: "detail", program: t }); } }).catch(() => {});
   }, [openTemplateId]);
 
   // « Modifier » depuis la fiche programme du bandeau : l'éditeur s'ouvre directement.
@@ -398,7 +399,13 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
       <ProgramTemplateDetail
         program={p}
         role={coachSide ? "coach" : "athlete"}
-        onBack={() => setStep({ type: "list" })}
+        onBack={() => {
+          // Ouverte depuis ailleurs (fiche d'un test, lien) : le retour y ramène, la feuille se ferme.
+          const direct = embedded && directTemplate.current === p.id;
+          directTemplate.current = null;
+          setStep({ type: "list" });
+          if (direct) closeProgramSheet();
+        }}
         onCustomize={() => openTemplate(p)}
         onStart={async () => {
           if (sandboxMode) { gate(() => {}); return; }
@@ -473,7 +480,6 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
           if (isEdit) await updateProgram(id!, name, template);
           else id = await saveProgram(name, template, step.meta) ?? undefined;
           await fetchPrograms();
-          if (id && step.meta.objective) rememberProgramObjective(id, step.meta.objective);
           if (id) setStep({ type: "assign", programId: id, programName: name });
           else closeOrList();
         }}

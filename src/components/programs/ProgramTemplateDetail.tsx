@@ -134,7 +134,7 @@ export default function ProgramTemplateDetail({ program: p, role, onBack, onStar
               <h2 style={h2}>Il fait progresser</h2>
               {coach ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{serves.map(sv => <ServeTag key={sv.metric} label={sv.label} />)}</div>
-              ) : <ServeObjectiveCards serves={serves} weeks={p.weeks_count} />}
+              ) : <ServeObjectiveCards serves={serves} programId={p.id} />}
             </>
           )}
 

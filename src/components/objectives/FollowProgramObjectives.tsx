@@ -5,33 +5,24 @@ import { createPortal } from "react-dom";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import posthog from "@/lib/ph";
 import { createClient } from "@/lib/supabase/client";
-import { programServes, serveLine } from "@/lib/programServes";
 import { refreshFollowedObjectives } from "@/lib/objectivesClient";
 import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
 import { defById } from "@/lib/objectives";
-import type { ProgramTemplate } from "@/types";
 
 /* Suivre des objectifs depuis un programme ou une carte (P2-P3, 24/11/2026).
    - Démarrage d'un programme (bibliothèque, générateur, import, ajout depuis /p/) : « Suivre aussi ses
      objectifs ? », cases cochées dans la limite des 3, échéance = fin du programme. L'objectif choisi dans le
      générateur (« Pour quel objectif ? ») passe en premier.
    - Déjà 3 objectifs suivis : on propose sur place lequel remplacer (plus besoin de changer d'onglet).
-   Déclenché par PROGRAM_STARTED, FOLLOW_OBJECTIVE (carte « + » quand c'est plein) ou ?suivre=<programId>. */
+   Depuis le 08/12 : seulement FOLLOW_OBJECTIVE (sandbox, ObjectivesHub sans `noFollow`) ; plus d'offre au démarrage
+   d'un programme ni via ?suivre= (le sportif ne suit plus d'objectif depuis P4, voir planning-editeur). */
 
-export const PROGRAM_STARTED = "tpc:program-started";
 export const FOLLOW_OBJECTIVE = "tpc:follow-objective";
 import { useSheetDismiss } from "@/hooks/useSheetDismiss";
 import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
 
-export function notifyProgramStarted(programId: string) {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PROGRAM_STARTED, { detail: { programId } }));
-}
 export function notifyFollowObjective(metric: string, weeks: number) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FOLLOW_OBJECTIVE, { detail: { metric, weeks } }));
-}
-/** Objectif choisi dans le générateur pour un programme créé (lu au démarrage de ce programme). */
-export function rememberProgramObjective(programId: string, metric: string) {
-  try { sessionStorage.setItem(`tpc_program_objective_${programId}`, metric); } catch { /* stockage indisponible */ }
 }
 
 const MAX = 3;
@@ -72,34 +63,22 @@ export default function FollowProgramObjectives() {
     posthog.capture("program_objectives_offered", { count: items.length, slots, replace: slots <= 0 });
   }
 
-  async function prepare(programId: string) {
-    const supabase = createClient();
-    const { data, error } = await supabase.from("programs").select("name, weeks_count, template").eq("id", programId).maybeSingle();
-    if (error || !data) { if (error) console.error("[objectifs programme] lecture", error.message); return; }
-    let chosen: string | null = null;
-    try { chosen = sessionStorage.getItem(`tpc_program_objective_${programId}`); sessionStorage.removeItem(`tpc_program_objective_${programId}`); } catch { /* idem */ }
-    const serves = programServes(data.template as ProgramTemplate).slice(0, 3).map(s => ({ metric: s.metric as string, label: s.label, line: serveLine(s) }));
-    const m = chosen?.startsWith("metric:") ? chosen.slice(7) : null;
-    const items: Item[] = m ? [serves.find(s => s.metric === m) ?? { metric: m, label: METRIC_DISPLAY[m as MetricKey]?.name ?? m, line: "L'objectif choisi pour ce programme" }, ...serves.filter(s => s.metric !== m)] : serves;
-    await open({ name: data.name as string, weeks: Math.max(1, Number(data.weeks_count) || 8), items });
-  }
-
   useEffect(() => {
-    const onStart = (e: Event) => { const id = (e as CustomEvent<{ programId: string }>).detail?.programId; if (id) prepare(id); };
     const onFollow = (e: Event) => {
       const d = (e as CustomEvent<{ metric: string; weeks: number }>).detail;
       if (d?.metric) open({ name: null, weeks: d.weeks || 8, items: [{ metric: d.metric, label: METRIC_DISPLAY[d.metric as MetricKey]?.name ?? d.metric, line: "" }] });
     };
-    window.addEventListener(PROGRAM_STARTED, onStart);
+    /* 08/12 : plus d'offre « Suivre aussi ses objectifs ? » au démarrage d'un programme. Depuis P4 (30/11) le
+       sportif ne suit plus d'objectif (onglet Objectifs = tests prévus dans ses séances, `noFollow`) : l'offre
+       écrivait dans `objectives` des objectifs que l'app n'affiche plus. Reste le remplacement depuis la sandbox. */
     window.addEventListener(FOLLOW_OBJECTIVE, onFollow);
-    return () => { window.removeEventListener(PROGRAM_STARTED, onStart); window.removeEventListener(FOLLOW_OBJECTIVE, onFollow); };
+    return () => { window.removeEventListener(FOLLOW_OBJECTIVE, onFollow); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const id = search?.get("suivre");
     if (!id) return;
-    prepare(id);
     const params = new URLSearchParams(search.toString());
     params.delete("suivre");
     router.replace(params.toString() ? `${pathname}?${params}` : pathname);

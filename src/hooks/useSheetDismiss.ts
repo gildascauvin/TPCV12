@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { lockBodyScroll } from "@/lib/scrollLock";
 
 /* Feuille modale qu'on ferme en la glissant vers le bas (30/11/2026, Gildas : « le même comportement que Today ») :
    la feuille suit le doigt depuis la poignée, ou depuis le contenu quand il est en haut ; au relâcher, elle se ferme
@@ -29,13 +30,23 @@ export function useSheetDismiss(onClose: () => void, active = true) {
   };
 
   useEffect(() => { if (!active) setDy(0); }, [active]);
+  useEffect(() => (active ? lockBodyScroll() : undefined), [active]); // la page derrière ne défile plus
   useEffect(() => {
     const el = contentRef.current; if (!el || !active) return;
-    let y0: number | null = null, on = false;
-    const onStart = (e: TouchEvent) => { y0 = e.touches[0]?.clientY ?? null; on = false; };
+    /* 08/12 (Gildas : « ça saute / clignote ») : la feuille ne suit le doigt que si le contenu était DÉJÀ en haut
+       au début du geste. Avant, un défilement lancé (ou le rebond iOS, scrollTop négatif) qui atteignait le haut
+       en cours de geste accrochait la feuille depuis le point de départ : elle sautait de toute la distance. */
+    let y0: number | null = null, on = false, topAtStart = false;
+    const prevOverscroll = el.style.overscrollBehaviorY;
+    el.style.overscrollBehaviorY = "contain"; // pas de défilement de la page derrière ni de rebond qui se bat avec la feuille
+    const onStart = (e: TouchEvent) => { y0 = e.touches[0]?.clientY ?? null; on = false; topAtStart = el.scrollTop <= 0; };
     const onMove = (e: TouchEvent) => {
       const y = e.touches[0]?.clientY; if (y0 === null || y === undefined) return;
-      if (!on) { if (el.scrollTop > 0 || y - y0 < 6) return; on = true; begin(y0); }
+      if (!on) {
+        if (!topAtStart || el.scrollTop > 0) { topAtStart = false; return; }
+        if (y - y0 < 6) return;
+        on = true; begin(y);
+      }
       e.preventDefault(); move(y);
     };
     const onEnd = (e: TouchEvent) => { if (on) end(e.changedTouches[0]?.clientY ?? y0 ?? 0, false); y0 = null; on = false; };
@@ -43,7 +54,7 @@ export function useSheetDismiss(onClose: () => void, active = true) {
     el.addEventListener("touchmove", onMove, { passive: false });
     el.addEventListener("touchend", onEnd);
     el.addEventListener("touchcancel", onEnd);
-    return () => { el.removeEventListener("touchstart", onStart); el.removeEventListener("touchmove", onMove); el.removeEventListener("touchend", onEnd); el.removeEventListener("touchcancel", onEnd); };
+    return () => { el.style.overscrollBehaviorY = prevOverscroll; el.removeEventListener("touchstart", onStart); el.removeEventListener("touchmove", onMove); el.removeEventListener("touchend", onEnd); el.removeEventListener("touchcancel", onEnd); };
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handle = {

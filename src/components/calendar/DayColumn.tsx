@@ -357,10 +357,10 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
       {curveMode ? (
         /* Même format que les étiquettes de la frise : jour en petit, numéro dessous ; aujourd'hui en orange. */
         <div style={{ textAlign: "center", padding: "14px 0 8px", fontFamily: "var(--font-mono), monospace", color: isToday ? "#ff8a55" : "#fff" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", opacity: isToday ? 1 : 0.6 }}>
-            {format(date, "EEE", { locale: fr }).replace(".", "")}
+          <div style={{ fontSize: hideDayNumber ? 13 : 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", opacity: isToday || hideDayNumber ? 1 : 0.6 }}>
+            {format(date, hideDayNumber ? "EEEE" : "EEE", { locale: fr }).replace(".", "")}
           </div>
-          <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.15 }}>{date.getDate()}</div>
+          {!hideDayNumber && <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.15 }}>{date.getDate()}</div>}
         </div>
       ) : (
         <DayColumnHeader date={date} sessions={sessions} todayStr={todayStr} hideDayNumber={hideDayNumber} noRing />

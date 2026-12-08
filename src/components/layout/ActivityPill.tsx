@@ -20,7 +20,7 @@ import { SHEET_RADIUS, SHEET_SHADOW, SheetClose, SHEET_BACKDROP, SHEET_IN } from
 import ProgramSheet from "@/components/layout/ProgramSheet";
 import DestinationSheet from "@/components/objectives/DestinationSheet";
 import ProgramPreview from "@/components/layout/ProgramPreview";
-import { OPEN_PROGRAM_SHEET, takeProgramSheetRequest, type ProgramSheetRequest } from "@/lib/programSheet";
+import { OPEN_PROGRAM_SHEET, CLOSE_PROGRAM_SHEET, takeProgramSheetRequest, type ProgramSheetRequest } from "@/lib/programSheet";
 
 /* Bandeau d'activité (2026-10-04, POC poc-element-activation-v5.html v14) : pilule du header et
    bannière du Planning fusionnées en un bandeau pleine largeur, tout en haut de l'écran, identique
@@ -354,6 +354,8 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
       setOpen(true);
     };
     window.addEventListener(OPEN_PROGRAM_SHEET, showLib);
+    const hide = () => setOpen(false);
+    window.addEventListener(CLOSE_PROGRAM_SHEET, hide);
     window.addEventListener(OPEN_QUICKADD, show);
     window.addEventListener(OPEN_ACTIVITY_DRAWER, show);
     (window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill = ((window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill ?? 0) + 1;
@@ -363,6 +365,7 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
     if (pending) { setLibReq(r => ({ ...pending, n: r.n + 1 })); setOpen(true); }
     return () => {
       window.removeEventListener(OPEN_PROGRAM_SHEET, showLib);
+      window.removeEventListener(CLOSE_PROGRAM_SHEET, hide);
       window.removeEventListener(OPEN_QUICKADD, show);
       window.removeEventListener(OPEN_ACTIVITY_DRAWER, show);
       (window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill = Math.max(0, ((window as unknown as { __tpcActivityPill?: number }).__tpcActivityPill ?? 1) - 1);
