@@ -1,6 +1,5 @@
 "use client";
 
-import { pressable } from "@/lib/pressable";
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -8,8 +7,8 @@ import DiffGauge from "@/components/calendar/DiffGauge";
 import { DraggableExerciseLine } from "@/components/calendar/DraggablePlanning";
 import ShareButton from "@/components/sessions/ShareButton";
 import { hasUnseenAttachment } from "@/components/sessions/UnseenDot";
-import { ExerciseLinesBox, SessionSynthesis, exerciseViews } from "@/components/sessions/ExerciseLineView";
-import { validDecision } from "@/lib/autoregDecisionRecord";
+import { ExerciseLinesBox, exerciseViews } from "@/components/sessions/ExerciseLineView";
+import { doneMeta as doneMetaOf } from "@/lib/sessionMeta";
 import { isLive, liveElapsedMs, formatChrono } from "@/lib/liveSession";
 import type { Session } from "@/types";
 import DoneBurst, { useJustDone } from "@/components/sessions/DoneBurst";
@@ -66,7 +65,9 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
   const views = flashLines && flashLines.length === exercises.length
     ? exerciseViews(exercises, null).map((v, i) => (flashLines[i] !== exercises[i] ? { ...v, original: flashLines[i] } : v))
     : exerciseViews(exercises, previewPct);
-  const decidedOriginal = validDecision(session)?.original?.notes ?? null;
+  /* Séance épurée (07-08/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : un seul cadre, plus de bandeau de synthèse
+     (les pastilles barrées disent ce qui a changé) ni de pastille « Prévu / Terminé ». */
+  const doneMeta = doneMetaOf(session);
   const gaugeValue = session.done ? (session.rpe ?? null) : (session.target_difficulty ?? null);
   const exerciseSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   function handleExerciseDragEnd(e: DragEndEvent) {
@@ -87,47 +88,37 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
       style={{
         position: "relative",
         background: "#fff",
-        border: session.done ? "1px solid rgba(45,125,22,0.16)" : "1px solid rgba(212,64,0,0.16)",
         boxShadow: "0 10px 28px rgba(0,0,0,0.06)",
-        padding: 18, borderRadius: 24,
+        borderRadius: 24, overflow: "hidden",
         transition: "transform 0.14s ease, box-shadow 0.2s ease, filter 0.14s ease",
         animation: justDone ? "sessionDone 0.7s ease" : undefined,
       }}
       onClick={() => { if (!concealed) onEdit(session); }}
     >
       {justDone && <DoneBurst />}
-      {/* 1. Name + badge */}
-      <div data-sheet-peek="" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-        <span style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 700, color: "#171b1f", lineHeight: 1.2, letterSpacing: "-0.02em" }}>
-          {session.name}
-        </span>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-          <span style={{
-            fontFamily: "var(--font-mono), monospace",
-            fontSize: 10, fontWeight: 700, padding: "4px 10px", borderRadius: 999, whiteSpace: "nowrap",
-            background: session.done ? "rgba(47,158,68,.13)" : "rgba(212,64,0,0.10)",
-            color: session.done ? "#2f9e44" : "#d44000",
-          }}>
-            {session.done ? "Terminé" : live ? `● En cours · ${formatChrono(liveElapsedMs(session))}` : statusLabel ?? "Prévu"}
-          </span>
-          {!concealed && !hideShare && <ShareButton
-            resourceType="session"
-            buildSnapshot={() => ({
-              name: session.name,
-              done: session.done,
-              difficulty: gaugeValue,
-              exercises,
-              authorName,
-            })}
-            title={session.name}
-            text={exercises.length ? `${exercises.length} exercice${exercises.length > 1 ? "s" : ""}` : undefined}
-          />}
+      <div data-sheet-peek="" style={{ padding: "22px 22px 12px", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 800, color: "#171b1f", lineHeight: 1.15, letterSpacing: "-0.02em" }}>{session.name}</div>
+          {(live || statusLabel) && (
+            <span style={{ display: "inline-block", marginTop: 6, fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, padding: "4px 10px", borderRadius: 999, whiteSpace: "nowrap", background: "rgba(212,64,0,0.10)", color: "#d44000" }}>
+              {live ? `● En cours · ${formatChrono(liveElapsedMs(session))}` : statusLabel}
+            </span>
+          )}
+          {doneMeta && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 600, color: "#8a8f94", marginTop: 4 }}>{doneMeta}</div>}
         </div>
+        {!concealed && !hideShare && (
+          <div style={{ flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+            <ShareButton
+              resourceType="session"
+              buildSnapshot={() => ({ name: session.name, done: session.done, difficulty: gaugeValue, exercises, authorName })}
+              title={session.name}
+              text={exercises.length ? `${exercises.length} exercice${exercises.length > 1 ? "s" : ""}` : undefined}
+            />
+          </div>
+        )}
       </div>
 
-      {/* Synthèse de l'ajustement, sous le titre : aperçu en cours, ou décision déjà appliquée. */}
-      {!concealed && <SessionSynthesis notes={session.notes} adjustPct={previewPct} originalNotes={decidedOriginal} style={{ marginBottom: 12 }} />}
-
+      <div style={{ padding: "0 22px 20px" }}>
       {/* Plus de barre de difficulté sur l'Accueil (06/11, Gildas) : l'anneau de décision porte déjà la séance. */}
 
       {/* 3. Exercise display list — drag & drop, même composant que /week et /coach/planning */}
@@ -141,7 +132,7 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
           <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700, color: "#8a8f94" }}>🔒 {concealed}</div>
         </div>
       ) : exercises.length > 0 && (
-        <div style={{ marginBottom: 12, border: "1px solid rgba(0,0,0,.075)", borderRadius: 16, overflow: "hidden" }}>
+        <div style={{ margin: "0 -12px 12px" }}>
           <DndContext sensors={exerciseSensors} onDragEnd={handleExerciseDragEnd}>
             {exercises.map((ex, i) => {
               const unseen = viewer === "coach"
@@ -163,20 +154,11 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
       {/* 4. Résultat (séance faite) : durée et difficulté réelle, sans bouton — un tap dessus rouvre
           la saisie du résultat pour le corriger (2026-10-02). */}
       {session.done && (session.duration || session.rpe) ? (
-        <div {...pressable(onComplete ? () => onComplete(session) : null)} onClick={e => { e.stopPropagation(); onComplete?.(session); }} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, cursor: "pointer" }}>
-          {session.duration ? (
-            <div style={{ background: "#f7f8f9", borderRadius: 16, padding: "9px 8px", textAlign: "center" }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 22, fontWeight: 700, color: "#d44000", letterSpacing: "-0.02em", lineHeight: 1 }}>{session.duration}</div>
-              <div style={{ fontSize: 9, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginTop: 4 }}>MIN</div>
-            </div>
-          ) : <div />}
-          {session.rpe ? (
-            <div style={{ background: "#f7f8f9", borderRadius: 16, padding: "9px 8px", textAlign: "center" }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 22, fontWeight: 700, color: "#d44000", letterSpacing: "-0.02em", lineHeight: 1 }}>{session.rpe}</div>
-              <div style={{ fontSize: 9, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginTop: 4 }}>DIFF.</div>
-            </div>
-          ) : <div />}
-        </div>
+        onComplete ? (
+          <button onClick={e => { e.stopPropagation(); onComplete(session); }} style={{ width: "100%", border: "none", background: "none", color: "#8a8f94", fontSize: 12.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline", padding: "2px 0" }}>
+            Corriger le résultat
+          </button>
+        ) : null
       ) : session.done || !onComplete ? null : isFuture ? null : (
         /* 5. Actions — aujourd'hui : Démarrer (+ « Déjà faite ? ») ; jour passé : Terminer. Jamais
            sur un jour futur (on ne termine pas une séance qui n'a pas eu lieu). Dupliquer vit
@@ -213,6 +195,7 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

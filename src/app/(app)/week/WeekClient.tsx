@@ -793,8 +793,8 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     if (!el) return;
     flashDayCard(el);
     if (isLg) { scrollIntoViewX(el); return; }
-    // Colonne mobile : sous la courbe repliée collée en haut (≈ 56 px).
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
+    // Colonne mobile : sous la frise repliée collée en haut (≈ 56 px, + 30 px d'événements depuis le 08/12).
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 104, behavior: "smooth" });
   }
 
   /* Rendu d'un jour (carte DayColumn complète, avec la décision du jour sur "Aujourd'hui") —

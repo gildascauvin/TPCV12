@@ -129,7 +129,8 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
   /* Frise d'événements au-dessus des barres (04/12, POC) : grande vue et mobile seulement. */
   /* Masquée les semaines sans événement (04/12) : pas de ligne vide. */
   const anyEvent = rawDays.some(d => (d.events ?? []).length > 0);
-  const LANE = !anyEvent ? 0 : variant === "grid" ? 42 : variant === "band" ? 30 : 0;
+  /* Séance épurée E (08/12/2026) : la frise collée en haut (compact) garde aussi les événements. */
+  const LANE = !anyEvent ? 0 : variant === "grid" ? 42 : variant === "band" || variant === "compact" ? 30 : 0;
   const [openEv, setOpenEv] = useState<string | null>(null);
   const aligned = variant === "grid" || variant === "mini";
   const col = aligned ? (W - 6 * gap) / 7 : 0;

@@ -576,9 +576,10 @@ interface CardProps {
   large?: boolean;
   /* Séance en direct : contenu posé entre la ligne et la démo (cases des séries, lib/liveSets). */
   belowLine?: React.ReactNode;
+  dark?: boolean;
 }
 
-function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiveEdit, onDeleteEmpty, onDelete, attachments, authorRole, authorName, onUpdateAttachments, isPanelOwner, requestPanel, releasePanel, ownerId, testSubject, sessionDate, large = false, belowLine }: CardProps) {
+function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiveEdit, onDeleteEmpty, onDelete, attachments, authorRole, authorName, onUpdateAttachments, isPanelOwner, requestPanel, releasePanel, ownerId, testSubject, sessionDate, large = false, belowLine, dark = false }: CardProps) {
   const { isMd } = useBreakpoint();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: line.id });
   const [open, setOpen] = useState<"media" | "comments" | null>(null);
@@ -956,8 +957,9 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
     <div
       ref={setNodeRef}
       style={{
-        background: "#fff", border: large ? "none" : "1px solid rgba(0,0,0,.08)", borderRadius: 12,
-        padding: large ? "4px 0" : "9px 10px", marginBottom: large ? 0 : 6,
+        /* Séance épurée (07/12/2026) : des lignes entre filets, plus une carte bordée par exercice. */
+        background: dark ? "transparent" : "#fff", border: "none", borderBottom: large ? "none" : "1px solid rgba(0,0,0,.07)", borderRadius: 0,
+        padding: large ? "4px 0" : "10px 2px", marginBottom: 0,
         transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1,
       }}
     >
@@ -984,7 +986,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
         ) : (
           <div
             onClick={() => { setDraftText(line.text); closeClickTok(); onStartEdit(); }}
-            style={{ flex: 1, minWidth: 0, fontSize: large ? 22 : 13.5, fontWeight: large ? 700 : 650, color: "#2c3236", cursor: "text", whiteSpace: "pre-wrap", wordBreak: "break-word", lineHeight: large ? 1.7 : undefined }}
+            style={{ flex: 1, minWidth: 0, fontSize: large ? 22 : 13.5, fontWeight: large ? 700 : 650, color: dark ? "#fff" : "#2c3236", cursor: "text", whiteSpace: "pre-wrap", wordBreak: "break-word", lineHeight: large ? 1.7 : undefined }}
           >
             {/* Même rendu enrichi que partout dans l'app ; chaque pastille et chaque nom ouvrent
                l'éditeur de token sur le texte brut qu'ils représentent, un clic ailleurs ouvre le texte. */}
@@ -1056,10 +1058,10 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
 
       {/* Séance en direct : la démo (ou l'illustration) en grand sous l'exercice. */}
       {large && belowLine}
-      {large && !editing && <DemoBlock text={line.text} />}
+      {large && !dark && !editing && <DemoBlock text={line.text} />}
       {/* Séance en direct : les actions du menu ⋯ en boutons visibles, mêmes blocs ouverts. */}
       {large && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8, marginTop: 14 }}>
+        <div style={dark ? { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 } : { display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8, marginTop: 14 }}>
           {([
             { key: "media", label: hasMedia ? "📷 Vidéo ✓" : "📷 Vidéo", on: open === "media" || hasMedia, act: () => setOpen(o => (o === "media" ? null : "media")) },
             { key: "comments", label: commentCount > 0 ? `💬 ${commentCount}` : "💬 Commentaire", on: open === "comments" || commentCount > 0, act: () => setOpen(o => (o === "comments" ? null : "comments")) },
@@ -1068,7 +1070,11 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
             <button
               key={b.key}
               onClick={b.act}
-              style={{
+              style={dark ? {
+                padding: "7px 12px", borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                border: b.on ? "1px solid rgba(255,138,85,.7)" : "1px solid rgba(255,255,255,.18)",
+                background: b.on ? "rgba(255,138,85,.14)" : "rgba(255,255,255,.06)", color: b.on ? "#ffb08a" : "rgba(255,255,255,.85)", whiteSpace: "nowrap",
+              } : {
                 padding: "11px 6px", borderRadius: 12, fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit",
                 border: b.on ? "1px solid rgba(212,64,0,.45)" : "1px dashed rgba(212,64,0,.35)",
                 background: b.on ? "rgba(212,64,0,.08)" : "#fff", color: "#d44000",
@@ -1383,9 +1389,11 @@ interface Props {
      ni composeur — mêmes tokens, médias, commentaires et tests que l'éditeur complet. */
   focusIndex?: number;
   focusSlot?: React.ReactNode;
+  /* Séance en direct sur fond sombre (07/12/2026, POC « Séance épurée ») : la démo est en tête d'écran. */
+  dark?: boolean;
 }
 
-export default function ExerciseBlockEditor({ value, onChange, authorRole, authorName, initialMedia, onMediaChange, sessionDate, testSubject, disableLiveTestSync, focusIndex, focusSlot }: Props) {
+export default function ExerciseBlockEditor({ value, onChange, authorRole, authorName, initialMedia, onMediaChange, sessionDate, testSubject, disableLiveTestSync, focusIndex, focusSlot, dark }: Props) {
   const [lines, setLines] = useState<Line[]>(() =>
     value.split("\n").filter(l => l.trim()).map(text => ({ id: crypto.randomUUID(), text }))
   );
@@ -1481,19 +1489,16 @@ export default function ExerciseBlockEditor({ value, onChange, authorRole, autho
     return Object.fromEntries(lines.map((l, i) => [l.id, ctxs[i]]));
   })();
   return (
-    <div style={{ border: focused ? "none" : "1.5px solid rgba(0,0,0,.08)", borderRadius: 16, background: "#fff", overflow: "visible" }}>
-      {!focused && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#fafafa", borderBottom: "1px solid rgba(0,0,0,.06)", borderRadius: "16px 16px 0 0" }}>
-        <span style={{ fontSize: 13, fontWeight: 700, color: "#202428" }}>Exercices de la séance</span>
-        <span style={{ fontSize: 11, color: "#8a8f94" }}>{lines.length} exercice{lines.length !== 1 ? "s" : ""}</span>
-      </div>}
+    <div style={{ background: dark ? "transparent" : "#fff", overflow: "visible" }}>
 
-      <div style={{ padding: focused ? 0 : 11 }}>
+      <div>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={lines.map(l => l.id)} strategy={verticalListSortingStrategy}>
             {shownLines.map(l => (
               <ExerciseCard
                 key={l.id}
                 large={focused}
+                dark={focused && dark}
                 belowLine={focusSlot}
                 line={l}
                 lineCtx={lineCtxById[l.id]}
@@ -1524,12 +1529,12 @@ export default function ExerciseBlockEditor({ value, onChange, authorRole, autho
           </SortableContext>
         </DndContext>
 
-        {!focused && <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 8px" }}>
-          <span style={{ color: "#d7d7d7", flexShrink: 0 }}><GripIcon /></span>
+        {!focused && <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 2px" }}>
+          <span aria-hidden style={{ color: "#d44000", flexShrink: 0, fontSize: 16, fontWeight: 800, width: 14, textAlign: "center" }}>+</span>
           <div style={{ flex: 1 }}>
             <TokenInput
               value={draft} onChange={setDraft} onCommit={addLine}
-              placeholder="Écris un exercice, Entrée pour l'ajouter…"
+              placeholder="Ajouter un exercice"
               isPanelOwner={openPanelId === "composer"}
               requestPanel={() => setOpenPanelId("composer")}
               releasePanel={() => releasePanelFor("composer")}

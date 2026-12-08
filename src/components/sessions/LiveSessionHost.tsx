@@ -42,6 +42,7 @@ function cellValue(log: LineLog, v: number): string {
 }
 
 const ExerciseBlockEditor = dynamic(() => import("@/components/sessions/ExerciseBlockEditor"));
+import { DemoHero } from "@/components/sessions/ExerciseDemo";
 const CompleteModal = dynamic(() => import("@/components/sessions/CompleteModal"));
 
 /* Séance en direct (2026-10-02, POC seance-live) — monté une fois dans le layout (app), côté sportif.
@@ -266,14 +267,14 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
   const setCells = log ? (
 
                       <div style={{ marginTop: 12, marginBottom: 12 }}>
-                        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 6 }}>
+                        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.55)", marginBottom: 6 }}>
                           {unit} par série · {Math.min(log.done, nSets)} / {nSets} faite{log.done > 1 ? "s" : ""}
                         </div>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                           {log.vals.map((v, i) => {
                             if (i >= nSets) {
                               return (
-                                <div key={i} aria-label={`Série ${i + 1}, retirée`} style={{ minWidth: 56, minHeight: 58, padding: "6px 8px", borderRadius: 12, boxSizing: "border-box", border: "1.5px dashed rgba(0,0,0,.14)", color: "#9a9ea1", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "var(--font-mono), monospace", textDecoration: "line-through" }}>
+                                <div key={i} aria-label={`Série ${i + 1}, retirée`} style={{ minWidth: 56, minHeight: 58, padding: "6px 8px", borderRadius: 12, boxSizing: "border-box", border: "1.5px dashed rgba(255,255,255,.2)", color: "rgba(255,255,255,.45)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "var(--font-mono), monospace", textDecoration: "line-through" }}>
                                   <span style={{ fontSize: 10.5, fontWeight: 700 }}>S{i + 1} ✕</span>
                                   <span style={{ fontSize: 14, fontWeight: 800 }}>{cellValue(log, v)}</span>
                                 </div>
@@ -287,12 +288,12 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
                             const pv = elitePreview && elitePreview.idx === safeIdx && i >= log.done ? elitePreview.log : null;
                             const teased = !!pv && (i >= activeCount(pv) || pv.vals[i] !== v);
                             const sign = o == null ? " +" : changed ? ((log.kind === "pace" ? v < o : v > o) ? " ↑" : " ↓") : "";
-                            const bg = isDone ? "#1f2428" : changed ? "rgba(212,64,0,.10)" : "#f4f4f2";
-                            const color = isDone ? "#fff" : changed ? "#d44000" : "#1f2428";
+                            const bg = isDone ? "#fff" : changed ? "rgba(255,138,85,.16)" : "rgba(255,255,255,.08)";
+                            const color = isDone ? "#171b1f" : changed ? "#ffb08a" : "#fff";
                             let border = "1.5px solid transparent";
-                            if (cur) border = "2px solid #171b1f";
+                            if (cur) border = "2px solid #fff";
                             if (isDone && changed) border = "2px solid #d44000";
-                            if (skip) border = "1.5px dashed rgba(0,0,0,.28)";
+                            if (skip) border = "1.5px dashed rgba(255,255,255,.3)";
                             if (teased) border = "1.5px dashed rgba(212,64,0,.55)";
                             if (editSet === i) border = "2px solid #ff8a55";
                             return (
@@ -302,7 +303,7 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
                                 onKeyDown={isDone ? e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setEditSet(editSet === i ? null : i); } } : undefined}
                                 aria-label={`Série ${i + 1}, ${valueTxt(log, v)}${skip ? ", non notée" : isDone ? ", faite" : cur ? ", en cours" : ", à faire"}${changed ? ", ajustée" : ""}`}
                                 style={{ minWidth: 56, minHeight: 58, padding: "6px 8px", borderRadius: 12, boxSizing: "border-box", background: bg, color, border, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: "var(--font-mono), monospace", cursor: isDone ? "pointer" : undefined }}>
-                                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".04em", color: isDone ? "rgba(255,255,255,.75)" : changed ? "#d44000" : "#8a8f94" }}>
+                                <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: ".04em", color: isDone ? "#62686e" : changed ? "#ffb08a" : "rgba(255,255,255,.55)" }}>
                                   {teased ? "Elite" : skip ? `S${i + 1} –` : `${isDone ? "✓ " : ""}S${i + 1}${sign}`}
                                 </span>
                                 {changed && <s style={{ fontSize: 10.5, fontWeight: 500, opacity: 0.6 }}>{cellValue(log, o!)}</s>}
@@ -448,13 +449,20 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
             )}
 
             <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "0 16px 12px" }}>
-              <div style={{ background: "#fff", color: "#171b1f", borderRadius: 24, padding: 18 }}>
+              {/* Séance épurée (07/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : plus de carte blanche ; la démo en tête
+                 teintée par la décision, l'exercice en grand sur le fond sombre, pastilles toujours touchables. */}
+              <div style={{ color: "#fff", ["--exl-text" as string]: "#fff", ["--exl-muted" as string]: "rgba(255,255,255,.6)", ["--exl-line" as string]: "rgba(255,255,255,.16)", ["--exl-ghost" as string]: "rgba(255,255,255,.10)", ["--exl-tap" as string]: "1px dashed rgba(255,255,255,.4)" }}>
                 {lines.length > 0 ? (
                   <>
-                    <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 6 }}>
-                      Exercice {safeIdx + 1} / {lines.length}
+                    <div style={{ margin: "0 -16px 4px" }}>
+                      <DemoHero text={lines[safeIdx] ?? ""}>
+                        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.8)" }}>
+                          {safeIdx + 1} sur {lines.length}
+                        </div>
+                      </DemoHero>
                     </div>
                     <ExerciseBlockEditor
+                      dark
                       key={`${live.id}-${editorRev}`}
                       focusIndex={safeIdx}
                       value={live.notes ?? ""}
@@ -469,7 +477,7 @@ export default function LiveSessionHost({ userId, userName, elite = true }: { us
                   </>
                 ) : (
                   <>
-                    <div style={{ fontSize: 13, color: "#62686e", marginBottom: 10 }}>Pas encore d&apos;exercice : ajoute-les ici, ils s&apos;enregistrent dans la séance.</div>
+                    <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", marginBottom: 10 }}>Pas encore d&apos;exercice : ajoute-les ici, ils s&apos;enregistrent dans la séance.</div>
                     <ExerciseBlockEditor
                       key={`${live.id}-empty`}
                       value=""

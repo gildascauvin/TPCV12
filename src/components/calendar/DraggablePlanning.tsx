@@ -76,6 +76,7 @@ export function DraggableSessionCard<T extends SessionLike>({ session, onComplet
       cardStyle={style}
       decisionGauge={decisionGauge}
       adjustPct={previewPct}
+      flat
       renderExerciseLine={(_line, index, view) => (
         <DraggableExerciseLine
           key={index} sessionId={session.id} index={index}

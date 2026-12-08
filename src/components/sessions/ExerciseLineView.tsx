@@ -20,10 +20,12 @@ import { bestExerciseMatch, CATEGORY_FAMILY, CATEGORY_LABEL, type ExerciseCatego
 import { findNameSpans } from "@/lib/exerciseAutocomplete";
 import { adjustNotes, describeChange } from "@/lib/sessionLevers";
 import { resolveLineMedia, useDemoPrefs } from "@/lib/demoPrefs";
-import { DemoThumb } from "@/components/sessions/ExerciseDemo";
+import { DemoThumb, THUMB_FILTER, ThumbTint, FAMILY_IMG } from "@/components/sessions/ExerciseDemo";
+
 
 const C = {
-  text: "#1f2428", muted: "#7b7f82", line: "rgba(0,0,0,.09)", ghost: "#f4f4f2",
+  /* Variables : la séance en direct (fond sombre, 07/12/2026) les redéfinit sur son conteneur. */
+  text: "var(--exl-text, #1f2428)", muted: "var(--exl-muted, #7b7f82)", line: "var(--exl-line, rgba(0,0,0,.09))", ghost: "var(--exl-ghost, #f4f4f2)",
   accent: "#d44000", accentDim: "rgba(212,64,0,.10)", name: "#2980b9", nameDim: "#ebf5fb",
   ok: "#1f9d55", warn: "#f28a00", danger: "#c81e1e",
   // points et barres de séries : orange de la charte, transparent pour rester discret ; une série
@@ -163,6 +165,7 @@ function chipStyle(c: Chip, z: typeof SIZES.normal, changed: boolean, active: bo
     fontFamily: MONO, fontSize: z.chip, fontWeight: 700, borderRadius: 7, padding: z.chip > 12 ? "2px 9px" : "1px 7px",
     background: C.ghost, color: C.text, whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: "100%", lineHeight: 1.35,
     cursor: clickable ? "pointer" : undefined,
+    ...(clickable ? { outline: "var(--exl-tap, none)", outlineOffset: -1 } : null),
   };
   if (active) return { ...base, background: C.accent, color: "#fff" };
   if (changed) return { ...base, background: C.accentDim, color: C.accent };
@@ -273,6 +276,14 @@ export function ExerciseLineView({ text, original, ctx, compact = false, size, a
   const icon = (c: ExerciseCategory | null) => {
     if (media && sizeKey === "large") return null;
     if (media) return <DemoThumb media={media} text={text} size={thumbSize} editable={!!onTokenClick} />;
+    const fam = c && !noMedia && role !== "header" ? FAMILY_IMG[c] : undefined;
+    if (fam && sizeKey !== "large") return (
+      <span aria-hidden style={{ position: "relative", width: thumbSize, height: thumbSize, borderRadius: thumbSize / 4, overflow: "hidden", flexShrink: 0, display: "block", background: "#2a2f34" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/illustrations/${fam}.jpg`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: THUMB_FILTER }} />
+        <ThumbTint />
+      </span>
+    );
     if (sizeKey !== "large") return <div style={{ width: thumbSize, flexShrink: 0, display: "flex", justifyContent: "center" }}>{iconBox(c)}</div>;
     return iconBox(c);
   };

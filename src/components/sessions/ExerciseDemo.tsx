@@ -14,6 +14,12 @@ import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { alternativesFor, ytFrame, ytThumb, type LineMedia, type DemoItem } from "@/lib/exerciseDemos";
 import type { DemoSheetDetail } from "@/lib/demoSheetEvent";
 import { DEMO_SHEET_EVENT, LINE_MEDIA_EVENT, demoKeyOf, imageKeyOf, openDemoSheet, resolveLineMedia, setDemoPref, useDemoPrefs } from "@/lib/demoPrefs";
+import { bestExerciseMatch, type ExerciseCategory } from "@/lib/exerciseBank";
+
+/* Vignettes (07/12/2026, POC « Séance épurée ») : démos et illustrations en noir et blanc, teintées par la
+   séance qui les contient si --tpc-tint est posé (aucune carte ne le pose depuis le 08/12). */
+export const THUMB_FILTER = "grayscale(1) contrast(1.15)";
+export const ThumbTint = () => <span aria-hidden style={{ position: "absolute", inset: 0, background: "var(--tpc-tint, transparent)", mixBlendMode: "multiply", opacity: 0.45, pointerEvents: "none" }} />;
 
 function stop(e: React.SyntheticEvent) { e.stopPropagation(); e.preventDefault(); }
 
@@ -29,13 +35,14 @@ export function DemoThumb({ media, text, size, editable }: { media: LineMedia; t
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     openDemoSheet(text, editable, r.top + window.scrollY);
   };
-  const common: React.CSSProperties = { border: 0, padding: 0, cursor: "pointer", background: "#000", overflow: "hidden", flexShrink: 0, display: "block" };
+  const common: React.CSSProperties = { position: "relative", border: 0, padding: 0, cursor: "pointer", background: "#000", overflow: "hidden", flexShrink: 0, display: "block" };
   if (media.kind === "image") {
     return (
       <button type="button" onClick={open} onPointerDown={e => e.stopPropagation()} aria-label={media.label} title={media.label}
         style={{ ...common, width: size, height: size, borderRadius: size / 4, boxShadow: "inset 0 0 0 1px rgba(0,0,0,.08)" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={media.src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <img src={media.src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: THUMB_FILTER }} />
+        <ThumbTint />
       </button>
     );
   }
@@ -47,7 +54,8 @@ export function DemoThumb({ media, text, size, editable }: { media: LineMedia; t
           <button key={i} type="button" onClick={open} onPointerDown={e => e.stopPropagation()} aria-label="Voir les démos"
             style={{ ...common, position: "absolute", top: i * off, left: i * off, width: s, height: s, borderRadius: s / 4, boxShadow: i ? "0 0 0 2px #fff" : undefined }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ytThumb(it.yt)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.15)", display: "block" }} />
+            <img src={ytThumb(it.yt)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.15)", display: "block", filter: THUMB_FILTER }} />
+            <ThumbTint />
             {i === 1 && <PlayDot s={Math.max(11, s * 0.36)} />}
           </button>
         ))}
@@ -59,9 +67,44 @@ export function DemoThumb({ media, text, size, editable }: { media: LineMedia; t
     <button type="button" onClick={open} onPointerDown={e => e.stopPropagation()} aria-label={`Voir la démo : ${it.label}`} title={it.label}
       style={{ ...common, position: "relative", width: size, height: size, borderRadius: size / 4 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={ytThumb(it.yt)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.15)", display: "block" }} />
+      <img src={ytThumb(it.yt)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.15)", display: "block", filter: THUMB_FILTER }} />
+      <ThumbTint />
       <PlayDot s={Math.max(12, size * 0.35)} />
     </button>
+  );
+}
+
+/* Ligne sans démo (07/12/2026, POC « Séance épurée ») : l'illustration de sa famille, au même traitement
+   noir et blanc que les démos, à la place du picto. Pas d'image pour les tests (le picto reste). */
+export const FAMILY_IMG: Partial<Record<ExerciseCategory, string>> = {
+  halt: "halterophilie", legs: "powerlifting", push: "gym", pull: "crossfit", core: "mobilite", plio: "pliometrie",
+  sprint: "sprint", cardio: "course", warm: "echauffement", skill: "collectif",
+};
+
+/** Séance en direct sur fond sombre (07/12/2026) : la démo (ou l'illustration de la famille) en tête,
+    noir et blanc, fondue dans le fond. « ▶ Démo » ouvre la vidéo comme avant. */
+export function DemoHero({ text, children }: { text: string; children?: React.ReactNode }) {
+  useDemoPrefs();
+  const media = resolveLineMedia(text);
+  const cat = bestExerciseMatch(text)?.cat;
+  const src = media?.kind === "image" ? media.src : media ? ytFrame(media.items[0].yt) : cat && FAMILY_IMG[cat] ? `/illustrations/${FAMILY_IMG[cat]}.jpg` : null;
+  return (
+    <div style={{ position: "relative", height: 230, overflow: "hidden", background: "#1a1f24" }}>
+      {src && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: THUMB_FILTER }} />
+        </>
+      )}
+      <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(20,24,27,.15) 0%, rgba(20,24,27,0) 40%, rgba(20,24,27,.95) 100%)" }} />
+      {media && media.kind !== "image" && (
+        <button type="button" onClick={e => { stop(e); openDemoSheet(text, false); }}
+          style={{ position: "absolute", right: 14, top: 14, border: 0, borderRadius: 999, padding: "7px 12px", background: "rgba(255,255,255,.92)", color: "#171b1f", fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+          ▶ Démo
+        </button>
+      )}
+      <div style={{ position: "absolute", left: 18, right: 18, bottom: 12 }}>{children}</div>
+    </div>
   );
 }
 

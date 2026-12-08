@@ -1,10 +1,13 @@
 "use client";
 
+import { createContext, useContext } from "react";
+
 import { pressable } from "@/lib/pressable";
 import MiniScoreArc from "@/components/ui/MiniScoreArc";
-import { ExerciseLineView, ExerciseLinesBox, SessionSynthesis, exerciseViews, type ExerciseLineViewData } from "@/components/sessions/ExerciseLineView";
-import { validDecision, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
+import { ExerciseLineView, ExerciseLinesBox, exerciseViews, type ExerciseLineViewData } from "@/components/sessions/ExerciseLineView";
+import { doneMeta as doneMetaOf } from "@/lib/sessionMeta";
 import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 import EmptyDayCard from "@/components/sessions/EmptyDayCard";
 import SessionRing, { RestDayRing, type SessionRingSession, type SessionRingState } from "@/components/calendar/SessionRing";
 import AlertBox from "@/components/calendar/AlertBox";
@@ -37,6 +40,11 @@ function formLabel(score: number | null) {
 /* Forme minimale commune à `Session` (sportif) et `CoachViewSession` (coach) — permet à DayColumn/
    WeekSessionCard d'être littéralement le même composant sur /week et /coach/planning, chacun avec
    son propre type concret (générique T), sans dupliquer le rendu. */
+/* Séance épurée E (08/12/2026, Gildas) : sur le Planning, l'encart de décision du jour (« Plan cohérent »,
+   « Alléger recommandé » + boutons) passe sous le titre de la séance principale du jour au lieu de flotter
+   au-dessus. DayColumn le fournit, WeekSessionCard l'affiche si la séance est la bonne. */
+const DayAlertSlot = createContext<{ sessionId: string; node: React.ReactNode } | null>(null);
+
 export interface SessionLike {
   id: string;
   date: string;
@@ -118,7 +126,9 @@ export function DayColumnHeader({ date, sessions, todayStr, todayRing, ringState
 
 /* ─── Week session card (v59 POC exact layout) — extrait de WeekClient.tsx pour être réutilisé
    à l'identique par /coach/planning et par l'aperçu programme de l'onboarding (WeekPreviewStep.tsx). ─── */
-export function WeekSessionCard<T extends SessionLike>({ session, onComplete, onEdit, dragHandleProps, cardRef, cardStyle, renderExerciseLine, hideActions, decisionGauge, onStart, liveLabel, adjustPct, originalNotes }: {
+export function WeekSessionCard<T extends SessionLike>({ session, onComplete, onEdit, dragHandleProps, cardRef, cardStyle, renderExerciseLine, hideActions, decisionGauge, onStart, liveLabel, adjustPct, originalNotes, flat }: {
+  /* Planning (/week, /coach/planning) : section de la carte du jour, sans cadre propre. */
+  flat?: boolean;
   session: T;
   onComplete: (s: T) => void;
   /* Séance en direct (2026-10-02) : Démarrer / Reprendre (séance du jour à faire, côté sportif). */
@@ -154,13 +164,16 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
 }) {
   const exercises = session.notes ? session.notes.split("\n").filter(Boolean) : [];
   const views = exerciseViews(exercises, adjustPct);
-  const synthOriginal = originalNotes !== undefined ? originalNotes : validDecision(session as { date: string; autoreg_decision?: AutoregDecisionRecord | null })?.original?.notes ?? null;
+  void originalNotes;
   const isFuture = session.date > format(new Date(), "yyyy-MM-dd");
+  const doneMeta = doneMetaOf(session);
   // Séance d'un programme ThePerfClub au-delà de J+7 (2026-10-05) : exercices floutés, pas d'ouverture.
   const concealed = session.concealed ?? null;
   // Single gauge: rpe if done, target_difficulty if planned
   const gaugeValue = session.done ? (session.rpe ?? null) : (session.target_difficulty ?? null);
   const justDone = useJustDone(session.done);
+  const daySlot = useContext(DayAlertSlot);
+  const dayAlert = flat && daySlot?.sessionId === session.id ? daySlot.node : null;
 
   return (
     <div
@@ -168,9 +181,10 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
       className="tpc-press"
       style={{
         position: "relative",
-        border: session.done ? "1px solid rgba(45,125,22,0.16)" : "1px solid rgba(212,64,0,0.16)",
-        background: "#fff", borderRadius: 16, padding: "10px 11px",
-        cursor: concealed ? "default" : "pointer", boxShadow: "0 2px 10px rgba(0,0,0,0.045)",
+        /* Séance épurée E (08/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : sur le Planning (flat), une feuille blanche
+           posée sur le fond sombre, sans carte du jour autour, avec un vrai titre. */
+        background: "#fff", borderRadius: flat ? 20 : 16, overflow: "hidden",
+        cursor: concealed ? "default" : "pointer", boxShadow: flat ? "none" : "0 2px 10px rgba(0,0,0,0.045)",
         transition: "transform .14s ease, box-shadow .2s ease, filter .14s ease",
         animation: justDone ? "sessionDone 0.7s ease" : undefined,
         ...cardStyle,
@@ -178,9 +192,8 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
       onClick={() => { if (!concealed) onEdit(session); }}
     >
       {justDone && <DoneBurst radius={16} size={48} />}
-      {/* 1. Name + badge */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 5, marginBottom: 8 }}>
-        {dragHandleProps && !concealed && (
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 6, padding: flat ? "16px 18px 10px" : "10px 11px 6px" }}>
+        {dragHandleProps && !concealed && !flat && (
           <span
             {...dragHandleProps}
             title="Glisser vers un autre jour"
@@ -188,16 +201,23 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
           >⠿</span>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.25, color: "#171b1f", letterSpacing: "-0.025em", wordBreak: "break-word" }}>
-            {session.name}
-          </div>
-          {/* Plus de pastille (06/11, Gildas) : le statut est dans l'anneau du jour. Reste l'indication « en cours ». */}
+          <div style={{ fontFamily: flat ? "var(--font-display)" : undefined, fontSize: flat ? 16.5 : 13, fontWeight: 800, lineHeight: flat ? 1.2 : 1.25, color: "#171b1f", letterSpacing: "-0.025em", wordBreak: "break-word" }}>{session.name}</div>
           {liveLabel && !session.done && (
             <span style={{ display: "inline-block", marginTop: 4, fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, padding: "3px 7px", borderRadius: 999, whiteSpace: "nowrap", background: "rgba(212,64,0,0.10)", color: "#d44000" }}>● {liveLabel}</span>
           )}
+          {doneMeta && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: flat ? 11 : 10, fontWeight: 600, color: "#8a8f94", marginTop: 3 }}>{doneMeta}</div>}
         </div>
+        {/* Feuille du Planning : la poignée passe à droite, le titre s'aligne sur les lignes. */}
+        {dragHandleProps && !concealed && flat && (
+          <span
+            {...dragHandleProps}
+            title="Glisser vers un autre jour"
+            style={{ cursor: "grab", touchAction: "none", color: "#c7ccd1", fontSize: 13, flexShrink: 0, padding: "2px 0 0 6px", userSelect: "none" as const, lineHeight: 1 }}
+          >⠿</span>
+        )}
       </div>
-      {!concealed && <SessionSynthesis notes={session.notes} adjustPct={adjustPct} originalNotes={synthOriginal} compact style={{ marginBottom: 8 }} />}
+      <div style={{ padding: flat ? "0 18px 12px" : "0 11px 10px" }}>
+      {dayAlert && <div style={{ cursor: "default" }} onClick={e => e.stopPropagation()}>{dayAlert}</div>}
 
       {/* 2. Single gauge — jauge de décision interactive si une suggestion cible cette séance,
          DiffGauge statique sinon (no label) */}
@@ -218,7 +238,7 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
           <div style={{ marginTop: 7, fontSize: 11, fontWeight: 700, color: "#8a8f94" }}>🔒 {concealed}</div>
         </div>
       ) : exercises.length > 0 && (
-        <div style={{ marginBottom: 8, borderRadius: 12, overflow: "hidden", background: "#f7f7f7", border: "1px solid rgba(0,0,0,.07)" }}>
+        <div style={{ margin: flat ? "0 -9px 4px" : "0 -9px 8px" }}>
           {exercises.map((ex, i) => renderExerciseLine ? (
             <div key={i}>{renderExerciseLine(ex, i, views[i])}</div>
           ) : (
@@ -234,14 +254,9 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
           termine pas une séance qui n'a pas eu lieu). Aujourd'hui : Démarrer + « Déjà faite ? ».
           Jour passé : Terminer. Dupliquer vit désormais dans le tiroir d'édition. */}
       {!hideActions && session.done && (session.duration || session.rpe) ? (
-        <div {...pressable(() => onComplete(session))} onClick={e => { e.stopPropagation(); onComplete(session); }} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, cursor: "pointer" }}>
-          {[{ v: session.duration, l: "MIN", c: "#d44000" }, { v: session.rpe, l: "DIFF.", c: "#d44000" }].map(t => t.v ? (
-            <div key={t.l} style={{ background: "#f7f8f9", borderRadius: 8, padding: "5px 4px", textAlign: "center" }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: t.c, lineHeight: 1 }}>{t.v}</div>
-              <div style={{ fontSize: 8.5, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", color: "#8a8f94", marginTop: 3 }}>{t.l}</div>
-            </div>
-          ) : <div key={t.l} />)}
-        </div>
+        <button onClick={e => { e.stopPropagation(); onComplete(session); }} style={{ width: "100%", border: "none", background: "none", color: "#8a8f94", fontSize: 10.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline", padding: 0 }}>
+          Corriger le résultat
+        </button>
       ) : !hideActions && !session.done && !isFuture && (
         <div onClick={e => e.stopPropagation()}>
           {onStart ? (
@@ -269,6 +284,7 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -321,19 +337,34 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
   const score = wellness?.score ?? null;
   const rule = loadRule(sessions, ctx);
   const showEmptyToday = isToday && sessions.length === 0 && !!emptyToday && !hideAddSession;
+  const topSession = [...sessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
+  const alertInSession = curveMode && !!alert && !!topSession;
+  const alertSlot = alertInSession ? { sessionId: topSession.id, node: <AlertBox alert={alert!} actions={alertActions} /> } : null;
 
   return (
     <div ref={columnRef} className="week-col-width" style={{
       position: "relative",
-      background: "#fff",
-      border: isToday ? "1.5px solid #d44000" : "1px solid rgba(0,0,0,0.08)",
-      borderRadius: 24, padding: 16,
-      boxShadow: isToday ? "0 0 0 0 transparent, 0 8px 24px rgba(212,64,0,.08)" : "0 6px 18px rgba(0,0,0,0.05)",
+      /* Séance épurée E (08/12/2026) : sur le Planning (curveMode), plus de carte du jour ; le jour est un
+         titre centré sur le fond sombre, dans l'axe des étiquettes de la frise. */
+      background: curveMode ? "transparent" : "#fff",
+      border: curveMode ? "none" : isToday ? "1.5px solid #d44000" : "1px solid rgba(0,0,0,0.08)",
+      borderRadius: 24, padding: curveMode ? 0 : 16,
+      boxShadow: curveMode ? "none" : isToday ? "0 0 0 0 transparent, 0 8px 24px rgba(212,64,0,.08)" : "0 6px 18px rgba(0,0,0,0.05)",
       scrollSnapAlign: "start",
       transition: "transform 0.22s ease, box-shadow 0.22s ease",
       ...columnStyle,
     }}>
-      <DayColumnHeader date={date} sessions={sessions} todayStr={todayStr} hideDayNumber={hideDayNumber} noRing />
+      {curveMode ? (
+        /* Même format que les étiquettes de la frise : jour en petit, numéro dessous ; aujourd'hui en orange. */
+        <div style={{ textAlign: "center", padding: "14px 0 8px", fontFamily: "var(--font-mono), monospace", color: isToday ? "#ff8a55" : "#fff" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", opacity: isToday ? 1 : 0.6 }}>
+            {format(date, "EEE", { locale: fr }).replace(".", "")}
+          </div>
+          <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.15 }}>{date.getDate()}</div>
+        </div>
+      ) : (
+        <DayColumnHeader date={date} sessions={sessions} todayStr={todayStr} hideDayNumber={hideDayNumber} noRing />
+      )}
 
       {/* Load rule card — remplacé par l'alerte wellness/décision quand un cas notable est détecté
          (prioritaire), sinon par le conseil récupération quand recoveryAdvice est fourni (aperçu
@@ -341,7 +372,7 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
          pastille pulsants (copie exacte de CoachAthleteCard.tsx, showBadge) — la carte du jour reste
          blanche, comme /week et /coach/planning en vrai. */}
       {curveMode ? (
-        alert ? <AlertBox alert={alert} actions={alertActions} /> : null
+        alert && !alertInSession ? <AlertBox alert={alert} actions={alertActions} /> : null
       ) : alert ? (
         <AlertBox alert={alert} actions={alertActions} lead={<DayRing date={date} sessions={sessions} todayStr={todayStr} todayRing={todayRing} ringState={ringState} restRecup={wellness?.score ?? null} size={84} locked={lockDecision} />} />
       ) : recoveryAdvice ? (
@@ -368,18 +399,22 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
       )}
 
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: curveMode ? 10 : 6 }}>
         {showEmptyToday && (
           <EmptyDayCard inline perspective={emptyPerspective} onAddFree={() => onAddSession(dstr)} onProgram={onProgram} />
         )}
-        {sessions.map(s => renderSession ? renderSession(s) : (
-          <WeekSessionCard key={s.id} session={s} onComplete={onComplete} onEdit={onEdit} onDuplicate={onDuplicate} />
-        ))}
+        <DayAlertSlot.Provider value={alertSlot}>
+          {sessions.map(s => renderSession ? renderSession(s) : (
+            <WeekSessionCard key={s.id} session={s} onComplete={onComplete} onEdit={onEdit} onDuplicate={onDuplicate} />
+          ))}
+        </DayAlertSlot.Provider>
         {!hideAddSession && !showEmptyToday && (
           <div {...pressable(() => onAddSession(dstr))}
             data-tour="add-session-btn"
             onClick={e => { e.stopPropagation(); onAddSession(dstr); }}
-            style={{ border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11, cursor: "pointer", fontWeight: 700, transition: "background-color .15s ease, border-color .15s ease" }}
+            style={curveMode
+              ? { border: "1px dashed rgba(255,255,255,.28)", color: "rgba(255,255,255,.78)", background: "transparent", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11.5, cursor: "pointer", fontWeight: 700 }
+              : { border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11, cursor: "pointer", fontWeight: 700, transition: "background-color .15s ease, border-color .15s ease" }}
           >
             + Ajouter une séance
           </div>
@@ -388,7 +423,7 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
            (2026-10-05), la carte de charge au-dessus dit déjà que c'est un jour de repos. */}
         {!hideAddSession && !showEmptyToday && sessions.length === 0 && onProgram && (
           <div style={{ textAlign: "center", marginTop: 4 }}>
-            <button type="button" onClick={e => { e.stopPropagation(); onProgram(); }} style={{ border: "none", background: "none", cursor: "pointer", color: "#8a8f94", fontSize: 10.5, fontWeight: 700, textDecoration: "underline", fontFamily: "inherit" }}>
+            <button type="button" onClick={e => { e.stopPropagation(); onProgram(); }} style={{ border: "none", background: "none", cursor: "pointer", color: curveMode ? "rgba(255,255,255,.55)" : "#8a8f94", fontSize: 10.5, fontWeight: 700, textDecoration: "underline", fontFamily: "inherit" }}>
               Ou démarrer un programme
             </button>
           </div>

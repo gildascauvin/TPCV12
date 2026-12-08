@@ -919,7 +919,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
     if (!el) return;
     flashDayCard(el);
     if (isLg) { scrollIntoViewX(el); return; }
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72, behavior: "smooth" });
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 104, behavior: "smooth" });
   }
 
   /* Décision du jour d'un sportif : UN calcul pour la carte « Aujourd'hui » et la courbe (01/12/2026). */
