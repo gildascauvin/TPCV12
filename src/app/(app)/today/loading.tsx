@@ -108,7 +108,7 @@ export default function Loading() {
       </div>
 
       {/* Mobile : feuille du bas repliée (HomeSheet), nom de la séance visible. */}
-      <div className="skt-sheet" style={{ position: "fixed", left: 0, right: 0, bottom: 0, height: 180, zIndex: 40, background: "#f1f0ee", borderRadius: "24px 24px 0 0", boxShadow: "0 -18px 44px rgba(0,0,0,.45)", overflow: "hidden" }}>
+      <div className="skt-sheet" style={{ position: "fixed", left: 0, right: 0, bottom: 0, height: 180, zIndex: 40, background: "#fff", borderRadius: "24px 24px 0 0", boxShadow: "0 -18px 44px rgba(0,0,0,.45)", overflow: "hidden" }}>
         <div style={{ height: 28, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span style={{ width: 42, height: 5, borderRadius: 999, background: "rgba(0,0,0,.18)" }} />
         </div>

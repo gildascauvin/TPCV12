@@ -55,9 +55,9 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
     const d = drag.current; drag.current = null;
     if (!d) return;
     if (!d.moved) { setDragH(null); if (tapToggles) onOpenChange(!open); return; }
-    const b = bounds(), h = Math.max(b.min, Math.min(b.max, d.h - (y - d.y)));
-    const v = (y - d.y) / Math.max(1, Date.now() - d.t);   // px/ms, > 0 = vers le bas
-    const next = v < -.35 ? true : v > .35 ? false : h > (b.min + b.max) / 2;
+    const off = y - d.y, v = off / Math.max(1, Date.now() - d.t);   // px/ms, > 0 = vers le bas
+    /* Même seuil que les autres feuilles (useSheetDismiss) : 120 px ou un geste vif suffisent. */
+    const next = openRef.current ? !(off > 120 || v > .5) : (off < -120 || v < -.5);
     setDragH(null);
     onOpenChange(next);
   };
@@ -115,13 +115,17 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
   /* Contenu tiré vers le bas depuis son haut (feuille ouverte) : la feuille suit le doigt et se replie. */
   useEffect(() => {
     const el = scroller.current; if (!el) return;
-    let y0: number | null = null, active = false;
-    const onStart = (e: TouchEvent) => { y0 = e.touches[0]?.clientY ?? null; active = false; };
+    /* 09/12 (Gildas : « elle se replie pas exactement comme les autres ») : même règle que useSheetDismiss, la feuille
+       ne suit le doigt que si le contenu était déjà en haut au début du geste, et part d'où est le doigt (avant,
+       un défilement qui atteignait le haut en cours de geste faisait sauter la feuille de toute la distance). */
+    let y0: number | null = null, active = false, topAtStart = false;
+    const onStart = (e: TouchEvent) => { y0 = e.touches[0]?.clientY ?? null; active = false; topAtStart = el.scrollTop <= 0; };
     const onMove = (e: TouchEvent) => {
       const y = e.touches[0]?.clientY; if (y0 === null || y === undefined || !openRef.current) return;
       if (!active) {
-        if (el.scrollTop > 0 || y - y0 < 6) return;
-        active = true; begin(y0);
+        if (!topAtStart || el.scrollTop > 0) { topAtStart = false; return; }
+        if (y - y0 < 6) return;
+        active = true; begin(y);
       }
       e.preventDefault();
       move(y);
@@ -163,7 +167,7 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
             </span>
           </div>
         </div>
-        <div ref={scroller} style={{ flex: 1, minHeight: 0, overflowY: open ? "auto" : "hidden", overscrollBehavior: "contain", scrollbarWidth: "none", padding: `10px 16px ${NAV_CLEAR}` }}>
+        <div ref={scroller} style={{ flex: 1, minHeight: 0, overflowY: open ? "auto" : "hidden", overflowX: "hidden", overscrollBehavior: "contain", scrollbarWidth: "none", padding: `10px 16px ${NAV_CLEAR}` }}>
           {children}
         </div>
       </section>

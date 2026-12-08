@@ -990,6 +990,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                     onReorderExercises={reorderTodayExercises}
                     authorName={profile.name ?? "Toi"}
                     hideGauge={!sheetMode && s.id === autoregTargetTop?.id}
+                    flat={sheetMode}
                   />
                 ))}
                 {/* Rattachée à la pile des séances du jour, même traitement que DayColumn.tsx
@@ -1000,14 +1001,12 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                   <div {...pressable(() => { setAddSessionInitialName(undefined); setShowAddSession(true); })}
                     data-tour="add-session-btn"
                     onClick={() => { setAddSessionInitialName(undefined); setShowAddSession(true); }}
-                    style={{
-                      border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff",
-                      borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11,
-                      cursor: "pointer", fontWeight: 700, marginTop: todaySessions.length > 0 ? 6 : 0,
-                      transition: "background-color .15s ease, border-color .15s ease",
-                    }}
+                    /* 09/12 : même bouton texte que le Planning (séance épurée v6), en sombre sur la feuille blanche. */
+                    role="button" aria-label="Ajouter une séance aujourd'hui"
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, marginTop: 2, color: "#171b1f", background: "transparent", fontSize: 14, cursor: "pointer", fontWeight: 800, letterSpacing: "-0.005em" }}
                   >
-                    + Ajouter une séance
+                    <svg width={13} height={13} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth={2} strokeLinecap="round" /></svg>
+                    Ajouter une séance
                   </div>
                 )}
               </div>

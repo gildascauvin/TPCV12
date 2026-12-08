@@ -20,10 +20,12 @@ import DoneBurst, { useJustDone } from "@/components/sessions/DoneBurst";
    retiré par `body.ath-dark`, contrairement à `.card`/`.ana-card`) : contraste volontaire, contenu
    actionnable qui doit "ressortir" du fond sombre ambiant. Retour explicite de Gildas : "les
    background des séances doivent rester light (même dans le wellness card, partout)". ─── */
-export default function TodaySessionCard({ session, onComplete, onEdit, previewPct, onReorderExercises, authorName, hideGauge, onStart, viewer = "athlete", concealed, flashOriginal, statusLabel, hideShare }: {
+export default function TodaySessionCard({ session, onComplete, onEdit, previewPct, onReorderExercises, authorName, hideGauge, onStart, viewer = "athlete", concealed, flashOriginal, statusLabel, hideShare , flat = false}: {
   /** Onboarding vécu (17/11) : étiquette à la place de « Prévu » (« Séance type »), sans bouton de partage. */
   statusLabel?: string;
   hideShare?: boolean;
+  /** Dans la feuille blanche de l'Accueil (09/12, Gildas : « blanche full ») : pas d'ombre, la carte se fond dans la feuille. */
+  flat?: boolean;
   /* Décision qu'on vient d'appliquer (2026-11-06) : les lignes changées montrent l'ancienne valeur et flashent. */
   flashOriginal?: string | null;
   /* Difficulté que laissait attendre la FC de la séance (physioCompare.ts) : 3e tuile « ♥ CŒUR ». */
@@ -88,7 +90,7 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
       style={{
         position: "relative",
         background: "#fff",
-        boxShadow: "0 10px 28px rgba(0,0,0,0.06)",
+        boxShadow: flat ? "none" : "0 10px 28px rgba(0,0,0,0.06)",
         borderRadius: 24, overflow: "hidden",
         transition: "transform 0.14s ease, box-shadow 0.2s ease, filter 0.14s ease",
         animation: justDone ? "sessionDone 0.7s ease" : undefined,

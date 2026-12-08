@@ -240,7 +240,7 @@ export default function HomeSheet({ height, onHeightChange, onVisibleHeight, chi
   return (
     <div style={{
       position: "fixed", left: 0, right: 0, bottom: bottom ?? 0, height: h, zIndex: 40,
-      background: "#f1f0ee", color: "#171b1f", borderRadius: "24px 24px 0 0",
+      background: "#fff", color: "#171b1f", borderRadius: "24px 24px 0 0", // 09/12 : blanche, plus de gris autour des séances
       boxShadow: "0 -18px 44px rgba(0,0,0,.45)", display: "flex", flexDirection: "column", overflow: "hidden",
       transition: dragging ? "none" : "height .32s cubic-bezier(.22,1,.36,1)",
     }}>
