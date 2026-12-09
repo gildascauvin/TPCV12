@@ -5,6 +5,7 @@ import { openInvite } from "@/components/coach/InviteHost";
 import type { CoachAthlete } from "@/types";
 import { useDisplayedPeriod } from "@/lib/activityStatus";
 import { ActivityStripBar, ActivityStripSkeleton, OPEN_ACTIVITY_DRAWER, useActivityData } from "@/components/layout/ActivityPill";
+import { CLR, FS, FW, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
 
 /* Barre de filtre sportifs — persistante entre les onglets coach (2026-09-24, redesign inspiré du
    POC `poc-coach-context_4.html`, `.athlete-chips`/`.crumb`). Composant purement contrôlé : l'état
@@ -82,7 +83,7 @@ export default function AthleteFilterBar({ athletes, selectedId, onSelect, conte
                 aria-label="Retour au groupe"
                 style={{
                   flexShrink: 0, cursor: "pointer", whiteSpace: "nowrap", height: 34, padding: "0 13px",
-                  borderRadius: 999, fontSize: 13, fontWeight: 700, fontFamily: "inherit",
+                  borderRadius: RADIUS.pill, fontSize: FS.base, fontWeight: FW.bold, fontFamily: "inherit",
                   background: "rgba(255,255,255,.07)", color: "rgba(255,255,255,.88)",
                   border: "1.5px solid rgba(255,255,255,.12)",
                 }}
@@ -93,7 +94,7 @@ export default function AthleteFilterBar({ athletes, selectedId, onSelect, conte
     return (
       <div style={{
         position: "sticky", top: 0, zIndex: 40,
-        background: "rgba(10,14,18,.72)", backdropFilter: "blur(12px)",
+        background: alpha(CLR.night, 0.72), backdropFilter: "blur(12px)",
         borderBottom: active ? "1px solid rgba(255,255,255,.08)" : "1px dashed rgba(255,255,255,.22)",
         padding: "6px 16px",
       }}>
@@ -117,7 +118,7 @@ export default function AthleteFilterBar({ athletes, selectedId, onSelect, conte
     <>
     <div style={{
       position: "sticky", top: 0, zIndex: 40,
-      background: "rgba(10,14,18,.72)", backdropFilter: "blur(12px)",
+      background: alpha(CLR.night, 0.72), backdropFilter: "blur(12px)",
       borderBottom: "1px solid rgba(255,255,255,.08)",
       padding: "12px 16px",
     }}>
@@ -130,11 +131,11 @@ export default function AthleteFilterBar({ athletes, selectedId, onSelect, conte
           onClick={() => onSelect(null)}
           style={{
             flexShrink: 0, cursor: "pointer", whiteSpace: "nowrap",
-            padding: "8px 15px", borderRadius: 999, fontSize: 13, fontWeight: 700,
-            background: selectedId === null ? "linear-gradient(180deg,#f04a08,#d44000)" : "rgba(255,255,255,.07)",
+            padding: "8px 15px", borderRadius: RADIUS.pill, fontSize: FS.base, fontWeight: FW.bold,
+            background: selectedId === null ? GRAD.cta : "rgba(255,255,255,.07)",
             color: selectedId === null ? "#fff" : "rgba(255,255,255,.88)",
             border: selectedId === null ? "1.5px solid transparent" : "1.5px solid rgba(255,255,255,.12)",
-            boxShadow: selectedId === null ? "0 4px 12px rgba(212,64,0,.22)" : "none",
+            boxShadow: selectedId === null ? SHADOW.ctaSm : "none",
           }}
         >
           👥 Groupe
@@ -147,24 +148,24 @@ export default function AthleteFilterBar({ athletes, selectedId, onSelect, conte
               onClick={() => onSelect(a.id)}
               style={{
                 flexShrink: 0, display: "flex", alignItems: "center", gap: 7, cursor: "pointer", whiteSpace: "nowrap",
-                padding: "7px 14px 7px 7px", borderRadius: 999, fontSize: 13, fontWeight: active ? 800 : 600,
+                padding: "7px 14px 7px 7px", borderRadius: RADIUS.pill, fontSize: FS.base, fontWeight: active ? FW.heavy : FW.semibold,
                 border: active ? "1.5px solid transparent" : "1.5px solid rgba(255,255,255,.12)",
-                background: active ? "linear-gradient(180deg,#f04a08,#d44000)" : "rgba(255,255,255,.07)",
+                background: active ? GRAD.cta : "rgba(255,255,255,.07)",
                 color: active ? "#fff" : "rgba(255,255,255,.88)",
-                boxShadow: active ? "0 4px 12px rgba(212,64,0,.22)" : "none",
+                boxShadow: active ? SHADOW.ctaSm : "none",
               }}
             >
               <span style={{
                 position: "relative", width: 22, height: 22, borderRadius: "50%", flexShrink: 0,
-                background: "linear-gradient(135deg,#f04a08,#fb923c)",
+                background: `linear-gradient(135deg,${CLR.accentStrong},${CLR.warn})`,
                 display: "flex", alignItems: "center", justifyContent: "center",
-                fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, color: "#fff",
+                fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, color: "#fff",
               }}>
                 {initials(a.name)}
                 {status && (
                   <span aria-hidden="true" style={{
                     position: "absolute", right: -3, bottom: -3, width: 9, height: 9, borderRadius: "50%",
-                    background: subjectOf(a.id)?.periodActive ? "#3ddc84" : "#5b6168",
+                    background: subjectOf(a.id)?.periodActive ? "#3ddc84" : CLR.text2,
                     border: "2px solid #0d1217",
                     animation: subjectOf(a.id)?.periodActive ? "activityLed 1.8s ease-in-out infinite" : "none",
                   }} />
@@ -179,8 +180,8 @@ export default function AthleteFilterBar({ athletes, selectedId, onSelect, conte
         onClick={openInvite}
         style={{
           flexShrink: 0, cursor: "pointer", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 6,
-          padding: "8px 14px", borderRadius: 999, fontSize: 13, fontWeight: 800, fontFamily: "inherit",
-          background: "transparent", color: "#ff8a55", border: "1.5px dashed rgba(255,138,85,.6)",
+          padding: "8px 14px", borderRadius: RADIUS.pill, fontSize: FS.base, fontWeight: FW.heavy, fontFamily: "inherit",
+          background: "transparent", color: CLR.accentLight, border: `1.5px dashed ${alpha(CLR.accentLight, 0.6)}`,
         }}
       >
         + Inviter

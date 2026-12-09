@@ -19,6 +19,7 @@
 import type { AggBand } from "@/lib/metricCards";
 import { useCountUp } from "@/hooks/useCountUp";
 import { chargeColor, recupColor } from "@/lib/ringColors";
+import { CLR, FW, LS, FONT } from "@/lib/theme";
 
 const A0 = -120, A1 = 120;   // 240° ouverts en bas, même géométrie que les jauges contrainte/monotonie
 
@@ -87,7 +88,7 @@ export default function AggregateGauge({
               <path key={i} d={arcPath(cx, cy, r, A0 + ((end - A0) * i) / n, A0 + ((end - A0) * (i + 1.04)) / n)} fill="none" stroke={pal(0.25 + 0.75 * shownPos * (i + 0.5) / n)} strokeWidth={sw} />
             ))}
             <circle cx={sx.toFixed(2)} cy={sy.toFixed(2)} r={sw / 2} fill={pal(0.25)} />
-            <circle cx={ex.toFixed(2)} cy={ey.toFixed(2)} r={(sw * 0.62).toFixed(1)} fill="#fff" stroke="#0f1318" strokeWidth={Math.max(2, Math.round(sw * 0.24))} />
+            <circle cx={ex.toFixed(2)} cy={ey.toFixed(2)} r={(sw * 0.62).toFixed(1)} fill="#fff" stroke={CLR.ink} strokeWidth={Math.max(2, Math.round(sw * 0.24))} />
           </>;
         })()}
       </svg>
@@ -98,14 +99,14 @@ export default function AggregateGauge({
         display: "flex", flexDirection: "column", alignItems: "center", padding: "0 10px",
       }}>
         <span style={{
-          fontFamily: "var(--font-mono), monospace", fontWeight: 700, lineHeight: 1,
-          letterSpacing: "-0.02em", fontSize: Math.round(size * 0.215), color,
+          fontFamily: FONT.mono, fontWeight: FW.bold, lineHeight: 1,
+          letterSpacing: LS.tight, fontSize: Math.round(size * 0.215), color,
         }}>
           {shownPos === null ? "—" : Math.round(shownPos * 100)}
         </span>
         {showLabel && band && (
           <span style={{
-            fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.06em",
+            fontFamily: FONT.mono, fontWeight: FW.bold, letterSpacing: LS.caps,
             textTransform: "uppercase", textAlign: "center", lineHeight: 1.15, marginTop: 4,
             fontSize: Math.round(size * 0.063), color,
           }}>

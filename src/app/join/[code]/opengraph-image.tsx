@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { OG_SIZE, OgFrame, OgRing, ogFonts, ogIcon, ogPhoto } from "@/lib/og/ogKit";
 import { DEFAULT_ONBOARDING_COVER } from "@/lib/programCovers";
+import { CLR } from "@/lib/theme";
 
 /* Aperçu du lien d'invitation d'un coach (08/11/2026) : qui invite, et ce que le sportif y gagne. */
 export const runtime = "nodejs";
@@ -18,7 +19,7 @@ export default async function Image({ params }: { params: { code: string } }) {
     <OgFrame photo={photo} icon={icon} eyebrow="Invitation"
       title={first ? `${first} t'invite dans son groupe` : "Ton coach t'invite dans son groupe"}
       sub="Ton point forme en 10 secondes, ta séance ajustée chaque jour."
-      ring={<OgRing size={440} value={5} zone={[5, 6]} title={"Fenêtre\noptimale"} glow="#2f9e44" recup={62} charge={45} />} />,
+      ring={<OgRing size={440} value={5} zone={[5, 6]} title={"Fenêtre\noptimale"} glow={CLR.success} recup={62} charge={45} />} />,
     { ...OG_SIZE, fonts },
   );
 }

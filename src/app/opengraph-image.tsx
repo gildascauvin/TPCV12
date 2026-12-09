@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { OG_SIZE, OgFrame, OgRing, ogFonts, ogIcon, ogPhoto } from "@/lib/og/ogKit";
 import { DEFAULT_ONBOARDING_COVER } from "@/lib/programCovers";
+import { CLR } from "@/lib/theme";
 
 /* Aperçu par défaut des liens go.theperfclub.com (08/11/2026) : l'accroche de l'onboarding + l'anneau qui allège. */
 export const runtime = "nodejs";
@@ -14,7 +15,7 @@ export default async function Image() {
     <OgFrame photo={photo} icon={icon} eyebrow="Ton point forme, 10 secondes"
       title="Ton programme ne sait pas que tu as mal dormi. ThePerfClub, si."
       sub="Chaque jour, ta séance s'ajuste à ta forme."
-      ring={<OgRing size={440} value={8} zone={[5, 6]} title={"Gère\nl'effort"} glow="#d44000" recup={19} charge={56} />} />,
+      ring={<OgRing size={440} value={8} zone={[5, 6]} title={"Gère\nl'effort"} glow={CLR.accent} recup={19} charge={56} />} />,
     { ...OG_SIZE, fonts },
   );
 }

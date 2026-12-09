@@ -11,7 +11,7 @@ import ExitFeedback, { exitFeedbackDue, markExitFeedbackSeen } from "./ExitFeedb
 import { PAYWALL_CTA_LABEL } from "./PaywallModal";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 import {
   clearPrimingSource, getCachedPrimingContext, loadPrimingContext, peekPrimingSource,
   primingHitIndex, primingTitles, type PrimingContext,
@@ -98,8 +98,8 @@ export default function PrimingJourneyModal({ mode, billing, setBilling, allowDi
   const columns = isMd && w >= 900;
 
   const ctaBtn: React.CSSProperties = {
-    width: "100%", height: 50, borderRadius: 16, border: "none", background: "#D44000", color: "#fff",
-    fontSize: 14.5, fontWeight: 900, cursor: "pointer",
+    width: "100%", height: 50, borderRadius: RADIUS.block, border: "none", background: CLR.accent, color: "#fff",
+    fontSize: FS.lg, fontWeight: FW.black, cursor: "pointer",
   };
   const cta = native ? (
     <NativePurchasePanel mode={mode} billing={billing} ctaLabel={PAYWALL_CTA_LABEL[mode]}
@@ -109,7 +109,7 @@ export default function PrimingJourneyModal({ mode, billing, setBilling, allowDi
       <button onClick={() => { posthog.capture("paywall_priming_value_next", { plan: mode, source }); onContinue(); }} style={ctaBtn}>
         {PAYWALL_CTA_LABEL[mode]}
       </button>
-      <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,.5)" }}>{PRICING_PRIMING_GUARANTEE_CAPTION}</div>
+      <div style={{ textAlign: "center", fontSize: FS.sm, color: "rgba(255,255,255,.5)" }}>{PRICING_PRIMING_GUARANTEE_CAPTION}</div>
     </>
   );
   /* Fermeture (croix, clic hors modale) : la 1re fois (web et apps), « Qu'est-ce qui te retient ? »
@@ -148,15 +148,15 @@ export default function PrimingJourneyModal({ mode, billing, setBilling, allowDi
   const head = (
     <div>
       <div style={{ maxWidth: 760 }}>
-        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#ff8a55", marginBottom: 12 }}>{titles.eyebrow}</div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: isMd ? 29 : 24, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.18, color: "#fff", textWrap: "balance" as React.CSSProperties["textWrap"], marginBottom: 10 }}>{title}</div>
-        {subText && <div style={{ fontSize: isMd ? 14.5 : 13.5, lineHeight: 1.55, color: "rgba(255,255,255,.62)", maxWidth: 620 }}>{subText}</div>}
+        <div style={{ ...TYPE.eyebrow, color: CLR.accentLight, marginBottom: 12 }}>{titles.eyebrow}</div>
+        <div style={{ fontFamily: FONT.display, fontSize: isMd ? FS["6xl"] : FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.18, color: "#fff", textWrap: "balance" as React.CSSProperties["textWrap"], marginBottom: 10 }}>{title}</div>
+        {subText && <div style={{ fontSize: isMd ? FS.lg : FS.md, lineHeight: 1.55, color: "rgba(255,255,255,.62)", maxWidth: 620 }}>{subText}</div>}
       </div>
       <div style={{ marginTop: 22 }}><RiskTimeline coach={mode === "coach"} /></div>
     </div>
   );
   const closeBtn = allowDismiss && (
-    <button onClick={requestClose} aria-label="Fermer" style={{ position: "absolute", top: 14, right: 14, width: 34, height: 34, borderRadius: "50%", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer", fontSize: 19, color: "rgba(255,255,255,.75)", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 5 }}>×</button>
+    <button onClick={requestClose} aria-label="Fermer" style={{ position: "absolute", top: 14, right: 14, width: 34, height: 34, borderRadius: "50%", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer", fontSize: FS["3xl"], color: "rgba(255,255,255,.75)", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 5 }}>×</button>
   );
 
   /* Mobile : plein écran, titre et frise puis Elite, achat dans le bas fixe. */
@@ -174,7 +174,7 @@ export default function PrimingJourneyModal({ mode, billing, setBilling, allowDi
             </div>
             <div style={{ padding: "14px 16px 20px" }}><PrimingExtras role={mode} /></div>
           </div>
-          <div style={{ flexShrink: 0, padding: "12px 16px 16px", background: "rgba(7,10,13,.88)", borderTop: "1px solid rgba(255,255,255,.08)", display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ flexShrink: 0, padding: "12px 16px 16px", background: alpha(CLR.night, 0.88), borderTop: "1px solid rgba(255,255,255,.08)", display: "flex", flexDirection: "column", gap: 8 }}>
             {cta}
           </div>
         </div>
@@ -187,7 +187,7 @@ export default function PrimingJourneyModal({ mode, billing, setBilling, allowDi
     <div className={exitClass} style={backdrop} onClick={e => { if (allowDismiss && e.target === e.currentTarget) requestClose(); }}>
       <div style={{
         position: "relative", width: "min(980px, 100%)", maxHeight: "calc(100dvh - 48px)",
-        background: DARK_CARD_BG, color: "#fff", border: "1px solid rgba(255,255,255,.16)", borderRadius: 24,
+        background: DARK_CARD_BG, color: "#fff", border: "1px solid rgba(255,255,255,.16)", borderRadius: RADIUS.card,
         boxShadow: "0 40px 120px rgba(0,0,0,.55)", display: "flex", flexDirection: "column", overflow: "hidden",
         animation: "modalIn 0.2s cubic-bezier(0.2,0,0,1)",
       }}>

@@ -4,6 +4,7 @@
    clair (nom blanc), "light" = logo foncé (nom noir). */
 
 import { useId } from "react";
+import { CLR, FW, LS, alpha, FONT } from "@/lib/theme";
 
 const R = 36, LO = 6.8, HI = 8.6, CUR = 7.7;
 const ang = (v: number) => -120 + ((v - 1) / 9) * 240;
@@ -25,13 +26,13 @@ export function BrandMark({ size = 96, theme = "dark" }: { size?: number; theme?
     <svg width={size} height={Math.round((size * 82) / 94)} viewBox="3 3 94 82" role="img" aria-label="ThePerfClub" style={{ display: "block" }}>
       <defs>
         <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1={z0[0]} y1={z0[1]} x2={z1[0]} y2={z1[1]}>
-          <stop offset="0" stopColor="#ffb5a7" />
-          <stop offset="1" stopColor="#d44000" />
+          <stop offset="0" stopColor={CLR.dangerPale} />
+          <stop offset="1" stopColor={CLR.accent} />
         </linearGradient>
       </defs>
-      <path d={arc(R, -120, 120)} fill="none" stroke={theme === "dark" ? "rgba(255,255,255,.16)" : "rgba(20,20,20,.11)"} strokeWidth={sw} strokeLinecap="round" />
+      <path d={arc(R, -120, 120)} fill="none" stroke={theme === "dark" ? "rgba(255,255,255,.16)" : alpha(CLR.ink, 0.11)} strokeWidth={sw} strokeLinecap="round" />
       <path d={arc(R, ang(LO), ang(HI))} fill="none" stroke={`url(#${gid})`} strokeWidth={sw} strokeLinecap="round" />
-      <circle cx={c[0]} cy={c[1]} r={kr} fill="#18181b" stroke="#fff" strokeWidth={kSw} />
+      <circle cx={c[0]} cy={c[1]} r={kr} fill={CLR.ink} stroke="#fff" strokeWidth={kSw} />
     </svg>
   );
 }
@@ -41,8 +42,8 @@ export default function BrandLogoStacked({ size = 96, theme = "dark" }: { size?:
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: Math.round(size * 0.12) }}>
       <BrandMark size={size} theme={theme} />
-      <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: Math.round(size * 0.27), letterSpacing: "-0.02em", lineHeight: 1, color: theme === "dark" ? "#fff" : "#141414" }}>
-        The<span style={{ color: "#d44000" }}>Perf</span>Club
+      <div style={{ fontFamily: FONT.display, fontWeight: FW.bold, fontSize: Math.round(size * 0.27), letterSpacing: LS.tight, lineHeight: 1, color: theme === "dark" ? "#fff" : CLR.ink }}>
+        The<span style={{ color: CLR.accent }}>Perf</span>Club
       </div>
     </div>
   );

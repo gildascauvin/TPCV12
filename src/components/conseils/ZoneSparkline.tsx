@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useId } from "react";
+import { CLR, FS, FW, LS, RADIUS, FONT } from "@/lib/theme";
 
 /* Chart "Charge" façon WHOOP/TrainingPeaks (bandes de zone + ligne colorée par zone) — inspiré
    d'une capture partagée par Gildas. Pensé pour les 7 derniers jours glissants : c'est la fenêtre
@@ -43,8 +44,8 @@ function weekMonthLabel(dateStr: string, weekNum: number) {
 type Zone = { min: number; max: number; label: string; color: string };
 const ZONES: Zone[] = [
   { min: 0,   max: 0.8,       label: "RÉCUP.",    color: "#7ecb20" },
-  { min: 0.8, max: 1.3,       label: "OPTIMAL",   color: "#2f9e44" },
-  { min: 1.3, max: Infinity,  label: "SURCHARGE", color: "#d44000" },
+  { min: 0.8, max: 1.3,       label: "OPTIMAL",   color: CLR.success },
+  { min: 1.3, max: Infinity,  label: "SURCHARGE", color: CLR.accent },
 ];
 const DISPLAY_MAX = 2; // ratio au-delà duquel on plafonne visuellement (charge >> chronique)
 
@@ -155,7 +156,7 @@ export default function ZoneSparkline({ points, dates, loads, monotony, strain, 
     backdropFilter: "blur(10px)",
     WebkitBackdropFilter: "blur(10px)",
     border: "1px solid rgba(255,255,255,0.13)",
-    borderRadius: 12,
+    borderRadius: RADIUS.control,
     padding: "7px 12px",
     whiteSpace: "nowrap",
     boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
@@ -179,19 +180,19 @@ export default function ZoneSparkline({ points, dates, loads, monotony, strain, 
     >
       {hover && hDate && (
         <div style={tooltipStyle}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", marginBottom: 3 }}>
+          <div style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,0.45)", marginBottom: 3 }}>
             {formatDateFr(hDate)}
           </div>
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, color: hZone?.color ?? "#8a8f94" }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: hZone?.color ?? CLR.muted }}>
             {hVal !== null && hZone ? `⚡ ACWR ${hVal.toFixed(2)} · ${hZone.label}` : "— Historique insuffisant"}
           </div>
           {hLoad !== null && (
-            <div style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.55)", marginTop: 2 }}>
+            <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,0.55)", marginTop: 2 }}>
               {hLoad > 0 ? `${hLoad} UA` : "🛌 Repos"}
             </div>
           )}
           {(hMonotony !== null || hStrain !== null) && (
-            <div style={{ fontSize: 11, fontWeight: 600, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
+            <div style={{ fontSize: FS.xs, fontWeight: FW.semibold, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
               {[
                 hMonotony !== null ? `Monotonie ${hMonotony.toFixed(2)}` : null,
                 hStrain !== null ? `Contrainte ${hStrain} UA` : null,
@@ -256,7 +257,7 @@ export default function ZoneSparkline({ points, dates, loads, monotony, strain, 
           <div key={z.label} style={{
             position: "absolute", left: 8, top: `${toYPct(Math.min(z.max, DISPLAY_MAX))}%`,
             transform: "translateY(2px)",
-            fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", color: z.color,
+            fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: z.color,
           }}>
             {z.label}
           </div>
@@ -277,7 +278,7 @@ export default function ZoneSparkline({ points, dates, loads, monotony, strain, 
               position: "absolute",
               left: `calc(${toXPct(i)}% - ${size / 2}px)`, top: `calc(${toYPct(v)}% - ${size / 2}px)`,
               width: size, height: size, borderRadius: "50%",
-              background: "#1c1c1c", border: `${isHovered ? 3 : 2.5}px solid ${z.color}`,
+              background: CLR.ink, border: `${isHovered ? 3 : 2.5}px solid ${z.color}`,
               transition: "width .1s, height .1s",
             }} />
           );
@@ -293,7 +294,7 @@ export default function ZoneSparkline({ points, dates, loads, monotony, strain, 
               <div key={d} style={{
                 position: "absolute", bottom: 0,
                 ...(anchor === "left" ? { left: `${xPct}%` } : anchor === "right" ? { right: `${100 - xPct}%` } : { left: `${xPct}%`, transform: "translateX(-50%)" }),
-                fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" as const,
+                fontSize: FS["3xs"], fontWeight: FW.bold, color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" as const,
               }}>
                 {weekLabels ? weekMonthLabel(d, shownI + 1) : dayLabel(d)}
               </div>

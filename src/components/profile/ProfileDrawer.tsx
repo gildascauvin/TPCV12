@@ -20,6 +20,8 @@ const PrimingJourneyModal = dynamic(() => import("@/components/paywall/PrimingJo
 const SandboxGateModal = dynamic(() => import("@/components/paywall/SandboxGateModal"));
 import { buildAthleteFixture, buildCoachFixture } from "@/lib/sandboxFixtures";
 import type { Profile } from "@/types";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 const SPORTS = [
   "Haltérophilie", "Sprint", "Préparation physique", "CrossFit",
@@ -150,8 +152,8 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
   const subLabel = profile ? profile.subscription_status : "free";
   const subActive = subLabel === "athlete" || subLabel === "coach";
   const subText = subLabel === "athlete" ? "Sportif" : subLabel === "coach" ? "Coach" : subLabel === "expired" ? "Expiré" : "Gratuit";
-  const subColor = subActive ? "#2f9e44" : subLabel === "expired" ? "#d10000" : "#8a8f94";
-  const subBg = subActive ? "rgba(47,158,68,.1)" : subLabel === "expired" ? "rgba(209,0,0,.08)" : "rgba(0,0,0,.05)";
+  const subColor = subActive ? CLR.success : subLabel === "expired" ? CLR.alert : CLR.muted;
+  const subBg = subActive ? alpha(CLR.success, 0.1) : subLabel === "expired" ? alpha(CLR.alert, 0.08) : "rgba(0,0,0,.05)";
   /* Mode connu tout de suite en sandbox ; sinon dès que /api/profile répond. */
   const isCoach = (profile?.mode ?? (sandboxMode ? sandboxRole : null)) === "coach";
 
@@ -168,7 +170,7 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
         onClick={e => { if (e.target === e.currentTarget) close(); }}
       >
         <div style={{
-          background: "#fff", color: "#171b1f",
+          background: "#fff", color: CLR.ink,
           boxShadow: isMd ? "-32px 0 80px rgba(0,0,0,.30)" : "none",
           borderRadius: isMd ? "24px 0 0 24px" : 0,
           width: isMd ? "50vw" : "100%", maxWidth: isMd ? "50vw" : "100%",
@@ -179,18 +181,18 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
           <div style={{ flex: 1, overflowY: "auto", padding: 28 }}>
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20 }}>
               <div>
-                <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.13em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#8a8f94", marginBottom: 4 }}>Mon compte</div>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", color: "#171b1f" }}>{isCoach && tab === "athletes" ? "Mes sportifs" : "Profil"}</div>
+                <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 4 }}>Mon compte</div>
+                <div style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: CLR.ink }}>{isCoach && tab === "athletes" ? "Mes sportifs" : "Profil"}</div>
               </div>
               <button
                 onClick={close}
                 aria-label="Fermer"
-                style={{ width: 36, height: 36, borderRadius: "50%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.08)", cursor: "pointer", fontSize: 18, color: "#62686e", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+                style={{ width: 36, height: 36, borderRadius: "50%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.08)", cursor: "pointer", fontSize: FS["2xl"], color: CLR.text2, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
               >×</button>
             </div>
 
             {isCoach && (
-              <div role="tablist" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", background: "#f1f2f4", borderRadius: 14, padding: 4, marginBottom: 22 }}>
+              <div role="tablist" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", background: CLR.page, borderRadius: RADIUS.block, padding: 4, marginBottom: 22 }}>
                 {([["profile", "Mon profil"], ["athletes", "Mes sportifs"]] as const).map(([k, label]) => (
                   <button
                     key={k}
@@ -198,8 +200,8 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
                     aria-selected={tab === k}
                     onClick={() => setTab(k)}
                     style={{
-                      border: "none", borderRadius: 11, padding: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
-                      background: tab === k ? "#fff" : "transparent", color: tab === k ? "#171b1f" : "#62686e",
+                      border: "none", borderRadius: RADIUS.control, padding: 9, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit",
+                      background: tab === k ? "#fff" : "transparent", color: tab === k ? CLR.ink : CLR.text2,
                       boxShadow: tab === k ? "0 1px 4px rgba(0,0,0,.08)" : "none",
                     }}
                   >{label}</button>
@@ -218,42 +220,42 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
                 <Skel w={64} h={64} r="50%" /><SkelLines lines={3} /><Skel h={44} r={12} /><Skel h={44} r={12} />
               </div>
             ) : !profile ? (
-              <div style={{ fontSize: 13, color: "#8a8f94", padding: "20px 0" }}>Impossible de charger le profil.</div>
+              <div style={{ fontSize: FS.base, color: CLR.muted, padding: "20px 0" }}>Impossible de charger le profil.</div>
             ) : (
               <>
                 {/* Avatar + prénom */}
                 <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
-                  <div style={{ fontFamily: "var(--font-mono), monospace", width: 52, height: 52, borderRadius: "50%", background: "#fff0e9", border: "1px solid rgba(212,64,0,.22)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 700, color: "#d44000", flexShrink: 0 }}>
+                  <div style={{ fontFamily: FONT.mono, width: 52, height: 52, borderRadius: "50%", background: CLR.accentTint, border: `1px solid ${alpha(CLR.accent, 0.22)}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["2xl"], fontWeight: FW.bold, color: CLR.accent, flexShrink: 0 }}>
                     {initials}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Prénom</div>
+                    <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Prénom</div>
                     <input
                       type="text" value={name} onChange={e => setName(e.target.value)}
                       placeholder="Ex: Alex"
-                      style={{ width: "100%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 14px", fontSize: 15, color: "#171b1f", fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+                      style={{ width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 14px", fontSize: FS.lg, color: CLR.ink, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
                     />
                   </div>
                 </div>
 
                 {/* Email — lecture seule, lié à l'auth */}
                 <div style={{ marginBottom: 16, borderTop: "1px solid rgba(0,0,0,.07)", paddingTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <div style={{ fontSize: 12, color: "#8a8f94", flexShrink: 0 }}>Email</div>
-                  <div style={{ fontSize: 13, color: "#171b1f", fontWeight: 600, textAlign: "right", wordBreak: "break-all" }}>{email}</div>
+                  <div style={{ fontSize: FS.sm, color: CLR.muted, flexShrink: 0 }}>Email</div>
+                  <div style={{ fontSize: FS.base, color: CLR.ink, fontWeight: FW.semibold, textAlign: "right", wordBreak: "break-all" }}>{email}</div>
                 </div>
 
                 {/* Sport principal — pré-remplit les futurs programmes générés, jamais requis */}
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Sport principal</div>
+                  <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Sport principal</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {SPORTS.map(s => (
                       <button
                         key={s} onClick={() => setSport(prev => (prev === s ? "" : s))}
                         style={{
-                          padding: "7px 13px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer", transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
-                          border: sport === s ? "1px solid rgba(212,64,0,.40)" : "1px solid rgba(0,0,0,.10)",
-                          background: sport === s ? "rgba(212,64,0,.08)" : "#f7f8f9",
-                          color: sport === s ? "#d44000" : "#62686e",
+                          padding: "7px 13px", borderRadius: RADIUS.pill, fontSize: FS.base, fontWeight: FW.semibold, cursor: "pointer", transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
+                          border: sport === s ? `1px solid ${alpha(CLR.accent, 0.40)}` : "1px solid rgba(0,0,0,.10)",
+                          background: sport === s ? alpha(CLR.accent, 0.08) : CLR.surfaceAlt,
+                          color: sport === s ? CLR.accent : CLR.text2,
                         }}
                       >{s}</button>
                     ))}
@@ -263,8 +265,8 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
                 {/* Sexe & poids — optionnels, servent uniquement à situer les tests de performance
                     sur les repères de la littérature (force relative, W/kg...). */}
                 <div style={{ marginBottom: 22 }}>
-                  <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 4 }}>Sexe &amp; poids</div>
-                  <div style={{ fontSize: 12.5, color: "#8a8f94", lineHeight: 1.5, marginBottom: 10 }}>
+                  <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 4 }}>Sexe &amp; poids</div>
+                  <div style={{ fontSize: FS.base, color: CLR.muted, lineHeight: 1.5, marginBottom: 10 }}>
                     Optionnel. Débloque des repères comme la force relative au poids de corps sur tes tests de performance.
                   </div>
                   <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
@@ -272,10 +274,10 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
                       <button
                         key={label} onClick={() => setSexe(val)}
                         style={{
-                          flex: 1, padding: "10px 10px", borderRadius: 12, fontSize: 13, fontWeight: 700, cursor: "pointer", transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
-                          border: sexe === val ? "1px solid rgba(212,64,0,.40)" : "1px solid rgba(0,0,0,.10)",
-                          background: sexe === val ? "rgba(212,64,0,.08)" : "#f7f8f9",
-                          color: sexe === val ? "#d44000" : "#62686e",
+                          flex: 1, padding: "10px 10px", borderRadius: RADIUS.control, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
+                          border: sexe === val ? `1px solid ${alpha(CLR.accent, 0.40)}` : "1px solid rgba(0,0,0,.10)",
+                          background: sexe === val ? alpha(CLR.accent, 0.08) : CLR.surfaceAlt,
+                          color: sexe === val ? CLR.accent : CLR.text2,
                         }}
                       >{label}</button>
                     ))}
@@ -284,16 +286,16 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
                     <input
                       type="number" inputMode="decimal" value={poidsInput} onChange={e => setPoidsInput(e.target.value)}
                       placeholder="Poids (optionnel)"
-                      style={{ width: "100%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 44px 13px 14px", fontSize: 15, color: "#171b1f", fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
+                      style={{ width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 44px 13px 14px", fontSize: FS.lg, color: CLR.ink, fontFamily: "inherit", outline: "none", boxSizing: "border-box" }}
                     />
-                    <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 700, color: "#8a8f94" }}>kg</span>
+                    <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: FS.base, fontWeight: FW.bold, color: CLR.muted }}>kg</span>
                   </div>
                 </div>
 
                 <button
                   onClick={handleSave}
                   disabled={saving || !name.trim()}
-                  style={{ width: "100%", height: 46, borderRadius: 16, border: "1px solid rgba(212,64,0,.20)", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: "0 10px 24px rgba(212,64,0,.22)", opacity: !name.trim() ? 0.6 : 1, marginBottom: 24 }}
+                  style={{ ...buttonStyle("primary", "md", { full: true }), opacity: !name.trim() ? 0.6 : 1, marginBottom: 24 }}
                 >
                   {saving ? "..." : "Enregistrer ✓"}
                 </button>
@@ -301,37 +303,37 @@ export default function ProfileDrawer({ onClose, sandboxMode = false, sandboxRol
                 {/* Coach — lecture seule, pas de retrait/quitter depuis ce drawer */}
                 {coachName && (
                   <>
-                    <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.13em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#8a8f94", marginBottom: 10 }}>Coach</div>
-                    <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: 24, padding: "16px 16px", marginBottom: 24, fontSize: 14, color: "#171b1f" }}>
+                    <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 10 }}>Coach</div>
+                    <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.card, padding: "16px 16px", marginBottom: 24, fontSize: FS.md, color: CLR.ink }}>
                       Coaché par <strong>{coachName}</strong>
                     </div>
                   </>
                 )}
 
                 {/* Abonnement */}
-                <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.13em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#8a8f94", marginBottom: 10 }}>Abonnement</div>
-                <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: 24, padding: "16px 16px", marginBottom: 14 }}>
+                <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 10 }}>Abonnement</div>
+                <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.card, padding: "16px 16px", marginBottom: 14 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <span style={{ fontFamily: "var(--font-mono), monospace", display: "inline-block", padding: "4px 12px", borderRadius: 24, fontSize: 12, fontWeight: 700, color: subColor, background: subBg }}>
+                      <span style={{ fontFamily: FONT.mono, display: "inline-block", padding: "4px 12px", borderRadius: RADIUS.card, fontSize: FS.sm, fontWeight: FW.bold, color: subColor, background: subBg }}>
                         {subText}
                       </span>
-                      {subActive && <span style={{ fontSize: 12, color: "#62686e" }}>Plan actif</span>}
-                      {subLabel === "free" && <span style={{ fontSize: 12, color: "#62686e" }}>Version gratuite</span>}
-                      {subLabel === "expired" && <span style={{ fontSize: 12, color: "#d10000" }}>Abonnement expiré</span>}
+                      {subActive && <span style={{ fontSize: FS.sm, color: CLR.text2 }}>Plan actif</span>}
+                      {subLabel === "free" && <span style={{ fontSize: FS.sm, color: CLR.text2 }}>Version gratuite</span>}
+                      {subLabel === "expired" && <span style={{ fontSize: FS.sm, color: CLR.alert }}>Abonnement expiré</span>}
                     </div>
                     {subActive ? (
                       <button
                         onClick={handlePortal}
                         disabled={portalLoading}
-                        style={{ height: 34, paddingLeft: 14, paddingRight: 14, borderRadius: 12, border: "1px solid rgba(0,0,0,.12)", background: "#fff", color: "#62686e", fontSize: 12, fontWeight: 700, cursor: "pointer", flexShrink: 0 }}
+                        style={{ height: 34, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.12)", background: "#fff", color: CLR.text2, fontSize: FS.sm, fontWeight: FW.bold, cursor: "pointer", flexShrink: 0 }}
                       >
                         {portalLoading ? "..." : "Gérer"}
                       </button>
                     ) : (
                       <button
                         onClick={() => (sandboxMode ? setSandboxGateOpen(true) : setPaywallOpen(true))}
-                        style={{ height: 34, paddingLeft: 14, paddingRight: 14, borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer", flexShrink: 0 }}
+                        style={{ ...buttonStyle("primary", "sm"), flexShrink: 0 }}
                       >
                         S'abonner
                       </button>

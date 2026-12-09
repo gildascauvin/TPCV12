@@ -12,7 +12,7 @@ import {
 import { fr } from "date-fns/locale";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { wellnessColor } from "@/lib/wellness";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, RADIUS, alpha, FONT } from "@/lib/theme";
 import ActivityPill from "@/components/layout/ActivityPill";
 import { setDisplayedPeriod, refreshActivitySoon } from "@/lib/activityStatus";
 import OnboardingChecklist from "@/components/onboarding/OnboardingChecklist";
@@ -110,8 +110,8 @@ function monthGridDays(viewDate: Date): Date[] {
 
 const DOT_COLOR: Record<string, string> = {
   "done-light": "#4caf50",
-  "done-med": "#f28a00",
-  "done-high": "#d44000",
+  "done-med": CLR.warn,
+  "done-high": CLR.accent,
   planned: "rgba(255,255,255,.45)",
 };
 
@@ -340,7 +340,7 @@ export default function CalendarHeader({
         key={iso}
         onClick={() => selectDay(d)}
         style={{
-          cursor: "pointer", borderRadius: 12, background: "transparent",
+          cursor: "pointer", borderRadius: RADIUS.control, background: "transparent",
           display: "flex", flexDirection: "column", alignItems: "center",
           padding: "3px 0 4px", gap: 3,
         }}
@@ -351,15 +351,15 @@ export default function CalendarHeader({
            point, pour ne jamais concurrencer visuellement le point de séance. */}
         <div style={{
           position: "relative", width: curve ? 30 : 38, height: curve ? 30 : 38, borderRadius: "50%",
-          background: isSelected ? "#f04a08" : "transparent",
-          boxShadow: isToday && !isSelected ? "0 0 0 1.5px #f04a08" : "none",
+          background: isSelected ? CLR.accentStrong : "transparent",
+          boxShadow: isToday && !isSelected ? `0 0 0 1.5px ${CLR.accentStrong}` : "none",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>
           {ring !== null && <DayRing score={ring} />}
           <span style={{
-            position: "relative", zIndex: 1, fontSize: 14,
-            fontWeight: isSelected ? 800 : 500,
-            color: isSelected ? "#fff" : inMonth ? "#f5f5f7" : "rgba(255,255,255,.28)",
+            position: "relative", zIndex: 1, fontSize: FS.md,
+            fontWeight: isSelected ? FW.heavy : FW.semibold,
+            color: isSelected ? "#fff" : inMonth ? CLR.surfaceAlt : "rgba(255,255,255,.28)",
           }}>
             {d.getDate()}
           </span>
@@ -407,7 +407,7 @@ export default function CalendarHeader({
             onClick={toggleCalendar}
             disabled={!hasPopup}
             style={{
-              fontFamily: "var(--font-mono), monospace", fontSize: mode === "title" ? 16 : 13, fontWeight: 800, color: "#fff",
+              fontFamily: FONT.mono, fontSize: mode === "title" ? FS.xl : FS.base, fontWeight: FW.heavy, color: "#fff",
               padding: "0 4px", height: "100%", background: "transparent", cursor: hasPopup ? "pointer" : "default", whiteSpace: "nowrap",
             }}
           >
@@ -421,11 +421,11 @@ export default function CalendarHeader({
                  la fenêtre défile si elle dépasse la hauteur de l'écran. */
               style={isMd ? {
                 position: "fixed", top: popupPos.top, left: popupPos.left, transform: "translateX(-50%)",
-                zIndex: 2147483100, width: 340, background: "#1c1c1e", border: "1px solid #3a3a3c",
-                borderRadius: 16, padding: 18, boxShadow: "0 16px 48px rgba(0,0,0,.55)",
+                zIndex: 2147483100, width: 340, background: CLR.ink, border: `1px solid ${CLR.graphite}`,
+                borderRadius: RADIUS.block, padding: 18, boxShadow: "0 16px 48px rgba(0,0,0,.55)",
                 maxHeight: `calc(100dvh - ${Math.round(popupPos.top)}px - 16px)`, overflowY: "auto", overscrollBehavior: "contain",
               } : {
-                position: "fixed", inset: 0, zIndex: 2147483100, background: "#1c1c1e",
+                position: "fixed", inset: 0, zIndex: 2147483100, background: CLR.ink,
                 padding: "calc(env(safe-area-inset-top, 0px) + 6px) 18px calc(env(safe-area-inset-bottom, 0px) + 24px)",
                 overflowY: "auto", overscrollBehavior: "contain", animation: SHEET_IN, ...calDrag.style,
               }}
@@ -434,7 +434,7 @@ export default function CalendarHeader({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", marginBottom: 4, position: "relative" }}>
                   <button type="button" aria-label="Fermer le calendrier" {...calDrag.handle}
                     style={{ position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", width: 120, height: 32, border: 0, background: "none", display: "grid", placeItems: "center", ...calDrag.handle.style }}>
-                    <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: 999, background: "rgba(255,255,255,.25)" }} />
+                    <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.25)" }} />
                   </button>
                   <button type="button" aria-label="Fermer le calendrier" onClick={() => setCalendarOpen(false)}
                     style={{ width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(255,255,255,.08)", color: "#fff", cursor: "pointer" }}>
@@ -443,12 +443,12 @@ export default function CalendarHeader({
                 </div>
               )}
               <div className="flex items-center justify-between mb-2">
-                <button onClick={() => setCalendarViewDate(subMonths(calendarViewDate, 1))} className="w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-white" style={{ background: "#2c2c2e" }}>‹</button>
+                <button onClick={() => setCalendarViewDate(subMonths(calendarViewDate, 1))} className="w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-white" style={{ background: CLR.slate }}>‹</button>
                 {/* color:"#fff" explicite (2026-09-26, fix contraste) — ce span est portalé dans
                    document.body, hors de l'ancêtre <header> qui pose color:#fff : sans lui il
                    retombait sur le noir par défaut du document, quasi invisible sur ce fond dark. */}
-                <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#fff" }}>{cap(format(calendarViewDate, "MMMM yyyy", { locale: fr }))}</span>
-                <button onClick={() => setCalendarViewDate(addMonths(calendarViewDate, 1))} className="w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-white" style={{ background: "#2c2c2e" }}>›</button>
+                <span style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: "#fff" }}>{cap(format(calendarViewDate, "MMMM yyyy", { locale: fr }))}</span>
+                <button onClick={() => setCalendarViewDate(addMonths(calendarViewDate, 1))} className="w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-white" style={{ background: CLR.slate }}>›</button>
               </div>
               {onOpenBilan && (() => {
                 const monthStart = format(startOfMonth(calendarViewDate), "yyyy-MM-dd");
@@ -456,13 +456,13 @@ export default function CalendarHeader({
                 if (monthStart > today || (bilanSince && monthEnd < bilanSince)) return null;
                 return (
                   <div style={{ display: "flex", justifyContent: "center", marginBottom: 6 }}>
-                    <button onClick={() => { setCalendarOpen(false); onOpenBilan("month", monthStart); }} style={{ fontSize: 13, fontWeight: 800, color: "#9cc3f2", cursor: "pointer", background: "transparent" }}>Bilan du mois ›</button>
+                    <button onClick={() => { setCalendarOpen(false); onOpenBilan("month", monthStart); }} style={{ fontSize: FS.base, fontWeight: FW.heavy, color: CLR.infoLight, cursor: "pointer", background: "transparent" }}>Bilan du mois ›</button>
                   </div>
                 );
               })()}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", marginBottom: 4 }}>
                 {WEEKDAY_LABELS.map((d, i) => (
-                  <div key={i} style={{ textAlign: "center", fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.4)", padding: "4px 0" }}>{d}</div>
+                  <div key={i} style={{ textAlign: "center", fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.4)", padding: "4px 0" }}>{d}</div>
                 ))}
               </div>
               {/* Une ligne par semaine, façon "vue mois" (2026-09-26) — bandeau titre optionnel
@@ -479,13 +479,13 @@ export default function CalendarHeader({
                     {(weekLabel || weekBilan) && (
                       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 4px 3px" }}>
                         <div style={{
-                          flex: 1, minWidth: 0, fontSize: 10, fontWeight: 800, fontFamily: "var(--font-mono), monospace",
+                          flex: 1, minWidth: 0, fontSize: FS["2xs"], fontWeight: FW.heavy, fontFamily: FONT.mono,
                           color: "rgba(255,255,255,.55)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                         }}>
                           {weekLabel}
                         </div>
                         {weekBilan && (
-                          <button onClick={() => { setCalendarOpen(false); onOpenBilan!("week", mondayIso); }} style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: "#9cc3f2", cursor: "pointer", background: "transparent" }}>Bilan ›</button>
+                          <button onClick={() => { setCalendarOpen(false); onOpenBilan!("week", mondayIso); }} style={{ flexShrink: 0, fontSize: FS.xs, fontWeight: FW.heavy, color: CLR.infoLight, cursor: "pointer", background: "transparent" }}>Bilan ›</button>
                         )}
                       </div>
                     )}
@@ -504,9 +504,9 @@ export default function CalendarHeader({
                 );
               })}
               <div style={{ display: "flex", justifyContent: onOpenBilan ? "space-between" : "center", marginTop: 10, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,.08)" }}>
-                <button onClick={goToday} style={{ fontSize: 14, fontWeight: 800, color: "#ff8a55", cursor: "pointer" }}>Aujourd'hui</button>
+                <button onClick={goToday} style={{ fontSize: FS.md, fontWeight: FW.heavy, color: CLR.accentLight, cursor: "pointer" }}>Aujourd'hui</button>
                 {onOpenBilan && (
-                  <button onClick={() => { setCalendarOpen(false); onOpenBilan("all", today); }} style={{ fontSize: 14, fontWeight: 800, color: "#9cc3f2", cursor: "pointer", background: "transparent" }}>Depuis le début ›</button>
+                  <button onClick={() => { setCalendarOpen(false); onOpenBilan("all", today); }} style={{ fontSize: FS.md, fontWeight: FW.heavy, color: CLR.infoLight, cursor: "pointer", background: "transparent" }}>Depuis le début ›</button>
                 )}
               </div>
             </div>,
@@ -517,9 +517,9 @@ export default function CalendarHeader({
             <button
               onClick={goToday}
               style={{
-                height: 32, paddingLeft: 12, paddingRight: 12, borderRadius: 12,
-                background: "rgba(212,64,0,.22)", border: "1px solid rgba(212,64,0,.4)",
-                color: "#ff8a55", fontSize: 11, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap",
+                height: 32, paddingLeft: 12, paddingRight: 12, borderRadius: RADIUS.control,
+                background: alpha(CLR.accent, 0.22), border: `1px solid ${alpha(CLR.accent, 0.4)}`,
+                color: CLR.accentLight, fontSize: FS.xs, fontWeight: FW.heavy, cursor: "pointer", whiteSpace: "nowrap",
               }}
             >
               {isMd ? "Aujourd'hui" : "Auj."}

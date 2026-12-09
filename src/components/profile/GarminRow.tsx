@@ -5,6 +5,7 @@ import posthog from "@/lib/ph";
 import { Capacitor } from "@capacitor/core";
 import { invalidatePhysio } from "@/lib/physioData";
 import { isAndroidApp } from "@/lib/native";
+import { CLR, FS, FW, RADIUS, GRAD, FONT } from "@/lib/theme";
 
 /* Profil (sportif) : liaison au compte Garmin Connect (2026-10-23). Le nom « Garmin » est cité en texte
    simple (charte Garmin : pas de logo modifié ni inventé). Connecter = navigation vers
@@ -97,18 +98,18 @@ export default function GarminRow() {
   }
 
   const btn = (primary: boolean): React.CSSProperties => ({
-    height: 34, paddingLeft: 14, paddingRight: 14, borderRadius: 12, flexShrink: 0, cursor: busy ? "default" : "pointer",
-    border: primary ? "none" : "1px solid rgba(0,0,0,.12)", fontSize: 12, fontWeight: 800,
-    background: primary ? "linear-gradient(180deg,#f04a08,#d44000)" : "#fff", color: primary ? "#fff" : "#171b1f",
+    height: 34, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.control, flexShrink: 0, cursor: busy ? "default" : "pointer",
+    border: primary ? "none" : "1px solid rgba(0,0,0,.12)", fontSize: FS.sm, fontWeight: FW.heavy,
+    background: primary ? GRAD.cta : "#fff", color: primary ? "#fff" : CLR.ink,
     opacity: busy ? 0.6 : 1,
   });
 
   return (
-    <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: 24, padding: "16px 16px", marginBottom: 22 }}>
+    <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.card, padding: "16px 16px", marginBottom: 22 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 14, fontWeight: 700, color: "#171b1f" }}>⌚ Garmin</div>
-          <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 2 }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS.md, fontWeight: FW.bold, color: CLR.ink }}>⌚ Garmin</div>
+          <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>
             {status.connected
               ? "Connecté · VFC, sommeil, FC au repos et séances"
               : status.configured
@@ -127,12 +128,12 @@ export default function GarminRow() {
         ) : null}
       </div>
       {confirm && (
-        <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 10 }}>
+        <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 10 }}>
           Tes données reçues de Garmin seront supprimées de ThePerfClub.{" "}
-          <button onClick={() => setConfirm(false)} style={{ border: "none", background: "none", padding: 0, color: "#171b1f", fontSize: 12, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>Annuler</button>
+          <button onClick={() => setConfirm(false)} style={{ border: "none", background: "none", padding: 0, color: CLR.ink, fontSize: FS.sm, fontWeight: FW.bold, cursor: "pointer", textDecoration: "underline" }}>Annuler</button>
         </div>
       )}
-      {message && <div style={{ fontSize: 12, color: "#171b1f", marginTop: 10 }}>{message}</div>}
+      {message && <div style={{ fontSize: FS.sm, color: CLR.ink, marginTop: 10 }}>{message}</div>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { OG_SIZE, OgFrame, OgRing, ogFonts, ogIcon, ogPhoto } from "@/lib/og/ogKit";
 import { DEFAULT_ONBOARDING_COVER, SPORT_COVER_PROGRAM, programCover } from "@/lib/programCovers";
+import { CLR } from "@/lib/theme";
 
 /* Aperçu d'un programme partagé (08/11/2026) : sa couverture, son nom, son format, et l'anneau recalibré. */
 export const runtime = "nodejs";
@@ -23,7 +24,7 @@ export default async function Image({ params }: { params: { id: string } }) {
     <OgFrame photo={photo} icon={icon} eyebrow={data ? meta || "Programme" : "Ton point forme, 10 secondes"}
       title={!data ? "Un programme qui s'ajuste à ta forme" : name.length > 70 ? `${name.slice(0, 68).replace(/\s\S*$/, "")}…` : name}
       sub={data ? perWeek : "Chaque jour, ta séance suit ta récupération."}
-      ring={<OgRing size={440} value={6} zone={[5, 6]} title={"Séance\nrecalibrée"} glow="#2f9e44" recup={48} charge={52} />} />,
+      ring={<OgRing size={440} value={6} zone={[5, 6]} title={"Séance\nrecalibrée"} glow={CLR.success} recup={48} charge={52} />} />,
     { ...OG_SIZE, fonts },
   );
 }

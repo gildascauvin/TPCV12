@@ -1,6 +1,7 @@
 import type { WellnessDaily } from "@/types";
 import { describeDrivingDimension, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
 import { effectiveSleep, rhrComponent, hrvComponent, type DeviceInputs } from "@/lib/deviceWellness";
+import { CLR } from "@/lib/theme";
 
 export const POSITIVE_BEHAVIOR_KEYS = new Set([
   "stretching", "cold_shower", "reading", "meditation", "hydration", "walk",
@@ -51,7 +52,7 @@ export function zoneLabel(score: number | null): string {
 const WELLNESS_RAMP: { stop: number; hex: string }[] = [
   { stop: 0,    hex: "#cde2fb" },
   { stop: 0.25, hex: "#b7d3f6" },
-  { stop: 0.5,  hex: "#6da7ec" },
+  { stop: 0.5,  hex: CLR.info },
   { stop: 0.75, hex: "#2a78d6" },
   { stop: 1,    hex: "#184f95" },
 ];
@@ -63,7 +64,7 @@ function rgbToHex([r, g, b]: [number, number, number]): string {
   return "#" + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
 }
 export function wellnessColor(score: number | null): string {
-  if (score === null) return "#8a8f94";
+  if (score === null) return CLR.muted;
   const t = Math.max(0, Math.min(1, score / 100));
   let lo = WELLNESS_RAMP[0], hi = WELLNESS_RAMP[WELLNESS_RAMP.length - 1];
   for (let i = 0; i < WELLNESS_RAMP.length - 1; i++) {

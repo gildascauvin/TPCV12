@@ -1,4 +1,5 @@
 "use client";
+import { CLR, FS, FW, LS, RADIUS, GRAD } from "@/lib/theme";
 
 /* Bandeau sticky (2026-08-19, chantier gating save) — au-dessus de l'app (avant CalendarHeader
    dans chaque page cliente), en flux normal (jamais position:fixed) donc ne recouvre rien quand
@@ -58,22 +59,22 @@ export default function UnsavedBanner({
         zIndex: fixed ? 2147483200 : 40,
         display: "flex", alignItems: "center", justifyContent: "center", gap: 12,
         flexWrap: "wrap",
-        background: "#171b1f",
+        background: CLR.ink,
         padding: "9px 16px",
         textAlign: "center",
       }}
     >
       {roleToggle && (
-        <div style={{ display: "flex", flexShrink: 0, gap: 2, background: "rgba(255,255,255,.08)", borderRadius: 999, padding: 2 }}>
+        <div style={{ display: "flex", flexShrink: 0, gap: 2, background: "rgba(255,255,255,.08)", borderRadius: RADIUS.pill, padding: 2 }}>
           {(["athlete", "coach"] as const).map(r => (
             <button
               key={r}
               onClick={() => roleToggle.onToggle(r)}
               style={{
-                height: 22, padding: "0 10px", borderRadius: 999, border: "none", cursor: "pointer",
-                fontSize: 10.5, fontWeight: 900, letterSpacing: "0.02em",
+                height: 22, padding: "0 10px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer",
+                fontSize: FS.xs, fontWeight: FW.black, letterSpacing: LS.wide,
                 background: roleToggle.role === r ? "#fff" : "transparent",
-                color: roleToggle.role === r ? "#171b1f" : "rgba(255,255,255,.6)",
+                color: roleToggle.role === r ? CLR.ink : "rgba(255,255,255,.6)",
               }}
             >
               {r === "athlete" ? "Sportif" : "Coach"}
@@ -84,9 +85,9 @@ export default function UnsavedBanner({
       <button
         onClick={onAction}
         style={{
-          flexShrink: 0, height: 26, padding: "0 12px", borderRadius: 999, border: "none",
-          background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff",
-          fontSize: 11.5, fontWeight: 900, cursor: "pointer", whiteSpace: "nowrap",
+          flexShrink: 0, height: 26, padding: "0 12px", borderRadius: RADIUS.pill, border: "none",
+          background: GRAD.cta, color: "#fff",
+          fontSize: FS.sm, fontWeight: FW.black, cursor: "pointer", whiteSpace: "nowrap",
         }}
       >
         {label}

@@ -2,7 +2,7 @@
 
 import { lockBodyScroll } from "@/lib/scrollLock";
 import { useEffect, useRef, useState } from "react";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, FONT, TYPE } from "@/lib/theme";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
 
 /* Revue du jour en swipe (2026-10-05, POC https://claude.ai/artifact/LJKJb4nx5xuvPSFGUcCcP8).
@@ -122,14 +122,14 @@ export default function CoachDecisionDeck({ items, startId, title, isDecided, re
   return (
     <div className={exitClass} style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: DARK_CARD_BG, display: "flex", flexDirection: "column", padding: "calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)" }}>
       <div style={{ maxWidth: 460, width: "100%", margin: "0 auto", display: "flex", alignItems: "center", gap: 12 }}>
-        <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 18, color: "#fff", flex: 1, letterSpacing: "-0.02em" }}>{title}</span>
-        {top && total.current > 1 && <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, color: "rgba(255,255,255,.55)" }}>{done.length + 1} / {shown}</span>}
-        <button type="button" onClick={close} aria-label="Fermer" style={{ width: 38, height: 38, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", fontSize: 16, cursor: "pointer" }}>✕</button>
+        <span style={{ fontFamily: FONT.display, fontWeight: FW.bold, fontSize: FS["2xl"], color: "#fff", flex: 1, letterSpacing: LS.tight }}>{title}</span>
+        {top && total.current > 1 && <span style={{ fontFamily: FONT.mono, fontSize: FS.sm, color: "rgba(255,255,255,.55)" }}>{done.length + 1} / {shown}</span>}
+        <button type="button" onClick={close} aria-label="Fermer" style={{ width: 38, height: 38, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", fontSize: FS.xl, cursor: "pointer" }}>✕</button>
       </div>
       {total.current > 1 && (
         <div style={{ maxWidth: 460, width: "100%", margin: "10px auto 0", display: "flex", gap: 4 }}>
           {Array.from({ length: shown }, (_, i) => (
-            <i key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i < done.length ? "#3ddc84" : i === done.length ? "#fff" : "rgba(255,255,255,.15)", transition: "background .3s" }} />
+            <i key={i} style={{ flex: 1, height: 3, borderRadius: RADIUS.chip, background: i < done.length ? "#3ddc84" : i === done.length ? "#fff" : "rgba(255,255,255,.15)", transition: "background .3s" }} />
           ))}
         </div>
       )}
@@ -138,7 +138,7 @@ export default function CoachDecisionDeck({ items, startId, title, isDecided, re
         <>
           <div style={{ flex: 1, minHeight: 0, maxWidth: 460, width: "100%", margin: "14px auto 0", position: "relative" }}>
             {queue[1] && (
-              <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 14, transform: "scale(.955)", opacity: 0.45, pointerEvents: "none", height: 40, borderRadius: 24, background: "rgba(255,255,255,.08)" }} />
+              <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 14, transform: "scale(.955)", opacity: 0.45, pointerEvents: "none", height: 40, borderRadius: RADIUS.card, background: "rgba(255,255,255,.08)" }} />
             )}
             <div
               key={top.id}
@@ -148,8 +148,8 @@ export default function CoachDecisionDeck({ items, startId, title, isDecided, re
               {renderCard(top.id, action)}
               {canSwipe && (
                 <>
-                  <span style={{ position: "absolute", top: 56, right: 18, padding: "6px 12px", borderRadius: 10, border: `3px solid ${top.color}`, color: top.color, background: "rgba(0,0,0,.45)", fontFamily: "var(--font-mono), monospace", fontWeight: 700, fontSize: 15, letterSpacing: "0.08em", textTransform: "uppercase", transform: "rotate(8deg)", opacity: stampOpacity(1), pointerEvents: "none" }}>{top.verb}</span>
-                  <span style={{ position: "absolute", top: 56, left: 18, padding: "6px 12px", borderRadius: 10, border: "3px solid #e8eef3", color: "#e8eef3", background: "rgba(0,0,0,.45)", fontFamily: "var(--font-mono), monospace", fontWeight: 700, fontSize: 15, letterSpacing: "0.08em", textTransform: "uppercase", transform: "rotate(-8deg)", opacity: stampOpacity(-1), pointerEvents: "none" }}>Maintenir</span>
+                  <span style={{ position: "absolute", top: 56, right: 18, padding: "6px 12px", borderRadius: RADIUS.control, border: `3px solid ${top.color}`, color: top.color, background: "rgba(0,0,0,.45)", fontFamily: FONT.mono, fontWeight: FW.bold, fontSize: FS.lg, letterSpacing: LS.caps, textTransform: "uppercase", transform: "rotate(8deg)", opacity: stampOpacity(1), pointerEvents: "none" }}>{top.verb}</span>
+                  <span style={{ position: "absolute", top: 56, left: 18, padding: "6px 12px", borderRadius: RADIUS.control, border: `3px solid ${CLR.page}`, color: CLR.page, background: "rgba(0,0,0,.45)", fontFamily: FONT.mono, fontWeight: FW.bold, fontSize: FS.lg, letterSpacing: LS.caps, textTransform: "uppercase", transform: "rotate(-8deg)", opacity: stampOpacity(-1), pointerEvents: "none" }}>Maintenir</span>
                 </>
               )}
             </div>
@@ -166,26 +166,26 @@ export default function CoachDecisionDeck({ items, startId, title, isDecided, re
             )}
           </div>
           {canSwipe && (
-            <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,.4)", marginTop: 10 }}>
+            <div style={{ textAlign: "center", fontSize: FS.sm, color: "rgba(255,255,255,.4)", marginTop: 10 }}>
               Glisse à droite pour {top.verb!.toLowerCase()}, à gauche pour maintenir
             </div>
           )}
         </>
       ) : (
         <div style={{ maxWidth: 460, width: "100%", margin: "28px auto 0", display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, color: "#fff", letterSpacing: "-0.02em" }}>Revue terminée</div>
-          <p style={{ margin: 0, color: "rgba(255,255,255,.6)", fontSize: 14, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, color: "#fff", letterSpacing: LS.tight }}>Revue terminée</div>
+          <p style={{ margin: 0, color: "rgba(255,255,255,.6)", fontSize: FS.md, lineHeight: 1.5 }}>
             Chaque sportif voit déjà sa séance du jour à jour dans son app.
           </p>
-          <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 24, padding: "4px 0" }}>
+          <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: "4px 0" }}>
             {done.map((d, i) => (
-              <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 16px", borderTop: i ? "1px solid rgba(255,255,255,.08)" : "none", color: "#fff", fontSize: 14, fontWeight: 700 }}>
+              <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 16px", borderTop: i ? "1px solid rgba(255,255,255,.08)" : "none", color: "#fff", fontSize: FS.md, fontWeight: FW.bold }}>
                 {d.name}
-                <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: isDecided(d.id) ? "#8fe0b0" : "rgba(255,255,255,.45)" }}>{isDecided(d.id) ? "Décidé" : "Vu"}</span>
+                <span style={{ ...TYPE.eyebrowSm, color: isDecided(d.id) ? "#8fe0b0" : "rgba(255,255,255,.45)" }}>{isDecided(d.id) ? "Décidé" : "Vu"}</span>
               </div>
             ))}
           </div>
-          <button type="button" onClick={close} style={deckBtn("linear-gradient(180deg,#f04a08,#d44000)")}>Voir le Coach Control</button>
+          <button type="button" onClick={close} style={deckBtn(GRAD.cta)}>Voir le Coach Control</button>
         </div>
       )}
     </div>
@@ -193,5 +193,5 @@ export default function CoachDecisionDeck({ items, startId, title, isDecided, re
 }
 
 function deckBtn(bg: string): React.CSSProperties {
-  return { borderRadius: 14, padding: "14px 10px", fontSize: 14, fontWeight: 800, cursor: "pointer", border: "1px solid rgba(255,255,255,.14)", background: bg, color: "#fff", fontFamily: "inherit" };
+  return { borderRadius: RADIUS.block, padding: "14px 10px", fontSize: FS.md, fontWeight: FW.heavy, cursor: "pointer", border: "1px solid rgba(255,255,255,.14)", background: bg, color: "#fff", fontFamily: "inherit" };
 }

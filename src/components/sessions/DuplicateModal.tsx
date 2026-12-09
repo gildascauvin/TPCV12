@@ -8,6 +8,8 @@ import { wellnessColor } from "@/lib/wellness";
 import type { CoachAthlete } from "@/types";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
+import { CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 function scoreColor(s: number) { return wellnessColor(s); }
 
@@ -65,7 +67,7 @@ export default function DuplicateModal({ session, onDuplicate, onClose, athletes
       onClick={e => { if (e.target === e.currentTarget) close(); }}
     >
       <div style={{
-        background: "#fff", color: "#171b1f",
+        background: "#fff", color: CLR.ink,
         boxShadow: isMd ? "-32px 0 80px rgba(0,0,0,.30)" : "none",
         borderRadius: isMd ? "24px 0 0 24px" : 0,
         width: isMd ? "50vw" : "100%", maxWidth: isMd ? "50vw" : "100%",
@@ -73,21 +75,21 @@ export default function DuplicateModal({ session, onDuplicate, onClose, athletes
         animation: isMd ? "drawerInRight 0.22s cubic-bezier(0.2,0,0,1)" : "modalIn 0.18s cubic-bezier(0.2,0,0,1)",
       }}>
         <div style={{ padding: "24px 24px 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>Dupliquer</div>
-          <button onClick={close} style={{ width: 32, height: 32, borderRadius: 12, background: "#f0efed", border: "none", cursor: "pointer", fontSize: 15, color: "#62686e", flexShrink: 0 }}>✕</button>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight }}>Dupliquer</div>
+          <button onClick={close} style={{ width: 32, height: 32, borderRadius: RADIUS.control, background: CLR.page, border: "none", cursor: "pointer", fontSize: FS.lg, color: CLR.text2, flexShrink: 0 }}>✕</button>
         </div>
 
         <div style={{ flex: 1, overflowY: "auto", padding: "16px 24px 20px" }}>
-          <div style={{ fontSize: 13, color: "#62686e", marginBottom: 18, lineHeight: 1.4 }}>
+          <div style={{ fontSize: FS.base, color: CLR.text2, marginBottom: 18, lineHeight: 1.4 }}>
             Une copie de la séance sera créée à la date choisie.
           </div>
 
           {/* New date */}
           <div style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Nouvelle date</div>
+            <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Nouvelle date</div>
             <input
               type="date" value={newDate} onChange={e => setNewDate(e.target.value)}
-              style={{ width: "100%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 14px", fontSize: 16, color: "#171b1f", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
+              style={{ width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 14px", fontSize: FS.xl, color: CLR.ink, fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
             />
           </div>
 
@@ -96,10 +98,10 @@ export default function DuplicateModal({ session, onDuplicate, onClose, athletes
           {/* Sportifs destinataires — coach uniquement */}
           {showRecipients && (
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>
+              <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>
                 Dupliquer vers
                 {recipients.length > 0 && (
-                  <span style={{ marginLeft: 8, background: "#d44000", color: "#fff", borderRadius: 999, padding: "2px 7px", fontSize: 10 }}>
+                  <span style={{ marginLeft: 8, background: CLR.accent, color: "#fff", borderRadius: RADIUS.pill, padding: "2px 7px", fontSize: FS["2xs"] }}>
                     {recipients.length}
                   </span>
                 )}
@@ -113,39 +115,39 @@ export default function DuplicateModal({ session, onDuplicate, onClose, athletes
                       onClick={() => toggleRecipient(a.id)}
                       style={{
                         display: "flex", alignItems: "center", gap: 10,
-                        background: checked ? "#fff5f0" : "#fff",
-                        border: checked ? "1.5px solid rgba(212,64,0,.35)" : "1.5px solid rgba(0,0,0,.09)",
-                        borderRadius: 16, padding: "10px 12px",
+                        background: checked ? CLR.accentTint : "#fff",
+                        border: checked ? `1.5px solid ${alpha(CLR.accent, 0.35)}` : "1.5px solid rgba(0,0,0,.09)",
+                        borderRadius: RADIUS.block, padding: "10px 12px",
                         cursor: "pointer", textAlign: "left",
                         transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
                       }}
                     >
                       <div style={{
-                        width: 20, height: 20, borderRadius: 8, flexShrink: 0,
-                        background: checked ? "#d44000" : "#f0efed",
+                        width: 20, height: 20, borderRadius: RADIUS.chip, flexShrink: 0,
+                        background: checked ? CLR.accent : CLR.page,
                         border: checked ? "none" : "1.5px solid rgba(0,0,0,.14)",
                         display: "flex", alignItems: "center", justifyContent: "center",
                       }}>
-                        {checked && <span style={{ color: "#fff", fontSize: 13, lineHeight: 1, fontWeight: 900 }}>✓</span>}
+                        {checked && <span style={{ color: "#fff", fontSize: FS.base, lineHeight: 1, fontWeight: FW.black }}>✓</span>}
                       </div>
-                      <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "#1f2428", lineHeight: 1.2 }}>
+                      <span style={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.2 }}>
                         {a.name}
-                        {a.id === sourceAthleteId && <span style={{ marginLeft: 5, fontSize: 9, fontWeight: 900, letterSpacing: "0.08em", color: "#a0a0a0", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>actuel</span>}
+                        {a.id === sourceAthleteId && <span style={{ ...TYPE.eyebrowSm, marginLeft: 5, color: CLR.subtle }}>actuel</span>}
                       </span>
-                      <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, color: scoreColor(a.wellness_score), flexShrink: 0 }}>{a.wellness_score}</span>
+                      <span style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: scoreColor(a.wellness_score), flexShrink: 0 }}>{a.wellness_score}</span>
                     </button>
                   );
                 })}
               </div>
               {recipients.length === 0 && (
-                <div style={{ fontSize: 12, color: "#c81e1e", marginTop: 8 }}>Sélectionne au moins un sportif.</div>
+                <div style={{ fontSize: FS.sm, color: CLR.danger, marginTop: 8 }}>Sélectionne au moins un sportif.</div>
               )}
             </div>
           )}
 
           {/* Aperçu — même carte que le planning (WeekSessionCard), diff avant/après si la charge
               a été ajustée. Lecture seule (onComplete/onEdit/onDuplicate no-op). */}
-          <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 10 }}>
+          <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 10 }}>
             Aperçu de la copie
           </div>
           <WeekSessionCard
@@ -161,14 +163,14 @@ export default function DuplicateModal({ session, onDuplicate, onClose, athletes
 
         <div style={{
           flexShrink: 0, display: "flex", gap: 10, alignItems: "center",
-          padding: "16px 24px 20px", borderTop: "1px solid #f0f0f0", background: "#fff",
+          padding: "16px 24px 20px", borderTop: `1px solid ${CLR.page}`, background: "#fff",
         }}>
-          <button onClick={close} style={{ background: "#f5f5f5", border: "none", borderRadius: 12, padding: "11px 20px", fontSize: 14, cursor: "pointer", color: "#666" }}>
+          <button onClick={close} style={{ background: CLR.surfaceAlt, border: "none", borderRadius: RADIUS.control, padding: "11px 20px", fontSize: FS.md, cursor: "pointer", color: CLR.text2 }}>
             Annuler
           </button>
           <button
             onClick={handleDuplicate} disabled={saving || !canDuplicate}
-            style={{ flex: 1, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", borderRadius: 12, padding: "11px 20px", fontSize: 14, fontWeight: 700, cursor: "pointer", opacity: canDuplicate ? 1 : 0.5 }}
+            style={{ ...buttonStyle("primary", "md"), flex: 1, opacity: canDuplicate ? 1 : 0.5 }}
           >
             {saving ? "..." : recipients.length > 1 ? `⎘ Dupliquer (${recipients.length})` : "⎘ Dupliquer"}
           </button>

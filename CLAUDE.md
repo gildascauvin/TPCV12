@@ -3,7 +3,7 @@
 App de coaching sportif fondée sur l'autorégulation (sportifs + coachs). App : go.theperfclub.com ; site vitrine WordPress : theperfclub.com. Gildas (fondateur, non technique) fait lui-même la QA.
 
 ## Stack
-- Next.js 14 App Router (TypeScript), styles inline React (pas de Tailwind dans les composants principaux)
+- Next.js 14 App Router (TypeScript), styles inline React avec les tokens de `src/lib/theme.ts` (pas de Tailwind dans les composants principaux)
 - Supabase (auth + PostgreSQL + RLS), projet `levplovrwwsqvswmolik`, migrations dans `supabase/migrations/` appliquées via le MCP Supabase
 - Stripe (web) + RevenueCat (achats intégrés natifs), PostHog, Brevo (emails marketing), Resend
 - Capacitor 8 : apps iOS (`ios/`) et Android (`android/`), Apple Santé / Health Connect, Garmin
@@ -18,6 +18,7 @@ Chaque domaine a un `SKILL.md` (état actuel) et un `historique.md` (ancien jour
 | Skill | Quand |
 |---|---|
 | `ui-wording` | tout texte visible ou composant visuel (à relire avant chaque livraison) |
+| `design-system` | tout style : couleurs, tailles, graisses, arrondis, boutons (tokens de `src/lib/theme.ts`) |
 | `run-local` | lancer, builder, tester, scripts |
 | `supabase-write` | toute écriture en base, migration, script de données, requête de stats |
 | `onboarding-flow` | `OnboardingFlow.tsx`, steps, signup, AHA, post-signup |
@@ -54,8 +55,8 @@ scripts/         scripts de données (dry-run par défaut, `--apply` pour écrir
 
 ## Design
 Référence : `/Users/Gildas/Desktop/theperfclub_poc_v59_coach_exercises_share_delete.html` pour le nouveau ; pour ce qui existe déjà, la prod fait foi.
-- Accent `#d44000` / fort `#f04a08`, gradient bouton `linear-gradient(180deg,#f04a08,#d44000)`, fond page clair `#f1f0ee`
-- Modale : `#fff`, radius 30, padding 28, ombre `0 42px 120px rgba(0,0,0,.34)`, z-index `2147483100` (bottom nav `2147483000`)
+- Tokens obligatoires (`CLR`, `FS`, `FW`, `RADIUS`, `TYPE`, `buttonStyle`…) : skill `design-system`, doc `docs/design-system.md`
+- Modale : `#fff`, radius 30, padding 28, `SHADOW.modal`, z-index `2147483100` (bottom nav `2147483000`)
 - Jauge de difficulté : facile `#bfeec8→#2f9e44`, modérée `#ffe0a0→#f28a00`, dure `#ffb5a7→#d44000`, largeur `max(22, min(100, value*10))%`
 
 ## Règles de développement

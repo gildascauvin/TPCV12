@@ -4,6 +4,7 @@ import { sessionZone } from "@/lib/sessionInsight";
 import type { ResultSession } from "@/lib/sessionInsight";
 import { CR10_LABELS } from "@/components/ui/ScaleBars";
 import { pctToPoints, zoneRange, type AutoregDir } from "@/lib/autoregulation";
+import { CLR, alpha } from "@/lib/theme";
 
 /* Mini anneau d'une séance dans le Planning (06/11, idée de Gildas : un seul anneau par séance, plus de
    barre ni d'anneau récup en tête de colonne).
@@ -83,28 +84,28 @@ export default function SessionRing({ session, today, size = 44, dark = false, s
     return (
       <svg viewBox={`0 0 100 ${VH}`} width={size} height={Math.round((size * VH) / 100)} role="img" aria-label={label} style={{ display: "block", flexShrink: 0, overflow: "visible" }}>
         <title>{label}</title>
-        <path d={arc(cx, cy, r, A0, A1)} fill="none" stroke="#ebe9e4" strokeWidth={sw} strokeLinecap="round" />
+        <path d={arc(cx, cy, r, A0, A1)} fill="none" stroke={CLR.line} strokeWidth={sw} strokeLinecap="round" />
         {Array.from({ length: n }, (_, i) => (
           <path key={i} d={arc(cx, cy, r, A0 + ((e2 - A0) * i) / n, A0 + ((e2 - A0) * (i + 1.05)) / n)} fill="none" stroke={col(MIN + ((v - MIN) * (i + 0.5)) / n)} strokeWidth={sw} />
         ))}
         <circle cx={s2x} cy={s2y} r={sw / 2} fill={col(MIN)} />
-        {z && <path d={sector(cx, cy, r - sw * 0.95, r + sw * 0.95, ang(z.low - 0.35), ang(z.high + 0.35))} fill="none" stroke="rgba(23,27,31,.6)" strokeWidth={1.6} strokeDasharray="3 2.5" />}
-        <circle cx={e2x} cy={e2y} r={sw * 0.6} fill={inZ ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={1.6} />
-        {size >= 40 && lines.map((ln, k) => <text key={k} x={cx} y={cy + 4 + (k - (lines.length - 1) / 2) * 13} textAnchor="middle" fontFamily="var(--font-sans), sans-serif" fontWeight={900} fontSize={12.5} fill="#171b1f">{ln}</text>)}
+        {z && <path d={sector(cx, cy, r - sw * 0.95, r + sw * 0.95, ang(z.low - 0.35), ang(z.high + 0.35))} fill="none" stroke={alpha(CLR.ink, 0.6)} strokeWidth={1.6} strokeDasharray="3 2.5" />}
+        <circle cx={e2x} cy={e2y} r={sw * 0.6} fill={inZ ? CLR.successDeep : CLR.ink} stroke="#fff" strokeWidth={1.6} />
+        {size >= 40 && lines.map((ln, k) => <text key={k} x={cx} y={cy + 4 + (k - (lines.length - 1) / 2) * 13} textAnchor="middle" fontFamily="var(--font-sans), sans-serif" fontWeight={900} fontSize={12.5} fill={CLR.ink}>{ln}</text>)}
       </svg>
     );
   }
   return (
     <svg viewBox={`0 0 100 ${H}`} width={size} height={Math.round((size * H) / 100)} role="img" aria-label={label} style={{ display: "block", flexShrink: 0, overflow: "visible" }}>
       <title>{label}</title>
-      <path d={arc(CX, CY, R, A0, A1)} fill="none" stroke="#ebe9e4" strokeWidth={SW} strokeLinecap="round" />
+      <path d={arc(CX, CY, R, A0, A1)} fill="none" stroke={CLR.line} strokeWidth={SW} strokeLinecap="round" />
       {Array.from({ length: n }, (_, i) => (
         <path key={i} d={arc(CX, CY, R, A0 + ((end - A0) * i) / n, A0 + ((end - A0) * (i + 1.05)) / n)} fill="none" stroke={col(MIN + ((v - MIN) * (i + 0.5)) / n)} strokeWidth={SW} />
       ))}
       <circle cx={sx} cy={sy} r={SW / 2} fill={col(MIN)} />
       <circle cx={ex} cy={ey} r={SW / 2} fill={col(v)} />
-      {z && <path d={sector(CX, CY, R - SW * 0.95, R + SW * 0.95, ang(z.low - 0.35), ang(z.high + 0.35))} fill="none" stroke="rgba(23,27,31,.6)" strokeWidth={1.6} strokeDasharray="3 2.5" />}
-      <circle cx={ex} cy={ey} r={SW * 0.55} fill={inZ ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={1.6} />
+      {z && <path d={sector(CX, CY, R - SW * 0.95, R + SW * 0.95, ang(z.low - 0.35), ang(z.high + 0.35))} fill="none" stroke={alpha(CLR.ink, 0.6)} strokeWidth={1.6} strokeDasharray="3 2.5" />}
+      <circle cx={ex} cy={ey} r={SW * 0.55} fill={inZ ? CLR.successDeep : CLR.ink} stroke="#fff" strokeWidth={1.6} />
     </svg>
   );
 }
@@ -122,10 +123,10 @@ export function RestDayRing({ recup, size = 92 }: { recup: number | null; size?:
   return (
     <svg viewBox={`0 0 100 ${VH}`} width={size} height={Math.round((size * VH) / 100)} role="img" aria-label={label} style={{ display: "block", flexShrink: 0, overflow: "visible" }}>
       <title>{label}</title>
-      <path d={arc(cx, cy, r, A0, A1)} fill="none" stroke="#ebe9e4" strokeWidth={sw} strokeLinecap="round" />
-      {zh != null && <path d={sector(cx, cy, r - sw * 0.95, r + sw * 0.95, ang(1 - 0.35), ang(zh + 0.35))} fill="none" stroke="rgba(23,27,31,.6)" strokeWidth={1.6} strokeDasharray="3 2.5" />}
-      <circle cx={s2x} cy={s2y} r={sw * 0.6} fill={zh != null ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={1.6} />
-      {size >= 40 && lines.map((ln, k) => <text key={k} x={cx} y={cy + 4 + (k - (lines.length - 1) / 2) * 13} textAnchor="middle" fontFamily="var(--font-sans), sans-serif" fontWeight={900} fontSize={12.5} fill={zh == null ? "#8a8f94" : "#171b1f"}>{ln}</text>)}
+      <path d={arc(cx, cy, r, A0, A1)} fill="none" stroke={CLR.line} strokeWidth={sw} strokeLinecap="round" />
+      {zh != null && <path d={sector(cx, cy, r - sw * 0.95, r + sw * 0.95, ang(1 - 0.35), ang(zh + 0.35))} fill="none" stroke={alpha(CLR.ink, 0.6)} strokeWidth={1.6} strokeDasharray="3 2.5" />}
+      <circle cx={s2x} cy={s2y} r={sw * 0.6} fill={zh != null ? CLR.successDeep : CLR.ink} stroke="#fff" strokeWidth={1.6} />
+      {size >= 40 && lines.map((ln, k) => <text key={k} x={cx} y={cy + 4 + (k - (lines.length - 1) / 2) * 13} textAnchor="middle" fontFamily="var(--font-sans), sans-serif" fontWeight={900} fontSize={12.5} fill={zh == null ? CLR.muted : CLR.ink}>{ln}</text>)}
     </svg>
   );
 }

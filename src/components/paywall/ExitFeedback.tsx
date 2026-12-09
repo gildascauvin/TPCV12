@@ -10,6 +10,7 @@ import posthog from "@/lib/ph";
 import { isNativeApp } from "@/lib/nativeGoogleAuth";
 import { isAndroidApp } from "@/lib/native";
 import { PRICING } from "./PaywallModal";
+import { CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT } from "@/lib/theme";
 
 const SEEN_KEY = "tpc_exit_feedback_seen";
 export function exitFeedbackDue(): boolean {
@@ -63,28 +64,28 @@ export default function ExitFeedback({ mode, name, source, onResume, onMonthly, 
   const first = (name ?? "").trim().split(/\s+/)[0];
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div style={{ position: "fixed", inset: 0, zIndex: 2147483160, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "rgba(7,10,13,.55)" }}>
-      <div role="dialog" aria-label="Qu'est-ce qui te retient ?" style={{ width: "100%", maxWidth: 520, maxHeight: "88dvh", overflowY: "auto", background: "#fff", color: "#171b1f", borderRadius: "22px 22px 0 0", padding: "10px 20px max(18px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", animation: "modalIn .3s cubic-bezier(.2,0,0,1)" }}>
-        <div style={{ width: 36, height: 4, borderRadius: 9, background: "rgba(0,0,0,.14)", margin: "0 auto 14px" }} />
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 23, fontWeight: 800, lineHeight: 1.15, letterSpacing: "-0.02em" }}>Qu&apos;est-ce qui te retient{first ? `, ${first}` : ""} ?</div>
-        <div style={{ fontSize: 14.5, color: "#6b7177", marginTop: 4 }}>Plusieurs choix possibles.</div>
+    <div style={{ position: "fixed", inset: 0, zIndex: 2147483160, display: "flex", alignItems: "flex-end", justifyContent: "center", background: alpha(CLR.night, 0.55) }}>
+      <div role="dialog" aria-label="Qu'est-ce qui te retient ?" style={{ width: "100%", maxWidth: 520, maxHeight: "88dvh", overflowY: "auto", background: "#fff", color: CLR.ink, borderRadius: "22px 22px 0 0", padding: "10px 20px max(18px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", animation: "modalIn .3s cubic-bezier(.2,0,0,1)" }}>
+        <div style={{ width: 36, height: 4, borderRadius: RADIUS.control, background: "rgba(0,0,0,.14)", margin: "0 auto 14px" }} />
+        <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.heavy, lineHeight: 1.15, letterSpacing: LS.tight }}>Qu&apos;est-ce qui te retient{first ? `, ${first}` : ""} ?</div>
+        <div style={{ fontSize: FS.lg, color: CLR.text2, marginTop: 4 }}>Plusieurs choix possibles.</div>
         <div style={{ display: "grid", gap: 8, marginTop: 14 }}>
           {REASONS.map(r => {
             const on = picked.includes(r.key);
             return (
               <div key={r.key}>
                 <button type="button" onClick={() => toggle(r.key)} aria-pressed={on}
-                  style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "13px 14px", borderRadius: 14, cursor: "pointer", fontFamily: "inherit", fontSize: 15, fontWeight: 700, color: "#171b1f",
-                    border: on ? "2px solid #d44000" : "1px solid rgba(0,0,0,.12)", background: on ? "rgba(212,64,0,.06)" : "#fff" }}>
-                  <span aria-hidden style={{ width: 20, height: 20, borderRadius: 6, flexShrink: 0, display: "grid", placeItems: "center", fontSize: 13, color: "#fff", background: on ? "#d44000" : "transparent", border: on ? "none" : "2px solid #c9ccd0" }}>{on ? "✓" : ""}</span>
+                  style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "13px 14px", borderRadius: RADIUS.block, cursor: "pointer", fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.bold, color: CLR.ink,
+                    border: on ? `2px solid ${CLR.accent}` : "1px solid rgba(0,0,0,.12)", background: on ? alpha(CLR.accent, 0.06) : "#fff" }}>
+                  <span aria-hidden style={{ width: 20, height: 20, borderRadius: RADIUS.chip, flexShrink: 0, display: "grid", placeItems: "center", fontSize: FS.base, color: "#fff", background: on ? CLR.accent : "transparent", border: on ? "none" : `2px solid ${CLR.faint}` }}>{on ? "✓" : ""}</span>
                   {r.label}
                 </button>
                 {on && (
-                  <div style={{ margin: "8px 4px 4px", fontSize: 14, lineHeight: 1.5, color: "#3d4247" }}>
+                  <div style={{ margin: "8px 4px 4px", fontSize: FS.md, lineHeight: 1.5, color: CLR.graphite }}>
                     {answer(r.key, mode)}
                     {r.key === "price" && (
                       <button type="button" onClick={() => { send("monthly"); posthog.capture("paywall_exit_monthly", { plan: mode, source }); onMonthly(); }}
-                        style={{ display: "block", width: "100%", marginTop: 10, padding: "13px 16px", borderRadius: 14, border: "1.5px solid #d44000", background: "#fff", color: "#d44000", fontFamily: "inherit", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>
+                        style={{ display: "block", width: "100%", marginTop: 10, padding: "13px 16px", borderRadius: RADIUS.block, border: `1.5px solid ${CLR.accent}`, background: "#fff", color: CLR.accent, fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.heavy, cursor: "pointer" }}>
                         Essayer en mensuel
                       </button>
                     )}
@@ -95,11 +96,11 @@ export default function ExitFeedback({ mode, name, source, onResume, onMonthly, 
           })}
         </div>
         <button type="button" onClick={() => { send("resume"); onResume(); }}
-          style={{ display: "block", width: "100%", marginTop: 16, padding: 15, borderRadius: 999, border: 0, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontFamily: "inherit", fontSize: 15.5, fontWeight: 800, cursor: "pointer" }}>
+          style={{ display: "block", width: "100%", marginTop: 16, padding: 15, borderRadius: RADIUS.pill, border: 0, background: GRAD.cta, color: "#fff", fontFamily: "inherit", fontSize: FS.xl, fontWeight: FW.heavy, cursor: "pointer" }}>
           Reprendre mes 14 jours offerts
         </button>
         <button type="button" onClick={() => { send("leave"); onLeave(); }}
-          style={{ display: "block", margin: "10px auto 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "#8a8f94", textDecoration: "underline" }}>
+          style={{ display: "block", margin: "10px auto 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold, color: CLR.muted, textDecoration: "underline" }}>
           Quitter quand même
         </button>
       </div>

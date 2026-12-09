@@ -7,7 +7,7 @@ import type { ProgramTemplate, ProgramLevel, ProgramFocus } from "@/types";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { WIZARD_BANNER_H } from "@/components/paywall/UnsavedBanner";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT } from "@/lib/theme";
 import { guessSportChip, WEAKNESSES_BY_SPORT } from "@/lib/sportCategories";
 import { PlanningPreview } from "@/components/paywall/FrisePreviews";
 import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
@@ -296,20 +296,20 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
             distinct du "✕" (ferme tout, retour à la liste). */}
         <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "space-between", marginBottom: 22 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: "#8a8f94", fontSize: 20, padding: "4px 6px", borderRadius: 8, flexShrink: 0 }}>←</button>
+            <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: CLR.muted, fontSize: FS["3xl"], padding: "4px 6px", borderRadius: RADIUS.chip, flexShrink: 0 }}>←</button>
             <div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em" }}>{importMode ? "Importer un programme" : "Créer un programme"}</div>
-              <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 2 }}>{importMode ? "Colle ton texte ou prends une photo — une semaine suffit, tu pourras la reconduire ensuite." : "Remplis les critères — généré en un clic"}</div>
+              <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: CLR.ink, letterSpacing: LS.tight }}>{importMode ? "Importer un programme" : "Créer un programme"}</div>
+              <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>{importMode ? "Colle ton texte ou prends une photo — une semaine suffit, tu pourras la reconduire ensuite." : "Remplis les critères — généré en un clic"}</div>
             </div>
           </div>
-          {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "#8a8f94", fontSize: 20 }}>✕</button>}
+          {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: CLR.muted, fontSize: FS["3xl"] }}>✕</button>}
         </div>
         {/* Venu de la fiche d'un objectif : un bandeau, pas de choix d'objectif dans le générateur (Gildas, 25/11 :
             « confus vs la faiblesse ») ; les points à travailler restent le réglage. */}
         {!importMode && objective && (
-          <div style={{ marginBottom: 18, padding: "12px 14px", borderRadius: 14, background: "rgba(212,64,0,.08)", border: "1px solid rgba(212,64,0,.3)", fontSize: 13.5, fontWeight: 700, color: "#171b1f", lineHeight: 1.4 }}>
+          <div style={{ marginBottom: 18, padding: "12px 14px", borderRadius: RADIUS.block, background: alpha(CLR.accent, 0.08), border: `1px solid ${alpha(CLR.accent, 0.3)}`, fontSize: FS.md, fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.4 }}>
             🎯 Pour ton objectif : {METRIC_DISPLAY[objective.slice(7) as MetricKey]?.name ?? objective}
-            <div style={{ fontSize: 12, fontWeight: 500, color: "#62686e", marginTop: 3 }}>Critères pré-remplis depuis ton objectif. Tu peux tout ajuster.</div>
+            <div style={{ fontSize: FS.sm, fontWeight: FW.semibold, color: CLR.text2, marginTop: 3 }}>Critères pré-remplis depuis ton objectif. Tu peux tout ajuster.</div>
           </div>
         )}
 
@@ -330,16 +330,16 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
               }}
               placeholder={"Lundi : Squat 5x5 @100kg, Leg press 3x10\nMercredi : Développé couché 5x5 @70kg\nVendredi : Soulevé de terre 3x5 @120kg\n..."}
               rows={9}
-              style={{ width: "100%", boxSizing: "border-box", padding: "14px", borderRadius: 16, border: "1.5px solid rgba(0,0,0,.12)", fontFamily: "inherit", fontSize: 13.5, lineHeight: 1.5, resize: "vertical", outline: "none" }}
+              style={{ width: "100%", boxSizing: "border-box", padding: "14px", borderRadius: RADIUS.block, border: "1.5px solid rgba(0,0,0,.12)", fontFamily: "inherit", fontSize: FS.md, lineHeight: 1.5, resize: "vertical", outline: "none" }}
             />
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
               <button
                 onClick={() => importFileInputRef.current?.click()}
                 style={{
-                  display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 999,
-                  border: importPhotoFile ? "1.5px solid #2f9e44" : "1.5px solid rgba(212,64,0,.4)",
-                  background: "#fff", color: importPhotoFile ? "#2f9e44" : "#d44000",
-                  fontFamily: "inherit", fontWeight: 700, fontSize: 12.5, cursor: "pointer",
+                  display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: RADIUS.pill,
+                  border: importPhotoFile ? `1.5px solid ${CLR.success}` : `1.5px solid ${alpha(CLR.accent, 0.4)}`,
+                  background: "#fff", color: importPhotoFile ? CLR.success : CLR.accent,
+                  fontFamily: "inherit", fontWeight: FW.bold, fontSize: FS.base, cursor: "pointer",
                 }}
               >
                 📷 {importPhotoFile ? importPhotoFile.name : "Importer un fichier"}
@@ -347,7 +347,7 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
               {importPhotoFile && (
                 <button
                   onClick={() => setImportPhotoFile(null)}
-                  style={{ background: "none", border: "none", color: "#8a8f94", fontSize: 15, cursor: "pointer", padding: 0 }}
+                  style={{ background: "none", border: "none", color: CLR.muted, fontSize: FS.lg, cursor: "pointer", padding: 0 }}
                 >
                   ✕
                 </button>
@@ -365,7 +365,7 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
               />
             </div>
 
-            {importError && <p style={{ fontSize: 11.5, color: "#c81e1e", marginTop: 10 }}>{importError}</p>}
+            {importError && <p style={{ fontSize: FS.sm, color: CLR.danger, marginTop: 10 }}>{importError}</p>}
           </div>
         )}
 
@@ -375,7 +375,7 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
               statique si l'appelant connaît déjà le sport (lockedSport). */}
           <Section label="🏋️ Sport">
             {lockedSport ? (
-              <div style={{ fontFamily: "var(--font-mono), monospace", display: "inline-flex", alignItems: "center", gap: 6, background: "#f1f0ee", border: "1.5px solid rgba(0,0,0,.10)", borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 700, color: "#171b1f" }}>
+              <div style={{ fontFamily: FONT.mono, display: "inline-flex", alignItems: "center", gap: 6, background: CLR.page, border: "1.5px solid rgba(0,0,0,.10)", borderRadius: RADIUS.pill, padding: "8px 14px", fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink }}>
                 🏋️ {lockedSport}
               </div>
             ) : (
@@ -404,7 +404,7 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
                   <Pill key={w.key} active={weaknesses.includes(w.key)} onClick={() => toggleWeakness(w.key)}>{w.label}</Pill>
                 ))}
               </div>
-              <p style={{ fontSize: 11, color: "#8a8f94" }}>Jusqu&apos;à 2 priorités — optionnel.</p>
+              <p style={{ fontSize: FS.xs, color: CLR.muted }}>Jusqu&apos;à 2 priorités — optionnel.</p>
             </Section>
           )}
 
@@ -425,18 +425,18 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
                   key={d}
                   onClick={() => toggleDay(d)}
                   style={{
-                    flex: 1, padding: "8px 0", borderRadius: 12, cursor: "pointer",
-                    border: days.includes(d) ? "2px solid #d44000" : "2px solid rgba(0,0,0,0.08)",
-                    background: days.includes(d) ? "#d44000" : "#fff",
-                    color: days.includes(d) ? "#fff" : "#8a8f94",
-                    fontWeight: 800, fontSize: 11,
+                    flex: 1, padding: "8px 0", borderRadius: RADIUS.control, cursor: "pointer",
+                    border: days.includes(d) ? `2px solid ${CLR.accent}` : "2px solid rgba(0,0,0,0.08)",
+                    background: days.includes(d) ? CLR.accent : "#fff",
+                    color: days.includes(d) ? "#fff" : CLR.muted,
+                    fontWeight: FW.heavy, fontSize: FS.xs,
                   }}
                 >
                   {d}
                 </button>
               ))}
             </div>
-            <p style={{ fontSize: 11, color: "#8a8f94" }}>{days.length} séance{days.length !== 1 ? "s" : ""} par semaine</p>
+            <p style={{ fontSize: FS.xs, color: CLR.muted }}>{days.length} séance{days.length !== 1 ? "s" : ""} par semaine</p>
           </Section>
 
           {/* Durée */}
@@ -462,12 +462,12 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
             onClick={importMode ? handleImportAnalyze : handleGenerate}
             disabled={importMode ? (!canSubmitImport || importAnalyzing) : (!canSubmit || loading)}
             style={{
-              width: "100%", padding: "15px", borderRadius: 16, border: "none",
+              width: "100%", padding: "15px", borderRadius: RADIUS.block, border: "none",
               cursor: (importMode ? canSubmitImport && !importAnalyzing : canSubmit && !loading) ? "pointer" : "not-allowed",
-              background: (importMode ? canSubmitImport && !importAnalyzing : canSubmit && !loading) ? "linear-gradient(180deg,#f04a08,#d44000)" : "#e8e4df",
-              color: (importMode ? canSubmitImport && !importAnalyzing : canSubmit && !loading) ? "#fff" : "#aaa",
-              fontWeight: 900, fontSize: 15, letterSpacing: ".01em",
-              boxShadow: (importMode ? canSubmitImport && !importAnalyzing : canSubmit && !loading) ? "0 6px 20px rgba(212,64,0,.28)" : "none",
+              background: (importMode ? canSubmitImport && !importAnalyzing : canSubmit && !loading) ? GRAD.cta : CLR.line,
+              color: (importMode ? canSubmitImport && !importAnalyzing : canSubmit && !loading) ? "#fff" : CLR.subtle,
+              fontWeight: FW.black, fontSize: FS.lg, letterSpacing: LS.wide,
+              boxShadow: (importMode ? canSubmitImport && !importAnalyzing : canSubmit && !loading) ? `0 6px 20px ${alpha(CLR.accent, 0.28)}` : "none",
             }}
           >
             {importMode ? (importAnalyzing ? "Analyse en cours…" : "Analyser mon programme →") : (loading ? "Génération…" : "Générer le programme →")}
@@ -480,8 +480,8 @@ export default function ProgramCriteriaModal({ mode, onClose, onBack, onGenerate
 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div style={{ background: "#fff", borderRadius: 16, padding: 20, marginBottom: 10, border: "1px solid rgba(0,0,0,0.08)" }}>
-      <div style={{ fontSize: 12, fontWeight: 900, marginBottom: 12, display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: ".05em" }}>
+    <div style={{ background: "#fff", borderRadius: RADIUS.block, padding: 20, marginBottom: 10, border: "1px solid rgba(0,0,0,0.08)" }}>
+      <div style={{ fontSize: FS.sm, fontWeight: FW.black, marginBottom: 12, display: "flex", alignItems: "center", gap: 6, fontFamily: FONT.mono, textTransform: "uppercase", letterSpacing: LS.wide }}>
         {label}
       </div>
       {children}
@@ -495,11 +495,11 @@ function Pill({ active, onClick, title, children }: { active: boolean; onClick: 
       onClick={onClick}
       title={title}
       style={{
-        padding: "7px 14px", borderRadius: 24, cursor: "pointer",
-        border: active ? "2px solid #d44000" : "2px solid rgba(0,0,0,0.08)",
-        background: active ? "rgba(212,64,0,0.10)" : "#fff",
-        color: active ? "#d44000" : "#8a8f94",
-        fontWeight: 600, fontSize: 13,
+        padding: "7px 14px", borderRadius: RADIUS.card, cursor: "pointer",
+        border: active ? `2px solid ${CLR.accent}` : "2px solid rgba(0,0,0,0.08)",
+        background: active ? alpha(CLR.accent, 0.10) : "#fff",
+        color: active ? CLR.accent : CLR.muted,
+        fontWeight: FW.semibold, fontSize: FS.base,
       }}
     >
       {children}
@@ -513,13 +513,13 @@ function FocusCard({ active, icon, label, onClick }: { active: boolean; icon: st
       onClick={onClick}
       style={{
         display: "flex", alignItems: "center", gap: 10, textAlign: "left",
-        padding: "12px 14px", borderRadius: 16, cursor: "pointer",
-        border: active ? "1.5px solid #d44000" : "1px solid rgba(0,0,0,.10)",
-        background: active ? "rgba(212,64,0,.05)" : "#fff",
+        padding: "12px 14px", borderRadius: RADIUS.block, cursor: "pointer",
+        border: active ? `1.5px solid ${CLR.accent}` : "1px solid rgba(0,0,0,.10)",
+        background: active ? alpha(CLR.accent, 0.05) : "#fff",
       }}
     >
-      <span style={{ fontSize: 18 }}>{icon}</span>
-      <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13.5, fontWeight: 700, color: active ? "#d44000" : "#1f2428" }}>{label}</span>
+      <span style={{ fontSize: FS["2xl"] }}>{icon}</span>
+      <span style={{ fontFamily: FONT.mono, fontSize: FS.md, fontWeight: FW.bold, color: active ? CLR.accent : CLR.ink }}>{label}</span>
     </button>
   );
 }

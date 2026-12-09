@@ -1,4 +1,5 @@
 import { wellnessColor } from "@/lib/wellness";
+import { CLR, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Pièces visuelles vraiment partagées entre la vraie carte de partage (ShareView.tsx, rendu
    navigateur) et l'image OG (opengraph-image.tsx, rendu satori) — extraites ici pour être
@@ -33,14 +34,14 @@ export function ShareRing({ score, size = 84 }: { score: number | null; size?: n
   const offset = +(circ * (1 - pct / 100)).toFixed(1);
   const color = wellnessColor(score);
   return (
-    <div style={{ position: "relative", flexShrink: 0, width: size, height: size, borderRadius: "50%", background: "linear-gradient(145deg,#171717,#2f2f2f)", display: "flex" }}>
+    <div style={{ position: "relative", flexShrink: 0, width: size, height: size, borderRadius: "50%", background: `linear-gradient(145deg,${CLR.ink},${CLR.slate})`, display: "flex" }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: "rotate(-90deg)", display: "flex" }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={Math.round(size * 0.08)} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={Math.round(size * 0.08)} strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round" />
       </svg>
       <div style={{ position: "absolute", top: 0, left: 0, width: size, height: size, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ display: "flex", fontSize: Math.round(size * 0.3), fontWeight: 900, letterSpacing: "-0.04em", color }}>{score ?? "—"}</div>
-        <div style={{ display: "flex", fontSize: Math.round(size * 0.1), fontWeight: 900, letterSpacing: "0.12em", color: "rgba(255,255,255,.55)", marginTop: 2, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>récup.</div>
+        <div style={{ display: "flex", fontSize: Math.round(size * 0.3), fontWeight: FW.black, letterSpacing: LS.tighter, color }}>{score ?? "—"}</div>
+        <div style={{ display: "flex", fontSize: Math.round(size * 0.1), fontWeight: FW.black, letterSpacing: LS.capsWide, color: "rgba(255,255,255,.55)", marginTop: 2, fontFamily: FONT.mono, textTransform: "uppercase" }}>récup.</div>
       </div>
     </div>
   );
@@ -48,7 +49,7 @@ export function ShareRing({ score, size = 84 }: { score: number | null; size?: n
 
 export function ShareChip({ b, fontSize = 12, padding = "4px 10px" }: { b: ShareBehavior; fontSize?: number; padding?: string }) {
   return (
-    <div style={{ display: "flex", fontSize, fontWeight: 700, padding, borderRadius: 999, background: b.positive ? "rgba(47,158,68,.18)" : "rgba(212,64,0,.22)", color: b.positive ? "#bfeec8" : "#ffd2bf" }}>
+    <div style={{ display: "flex", fontSize, fontWeight: FW.bold, padding, borderRadius: RADIUS.pill, background: b.positive ? alpha(CLR.success, 0.18) : alpha(CLR.accent, 0.22), color: b.positive ? CLR.successPale : "#ffd2bf" }}>
       {b.emoji} {b.label}
     </div>
   );
@@ -64,14 +65,14 @@ export function ShareExerciseList({ exercises, max, fontSize = 13.5, rowPadding 
   const more = exercises.length - shown.length;
   if (!shown.length) return null;
   return (
-    <div style={{ display: "flex", flexDirection: "column", border: "1px solid rgba(0,0,0,.07)", borderRadius: 16, overflow: "hidden" }}>
+    <div style={{ display: "flex", flexDirection: "column", border: "1px solid rgba(0,0,0,.07)", borderRadius: RADIUS.block, overflow: "hidden" }}>
       {shown.map((ex, i) => (
-        <div key={i} style={{ display: "flex", padding: rowPadding, borderTop: i > 0 ? "1px solid rgba(0,0,0,.06)" : "none", fontSize, lineHeight: 1.45, color: "#2c3236", fontWeight: 650, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+        <div key={i} style={{ display: "flex", padding: rowPadding, borderTop: i > 0 ? "1px solid rgba(0,0,0,.06)" : "none", fontSize, lineHeight: 1.45, color: CLR.slate, fontWeight: FW.semibold, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
           {renderLine ? <div style={{ flex: 1, minWidth: 0 }}>{renderLine(ex, i)}</div> : ex}
         </div>
       ))}
       {more > 0 && (
-        <div style={{ display: "flex", padding: rowPadding, borderTop: "1px solid rgba(0,0,0,.06)", fontSize: Math.round(fontSize * 0.85), color: "#9a9ea1" }}>+{more} autre{more > 1 ? "s" : ""}</div>
+        <div style={{ display: "flex", padding: rowPadding, borderTop: "1px solid rgba(0,0,0,.06)", fontSize: Math.round(fontSize * 0.85), color: CLR.muted }}>+{more} autre{more > 1 ? "s" : ""}</div>
       )}
     </div>
   );

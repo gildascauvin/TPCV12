@@ -14,10 +14,11 @@ import { catalogEntry, findCatalogEntry } from "@/lib/sportCatalog";
 import { workoutLabel } from "@/lib/healthWorkouts";
 import { replayDownCount, replayUpCount, type Replay } from "@/lib/healthReplay";
 import type { MiniSlide } from "@/components/physio/MiniBilan";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
-const MONO: React.CSSProperties = { fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase" };
-const BOX: React.CSSProperties = { background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 16 };
-const DOWN = "#6da7ec", UP = "#ff8a5c";
+const MONO: React.CSSProperties = { ...TYPE.eyebrow };
+const BOX: React.CSSProperties = { background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block };
+const DOWN = CLR.info, UP = CLR.accentLight;
 
 /* ── Réponses du check-in ── */
 export type Answers = { sleep: number; stress: number; recovery: number; motivation: number; behaviors?: string[] | null };
@@ -236,7 +237,7 @@ export function previewSlides(answers: Answers, sport = ""): { slide: BilanSlide
 function SlideFrame({ slide, name }: { slide: BilanSlide; name?: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ ...MONO, fontSize: 11, color: "rgba(255,255,255,.85)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>Bilan · {(name && KICKER_COACH[slide.kind]) || KICKER[slide.kind]}</div>
+      <div style={{ ...MONO, fontSize: FS.xs, color: "rgba(255,255,255,.85)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>Bilan · {(name && KICKER_COACH[slide.kind]) || KICKER[slide.kind]}</div>
       <div aria-hidden="true" style={{ height: "clamp(0px, calc(14vh - 64px), 56px)" }} />
       <ExampleCtx.Provider value={true}>
         <SlideBody s={slide} bilan={BILAN} onShare={() => {}} shared={false} recal={RECAL} n={EXAMPLE_N} />
@@ -290,7 +291,7 @@ export function InsightStepBody({ answers, name, sport = "", onIndex, real = [] 
       <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 14 }} role="tablist" aria-label="Écrans du bilan">
         {items.map((c, i) => (
           <button key={c.key} type="button" onClick={() => go(i)} aria-label={`Écran ${i + 1}`} aria-selected={i === idx}
-            style={{ width: i === idx ? 22 : 8, height: 8, borderRadius: 999, border: 0, padding: 0, cursor: "pointer", background: i === idx ? "#ff8a55" : "rgba(255,255,255,.25)", transition: "width .2s" }} />
+            style={{ width: i === idx ? 22 : 8, height: 8, borderRadius: RADIUS.pill, border: 0, padding: 0, cursor: "pointer", background: i === idx ? CLR.accentLight : "rgba(255,255,255,.25)", transition: "width .2s" }} />
         ))}
       </div>
     </div>
@@ -301,10 +302,10 @@ export function InsightStepBody({ answers, name, sport = "", onIndex, real = [] 
 function RealFrame({ s, name }: { s: MiniSlide; name?: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ ...MONO, fontSize: 11, color: "rgba(255,255,255,.85)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>{name ? `Point forme de ${name}` : s.kicker || "Ton point forme"}</div>
+      <div style={{ ...MONO, fontSize: FS.xs, color: "rgba(255,255,255,.85)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>{name ? `Point forme de ${name}` : s.kicker || "Ton point forme"}</div>
       {!s.heroNode && <div aria-hidden="true" style={{ height: "clamp(0px, calc(14vh - 64px), 56px)" }} />}
       {s.heroNode ?? <Hero big={s.hero.big} unit={s.hero.unit} cap={s.hero.cap} color={s.hero.color} />}
-      {s.sub && <div style={{ fontSize: 15, lineHeight: 1.5, color: "rgba(255,255,255,0.78)" }}>{s.sub}</div>}
+      {s.sub && <div style={{ fontSize: FS.lg, lineHeight: 1.5, color: "rgba(255,255,255,0.78)" }}>{s.sub}</div>}
       {s.body}
     </div>
   );
@@ -322,10 +323,10 @@ function Strip({ replay }: { replay: Replay }) {
   const y = (v: number) => H - (Math.max(5, Math.min(100, v)) / 100) * H;
   const ny = y(75);
   return (
-    <div style={{ ...BOX, borderRadius: 18, padding: "14px 12px 10px", marginBottom: 14 }}>
+    <div style={{ ...BOX, borderRadius: RADIUS.card, padding: "14px 12px 10px", marginBottom: 14 }}>
       <svg viewBox={`0 0 ${W} ${H + 22}`} width="100%" role="img" aria-label="Forme mesurée par ta montre sur tes 30 derniers jours">
         <line x1={0} x2={W} y1={ny} y2={ny} stroke="rgba(255,255,255,.25)" strokeDasharray="3 3" />
-        <text x={W} y={ny - 4} textAnchor="end" fontSize={8.5} fill="rgba(255,255,255,.45)" fontFamily="var(--font-mono), monospace">ta norme</text>
+        <text x={W} y={ny - 4} textAnchor="end" fontSize={8.5} fill="rgba(255,255,255,.45)" fontFamily={FONT.mono}>ta norme</text>
         {replay.days.map((p, i) => {
           const x = i * bw + 1.5, cx = x + (bw - 3) / 2;
           const c = p.flag === "down" ? DOWN : p.flag === "up" ? UP : "rgba(255,255,255,.22)";
@@ -340,13 +341,13 @@ function Strip({ replay }: { replay: Replay }) {
           );
         })}
       </svg>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", fontSize: 11.5, color: "rgba(255,255,255,.58)", padding: "8px 4px 0" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", fontSize: FS.sm, color: "rgba(255,255,255,.58)", padding: "8px 4px 0" }}>
         <span>▼ à alléger</span><span>▲ à pousser</span><span>• entraînement enregistré</span>
       </div>
     </div>
   );
 }
-const pill = (down: boolean): React.CSSProperties => ({ ...MONO, fontSize: 10, letterSpacing: ".06em", padding: "5px 9px", borderRadius: 999, whiteSpace: "nowrap", background: down ? "rgba(109,167,236,.18)" : "rgba(255,138,92,.16)", color: down ? DOWN : UP });
+const pill = (down: boolean): React.CSSProperties => ({ ...MONO, fontSize: FS["2xs"], letterSpacing: LS.caps, padding: "5px 9px", borderRadius: RADIUS.pill, whiteSpace: "nowrap", background: down ? alpha(CLR.info, 0.18) : alpha(CLR.accentLight, 0.16), color: down ? DOWN : UP });
 const ROW_ICON = (t: string) => (t.startsWith("Nuit") ? "🌙" : t.startsWith("VFC") ? "〰" : "♥");
 
 export function replayConclusion(r: Replay): string {
@@ -366,25 +367,25 @@ export function ReplayStepBody({ replay }: { replay: Replay }) {
       {replay.down.map((d, i) => (
         <div key={d.date} className="ob-in" style={{ ...BOX, padding: "13px 14px", marginBottom: 8, animation: `obIn .45s ease ${0.25 + i * 0.35}s both` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <span style={{ ...MONO, fontSize: 11.5, letterSpacing: ".06em", color: "rgba(255,255,255,.58)" }}>{FR_DAY(d.date)}</span>
+            <span style={{ ...MONO, fontSize: FS.sm, letterSpacing: LS.caps, color: "rgba(255,255,255,.58)" }}>{FR_DAY(d.date)}</span>
             <span style={pill(true)}>▼ Aurait allégé</span>
           </div>
           {d.rows.map(t => (
-            <div key={t} style={{ display: "flex", gap: 8, fontSize: 13.5, lineHeight: 1.45, color: "rgba(255,255,255,.82)", padding: "2px 0" }}><span style={{ width: 16, textAlign: "center", color: "rgba(255,255,255,.58)" }}>{ROW_ICON(t)}</span><span>{t}</span></div>
+            <div key={t} style={{ display: "flex", gap: 8, fontSize: FS.md, lineHeight: 1.45, color: "rgba(255,255,255,.82)", padding: "2px 0" }}><span style={{ width: 16, textAlign: "center", color: "rgba(255,255,255,.58)" }}>{ROW_ICON(t)}</span><span>{t}</span></div>
           ))}
-          {d.workout && <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(255,255,255,.10)", fontSize: 13.5, color: "#fff" }}>{workoutLabel(d.workout.workout_type)}, {d.workout.duration_min} min <span style={{ color: "rgba(255,255,255,.58)" }}>· faite quand même</span></div>}
+          {d.workout && <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(255,255,255,.10)", fontSize: FS.md, color: "#fff" }}>{workoutLabel(d.workout.workout_type)}, {d.workout.duration_min} min <span style={{ color: "rgba(255,255,255,.58)" }}>· faite quand même</span></div>}
         </div>
       ))}
       {up.length > 0 && (
         <div className="ob-in" style={{ ...BOX, padding: "13px 14px", marginBottom: 14, animation: `obIn .45s ease ${0.25 + replay.down.length * 0.35}s both` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <span style={{ ...MONO, fontSize: 11.5, letterSpacing: ".06em", color: "rgba(255,255,255,.58)" }}>{up.map(d => FR_DAY(d.date)).join(" et ")}</span>
+            <span style={{ ...MONO, fontSize: FS.sm, letterSpacing: LS.caps, color: "rgba(255,255,255,.58)" }}>{up.map(d => FR_DAY(d.date)).join(" et ")}</span>
             <span style={pill(false)}>▲ Aurait poussé</span>
           </div>
-          <div style={{ fontSize: 13.5, lineHeight: 1.45, color: "rgba(255,255,255,.82)" }}>{up.length > 1 ? "Au-dessus de ta norme ces deux jours" : "Au-dessus de ta norme ce jour-là"}, séance faite sans rien ajouter.</div>
+          <div style={{ fontSize: FS.md, lineHeight: 1.45, color: "rgba(255,255,255,.82)" }}>{up.length > 1 ? "Au-dessus de ta norme ces deux jours" : "Au-dessus de ta norme ce jour-là"}, séance faite sans rien ajouter.</div>
         </div>
       )}
-      <p className="ob-in" style={{ fontSize: 15, lineHeight: 1.5, color: "rgba(255,255,255,.75)", margin: "14px 0 0", paddingLeft: 12, borderLeft: "3px solid #d44000", animation: `obIn .45s ease ${0.4 + (replay.down.length + (up.length ? 1 : 0)) * 0.35}s both` }}>{replayConclusion(replay)}</p>
+      <p className="ob-in" style={{ fontSize: FS.lg, lineHeight: 1.5, color: "rgba(255,255,255,.75)", margin: "14px 0 0", paddingLeft: 12, borderLeft: `3px solid ${CLR.accent}`, animation: `obIn .45s ease ${0.4 + (replay.down.length + (up.length ? 1 : 0)) * 0.35}s both` }}>{replayConclusion(replay)}</p>
     </div>
   );
 }

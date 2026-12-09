@@ -19,6 +19,8 @@ import { syncTestResultsFromSession } from "@/lib/testResults";
 import { createClient } from "@/lib/supabase/client";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 export interface ReviewContext {
   wellness: number | null;
@@ -153,9 +155,9 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
   const diffCls = difficulty >= 8 ? "hard" : difficulty >= 5 ? "moderate" : "easy";
   // Mot de l'échelle de Foster pour la note (le même que la jauge RPE de fin de séance).
   const diffLabel = CR10_LABELS[difficulty] ?? "";
-  const diffBg = { hard: "#fff0ed", moderate: "#fff7e6", easy: "#edf9f0" }[diffCls];
-  const diffColor = { hard: "#d44000", moderate: "#b96500", easy: "#2f9e44" }[diffCls];
-  const diffBorder = { hard: "rgba(212,64,0,.18)", moderate: "rgba(249,138,0,.22)", easy: "rgba(47,158,68,.18)" }[diffCls];
+  const diffBg = { hard: CLR.dangerTint, moderate: CLR.warnTint, easy: CLR.successTint }[diffCls];
+  const diffColor = { hard: CLR.accent, moderate: CLR.warnDeep, easy: CLR.success }[diffCls];
+  const diffBorder = { hard: alpha(CLR.accent, 0.18), moderate: alpha(CLR.warn, 0.22), easy: alpha(CLR.success, 0.18) }[diffCls];
 
   function toggleRecipient(id: string) {
     if (isEdit && id === initialAthleteId) return; // original always stays
@@ -302,24 +304,24 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
 
         {/* Séance épurée v6 (09/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : comme le tiroir sportif, date et répétition
             en pastilles, titre en grand, difficulté juste sous le titre. Fermeture gardée en haut à droite. */}
-        <style>{`.csm-title::placeholder{color:#c4c8cc;opacity:1}`}</style>
+        <style>{`.csm-title::placeholder{color:${CLR.faint};opacity:1}`}</style>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flex: 1, minWidth: 0 }}>
             <DateChip value={sessionDate} onChange={setSessionDate} />
             {belowTitle}
           </div>
-          <button onClick={flushAndClose} aria-label="Fermer" style={{ width: 36, height: 36, borderRadius: 12, background: "#f0efed", border: "none", cursor: "pointer", fontSize: 16, color: "#62686e", flexShrink: 0 }}>✕</button>
+          <button onClick={flushAndClose} aria-label="Fermer" style={{ width: 36, height: 36, borderRadius: RADIUS.control, background: CLR.page, border: "none", cursor: "pointer", fontSize: FS.xl, color: CLR.text2, flexShrink: 0 }}>✕</button>
         </div>
         <input
           type="text" value={name} onChange={e => setName(e.target.value)}
           placeholder="Nom de la séance" className="csm-title"
-          style={{ display: "block", width: "100%", minWidth: 0, margin: "16px 0 4px", fontSize: 32, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.08, color: "#171b1f", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit" }}
+          style={{ display: "block", width: "100%", minWidth: 0, margin: "16px 0 4px", fontSize: FS["7xl"], fontWeight: FW.black, letterSpacing: LS.tighter, lineHeight: 1.08, color: CLR.ink, background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit" }}
         />
-        <div style={{ fontSize: 13, color: "#8a8f94", marginTop: 2, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ fontSize: FS.base, color: CLR.muted, marginTop: 2, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
           {reviewContext ? (
             <>
               <span>Réviser · {athleteName}</span>
-              <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, color: "#d44000", background: "#fff0e9", border: "1px solid rgba(212,64,0,.20)", borderRadius: 999, padding: "2px 8px" }}>
+              <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: CLR.accent, background: CLR.accentTint, border: `1px solid ${alpha(CLR.accent, 0.20)}`, borderRadius: RADIUS.pill, padding: "2px 8px" }}>
                 Revue {reviewContext.queueCurrent}/{reviewContext.queueTotal}
               </span>
             </>
@@ -328,7 +330,7 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
           )}
         </div>
 
-        <div style={{ margin: "0 0 16px", padding: "12px 14px", borderRadius: 16, background: "#f7f8f9" }}>
+        <div style={{ margin: "0 0 16px", padding: "12px 14px", borderRadius: RADIUS.block, background: CLR.surfaceAlt }}>
           <DifficultyCrans compact value={difficulty} onChange={setDifficulty} labels={CR10_LABELS} />
         </div>
 
@@ -346,13 +348,13 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
           const wBg = dispW === null ? "rgba(0,0,0,0.03)" : `${wColor}12`;
           const wBorder = dispW === null ? "rgba(0,0,0,0.10)" : `${wColor}44`;
           const wLabel = w === null ? "Non renseigné" : (baseline?.hasEnoughHistory ? relativeZoneLabel(baseline, "coach") : (w >= 82 ? "Zone optimale" : w >= 65 ? "Zone stable" : w >= 45 ? "Zone prudente" : "Zone récupération"));
-          const dColor = reviewContext.maxDiff >= 8 ? "#d44000" : reviewContext.maxDiff >= 5 ? "#b96500" : "#2f9e44";
+          const dColor = reviewContext.maxDiff >= 8 ? CLR.accent : reviewContext.maxDiff >= 5 ? CLR.warnDeep : CLR.success;
           const points = buildAttentionPoints(w, reviewContext.maxDiff, reviewContext.trend, baseline);
           return (
-            <div style={{ background: wBg, border: `1px solid ${wBorder}`, borderRadius: 16, padding: "13px 16px", marginBottom: 18 }}>
+            <div style={{ background: wBg, border: `1px solid ${wBorder}`, borderRadius: RADIUS.block, padding: "13px 16px", marginBottom: 18 }}>
               {/* Gauge row */}
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <div style={{ position: "relative", flexShrink: 0, width: 64, height: 64, borderRadius: "50%", background: "linear-gradient(145deg,#171717,#2f2f2f)", filter: "drop-shadow(0 6px 16px rgba(0,0,0,.18))" }}>
+                <div style={{ position: "relative", flexShrink: 0, width: 64, height: 64, borderRadius: "50%", background: `linear-gradient(145deg,${CLR.ink},${CLR.slate})`, filter: "drop-shadow(0 6px 16px rgba(0,0,0,.18))" }}>
                   <svg width="64" height="64" viewBox="0 0 64 64" style={{ transform: "rotate(-90deg)", display: "block" }}>
                     <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
                     <circle cx="32" cy="32" r="27" fill="none" stroke={wColor} strokeWidth="5" strokeLinecap="round"
@@ -360,16 +362,16 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
                       strokeDashoffset={String(+(2 * Math.PI * 27 * (1 - (dispW ?? 0) / 100)).toFixed(1))} />
                   </svg>
                   <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                    <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 18, fontWeight: 700, lineHeight: 1, letterSpacing: "-0.02em", color: wColor }}>{dispW !== null ? dispW : "—"}</span>
-                    <span style={{ fontSize: 7, fontWeight: 1000, letterSpacing: "0.13em", color: "rgba(255,255,255,0.56)", marginTop: 2, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>récup.</span>
+                    <span style={{ fontFamily: FONT.mono, fontSize: FS["2xl"], fontWeight: FW.bold, lineHeight: 1, letterSpacing: LS.tight, color: wColor }}>{dispW !== null ? dispW : "—"}</span>
+                    <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,0.56)", marginTop: 2 }}>récup.</span>
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, color: wColor, letterSpacing: "-0.01em" }}>{wLabel}</div>
-                  <div style={{ fontSize: 11, color: "#555", marginTop: 3 }}>
-                    {w !== null ? <>Récupération <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700 }}>{w}/100</span></> : "Récupération non renseignée aujourd'hui"}
+                  <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: wColor, letterSpacing: LS.snug }}>{wLabel}</div>
+                  <div style={{ fontSize: FS.xs, color: CLR.text2, marginTop: 3 }}>
+                    {w !== null ? <>Récupération <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold }}>{w}/100</span></> : "Récupération non renseignée aujourd'hui"}
                     {reviewContext.maxDiff > 0 && (
-                      <> · Difficulté prévue <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: dColor }}>{reviewContext.maxDiff}/10</span></>
+                      <> · Difficulté prévue <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: dColor }}>{reviewContext.maxDiff}/10</span></>
                     )}
                   </div>
                 </div>
@@ -380,8 +382,8 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
                   <div style={{ height: 1, background: `${wBorder}`, margin: "12px 0" }} />
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {points.map((point, i) => (
-                      <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: 12, color: "#333", lineHeight: 1.4 }}>
-                        <span style={{ color: wColor, fontWeight: 900, flexShrink: 0, marginTop: 1 }}>·</span>
+                      <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 7, fontSize: FS.sm, color: CLR.slate, lineHeight: 1.4 }}>
+                        <span style={{ color: wColor, fontWeight: FW.black, flexShrink: 0, marginTop: 1 }}>·</span>
                         {point}
                       </div>
                     ))}
@@ -426,10 +428,10 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
         {/* Recipients */}
         {showRecipients && (
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 10 }}>
+            <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 10 }}>
               {isEdit ? "Dupliquer aussi vers" : "Sportifs destinataires"}
               {recipients.length > 0 && (
-                <span style={{ marginLeft: 8, background: "#d44000", color: "#fff", borderRadius: 999, padding: "2px 7px", fontSize: 10 }}>
+                <span style={{ marginLeft: 8, background: CLR.accent, color: "#fff", borderRadius: RADIUS.pill, padding: "2px 7px", fontSize: FS["2xs"] }}>
                   {recipients.length}
                 </span>
               )}
@@ -444,32 +446,32 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
                     onClick={() => toggleRecipient(a.id)}
                     style={{
                       display: "flex", alignItems: "center", gap: 10,
-                      background: checked ? "#fff5f0" : "#fff",
-                      border: checked ? "1.5px solid rgba(212,64,0,.35)" : "1.5px solid rgba(0,0,0,.09)",
-                      borderRadius: 16, padding: "10px 12px",
+                      background: checked ? CLR.accentTint : "#fff",
+                      border: checked ? `1.5px solid ${alpha(CLR.accent, 0.35)}` : "1.5px solid rgba(0,0,0,.09)",
+                      borderRadius: RADIUS.block, padding: "10px 12px",
                       cursor: locked ? "default" : "pointer", textAlign: "left",
                       transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
                     }}
                   >
                     <div style={{
-                      width: 20, height: 20, borderRadius: 8, flexShrink: 0,
-                      background: checked ? (locked ? "#a0a0a0" : "#d44000") : "#f0efed",
+                      width: 20, height: 20, borderRadius: RADIUS.chip, flexShrink: 0,
+                      background: checked ? (locked ? CLR.subtle : CLR.accent) : CLR.page,
                       border: checked ? "none" : "1.5px solid rgba(0,0,0,.14)",
                       display: "flex", alignItems: "center", justifyContent: "center",
                     }}>
-                      {checked && <span style={{ color: "#fff", fontSize: 13, lineHeight: 1, fontWeight: 900 }}>✓</span>}
+                      {checked && <span style={{ color: "#fff", fontSize: FS.base, lineHeight: 1, fontWeight: FW.black }}>✓</span>}
                     </div>
-                    <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "#1f2428", lineHeight: 1.2 }}>
+                    <span style={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.2 }}>
                       {a.name}
-                      {locked && <span style={{ marginLeft: 5, fontSize: 9, fontWeight: 900, letterSpacing: "0.08em", color: "#a0a0a0", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>original</span>}
+                      {locked && <span style={{ ...TYPE.eyebrowSm, marginLeft: 5, color: CLR.subtle }}>original</span>}
                     </span>
-                    <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, color: scoreColor(a.wellness_score), flexShrink: 0 }}>{a.wellness_score}</span>
+                    <span style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: scoreColor(a.wellness_score), flexShrink: 0 }}>{a.wellness_score}</span>
                   </button>
                 );
               })}
             </div>
             {recipients.length === 0 && (
-              <div style={{ fontSize: 12, color: "#c81e1e", marginTop: 8 }}>Sélectionne au moins un sportif.</div>
+              <div style={{ fontSize: FS.sm, color: CLR.danger, marginTop: 8 }}>Sélectionne au moins un sportif.</div>
             )}
           </div>
         )}
@@ -489,14 +491,14 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
                 {!confirmDelete ? (
                   <button
                     onClick={() => setConfirmDelete(true)}
-                    style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: 16, border: "1px solid rgba(200,30,30,.22)", background: "#fff8f8", color: "#c81e1e", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" as const, display: "flex", alignItems: "center", gap: 5 }}
+                    style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.block, border: `1px solid ${alpha(CLR.danger, 0.22)}`, background: CLR.surfaceAlt, color: CLR.danger, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", whiteSpace: "nowrap" as const, display: "flex", alignItems: "center", gap: 5 }}
                   >
                     🗑
                   </button>
                 ) : (
                   <button
                     onClick={handleDelete} disabled={deleting}
-                    style={{ height: 46, paddingLeft: 10, paddingRight: 10, borderRadius: 16, border: "1px solid rgba(200,30,30,.36)", background: "#fee2e2", color: "#c81e1e", fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, minWidth: 104 }}
+                    style={{ height: 46, paddingLeft: 10, paddingRight: 10, borderRadius: RADIUS.block, border: `1px solid ${alpha(CLR.danger, 0.36)}`, background: "#fee2e2", color: CLR.danger, fontSize: FS.sm, fontWeight: FW.heavy, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, minWidth: 104 }}
                   >
                     {deleting ? "..." : "Confirmer 🗑"}
                   </button>
@@ -506,7 +508,7 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
             {isEdit && onDuplicate && (
               <button
                 onClick={handleDuplicate}
-                style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: 16, border: "1px solid rgba(0,0,0,.12)", background: "#f7f8f9", color: "#30363b", fontSize: 13, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" as const }}
+                style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.block, border: "1px solid rgba(0,0,0,.12)", background: CLR.surfaceAlt, color: CLR.slate, fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer", whiteSpace: "nowrap" as const }}
               >
                 ⎘ Dupliquer
               </button>
@@ -515,7 +517,7 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
             {extraRecipients.length > 0 && (
               <button
                 onClick={handleDuplicateExtras} disabled={duplicatingExtras}
-                style={{ flex: 1, height: 46, borderRadius: 16, border: "1px solid rgba(212,64,0,.20)", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: "0 10px 24px rgba(212,64,0,.22)" }}
+                style={{ ...buttonStyle("primary", "md"), flex: 1 }}
               >
                 {duplicatingExtras ? "..." : `Dupliquer (${extraRecipients.length}) →`}
               </button>
@@ -536,14 +538,14 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
                 {!confirmDelete ? (
                   <button
                     onClick={() => setConfirmDelete(true)}
-                    style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: 16, border: "1px solid rgba(200,30,30,.22)", background: "#fff8f8", color: "#c81e1e", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" as const, display: "flex", alignItems: "center", gap: 5 }}
+                    style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.block, border: `1px solid ${alpha(CLR.danger, 0.22)}`, background: CLR.surfaceAlt, color: CLR.danger, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", whiteSpace: "nowrap" as const, display: "flex", alignItems: "center", gap: 5 }}
                   >
                     🗑
                   </button>
                 ) : (
                   <button
                     onClick={handleDelete} disabled={deleting}
-                    style={{ height: 46, paddingLeft: 10, paddingRight: 10, borderRadius: 16, border: "1px solid rgba(200,30,30,.36)", background: "#fee2e2", color: "#c81e1e", fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, minWidth: 104 }}
+                    style={{ height: 46, paddingLeft: 10, paddingRight: 10, borderRadius: RADIUS.block, border: `1px solid ${alpha(CLR.danger, 0.36)}`, background: "#fee2e2", color: CLR.danger, fontSize: FS.sm, fontWeight: FW.heavy, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, minWidth: 104 }}
                   >
                     {deleting ? "..." : "Confirmer 🗑"}
                   </button>
@@ -552,13 +554,13 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
             )}
             <button
               onClick={close}
-              style={{ height: 46, borderRadius: 16, border: "1px solid rgba(0,0,0,.12)", background: "#fff", color: "#62686e", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+              style={{ height: 46, borderRadius: RADIUS.block, border: "1px solid rgba(0,0,0,.12)", background: "#fff", color: CLR.text2, fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}
             >
               Annuler
             </button>
             <button
               onClick={handleSave} disabled={saving || !canSave}
-              style={{ height: 46, borderRadius: 16, border: "1px solid rgba(212,64,0,.20)", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: "0 10px 24px rgba(212,64,0,.22)", opacity: !canSave ? 0.6 : 1 }}
+              style={{ ...buttonStyle("primary", "md"), opacity: !canSave ? 0.6 : 1 }}
             >
               {saveLabel}
             </button>

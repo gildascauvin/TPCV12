@@ -19,10 +19,11 @@ import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import PeriodPill from "@/components/calendar/PeriodPill";
 import { computeAutoregSuggestion, suggestionSeverityColor, autoregHeadline, autoregAdvice, applyAutoregDifficulty, zoneRange } from "@/lib/autoregulation";
 import PlanningCurve from "@/components/calendar/PlanningCurve";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 import { planCurveDays } from "@/lib/planningCurve";
 import { syntheticBaselineFor } from "@/lib/sandboxFixtures";
 import { WELLNESS_RAMP } from "@/lib/wellness";
+import { buttonStyle } from "@/components/ui/Button";
 
 // Même rampe que WellnessRing/wellnessColor (wellness.ts) — la jauge horizontale du simulateur
 // reste visuellement identique au ring, jamais une couleur dupliquée à l'œil (même construction
@@ -39,7 +40,7 @@ const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 function DroppableProgramDay({ day, children }: { day: string; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: `day:${day}`, data: { type: "day", day } });
   return (
-    <div ref={setNodeRef} style={{ borderRadius: 24, outline: isOver ? "2px dashed rgba(212,64,0,.55)" : "2px dashed transparent", outlineOffset: 4, transition: "outline-color .15s" }}>
+    <div ref={setNodeRef} style={{ borderRadius: RADIUS.card, outline: isOver ? `2px dashed ${alpha(CLR.accent, 0.55)}` : "2px dashed transparent", outlineOffset: 4, transition: "outline-color .15s" }}>
       {children}
     </div>
   );
@@ -102,12 +103,12 @@ function DraggableProgramExercise({ day, sIdx, exIdx, view }: { day: string; sId
       ref={el => { setDragRef(el); setDropRef(el); }}
       style={{
         padding: "6px 9px", borderTop: exIdx > 0 ? "1px solid rgba(0,0,0,.07)" : "none",
-        background: isOver ? "#fff5f2" : "#fff", display: "flex", alignItems: "flex-start", gap: 6, opacity: isDragging ? 0.4 : 1,
+        background: isOver ? CLR.accentTint : "#fff", display: "flex", alignItems: "flex-start", gap: 6, opacity: isDragging ? 0.4 : 1,
       }}
     >
       <span
         {...attributes} {...listeners}
-        style={{ cursor: "grab", touchAction: "none", color: "#c7ccd1", fontSize: 11, flexShrink: 0, userSelect: "none" as const, lineHeight: 1.4, marginTop: 3 }}
+        style={{ cursor: "grab", touchAction: "none", color: CLR.faint, fontSize: FS.xs, flexShrink: 0, userSelect: "none" as const, lineHeight: 1.4, marginTop: 3 }}
       >⠿</span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <ExerciseLineView text={view.text} original={view.original} ctx={view.ctx} adjusting={view.adjusting} compact />
@@ -158,7 +159,7 @@ function DuplicateTemplateModal({ sessions, weeksCount, defaultWeekIdx, defaultD
       onClick={e => { if (e.target === e.currentTarget) close(); }}
     >
       <div style={{
-        background: "#fff", color: "#171b1f",
+        background: "#fff", color: CLR.ink,
         boxShadow: isMd ? "-32px 0 80px rgba(0,0,0,.30)" : "none",
         borderRadius: isMd ? "24px 0 0 24px" : 0,
         width: isMd ? "50vw" : "100%", maxWidth: isMd ? "50vw" : "100%",
@@ -166,47 +167,47 @@ function DuplicateTemplateModal({ sessions, weeksCount, defaultWeekIdx, defaultD
         animation: isMd ? "drawerInRight 0.22s cubic-bezier(0.2,0,0,1)" : "modalIn 0.18s cubic-bezier(0.2,0,0,1)",
       }}>
         <div style={{ padding: "24px 24px 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>Dupliquer</div>
-          <button onClick={close} style={{ width: 32, height: 32, borderRadius: 12, background: "#f0efed", border: "none", cursor: "pointer", fontSize: 15, color: "#62686e", flexShrink: 0 }}>✕</button>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight }}>Dupliquer</div>
+          <button onClick={close} style={{ width: 32, height: 32, borderRadius: RADIUS.control, background: CLR.page, border: "none", cursor: "pointer", fontSize: FS.lg, color: CLR.text2, flexShrink: 0 }}>✕</button>
         </div>
 
         <div style={{ flex: 1, overflowY: "auto", padding: "16px 24px 20px" }}>
-          <div style={{ fontSize: 13, color: "#62686e", marginBottom: 18, lineHeight: 1.4 }}>
+          <div style={{ fontSize: FS.base, color: CLR.text2, marginBottom: 18, lineHeight: 1.4 }}>
             Une copie de la séance sera ajoutée à l&apos;emplacement choisi.
           </div>
 
           {sessions.length > 1 ? (
             <div style={{ marginBottom: 18 }}>
-              <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Séance</div>
+              <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Séance</div>
               <select
                 value={sourceIdx} onChange={e => setSourceIdx(Number(e.target.value))}
-                style={{ width: "100%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 14px", fontSize: 15, color: "#171b1f", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
+                style={{ width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 14px", fontSize: FS.lg, color: CLR.ink, fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
               >
                 {sessions.map((s, i) => <option key={i} value={i}>{s.name}</option>)}
               </select>
             </div>
           ) : (
-            <div style={{ background: "#f7f8f9", border: "1px solid rgba(0,0,0,.07)", borderRadius: 16, padding: "10px 13px", marginBottom: 18, fontSize: 14, fontWeight: 700, color: "#171b1f", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>
+            <div style={{ background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.07)", borderRadius: RADIUS.block, padding: "10px 13px", marginBottom: 18, fontSize: FS.md, fontWeight: FW.bold, color: CLR.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>
               {session.name}
             </div>
           )}
 
           <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Semaine</div>
+              <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Semaine</div>
               <select
                 value={targetWeek} onChange={e => setTargetWeek(Number(e.target.value))}
-                style={{ width: "100%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 14px", fontSize: 15, color: "#171b1f", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
+                style={{ width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 14px", fontSize: FS.lg, color: CLR.ink, fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
               >
                 {Array.from({ length: weeksCount }, (_, i) => <option key={i} value={i}>S{i + 1}</option>)}
                 <option value={weeksCount}>+ Nouvelle semaine</option>
               </select>
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Jour</div>
+              <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Jour</div>
               <select
                 value={targetDay} onChange={e => setTargetDay(e.target.value)}
-                style={{ width: "100%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 14px", fontSize: 15, color: "#171b1f", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
+                style={{ width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 14px", fontSize: FS.lg, color: CLR.ink, fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const }}
               >
                 {DAYS.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
@@ -217,7 +218,7 @@ function DuplicateTemplateModal({ sessions, weeksCount, defaultWeekIdx, defaultD
 
           {/* Aperçu : même carte que le builder et le Planning (WeekSessionCard), diff avant/après si la
               charge a été ajustée. */}
-          <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 10 }}>
+          <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 10 }}>
             Aperçu de la copie
           </div>
           <WeekSessionCard
@@ -229,14 +230,14 @@ function DuplicateTemplateModal({ sessions, weeksCount, defaultWeekIdx, defaultD
 
         <div style={{
           flexShrink: 0, display: "flex", gap: 10, alignItems: "center",
-          padding: "16px 24px 20px", borderTop: "1px solid #f0f0f0", background: "#fff",
+          padding: "16px 24px 20px", borderTop: `1px solid ${CLR.page}`, background: "#fff",
         }}>
-          <button onClick={close} style={{ background: "#f5f5f5", border: "none", borderRadius: 12, padding: "11px 20px", fontSize: 14, cursor: "pointer", color: "#666" }}>
+          <button onClick={close} style={{ background: CLR.surfaceAlt, border: "none", borderRadius: RADIUS.control, padding: "11px 20px", fontSize: FS.md, cursor: "pointer", color: CLR.text2 }}>
             Annuler
           </button>
           <button
             onClick={() => onConfirm(sourceIdx, targetWeek, targetDay, adjust)}
-            style={{ flex: 1, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", borderRadius: 12, padding: "11px 20px", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+            style={{ ...buttonStyle("primary", "md"), flex: 1 }}
           >
             ⎘ Dupliquer
           </button>
@@ -640,20 +641,20 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
   /* Simulateur compact (01/12/2026, même ligne que /p/) : l'effet se lit sur la courbe, plus de paragraphe. */
   const autoregBanner = !showAutoregSimulator ? null : (
     <div style={{ margin: "10px 16px 4px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: isMd ? 16 : 10, color: "#fff" }}>
-      <span style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", flexShrink: 0 }}>{role === "coach" ? "⚡ Le programme s'ajuste chaque jour à la forme de tes sportifs" : "⚡ Ton programme s'ajuste chaque jour à ta forme"}</span>
+      <span style={{ fontFamily: FONT.display, fontSize: FS.lg, fontWeight: FW.bold, letterSpacing: LS.snug, flexShrink: 0 }}>{role === "coach" ? "⚡ Le programme s'ajuste chaque jour à la forme de tes sportifs" : "⚡ Ton programme s'ajuste chaque jour à ta forme"}</span>
       {/* Mobile : le curseur sur sa propre ligne, sous le titre et le score (pas de recomposition au glisser). */}
       <div style={{ flex: isMd ? "1 1 260px" : "1 1 100%", order: isMd ? 0 : 3, minWidth: isMd ? 220 : 0, maxWidth: isMd ? 520 : undefined, display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Fatigué</span>
+        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)" }}>Fatigué</span>
         <input
           type="range" min={0} max={100} value={simScore} aria-label={role === "coach" ? "Simule leur forme" : "Simule ta forme"}
           onChange={e => setSimScore(Number(e.target.value))}
           className="tpc-autoreg-slider"
-          style={{ flex: 1, minWidth: 0, height: 7, borderRadius: 8, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
+          style={{ flex: 1, minWidth: 0, height: 7, borderRadius: RADIUS.chip, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
         />
-        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Frais</span>
+        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)" }}>Frais</span>
         <style>{`
-          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
-          .tpc-autoreg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
         `}</style>
       </div>
       <span aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>{effectLine}</span>
@@ -665,10 +666,10 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
       {wizardHero}
       {/* Topbar */}
       <div style={{ background: "transparent", borderBottom: "1px solid rgba(255,255,255,.08)", height: 56, padding: "0 18px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: 20, padding: "4px 6px", borderRadius: 8, flexShrink: 0 }}>←</button>
+        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: FS["3xl"], padding: "4px 6px", borderRadius: RADIUS.chip, flexShrink: 0 }}>←</button>
         <input
           value={name} onChange={e => setName(e.target.value)}
-          style={{ flex: 1, fontSize: 16, fontWeight: 700, color: "#fff", border: "none", outline: "none", background: "transparent", letterSpacing: "-0.02em", minWidth: 0, fontFamily: "var(--font-display)" }}
+          style={{ flex: 1, fontSize: FS.xl, fontWeight: FW.bold, color: "#fff", border: "none", outline: "none", background: "transparent", letterSpacing: LS.tight, minWidth: 0, fontFamily: FONT.display }}
           placeholder="Nom du programme"
         />
         {onShare && (
@@ -677,11 +678,11 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
             disabled={sharing}
             style={{
               display: "flex", alignItems: "center", gap: 6, flexShrink: 0,
-              padding: "7px 12px", borderRadius: 12, whiteSpace: "nowrap",
-              border: `1.5px solid ${shareCopied ? "#f04a08" : "rgba(255,255,255,.16)"}`,
-              background: shareCopied ? "rgba(212,64,0,0.16)" : "rgba(255,255,255,.06)",
-              color: shareCopied ? "#ff8a55" : "rgba(255,255,255,.8)",
-              fontSize: 13, fontWeight: 700, cursor: sharing ? "not-allowed" : "pointer", opacity: sharing ? 0.6 : 1,
+              padding: "7px 12px", borderRadius: RADIUS.control, whiteSpace: "nowrap",
+              border: `1.5px solid ${shareCopied ? CLR.accentStrong : "rgba(255,255,255,.16)"}`,
+              background: shareCopied ? alpha(CLR.accent, 0.16) : "rgba(255,255,255,.06)",
+              color: shareCopied ? CLR.accentLight : "rgba(255,255,255,.8)",
+              fontSize: FS.base, fontWeight: FW.bold, cursor: sharing ? "not-allowed" : "pointer", opacity: sharing ? 0.6 : 1,
             }}
           >
             {shareCopied ? "✓ Copié" : "🔗 Partager"}
@@ -695,7 +696,7 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
             onPrev={() => setWeekIdx(i => Math.max(0, i - 1))} prevDisabled={weekIdx === 0}
             onNext={() => setWeekIdx(i => Math.min(template.weeks.length - 1, i + 1))} nextDisabled={weekIdx === template.weeks.length - 1}
           >
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 800, color: "#fff", padding: "0 4px", whiteSpace: "nowrap" }}>Semaine {weekIdx + 1} sur {template.weeks.length}</span>
+            <span style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.heavy, color: "#fff", padding: "0 4px", whiteSpace: "nowrap" }}>Semaine {weekIdx + 1} sur {template.weeks.length}</span>
           </PeriodPill>
         );
         const bars = (
@@ -711,20 +712,20 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
         );
         const actions = (
           <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "flex-end", flexShrink: 0 }}>
-            <button onClick={() => setShowReconduire(true)} style={{ padding: "6px 11px", borderRadius: 12, border: "1px solid rgba(255,255,255,.16)", cursor: "pointer", background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.85)", fontWeight: 700, fontSize: 11, whiteSpace: "nowrap" }}>
+            <button onClick={() => setShowReconduire(true)} style={{ padding: "6px 11px", borderRadius: RADIUS.control, border: "1px solid rgba(255,255,255,.16)", cursor: "pointer", background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.85)", fontWeight: FW.bold, fontSize: FS.xs, whiteSpace: "nowrap" }}>
               Reconduire →
             </button>
             {template.weeks.length > 1 && (
               <div ref={weekMenuRef} style={{ position: "relative" }}>
-                <button aria-label="Plus d'actions sur la semaine" onClick={() => { setWeekMenu(m => !m); setConfirmDeleteWeek(false); }} style={{ width: 30, height: 30, borderRadius: 10, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.85)", fontSize: 15, cursor: "pointer" }}>⋯</button>
+                <button aria-label="Plus d'actions sur la semaine" onClick={() => { setWeekMenu(m => !m); setConfirmDeleteWeek(false); }} style={{ width: 30, height: 30, borderRadius: RADIUS.control, border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "rgba(255,255,255,.85)", fontSize: FS.lg, cursor: "pointer" }}>⋯</button>
                 {weekMenu && (
-                  <div style={{ position: "absolute", right: 0, top: 36, zIndex: 20, background: "#fff", borderRadius: 14, boxShadow: "0 12px 32px rgba(0,0,0,.18)", border: "1px solid rgba(0,0,0,.08)", padding: 6, minWidth: 210 }}>
+                  <div style={{ position: "absolute", right: 0, top: 36, zIndex: 20, background: "#fff", borderRadius: RADIUS.block, boxShadow: "0 12px 32px rgba(0,0,0,.18)", border: "1px solid rgba(0,0,0,.08)", padding: 6, minWidth: 210 }}>
                     <button
                       onClick={() => {
                         if (!confirmDeleteWeek) { setConfirmDeleteWeek(true); return; }
                         deleteWeek(weekIdx); setWeekMenu(false); setConfirmDeleteWeek(false);
                       }}
-                      style={{ width: "100%", textAlign: "left", padding: "10px 12px", borderRadius: 10, border: "none", background: confirmDeleteWeek ? "#fee2e2" : "transparent", color: "#c81e1e", fontSize: 13, fontWeight: 800, cursor: "pointer" }}
+                      style={{ width: "100%", textAlign: "left", padding: "10px 12px", borderRadius: RADIUS.control, border: "none", background: confirmDeleteWeek ? "#fee2e2" : "transparent", color: CLR.danger, fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer" }}
                     >
                       {confirmDeleteWeek ? `Confirmer : supprimer la semaine ${weekIdx + 1}` : `🗑 Supprimer la semaine ${weekIdx + 1}`}
                     </button>
@@ -758,7 +759,7 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
 
       {/* Warning: programme with active assignments */}
       {assignmentCount > 0 && (
-        <div style={{ background: "#fff8f0", borderBottom: "1px solid rgba(212,64,0,.15)", padding: "8px 18px", fontSize: 12, color: "#b96500", fontWeight: 600, flexShrink: 0 }}>
+        <div style={{ background: CLR.accentTint, borderBottom: `1px solid ${alpha(CLR.accent, 0.15)}`, padding: "8px 18px", fontSize: FS.sm, color: CLR.warnDeep, fontWeight: FW.semibold, flexShrink: 0 }}>
           ⚠️ Ce programme est suivi ({assignmentCount}) : en enregistrant, tu choisiras de mettre à jour les séances à venir ou de garder le planning actuel.
         </div>
       )}
@@ -842,11 +843,11 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
       </div>
       </DndContext>
       {weekLocked && (
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "rgba(241,240,238,.55)" }}>
-          <div style={{ background: "#fff", borderRadius: 24, padding: "20px 22px", maxWidth: 300, textAlign: "center", boxShadow: "0 14px 34px rgba(0,0,0,.14)" }}>
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 14, letterSpacing: "-0.02em", marginBottom: 6, color: "#171b1f" }}>Débloque les semaines suivantes</div>
-            <div style={{ fontSize: 12, color: "#8a8f94", lineHeight: 1.5, marginBottom: 14 }}>Visualise et personnalise l&apos;intégralité du programme généré, pas seulement la première semaine.</div>
-            <button onClick={() => onUnlockClick ? onUnlockClick() : gate(() => {})} style={{ width: "100%", height: 40, borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontWeight: 900, fontSize: 13, cursor: "pointer" }}>
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: alpha(CLR.page, 0.55) }}>
+          <div style={{ background: "#fff", borderRadius: RADIUS.card, padding: "20px 22px", maxWidth: 300, textAlign: "center", boxShadow: "0 14px 34px rgba(0,0,0,.14)" }}>
+            <div style={{ fontFamily: FONT.display, fontWeight: FW.bold, fontSize: FS.md, letterSpacing: LS.tight, marginBottom: 6, color: CLR.ink }}>Débloque les semaines suivantes</div>
+            <div style={{ fontSize: FS.sm, color: CLR.muted, lineHeight: 1.5, marginBottom: 14 }}>Visualise et personnalise l&apos;intégralité du programme généré, pas seulement la première semaine.</div>
+            <button onClick={() => onUnlockClick ? onUnlockClick() : gate(() => {})} style={buttonStyle("primary", "sm", { full: true })}>
               Débloquer →
             </button>
           </div>
@@ -856,21 +857,21 @@ export default function ProgramBuilderModal({ concealFrom, programName: initialN
 
       {/* Bottom */}
       {saveError && (
-        <div style={{ background: "rgba(212,64,0,.1)", padding: "8px 18px", fontSize: 12, color: "#d44000", fontWeight: 600 }}>
+        <div style={{ background: alpha(CLR.accent, 0.1), padding: "8px 18px", fontSize: FS.sm, color: CLR.accent, fontWeight: FW.semibold }}>
           ⚠️ {saveError}
         </div>
       )}
-      <div style={{ background: "rgba(10,12,14,.96)", borderTop: "1px solid rgba(255,255,255,.08)", padding: "12px 18px 20px", display: "flex", gap: 10, flexShrink: 0 }}>
+      <div style={{ background: alpha(CLR.night, 0.96), borderTop: "1px solid rgba(255,255,255,.08)", padding: "12px 18px 20px", display: "flex", gap: 10, flexShrink: 0 }}>
         {footerVariant === "wizardSingle" ? (
-          <button onClick={() => gate(() => handleSave("library"))} disabled={!name.trim() || saving !== null} style={{ flex: 1, padding: "13px", borderRadius: 12, border: "none", cursor: name.trim() && !saving ? "pointer" : "not-allowed", background: name.trim() && !saving ? "linear-gradient(180deg,#f04a08,#d44000)" : "#e8e4df", color: name.trim() && !saving ? "#fff" : "#aaa", fontWeight: 700, fontSize: 13, boxShadow: name.trim() && !saving ? "0 4px 12px rgba(212,64,0,.20)" : "none" }}>
+          <button onClick={() => gate(() => handleSave("library"))} disabled={!name.trim() || saving !== null} style={{ flex: 1, padding: "13px", borderRadius: RADIUS.control, border: "none", cursor: name.trim() && !saving ? "pointer" : "not-allowed", background: name.trim() && !saving ? GRAD.cta : CLR.line, color: name.trim() && !saving ? "#fff" : CLR.subtle, fontWeight: FW.bold, fontSize: FS.base, boxShadow: name.trim() && !saving ? SHADOW.ctaSm : "none" }}>
             {saving === "library" ? "Enregistrement…" : wizardSingleLabel}
           </button>
         ) : (
           <>
-            <button onClick={() => gate(() => handleSave("library"))} disabled={!name.trim() || saving !== null} style={{ flex: 1, padding: "13px", borderRadius: 12, border: "2px solid rgba(0,0,0,.10)", cursor: name.trim() && !saving ? "pointer" : "not-allowed", background: name.trim() && !saving ? "#faf9f7" : "#f5f5f5", color: name.trim() && !saving ? "#555" : "#aaa", fontWeight: 700, fontSize: 13 }}>
+            <button onClick={() => gate(() => handleSave("library"))} disabled={!name.trim() || saving !== null} style={{ flex: 1, padding: "13px", borderRadius: RADIUS.control, border: "2px solid rgba(0,0,0,.10)", cursor: name.trim() && !saving ? "pointer" : "not-allowed", background: name.trim() && !saving ? CLR.surfaceAlt : CLR.surfaceAlt, color: name.trim() && !saving ? CLR.text2 : CLR.subtle, fontWeight: FW.bold, fontSize: FS.base }}>
               {saving === "library" ? "Enregistrement…" : "💾 Enregistrer en librairie"}
             </button>
-            <button onClick={() => gate(() => handleSave("assign"))} disabled={!name.trim() || saving !== null} style={{ flex: 1, padding: "13px", borderRadius: 12, border: "none", cursor: name.trim() && !saving ? "pointer" : "not-allowed", background: name.trim() && !saving ? "linear-gradient(180deg,#f04a08,#d44000)" : "#e8e4df", color: name.trim() && !saving ? "#fff" : "#aaa", fontWeight: 700, fontSize: 13, boxShadow: name.trim() && !saving ? "0 4px 12px rgba(212,64,0,.20)" : "none" }}>
+            <button onClick={() => gate(() => handleSave("assign"))} disabled={!name.trim() || saving !== null} style={{ flex: 1, padding: "13px", borderRadius: RADIUS.control, border: "none", cursor: name.trim() && !saving ? "pointer" : "not-allowed", background: name.trim() && !saving ? GRAD.cta : CLR.line, color: name.trim() && !saving ? "#fff" : CLR.subtle, fontWeight: FW.bold, fontSize: FS.base, boxShadow: name.trim() && !saving ? SHADOW.ctaSm : "none" }}>
               {saving === "assign" ? "Assignation…" : "👤 Assigner →"}
             </button>
           </>

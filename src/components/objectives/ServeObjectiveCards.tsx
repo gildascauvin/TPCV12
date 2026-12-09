@@ -6,6 +6,7 @@ import posthog from "@/lib/ph";
 import { mediaForLine, ytFrame } from "@/lib/exerciseDemos";
 import { serveLine, type ProgramServe } from "@/lib/programServes";
 import { Carousel } from "@/components/programs/ProgramStoreSections";
+import { CLR, FS, FW, RADIUS, alpha } from "@/lib/theme";
 
 /* « Il sert » sur la fiche d'un programme (P2, 24/11/2026, Gildas : « le composant des cartes d'objectif,
    qu'on peut ouvrir et ajouter directement ») : mêmes cartes photo que l'onglet Objectifs, en carrousel (comme les programmes sur la fiche d'un objectif). Tap sur la
@@ -38,17 +39,17 @@ export default function ServeObjectiveCards({ serves, programId }: { serves: Pro
       {serves.map(s => {
         const id = `metric:${s.metric}`;
         return (
-          <div key={s.metric} style={{ position: "relative", width: "100%", height: 200, borderRadius: 22, overflow: "hidden", background: "#11161a", border: "1px solid rgba(0,0,0,.08)" }}>
+          <div key={s.metric} style={{ position: "relative", width: "100%", height: 200, borderRadius: RADIUS.card, overflow: "hidden", background: CLR.ink, border: "1px solid rgba(0,0,0,.08)" }}>
             <button type="button" onClick={() => openTest(id)} aria-label={`Voir ${s.label}`}
               style={{ position: "absolute", inset: 0, border: 0, padding: 0, background: "none", color: "#fff", textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photoFor(s)} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.1) brightness(.5)" }} />
-              <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(7,10,13,.05),rgba(7,10,13,.35) 45%,rgba(7,10,13,.94))" }} />
+              <span style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,${alpha(CLR.night, 0.05)},${alpha(CLR.night, 0.35)} 45%,${alpha(CLR.night, 0.94)})` }} />
               <span style={{ position: "absolute", left: 12, right: 40, bottom: 12, display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.15 }}>{s.label}</span>
-                <span style={{ fontSize: 11.5, color: "rgba(255,255,255,.7)", lineHeight: 1.3 }}>{serveLine(s)}</span>
+                <span style={{ fontSize: FS.lg, fontWeight: FW.heavy, lineHeight: 1.15 }}>{s.label}</span>
+                <span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.3 }}>{serveLine(s)}</span>
               </span>
-              <span aria-hidden style={{ position: "absolute", right: 14, bottom: 14, fontSize: 18, fontWeight: 700, color: "rgba(255,255,255,.75)" }}>›</span>
+              <span aria-hidden style={{ position: "absolute", right: 14, bottom: 14, fontSize: FS["2xl"], fontWeight: FW.bold, color: "rgba(255,255,255,.75)" }}>›</span>
             </button>
           </div>
         );

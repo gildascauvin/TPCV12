@@ -8,6 +8,7 @@ import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
 import { createClient } from "@/lib/supabase/client";
 import { upsertTestResult } from "@/lib/testResults";
 import { toast } from "@/lib/toast";
+import { CLR, FS, FW, RADIUS, GRAD } from "@/lib/theme";
 
 /* « Je le teste en séance » (25/11) : propose où placer le 1er test (POST /api/objectives/plan-test sans
    `apply`), le sportif choisit le jour, puis la ligne test est écrite. Ouvert depuis « Renseigne ton 1er
@@ -77,16 +78,16 @@ export default function PlanTestSheet({ metric, onClose, hasValue = true, record
     posthog.capture("objective_test_planned", { metric, kind: o.kind });
   }
 
-  const cta: React.CSSProperties = { width: "100%", height: 52, marginTop: 18, borderRadius: 14, border: 0, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontFamily: "inherit", fontSize: 15.5, fontWeight: 800, cursor: "pointer" };
+  const cta: React.CSSProperties = { width: "100%", height: 52, marginTop: 18, borderRadius: RADIUS.block, border: 0, background: GRAD.cta, color: "#fff", fontFamily: "inherit", fontSize: FS.xl, fontWeight: FW.heavy, cursor: "pointer" };
   return (
     <BottomSheet title={state === "done" ? "Test planifié" : "Planifie ton test"} subtitle={test} onClose={onClose}>
-      {state === "loading" && <div style={{ fontSize: 14, color: "#62686e" }}>…</div>}
-      {state === "error" && <div style={{ fontSize: 14, color: "#d44000" }}>Impossible de préparer le test. Réessaie, ou renseigne ta valeur directement.</div>}
+      {state === "loading" && <div style={{ fontSize: FS.md, color: CLR.text2 }}>…</div>}
+      {state === "error" && <div style={{ fontSize: FS.md, color: CLR.accent }}>Impossible de préparer le test. Réessaie, ou renseigne ta valeur directement.</div>}
       {state === "done" && (
         <>
-          <div style={{ fontSize: 14.5, lineHeight: 1.5 }}>{done}</div>
+          <div style={{ fontSize: FS.lg, lineHeight: 1.5 }}>{done}</div>
           <button type="button" onClick={() => router.push("/week")} style={cta}>Voir mon planning</button>
-          <button type="button" onClick={onClose} style={{ display: "block", margin: "10px auto 0", border: 0, background: "none", color: "#62686e", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Fermer</button>
+          <button type="button" onClick={onClose} style={{ display: "block", margin: "10px auto 0", border: 0, background: "none", color: CLR.text2, fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}>Fermer</button>
         </>
       )}
       {(state === "choose" || state === "saving") && (
@@ -96,44 +97,44 @@ export default function PlanTestSheet({ metric, onClose, hasValue = true, record
               const on = i === pick;
               return (
                 <button key={`${o.kind}-${o.sessionId ?? o.date}`} type="button" onClick={() => setPick(i)} aria-pressed={on}
-                  style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 12, alignItems: "start", textAlign: "left", padding: "12px 14px", borderRadius: 14, border: on ? "2px solid #171b1f" : "1px solid rgba(0,0,0,.1)", background: on ? "#f7f6f4" : "#fff", color: "#171b1f", fontFamily: "inherit", cursor: "pointer" }}>
-                  <span style={{ width: 20, height: 20, marginTop: 1, borderRadius: "50%", border: on ? "6px solid #171b1f" : "2px solid rgba(0,0,0,.25)", boxSizing: "border-box" }} />
+                  style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 12, alignItems: "start", textAlign: "left", padding: "12px 14px", borderRadius: RADIUS.block, border: on ? `2px solid ${CLR.ink}` : "1px solid rgba(0,0,0,.1)", background: on ? CLR.surfaceAlt : "#fff", color: CLR.ink, fontFamily: "inherit", cursor: "pointer" }}>
+                  <span style={{ width: 20, height: 20, marginTop: 1, borderRadius: "50%", border: on ? `6px solid ${CLR.ink}` : "2px solid rgba(0,0,0,.25)", boxSizing: "border-box" }} />
                   <span>
-                    <span style={{ display: "block", fontSize: 14.5, fontWeight: 800 }}>{cap(optTitle(o))}</span>
-                    <span style={{ display: "block", fontSize: 12.5, color: "#62686e", marginTop: 2 }}>{optSub(o)}</span>
+                    <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.heavy }}>{cap(optTitle(o))}</span>
+                    <span style={{ display: "block", fontSize: FS.base, color: CLR.text2, marginTop: 2 }}>{optSub(o)}</span>
                   </span>
                 </button>
               );
             })}
             {/* Une autre date : séance test dédiée ce jour-là. */}
             <div role="button" tabIndex={0} onClick={() => setPick(options.length)} aria-pressed={pick === options.length}
-              style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 12, alignItems: "center", textAlign: "left", padding: "12px 14px", borderRadius: 14, border: pick === options.length ? "2px solid #171b1f" : "1px solid rgba(0,0,0,.1)", background: pick === options.length ? "#f7f6f4" : "#fff", color: "#171b1f", cursor: "pointer" }}>
-              <span style={{ width: 20, height: 20, borderRadius: "50%", border: pick === options.length ? "6px solid #171b1f" : "2px solid rgba(0,0,0,.25)", boxSizing: "border-box" }} />
+              style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 12, alignItems: "center", textAlign: "left", padding: "12px 14px", borderRadius: RADIUS.block, border: pick === options.length ? `2px solid ${CLR.ink}` : "1px solid rgba(0,0,0,.1)", background: pick === options.length ? CLR.surfaceAlt : "#fff", color: CLR.ink, cursor: "pointer" }}>
+              <span style={{ width: 20, height: 20, borderRadius: "50%", border: pick === options.length ? `6px solid ${CLR.ink}` : "2px solid rgba(0,0,0,.25)", boxSizing: "border-box" }} />
               <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 14.5, fontWeight: 800 }}>{options.length ? "Une autre date" : "Le jour du test"}</span>
+                <span style={{ fontSize: FS.lg, fontWeight: FW.heavy }}>{options.length ? "Une autre date" : "Le jour du test"}</span>
                 <input type="date" min={todayLocal()} value={custom} onClick={e => { e.stopPropagation(); setPick(options.length); }} onChange={e => { setCustom(e.target.value); setPick(options.length); }}
-                  style={{ fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 10, padding: "5px 9px", fontFamily: "inherit", color: "#171b1f", background: "#fff" }} />
+                  style={{ fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "5px 9px", fontFamily: "inherit", color: CLR.ink, background: "#fff" }} />
               </span>
             </div>
           </div>
           {/* Valeur actuelle (jamais testé) et cible : facultatives. */}
           <div style={{ display: "grid", gridTemplateColumns: hasValue ? "1fr" : "1fr 1fr", gap: 8, marginTop: 14 }}>
             {!hasValue && (
-              <label style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 14, background: "#f7f6f4" }}>
-                <span style={{ fontSize: 12.5, fontWeight: 800 }}>Ta valeur actuelle <span style={{ fontWeight: 600, color: "#8a8f94" }}>· si tu la connais</span></span>
+              <label style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: RADIUS.block, background: CLR.surfaceAlt }}>
+                <span style={{ fontSize: FS.base, fontWeight: FW.heavy }}>Ta valeur actuelle <span style={{ fontWeight: FW.semibold, color: CLR.muted }}>· si tu la connais</span></span>
                 <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <input type="text" inputMode="decimal" value={current} onChange={e => setCurrent(e.target.value)} placeholder="Je ne sais pas encore"
-                    style={{ flex: 1, minWidth: 0, fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 10, padding: "7px 10px", fontFamily: "inherit", color: "#171b1f", background: "#fff" }} />
-                  {unit && <span style={{ fontSize: 13, color: "#62686e" }}>{unit}</span>}
+                    style={{ flex: 1, minWidth: 0, fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "7px 10px", fontFamily: "inherit", color: CLR.ink, background: "#fff" }} />
+                  {unit && <span style={{ fontSize: FS.base, color: CLR.text2 }}>{unit}</span>}
                 </span>
               </label>
             )}
-            <label style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 14, background: "#f7f6f4" }}>
-              <span style={{ fontSize: 12.5, fontWeight: 800 }}>Ton objectif <span style={{ fontWeight: 600, color: "#8a8f94" }}>· facultatif</span></span>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: RADIUS.block, background: CLR.surfaceAlt }}>
+              <span style={{ fontSize: FS.base, fontWeight: FW.heavy }}>Ton objectif <span style={{ fontWeight: FW.semibold, color: CLR.muted }}>· facultatif</span></span>
               <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <input type="text" inputMode="decimal" value={target} onChange={e => setTarget(e.target.value)} placeholder={record ? `Record : ${record}` : "Ex. ton prochain record"}
-                  style={{ flex: 1, minWidth: 0, fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 10, padding: "7px 10px", fontFamily: "inherit", color: "#171b1f", background: "#fff" }} />
-                {unit && <span style={{ fontSize: 13, color: "#62686e" }}>{unit}</span>}
+                  style={{ flex: 1, minWidth: 0, fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "7px 10px", fontFamily: "inherit", color: CLR.ink, background: "#fff" }} />
+                {unit && <span style={{ fontSize: FS.base, color: CLR.text2 }}>{unit}</span>}
               </span>
             </label>
           </div>

@@ -1,6 +1,7 @@
 import type { ChartSpec } from "@/lib/metricCards";
 import type { DeviceDay } from "@/lib/deviceWellness";
 import type { WellnessBaselineResult } from "@/lib/wellnessBaseline";
+import { CLR } from "@/lib/theme";
 
 /* Ressenti vs montre dans la carte Récupération (2026-10-23, maquettes validées par Gildas :
    https://claude.ai/artifact/GoiHozJU7mGYmyv49LJEMp). Pour chaque sujet, deux courbes sur la même
@@ -27,7 +28,7 @@ export type WatchPair = {
   deviceToday: string | null;
 };
 
-const FELT = "#93c5fd", DEVICE = "#fb923c";
+const FELT = CLR.infoLight, DEVICE = CLR.warn;
 const BAND = 0.5, LIM = 2.5;
 const MONTH = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const dayFr = (d: string) => { const x = new Date(d + "T12:00:00"); return `${x.getDate()} ${MONTH[x.getMonth()]}`; };

@@ -7,6 +7,7 @@ import {
   Z_SEVERE, WELLNESS_ABSOLUTE_GUARD_SCORE, autoregDimensionLabel,
   type WellnessBaselineResult,
 } from "@/lib/wellnessBaseline";
+import { CLR } from "@/lib/theme";
 
 export type AutoregDir = "low" | "high";
 /* Repli sans baseline personnelle (historique < 12j) — bande neutre absolue 60-80, qui reproduit
@@ -205,9 +206,9 @@ export function computeAutoregSuggestion(
    existant même pour son tag "🔴 Critique") — introduit ici spécifiquement pour distinguer
    visuellement le cas 🚨 du cas ⚠️. */
 export function suggestionSeverityColor(s: AutoregSuggestion): string {
-  if (s.icon === "🚨") return "#dc2626";
-  if (s.icon === "⚠️") return "#f28a00";
-  return "#2f9e44"; // 🚀
+  if (s.icon === "🚨") return CLR.danger;
+  if (s.icon === "⚠️") return CLR.warn;
+  return CLR.success; // 🚀
 }
 
 /* Reprend les paliers déjà établis ailleurs dans l'app (DiffGauge, loadRule.ts : hard≥8/moderate≥5/

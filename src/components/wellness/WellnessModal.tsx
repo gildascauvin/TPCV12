@@ -8,12 +8,13 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePhysio, requestPhysioReveal } from "@/lib/physioData";
 import { computeWellnessScore } from "@/lib/wellness";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 import { SCALE_WORDS, type ScaleKey } from "@/lib/wellnessWords";
 import { computeBehaviorCorrelations, CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
 import type { WellnessDaily } from "@/types";
 import PointFormeRing from "@/components/wellness/PointFormeRing";
 import type { PlannedIntensity } from "@/lib/plannedIntensity";
+import { buttonStyle } from "@/components/ui/Button";
 
 const BEDTIME_OPTIONS = [
   { value: "before22", label: "Avant 22h" },
@@ -80,11 +81,11 @@ const INSIGHT_WORDS_THIRD: Record<ScaleKey, { bad: string; good: string }> = {
 function CostBadge({ impact }: { impact: number }) {
   const neutral = Math.abs(impact) < 0.3;
   const pos = impact > 0;
-  const color = neutral ? "#7b7f82" : pos ? "#2f9e44" : "#d10000";
-  const bg = neutral ? "rgba(0,0,0,.05)" : pos ? "rgba(47,158,68,.12)" : "rgba(209,0,0,.09)";
+  const color = neutral ? CLR.muted : pos ? CLR.success : CLR.alert;
+  const bg = neutral ? "rgba(0,0,0,.05)" : pos ? alpha(CLR.success, 0.12) : alpha(CLR.alert, 0.09);
   const label = neutral ? "0 pt" : `${pos ? "+" : "−"}${Math.abs(impact).toFixed(1).replace(".", ",")} pts`;
   return (
-    <span style={{ marginLeft: "auto", padding: "3px 8px", borderRadius: 999, background: bg, color, fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, whiteSpace: "nowrap" }}>{label}</span>
+    <span style={{ marginLeft: "auto", padding: "3px 8px", borderRadius: RADIUS.pill, background: bg, color, fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap" }}>{label}</span>
   );
 }
 type HistoryRow = Pick<WellnessDaily, "date" | "sleep" | "stress" | "recovery" | "motivation" | "score" | "base_score" | "behaviors">;
@@ -317,24 +318,24 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
   function ringAdvance(override: { motivation?: number } = {}) {
     if (ringLast) ringFinish(override); else autoAdvance(override);
   }
-  const darkTitle = { fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#fff", textAlign: "center", textWrap: "balance" } as React.CSSProperties;
-  const darkSub = { fontSize: 14, lineHeight: 1.45, color: "rgba(255,255,255,.6)", marginTop: 6, textAlign: "center", textWrap: "balance" } as React.CSSProperties;
-  const monoKicker = { fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.55)" } as const;
+  const darkTitle = { fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, lineHeight: 1.05, letterSpacing: LS.tighter, color: "#fff", textAlign: "center", textWrap: "balance" } as React.CSSProperties;
+  const darkSub = { fontSize: FS.md, lineHeight: 1.45, color: "rgba(255,255,255,.6)", marginTop: 6, textAlign: "center", textWrap: "balance" } as React.CSSProperties;
+  const monoKicker = { ...TYPE.eyebrowSm, color: "rgba(255,255,255,.55)" } as const;
   function ringScoreLine() {
     if (ringScore == null) return <div style={{ height: 22 }} />;
     const d = ringStart.current == null ? 0 : ringScore - ringStart.current;
     return (
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, height: 22, fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.75)" }}>
-        <span aria-hidden style={{ width: 16, height: 4, borderRadius: 2, background: "#8cc3d4" }} />
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, height: 22, fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.75)" }}>
+        <span aria-hidden style={{ width: 16, height: 4, borderRadius: RADIUS.chip, background: "#8cc3d4" }} />
         {who ? `Récup de ${who}` : "Ta récup"}
-        {d !== 0 && <span style={{ fontWeight: 700, color: d > 0 ? "#8cc3d4" : "rgba(255,255,255,.55)" }}>{d > 0 ? "↑ en hausse" : "↓ en baisse"}</span>}
+        {d !== 0 && <span style={{ fontWeight: FW.bold, color: d > 0 ? "#8cc3d4" : "rgba(255,255,255,.55)" }}>{d > 0 ? "↑ en hausse" : "↓ en baisse"}</span>}
       </div>
     );
   }
   function ringInsight(key: ScaleKey) {
     if (!insight || insight.key !== key) return null;
     return (
-      <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, fontSize: 14, fontWeight: 700, lineHeight: 1.35, background: "rgba(255,255,255,.07)", color: insight.bad ? "#ffc8a8" : "#bfe2ee", animation: "modalIn 0.25s cubic-bezier(0.2,0,0,1)" }}>
+      <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: RADIUS.control, fontSize: FS.md, fontWeight: FW.bold, lineHeight: 1.35, background: "rgba(255,255,255,.07)", color: insight.bad ? CLR.accentPale : "#bfe2ee", animation: "modalIn 0.25s cubic-bezier(0.2,0,0,1)" }}>
         {insight.bad ? "↘ " : "↗ "}{insight.text}
       </div>
     );
@@ -368,13 +369,13 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
     return (
       <button key={b.key} onClick={() => { toggleBehavior(b.key); hapticTick(0, 1); }}
         style={{
-          display: "flex", flexWrap: "wrap", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: 12, fontFamily: "inherit",
-          border: checked ? `1px solid ${negative ? "rgba(255,140,90,.65)" : "rgba(127,219,143,.6)"}` : "1px solid rgba(255,255,255,.12)",
-          background: checked ? (negative ? "rgba(212,64,0,.18)" : "rgba(47,158,68,.16)") : "rgba(255,255,255,.04)",
-          color: checked ? (negative ? "#ffc8a8" : "#a8e6b4") : "rgba(255,255,255,.72)",
-          fontSize: 13, fontWeight: 600, cursor: "pointer", textAlign: "left", transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
+          display: "flex", flexWrap: "wrap", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: RADIUS.control, fontFamily: "inherit",
+          border: checked ? `1px solid ${negative ? alpha(CLR.accentLight, 0.65) : alpha(CLR.successLight, 0.6)}` : "1px solid rgba(255,255,255,.12)",
+          background: checked ? (negative ? alpha(CLR.accent, 0.18) : alpha(CLR.success, 0.16)) : "rgba(255,255,255,.04)",
+          color: checked ? (negative ? CLR.accentPale : "#a8e6b4") : "rgba(255,255,255,.72)",
+          fontSize: FS.base, fontWeight: FW.semibold, cursor: "pointer", textAlign: "left", transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
         }}>
-        <span style={{ fontSize: 16 }}>{b.emoji}</span>{checked ? "✓ " : ""}{b.label}
+        <span style={{ fontSize: FS.xl }}>{b.emoji}</span>{checked ? "✓ " : ""}{b.label}
         {behaviorCost[b.key] != null && <CostBadge impact={behaviorCost[b.key]} />}
       </button>
     );
@@ -389,11 +390,11 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
           <div style={{ display: "grid", gap: 8, marginTop: 18 }}>
             {PLAN_OPTIONS.map(o => (
               <button key={o.key} onClick={() => { setPlannedIntensity(o.key); setStep(s => s + 1); }}
-                style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "14px 16px", borderRadius: 16, cursor: "pointer", fontFamily: "inherit", color: "#fff", background: "rgba(255,255,255,.06)", border: plannedIntensity === o.key ? "1.5px solid #ffb08a" : "1.5px solid rgba(255,255,255,.1)" }}>
-                <span style={{ fontSize: 24, width: 30, textAlign: "center" }}>{o.emoji}</span>
+                style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "14px 16px", borderRadius: RADIUS.block, cursor: "pointer", fontFamily: "inherit", color: "#fff", background: "rgba(255,255,255,.06)", border: plannedIntensity === o.key ? `1.5px solid ${CLR.accentPale}` : "1.5px solid rgba(255,255,255,.1)" }}>
+                <span style={{ fontSize: FS["5xl"], width: 30, textAlign: "center" }}>{o.emoji}</span>
                 <span style={{ display: "flex", flexDirection: "column" }}>
-                  <span style={{ fontSize: 16, fontWeight: 800 }}>{o.label}</span>
-                  <span style={{ fontSize: 13, color: "rgba(255,255,255,.6)", marginTop: 2 }}>{o.sub}</span>
+                  <span style={{ fontSize: FS.xl, fontWeight: FW.heavy }}>{o.label}</span>
+                  <span style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", marginTop: 2 }}>{o.sub}</span>
                 </span>
               </button>
             ))}
@@ -414,7 +415,7 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
                 const on = bedtime === o.value;
                 return (
                   <button key={o.value} type="button" onClick={() => { hapticTick(0, 1); setBedtime(o.value); if (sleep != null) ringAdvance(); }}
-                    style={{ padding: "9px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 600, border: on ? "1.5px solid #8cc3d4" : "1.5px solid rgba(255,255,255,.14)", background: on ? "rgba(140,195,212,.16)" : "rgba(255,255,255,.04)", color: on ? "#fff" : "rgba(255,255,255,.72)" }}>
+                    style={{ padding: "9px 12px", borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semibold, border: on ? "1.5px solid #8cc3d4" : "1.5px solid rgba(255,255,255,.14)", background: on ? "rgba(140,195,212,.16)" : "rgba(255,255,255,.04)", color: on ? "#fff" : "rgba(255,255,255,.72)" }}>
                     {on ? "✓ " : ""}{o.label}
                   </button>
                 );
@@ -432,7 +433,7 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
         <div style={{ animation: "modalIn 0.25s cubic-bezier(0.2,0,0,1)" }}>
           <div style={darkTitle}>🔍 Comportements d&apos;hier</div>
           <div style={darkSub}>Coche tout ce qui s'applique</div>
-          <div style={{ ...monoKicker, color: "#ffb08a", margin: "18px 0 8px", textAlign: "center" }}>{who ? `Ce qui a pénalisé ${who}` : "Ce qui m'a pénalisé"}</div>
+          <div style={{ ...monoKicker, color: CLR.accentPale, margin: "18px 0 8px", textAlign: "center" }}>{who ? `Ce qui a pénalisé ${who}` : "Ce qui m'a pénalisé"}</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>{NEGATIVE_BEHAVIORS.map(b => ringChip(b, true))}</div>
           <div style={{ ...monoKicker, color: "#9fd8ad", margin: "14px 0 8px", textAlign: "center" }}>{who ? `Ce que ${who} a fait de bien` : "Ce que j'ai fait de bien"}</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>{POSITIVE_BEHAVIORS.map(b => ringChip(b, false))}</div>
@@ -447,23 +448,23 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12, minHeight: 34 }}>
             {(step > 0 || onBack) && (
               <button onClick={step > 0 ? goBack : onBack} aria-label="Retour"
-                style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", cursor: "pointer", fontSize: 16, flexShrink: 0, display: "grid", placeItems: "center" }}>←</button>
+                style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", cursor: "pointer", fontSize: FS.xl, flexShrink: 0, display: "grid", placeItems: "center" }}>←</button>
             )}
-            {who && <div style={{ fontSize: 13, fontWeight: 700, color: "#fff", minWidth: 0 }}>{subject?.heading ?? `Point forme de ${who}`}</div>}
+            {who && <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: "#fff", minWidth: 0 }}>{subject?.heading ?? `Point forme de ${who}`}</div>}
             {!required && (
-              <button onClick={closeAnimated} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: 14, fontWeight: 700, padding: "6px 2px", fontFamily: "inherit" }}>{cancelLabel}</button>
+              <button onClick={closeAnimated} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: FS.md, fontWeight: FW.bold, padding: "6px 2px", fontFamily: "inherit" }}>{cancelLabel}</button>
             )}
           </div>
           <div style={{ display: "flex", gap: 3, marginBottom: 22 }}>
             {Array.from({ length: total }).map((_, i) => (
-              <div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= step ? "#fff" : "rgba(255,255,255,.14)", transition: "background 0.3s" }} />
+              <div key={i} style={{ flex: 1, height: 3, borderRadius: RADIUS.chip, background: i <= step ? "#fff" : "rgba(255,255,255,.14)", transition: "background 0.3s" }} />
             ))}
           </div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", paddingBottom: 24 }}>{content}</div>
           {(rq === 4 || saving) && (
             <div style={{ position: "sticky", bottom: 0, paddingTop: 14, marginTop: 8 }}>
               <button onClick={() => (ringLast ? ringFinish() : goNext())} disabled={saving}
-                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 4, padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(212,64,0,0.20)", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 14px 28px rgba(212,64,0,0.25)", fontFamily: "inherit" }}>
+                style={{ ...buttonStyle("primary", "lg", { full: true }), gap: 4 }}>
                 {saving
                   ? <span aria-label="Enregistrement" style={{ width: 16, height: 16, border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%", display: "inline-block", animation: "spinBtn 0.7s linear infinite" }} />
                   : behaviors.length ? "Terminer →" : "Rien de tout ça →"}

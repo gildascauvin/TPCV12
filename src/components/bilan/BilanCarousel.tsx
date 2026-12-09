@@ -23,6 +23,8 @@ import { fr1 } from "@/components/physio/PhysioRevealHost";
 import { sportCover } from "@/lib/programCovers";
 import { illuPos, sportIllustration } from "@/lib/sportPhoto";
 import { computeGroupBilan, type GroupAthlete, type GroupBilan, type GroupSlide, type DayMark } from "@/lib/groupBilan";
+import { CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 type Props = {
   userId: string;
@@ -45,11 +47,11 @@ type Props = {
 type AnySlide = BilanSlide | GroupSlide;
 
 export const GLOW: Record<AnySlide["kind"], string> = {
-  g_decroche: "rgba(212,64,0,0.45)", g_seances: "rgba(242,138,0,0.40)", g_appris: "rgba(168,85,247,0.38)", g_conseils: "rgba(47,158,68,0.38)", g_charge: "rgba(56,189,248,0.36)",
-  regularite: "rgba(212,64,0,0.45)", charge: "rgba(47,158,68,0.40)", ressenti: "rgba(56,189,248,0.38)",
-  envie: "rgba(242,138,0,0.40)", recup: "rgba(56,189,248,0.36)", rythmes: "rgba(212,64,0,0.40)", prochaine: "rgba(47,158,68,0.38)", apercu: "rgba(212,64,0,0.42)",
-  predit: "rgba(212,64,0,0.40)", biais: "rgba(242,138,0,0.40)", fatigue: "rgba(168,85,247,0.38)",
-  leviers: "rgba(47,158,68,0.38)", tendance: "rgba(56,189,248,0.36)", tests: "rgba(212,64,0,0.45)", conseils: "rgba(47,158,68,0.38)", suivre: "rgba(168,85,247,0.36)", partage: "rgba(56,189,248,0.20)",
+  g_decroche: alpha(CLR.accent, 0.45), g_seances: alpha(CLR.warn, 0.40), g_appris: alpha(CLR.violet, 0.38), g_conseils: alpha(CLR.success, 0.38), g_charge: "rgba(56,189,248,0.36)",
+  regularite: alpha(CLR.accent, 0.45), charge: alpha(CLR.success, 0.40), ressenti: "rgba(56,189,248,0.38)",
+  envie: alpha(CLR.warn, 0.40), recup: "rgba(56,189,248,0.36)", rythmes: alpha(CLR.accent, 0.40), prochaine: alpha(CLR.success, 0.38), apercu: alpha(CLR.accent, 0.42),
+  predit: alpha(CLR.accent, 0.40), biais: alpha(CLR.warn, 0.40), fatigue: alpha(CLR.violet, 0.38),
+  leviers: alpha(CLR.success, 0.38), tendance: "rgba(56,189,248,0.36)", tests: alpha(CLR.accent, 0.45), conseils: alpha(CLR.success, 0.38), suivre: alpha(CLR.violet, 0.36), partage: "rgba(56,189,248,0.20)",
 };
 export const KICKER: Record<AnySlide["kind"], string> = {
   g_decroche: "QUI DÉCROCHE", g_seances: "TES SÉANCES", g_appris: "APPRIS SUR CHACUN", g_conseils: "CONSEILS VÉRIFIÉS", g_charge: "CHARGE",
@@ -60,12 +62,12 @@ export const KICKER: Record<AnySlide["kind"], string> = {
 export const KICKER_COACH: Partial<Record<BilanSlide["kind"], string>> = { predit: "CE QUI DURCIT SES SÉANCES", biais: "SES BIAIS", fatigue: "CE QUI LE FATIGUE", leviers: "SES LEVIERS", envie: "SA TÊTE OU SON CORPS", recup: "SA RÉCUPÉRATION", rythmes: "SES RYTHMES" };
 const LEARNED = new Set<BilanSlide["kind"]>(["conseils", "ressenti", "predit", "biais", "fatigue", "suivre", "leviers", "envie", "recup", "rythmes"]);
 
-const card: React.CSSProperties = { background: "rgba(255,255,255,0.06)", borderRadius: 18, padding: 16, display: "flex", flexDirection: "column", gap: 10 };
-const h2: React.CSSProperties = { margin: 0, fontFamily: "var(--font-display)", fontSize: 30, lineHeight: 1.12, fontWeight: 700, color: "#fff" };
-const body: React.CSSProperties = { margin: 0, fontSize: 15, lineHeight: 1.5, color: "rgba(255,255,255,0.75)" };
-const small: React.CSSProperties = { fontSize: 13, color: "rgba(255,255,255,0.65)" };
+const card: React.CSSProperties = { background: "rgba(255,255,255,0.06)", borderRadius: RADIUS.card, padding: 16, display: "flex", flexDirection: "column", gap: 10 };
+const h2: React.CSSProperties = { margin: 0, fontFamily: FONT.display, fontSize: FS["6xl"], lineHeight: 1.12, fontWeight: FW.bold, color: "#fff" };
+const body: React.CSSProperties = { margin: 0, fontSize: FS.lg, lineHeight: 1.5, color: "rgba(255,255,255,0.75)" };
+const small: React.CSSProperties = { fontSize: FS.base, color: "rgba(255,255,255,0.65)" };
 /* Sous-titre (2026-11-03) : le conseil se lit sous le titre, plus en bas d'écran. */
-const sub: React.CSSProperties = { margin: "-8px 0 0", fontSize: 15, lineHeight: 1.45, color: "rgba(255,255,255,0.78)" };
+const sub: React.CSSProperties = { margin: "-8px 0 0", fontSize: FS.lg, lineHeight: 1.45, color: "rgba(255,255,255,0.78)" };
 const PREDIT_WORDS: Record<PersonalDim, { subject: string; low: string; high: string }> = {
   stress: { subject: "Le stress", low: "Les jours stressés", high: "Les jours calmes" },
   sleep: { subject: "Une nuit moyenne", low: "Après une nuit correcte ou moins", high: "Après une bonne nuit" },
@@ -86,12 +88,12 @@ const round = (x: number) => Math.round(x);
 export const DIM_PHOTO: Record<PersonalDim, string> = { stress: "stress", sleep: "sommeil", recovery: "recup", motivation: "envie" };
 /* Sortie sociale et alcool : photo « soirée » (08/11, bug : la sortie sociale retombait sur l'écran). */
 export const LEVER_PHOTO: Record<string, string> = { alcohol: "soiree", social_out: "soiree", screen_late: "ecran", caffeine_late: "cafeine", heavy_meal: "repas", tobacco: "tabac", travel: "voyage", late_sleep: "sommeil", stretching: "stretch", walk: "marche", reading: "lecture", meditation: "meditation", cold_shower: "douche", hydration: "hydratation" };
-const BLUE = "#9fd0ff", GREEN = "#9ff0ad";
+const BLUE = CLR.infoLight, GREEN = "#9ff0ad";
 export const PHOTO_ACCENT: Record<string, string> = {
-  raison: "#f3e2bb", stress: "#ffb08a", sommeil: "#b3c6ff", soiree: "#d8b4ff", envie: "#ffd27a", recup: "#9be8f0",
-  regularite: "#ffb08a", charge: "#a0ebcd", ressenti: BLUE, biais: "#ffd27a", tendance: BLUE, tests: "#ffb08a", suivre: "#d8b4ff", prochaine: "#a0ebcd",
-  groupe_decroche: "#ffb08a", groupe_seances: "#ffd27a", groupe_conseils: "#f3e2bb",
-  ecran: BLUE, cafeine: BLUE, repas: BLUE, tabac: "#d2d2d7", voyage: "#d2d2d7", stretch: GREEN, marche: GREEN, lecture: GREEN, meditation: GREEN, douche: GREEN, hydratation: GREEN, reveil: GREEN,
+  raison: "#f3e2bb", stress: CLR.accentPale, sommeil: CLR.infoLight, soiree: "#d8b4ff", envie: "#ffd27a", recup: "#9be8f0",
+  regularite: CLR.accentPale, charge: "#a0ebcd", ressenti: BLUE, biais: "#ffd27a", tendance: BLUE, tests: CLR.accentPale, suivre: "#d8b4ff", prochaine: "#a0ebcd",
+  groupe_decroche: CLR.accentPale, groupe_seances: "#ffd27a", groupe_conseils: "#f3e2bb",
+  ecran: BLUE, cafeine: BLUE, repas: BLUE, tabac: CLR.lineStrong, voyage: CLR.lineStrong, stretch: GREEN, marche: GREEN, lecture: GREEN, meditation: GREEN, douche: GREEN, hydratation: GREEN, reveil: GREEN,
 };
 /* Une photo pour chaque écran (2026-11-03, Gildas : « une image pour absolument toutes les slides »). */
 export function photoFor(s: AnySlide): string {
@@ -146,7 +148,7 @@ export function PhotoBanner({ photo, height, sportPhoto, period, alt }: { photo:
             <div style={{ position: "absolute", inset: 0, background: sportPhoto.tint[0], mixBlendMode: "lighten" }} />
           </div>
         : <div style={{ position: "absolute", inset: 0, backgroundImage: `url(/bilan/${photo}${period === "month" || alt ? "-2" : ""}.webp)`, backgroundSize: "cover", backgroundPosition: "center" }} />}
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(7,10,13,.5) 0%, rgba(7,10,13,.05) 30%, rgba(7,10,13,.55) 64%, #070a0d 100%)" }} />
+      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, ${alpha(CLR.night, 0.5)} 0%, ${alpha(CLR.night, 0.05)} 30%, ${alpha(CLR.night, 0.55)} 64%, ${CLR.night} 100%)` }} />
     </div>
   );
 }
@@ -157,30 +159,30 @@ export const ExampleCtx = createContext(false);
 /* Les écrans d'exemple parlent de « ce sportif » (3e personne) : « sa séance », jamais « ta séance ». */
 export const EXAMPLE_N = "ce sportif";
 export function ExamplePromise({ n }: { n?: string }) {
-  return <div style={{ fontSize: 13.5, fontWeight: 700, color: "rgba(255,255,255,0.8)" }}>{n ? `Le bilan de ${n} mesurera le sien.` : "Ton bilan mesurera le tien."}</div>;
+  return <div style={{ fontSize: FS.md, fontWeight: FW.bold, color: "rgba(255,255,255,0.8)" }}>{n ? `Le bilan de ${n} mesurera le sien.` : "Ton bilan mesurera le tien."}</div>;
 }
 /* Le grand chiffre et sa phrase forment le titre de l'écran (h2). */
 export function Hero({ big, unit, cap, color }: { big: string | number; unit?: string; cap: string; color: string }) {
   const example = useContext(ExampleCtx);
   return (
     <h2 style={{ margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-      {example && <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.75)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>Chez un sportif ThePerfClub</span>}
-      <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "clamp(56px, 9.4vh, 80px)", lineHeight: 0.92, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", color, textShadow: "0 2px 18px rgba(0,0,0,.45)" }}>{big}{unit && <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: 0, opacity: 0.85 }}> {unit}</span>}</span>
-      <span style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.3, color: "#fff", textWrap: "balance" } as React.CSSProperties}>{cap.replace(/ ([:;!?])/g, "\u00a0$1")}</span>
+      {example && <span style={{ fontSize: FS.sm, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: "rgba(255,255,255,0.75)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>Chez un sportif ThePerfClub</span>}
+      <span style={{ fontFamily: FONT.display, fontWeight: FW.heavy, fontSize: "clamp(56px, 9.4vh, 80px)", lineHeight: 0.92, letterSpacing: LS.tighter, fontVariantNumeric: "tabular-nums", color, textShadow: "0 2px 18px rgba(0,0,0,.45)" }}>{big}{unit && <span style={{ fontSize: FS["6xl"], fontWeight: FW.bold, letterSpacing: 0, opacity: 0.85 }}> {unit}</span>}</span>
+      <span style={{ fontSize: FS["3xl"], fontWeight: FW.bold, lineHeight: 1.3, color: "#fff", textWrap: "balance" } as React.CSSProperties}>{cap.replace(/ ([:;!?])/g, "\u00a0$1")}</span>
     </h2>
   );
 }
 
-function Bars({ bars, height = 140, color = "#ff6a2b", dim = "rgba(255,255,255,0.28)", showValues = false }: { bars: { label: string; value: number; display: string; highlight?: boolean }[]; height?: number; color?: string; dim?: string; showValues?: boolean }) {
+function Bars({ bars, height = 140, color = CLR.accentBright, dim = "rgba(255,255,255,0.28)", showValues = false }: { bars: { label: string; value: number; display: string; highlight?: boolean }[]; height?: number; color?: string; dim?: string; showValues?: boolean }) {
   const max = Math.max(1, ...bars.map(b => b.value));
   const min = showValues ? Math.min(...bars.map(b => b.value)) * 0.8 : 0;
   return (
     <div style={{ display: "flex", alignItems: "flex-end", gap: bars.length > 12 ? 3 : 10, height: height + (showValues ? 40 : 22) }} role="img" aria-label={bars.map(b => `${b.label} ${b.display}`).join(", ")}>
       {bars.map((b, i) => (
         <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, minWidth: 0 }}>
-          {showValues && <div style={{ fontSize: 13, fontWeight: 700, color: "#fff", whiteSpace: "nowrap" }}>{b.display}</div>}
-          <div style={{ width: "100%", height: Math.max(4, ((b.value - min) / (max - min || 1)) * height), borderRadius: bars.length > 12 ? 3 : 7, background: b.highlight || !showValues ? color : dim }} />
-          <div style={{ minHeight: 14, fontSize: 11, lineHeight: "14px", color: "rgba(255,255,255,0.5)", whiteSpace: bars.length <= 5 ? "normal" : "nowrap", textAlign: "center" }}>{bars.length <= 12 || (i > 0 ? bars[i - 1].label !== b.label : true) ? b.label : ""}</div>
+          {showValues && <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: "#fff", whiteSpace: "nowrap" }}>{b.display}</div>}
+          <div style={{ width: "100%", height: Math.max(4, ((b.value - min) / (max - min || 1)) * height), borderRadius: bars.length > 12 ? RADIUS.chip : RADIUS.chip, background: b.highlight || !showValues ? color : dim }} />
+          <div style={{ minHeight: 14, fontSize: FS.xs, lineHeight: "14px", color: "rgba(255,255,255,0.5)", whiteSpace: bars.length <= 5 ? "normal" : "nowrap", textAlign: "center" }}>{bars.length <= 12 || (i > 0 ? bars[i - 1].label !== b.label : true) ? b.label : ""}</div>
         </div>
       ))}
     </div>
@@ -192,8 +194,8 @@ function Rows({ rows, color }: { rows: { label: string; part: number; total: num
     <>
       {rows.map((r, i) => (
         <div key={i} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "rgba(255,255,255,0.78)" }}><span>{r.label}</span><b style={{ color: "#fff", whiteSpace: "nowrap" }}>{r.part} {r.unit ?? "sur"} {r.total}</b></div>
-          <div style={{ height: 12, borderRadius: 6, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}><div style={{ width: `${Math.max(3, (r.part / r.total) * 100)}%`, height: "100%", borderRadius: 6, background: r.highlight ? color : "rgba(255,255,255,0.45)" }} /></div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.base, color: "rgba(255,255,255,0.78)" }}><span>{r.label}</span><b style={{ color: "#fff", whiteSpace: "nowrap" }}>{r.part} {r.unit ?? "sur"} {r.total}</b></div>
+          <div style={{ height: 12, borderRadius: RADIUS.chip, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}><div style={{ width: `${Math.max(3, (r.part / r.total) * 100)}%`, height: "100%", borderRadius: RADIUS.chip, background: r.highlight ? color : "rgba(255,255,255,0.45)" }} /></div>
         </div>
       ))}
     </>
@@ -217,7 +219,7 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       const right = s.strip.filter(c => outcomeRight(c.outcome)).length;
       const r = s.recal;
       const verb = r?.dir === "high" ? "pousser" : "alléger";
-      const Fact = ({ when, what }: { when: string; what: string }) => <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><span style={small}>{when}</span><b style={{ fontSize: 15, color: "#fff" }}>{what}</b></div>;
+      const Fact = ({ when, what }: { when: string; what: string }) => <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><span style={small}>{when}</span><b style={{ fontSize: FS.lg, color: "#fff" }}>{what}</b></div>;
       return (<>
         {/* 2026-11-03 : le titre porte sur la frise (dernières séances jugées), les constats sur tout
             l'historique. Les deux portées sont écrites, sinon « 14 sur 14 » puis « 9 sur 30 » se contredisent. */}
@@ -228,7 +230,7 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
         </div>
         {(s.none.total >= 3 || s.low.judged >= 3 || s.high.judged >= 3) && (
           <div style={{ ...card, gap: 12 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>Sur tout {T("ton", "son")} historique</div>
+            <div style={{ fontSize: FS.md, fontWeight: FW.bold, color: "#fff" }}>Sur tout {T("ton", "son")} historique</div>
             {s.none.total >= 3 && <Fact when="Les jours sans conseil" what={`Séance comme prévu : ${s.none.same} fois sur ${s.none.total}`} />}
             {s.low.judged >= 3 && <Fact when="Les jours où alléger était conseillé" what={`Séance vraiment trop dure : ${s.low.justified} fois sur ${s.low.judged}`} />}
             {s.high.judged >= 3 && <Fact when="Les jours où pousser était conseillé" what={`Séance bien passée : ${s.high.right} fois sur ${s.high.judged}`} />}
@@ -237,13 +239,13 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
         {s.trend.length >= 2 && (
           <div style={card}>
             <div style={small}>Vu juste, mois par mois</div>
-            <Bars bars={s.trend.map((t, i) => ({ label: `${t.label}${t.recal ? " ↻" : ""}`, value: t.rate, display: `${t.rate} %`, highlight: i === s.trend.length - 1 }))} height={80} color="#7ee08f" dim="rgba(126,224,143,0.35)" showValues />
+            <Bars bars={s.trend.map((t, i) => ({ label: `${t.label}${t.recal ? " ↻" : ""}`, value: t.rate, display: `${t.rate} %`, highlight: i === s.trend.length - 1 }))} height={80} color={CLR.successLight} dim={alpha(CLR.successLight, 0.35)} showValues />
             {s.trend.some(t => t.recal) && <div style={small}>↻ mois où le conseil a été recalé.</div>}
           </div>
         )}
         {n && (s.currentShift > 0 || s.currentShiftHigh > 0 || r) && (
           <div style={{ ...card, gap: 8 }}>
-            <div style={{ fontSize: 15, lineHeight: 1.45, color: "#fff" }}>{s.currentShift > 0 || s.currentShiftHigh > 0
+            <div style={{ fontSize: FS.lg, lineHeight: 1.45, color: "#fff" }}>{s.currentShift > 0 || s.currentShiftHigh > 0
               ? `${n} a choisi de recaler ses conseils : ${[s.currentShift > 0 ? "alléger n'est proposé que sur une vraie baisse" : null, s.currentShiftHigh > 0 ? "pousser n'est proposé que sur une vraie forme" : null].filter(Boolean).join(", ")}.`
               : `Quand ${verb} était conseillé, ${n} a souvent tenu sa séance sans problème. Un réglage plus strict lui est proposé, c'est ${n} qui décide.`}</div>
           </div>
@@ -251,16 +253,16 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
         {!n && r && recal.state !== "kept" && (
           <div style={{ ...card, gap: 8 }}>
             {recal.state === "done"
-              ? <div style={{ fontSize: 15, lineHeight: 1.45, color: "#fff" }}>{r.dir === "high" ? "C'est noté : pousser ne sera conseillé que sur une vraie forme." : "C'est noté : alléger ne sera conseillé que sur une vraie baisse."} Le bilan dira si c&apos;était le bon réglage.</div>
+              ? <div style={{ fontSize: FS.lg, lineHeight: 1.45, color: "#fff" }}>{r.dir === "high" ? "C'est noté : pousser ne sera conseillé que sur une vraie forme." : "C'est noté : alléger ne sera conseillé que sur une vraie baisse."} Le bilan dira si c&apos;était le bon réglage.</div>
               : <>
-                <div style={{ fontSize: 15, lineHeight: 1.45, color: "#fff" }}>{r.dir === "high" ? "Quand pousser était conseillé, ta séance est souvent restée dure." : "Quand alléger était conseillé, tu as souvent tenu ta séance sans problème."}</div>
+                <div style={{ fontSize: FS.lg, lineHeight: 1.45, color: "#fff" }}>{r.dir === "high" ? "Quand pousser était conseillé, ta séance est souvent restée dure." : "Quand alléger était conseillé, tu as souvent tenu ta séance sans problème."}</div>
                 <div style={small}>{r.dir === "high" ? "Ne te conseiller de pousser que si ta forme est nettement au-dessus de ta norme ?" : "Ne te conseiller d'alléger que si ta récup baisse nettement ?"}</div>
               </>}
-            {recal.state === "error" && <div style={{ ...small, color: "#ffb59a" }}>Impossible d&apos;enregistrer. Réessaie dans un instant.</div>}
+            {recal.state === "error" && <div style={{ ...small, color: CLR.dangerPale }}>Impossible d&apos;enregistrer. Réessaie dans un instant.</div>}
             {(recal.state === "idle" || recal.state === "error" || recal.state === "saving") && (
               <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
-                <button onClick={recal.keep} style={{ flex: 1, height: 46, borderRadius: 12, border: 0, background: "rgba(255,255,255,0.1)", color: "#fff", fontFamily: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Non, garder</button>
-                <button onClick={() => recal.apply(r.dir === "high" ? "high" : "low", r.shift)} disabled={recal.state === "saving"} style={{ flex: 1.4, height: 46, borderRadius: 12, border: 0, background: "#fff", color: "#14181b", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{recal.state === "saving" ? "…" : "Oui"}</button>
+                <button onClick={recal.keep} style={{ flex: 1, height: 46, borderRadius: RADIUS.control, border: 0, background: "rgba(255,255,255,0.1)", color: "#fff", fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.semibold, cursor: "pointer" }}>Non, garder</button>
+                <button onClick={() => recal.apply(r.dir === "high" ? "high" : "low", r.shift)} disabled={recal.state === "saving"} style={{ flex: 1.4, height: 46, borderRadius: RADIUS.control, border: 0, background: "#fff", color: CLR.ink, fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}>{recal.state === "saving" ? "…" : "Oui"}</button>
               </div>
             )}
           </div>
@@ -274,9 +276,9 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       return (<>
         {Math.abs(diff) >= 5 && diff > 0
           ? <Hero big={`+${round(diff)}`} cap={`de forme le lendemain quand ${T("tu allèges", `${n} allège`)}, plutôt que de garder la séance.`} color={PHOTO_ACCENT.suivre} />
-          : <h2 style={h2}>{Math.abs(diff) < 5 ? <>Alléger ou pas, <span style={{ color: "#c79bf7" }}>{T("ton", "son")} lendemain est le même.</span></> : <>{T("Garder ta séance", "Garder sa séance")} <span style={{ color: "#c79bf7" }}>{T("ne t'a rien coûté.", `n'a rien coûté à ${n}.`)}</span></>}</h2>}
+          : <h2 style={h2}>{Math.abs(diff) < 5 ? <>Alléger ou pas, <span style={{ color: CLR.violetLight }}>{T("ton", "son")} lendemain est le même.</span></> : <>{T("Garder ta séance", "Garder sa séance")} <span style={{ color: CLR.violetLight }}>{T("ne t'a rien coûté.", `n'a rien coûté à ${n}.`)}</span></>}</h2>}
         {subtitle && <p style={sub}>{subtitle}</p>}
-        <div style={card}><div style={small}>{T("Les jours d'alerte · ta forme ressentie le lendemain", "Les jours d'alerte · sa forme ressentie le lendemain")}</div><Bars bars={bars} height={100} color="#a855f7" dim="rgba(199,155,247,0.4)" showValues /></div>
+        <div style={card}><div style={small}>{T("Les jours d'alerte · ta forme ressentie le lendemain", "Les jours d'alerte · sa forme ressentie le lendemain")}</div><Bars bars={bars} height={100} color={CLR.violet} dim={alpha(CLR.violetLight, 0.4)} showValues /></div>
       </>);
     }
     case "regularite": {
@@ -292,20 +294,20 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       const total = s.daysCounted, above = s.daysAbove ?? s.daysHigh, low = s.daysLow ?? 0, inZone = Math.max(0, total - above - low);
       const tooFast = above / total >= 0.15, margin = !tooFast && low / total >= 0.25 && above / total < 0.1;
       const Row = ({ label, days, color }: { label: string; days: number; color: string }) => (<>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "rgba(255,255,255,0.8)" }}><span>{label}</span><b style={{ color: "#fff" }}>{days} jour{days > 1 ? "s" : ""}</b></div>
-        <div style={{ height: 10, borderRadius: 5, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}><div style={{ width: `${Math.max(2, (days / total) * 100)}%`, height: "100%", borderRadius: 5, background: color }} /></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.base, color: "rgba(255,255,255,0.8)" }}><span>{label}</span><b style={{ color: "#fff" }}>{days} jour{days > 1 ? "s" : ""}</b></div>
+        <div style={{ height: 10, borderRadius: RADIUS.chip, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}><div style={{ width: `${Math.max(2, (days / total) * 100)}%`, height: "100%", borderRadius: RADIUS.chip, background: color }} /></div>
       </>);
       return (<>
         {tooFast
-          ? <Hero big={above} unit={`jour${above > 1 ? "s" : ""}`} cap={`où ${T("ta", "sa")} charge est montée trop vite.`} color="#ffb08a" />
+          ? <Hero big={above} unit={`jour${above > 1 ? "s" : ""}`} cap={`où ${T("ta", "sa")} charge est montée trop vite.`} color={CLR.accentPale} />
           : margin ? <Hero big={low} unit={`sur ${total}`} cap={`jours sous ${T("ta", "sa")} zone : pas de risque de blessure, ${T("tu as", `${n} a`)} de la marge.`} color={PHOTO_ACCENT.charge} />
           : <Hero big={inZone} unit={`sur ${total}`} cap={`jours dans ${T("ta", "sa")} zone de charge : ${T("tu t'entraînes", `${n} s'entraîne`)} dur, sans ${T("t'enterrer", "s'enterrer")}.`} color={PHOTO_ACCENT.charge} />}
         {(tooFast || margin) && <p style={sub}>{tooFast ? T("Avant d'ajouter du volume, laisse ta charge se stabiliser une semaine.", "Avant d'ajouter du volume, laisse sa charge se stabiliser une semaine.") : T("Tu peux ajouter une séance légère par semaine.", `${n} peut ajouter une séance légère par semaine.`)}</p>}
         <div style={card}>
           <div style={small}>{T("Ta", "Sa")} dernière semaine, comparée à {T("ton", "son")} mois · {total} jours</div>
-          <Row label="Trop basse" days={low} color="#8cc4f5" />
+          <Row label="Trop basse" days={low} color={CLR.infoLight} />
           <Row label={T("Dans ta zone", "Dans sa zone")} days={inZone} color="#fff" />
-          <Row label="Montée trop vite" days={above} color="#ff6a2b" />
+          <Row label="Montée trop vite" days={above} color={CLR.accentBright} />
         </div>
       </>);
     }
@@ -313,8 +315,8 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       return (<>
         {s.crashes >= 3
           ? <Hero big={s.crashesSeen} unit={`sur ${s.crashes}`} cap={`chutes de VFC que ${T("ton", "son")} point forme avait vues aussi : ${T("ton", "son")} ressenti vaut une montre.`} color={PHOTO_ACCENT.ressenti} />
-          : <h2 style={h2}>{T("Ton", "Son")} ressenti <span style={{ color: "#8cc4f5" }}>vaut une montre.</span></h2>}
-        <div style={card}><div style={small}>Sommeil mesuré, selon {T("ta", "sa")} réponse au réveil</div><Bars bars={s.sleepBars} height={100} color="#6da7ec" dim="rgba(109,167,236,0.4)" showValues /></div>
+          : <h2 style={h2}>{T("Ton", "Son")} ressenti <span style={{ color: CLR.infoLight }}>vaut une montre.</span></h2>}
+        <div style={card}><div style={small}>Sommeil mesuré, selon {T("ta", "sa")} réponse au réveil</div><Bars bars={s.sleepBars} height={100} color={CLR.info} dim={alpha(CLR.info, 0.4)} showValues /></div>
       </>);
     case "predit": {
       /* 2026-11-03 : le titre nomme la cause et le type de séance ; les lignes disent ce qui est compté. */
@@ -322,13 +324,13 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       return (<>
         {L && s.lead && s.blocks[0]?.rows[0]
           ? <Hero big={s.blocks[0].rows[0].part} unit={`sur ${s.blocks[0].rows[0].total}`} cap={`${L.low.replace(/^Les /, "").replace(/^./, x => x.toLowerCase())} où ${T("ta", "sa")} séance de ${s.lead.noun} a été plus dure que prévu.`} color={PHOTO_ACCENT[DIM_PHOTO[s.lead.dim]]} />
-          : <h2 style={h2}>Ce qui rend {T("tes", "ses")} séances <span style={{ color: "#ff8a5c" }}>plus dures que prévu.</span></h2>}
+          : <h2 style={h2}>Ce qui rend {T("tes", "ses")} séances <span style={{ color: CLR.accentLight }}>plus dures que prévu.</span></h2>}
         {L && s.lead && <p style={sub}>{L.low}, {T(`ton conseil du jour allège déjà ta séance de ${s.lead.noun}.`, `son conseil du jour allège déjà sa séance de ${s.lead.noun}.`)}</p>}
         {s.blocks.map((b, i) => {
           const dim = (Object.keys(PREDIT_WORDS) as PersonalDim[]).find(d => b.title.includes(DIM_HINT[d])) ?? null;
           const W = dim ? PREDIT_WORDS[dim] : null;
           const fam = b.title.split(" · ")[0];
-          return <div key={i} style={card}><div style={small}>{fam} · séances ressenties plus dures que prévu</div><Rows rows={b.rows.map((r, j) => ({ ...r, label: W ? (j === 0 ? W.low : W.high) : r.label, unit: "fois sur" }))} color="#ff6a2b" /></div>;
+          return <div key={i} style={card}><div style={small}>{fam} · séances ressenties plus dures que prévu</div><Rows rows={b.rows.map((r, j) => ({ ...r, label: W ? (j === 0 ? W.low : W.high) : r.label, unit: "fois sur" }))} color={CLR.accentBright} /></div>;
         })}
       </>);
     }
@@ -342,16 +344,16 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
             {s.points.map((p, i) => (
               <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
                 <div style={{ position: "relative", width: "100%", height: 130, display: "flex", alignItems: "flex-end" }}>
-                  <div style={{ width: "100%", height: p.felt * 13, borderRadius: 6, background: p.felt > p.planned ? "#f28a00" : "rgba(255,255,255,0.3)" }} />
-                  <div style={{ position: "absolute", left: -2, right: -2, bottom: p.planned * 13, height: 3, borderRadius: 2, background: "#fff" }} />
+                  <div style={{ width: "100%", height: p.felt * 13, borderRadius: RADIUS.chip, background: p.felt > p.planned ? CLR.warn : "rgba(255,255,255,0.3)" }} />
+                  <div style={{ position: "absolute", left: -2, right: -2, bottom: p.planned * 13, height: 3, borderRadius: RADIUS.chip, background: "#fff" }} />
                 </div>
-                <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>{p.label}</div>
+                <div style={{ fontSize: FS["2xs"], color: "rgba(255,255,255,0.5)" }}>{p.label}</div>
               </div>
             ))}
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
-          {s.accurate && <div style={{ ...card, gap: 2 }}><b style={{ fontSize: 22, color: "#fff" }}>{s.accurate.ok} fois sur {s.accurate.total}</b><span style={small}>{plural(s.accurate.planned) ? `prévues ${plural(s.accurate.planned)}, ressenties comme prévu` : "ressenties comme prévu"}</span></div>}
+          {s.accurate && <div style={{ ...card, gap: 2 }}><b style={{ fontSize: FS["4xl"], color: "#fff" }}>{s.accurate.ok} fois sur {s.accurate.total}</b><span style={small}>{plural(s.accurate.planned) ? `prévues ${plural(s.accurate.planned)}, ressenties comme prévu` : "ressenties comme prévu"}</span></div>}
         </div>
       </>);
     case "fatigue": {
@@ -362,7 +364,7 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
         <p style={sub}>{T("Séance clé le lendemain ? Décale la soirée, pas l'entraînement.", `Séance clé le lendemain ? Mieux vaut que ${n} décale la soirée, pas l'entraînement.`)}</p>
         <div style={card}>
           <div style={small}>{T("Ta", "Sa")} forme ressentie</div>
-          <DayCurve norm={s.normScore} next={s.nextScore} after={s.afterScore} color="#a855f7" normLabel={T("ta forme habituelle", "sa forme habituelle")} />
+          <DayCurve norm={s.normScore} next={s.nextScore} after={s.afterScore} color={CLR.violet} normLabel={T("ta forme habituelle", "sa forme habituelle")} />
           {s.hrv && <div style={small}>{T("Ta", "Sa")} montre voit pareil : VFC {round(s.hrv.norm)} → {round(s.hrv.next)} ms le lendemain.</div>}
         </div>
       </>);
@@ -381,14 +383,14 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
             <div style={{ ...small, marginBottom: 4 }}>{s.unit === "sleep" ? `Sommeil mesuré par ${T("ta", "sa")} montre` : `${T("Ta", "Sa")} forme`}, hors soirées (alcool ou sortie)</div>
             {s.rows.map((r, i) => (
               <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "11px 0", borderTop: i ? "1px solid rgba(255,255,255,.06)" : 0 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>{(r.key && BEHAVIOR_META[r.key]?.emoji) || "•"}</div>
+                <div style={{ width: 32, height: 32, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.xl, flexShrink: 0 }}>{(r.key && BEHAVIOR_META[r.key]?.emoji) || "•"}</div>
                 <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 800, color: "#fff", minWidth: 0 }}>{r.label}</span>
+                    <span style={{ fontSize: FS.md, fontWeight: FW.heavy, color: "#fff", minWidth: 0 }}>{r.label}</span>
                     {impactPill(num(r.delta), r.delta)}
                   </div>
                   <ImpactBar impact={num(r.delta)} maxAbs={maxAbs} />
-                  <span style={{ fontSize: 11.5, color: "rgba(255,255,255,0.5)" }}>Avec : {r.with} · Sans : {r.without}</span>
+                  <span style={{ fontSize: FS.sm, color: "rgba(255,255,255,0.5)" }}>Avec : {r.with} · Sans : {r.without}</span>
                 </div>
               </div>
             ))}
@@ -400,8 +402,8 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       const last = s.months[s.months.length - 1];
       return (<>
         <Hero big={last.display} cap={`de forme moyenne en ${last.label.replace(".", "")} : ${s.direction === "down" ? `${T("ta", "sa")} forme baisse.${s.lateNights ? ` ${T("Tes", "Ses")} couchers reculent.` : ""}` : s.direction === "up" ? `${T("ta", "sa")} forme remonte.` : `${T("ta", "sa")} forme est stable.`}`} color={PHOTO_ACCENT.tendance} />
-        <div style={card}><div style={small}>Forme moyenne par mois</div><Bars bars={s.months} height={90} color="#6da7ec" dim="rgba(109,167,236,0.45)" showValues /></div>
-        {s.lateNights && <div style={card}><div style={small}>Couchers après minuit</div><Bars bars={s.lateNights} height={50} color="#f28a00" dim="rgba(109,167,236,0.45)" showValues /></div>}
+        <div style={card}><div style={small}>Forme moyenne par mois</div><Bars bars={s.months} height={90} color={CLR.info} dim={alpha(CLR.info, 0.45)} showValues /></div>
+        {s.lateNights && <div style={card}><div style={small}>Couchers après minuit</div><Bars bars={s.lateNights} height={50} color={CLR.warn} dim={alpha(CLR.info, 0.45)} showValues /></div>}
       </>);
     }
     case "tests": {
@@ -413,11 +415,11 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
         <Hero big={`+${s.main.pct}`} unit="%" cap={`${s.main.name}, depuis ${T("ton", "son")} premier test.`} color={PHOTO_ACCENT.tests} />
         <div style={card}>
           <svg width="100%" height={H + 24} viewBox={`0 0 ${W} ${H + 24}`} role="img" aria-label={`${s.main.name} : ${pts.map(p => fmt(p.value)).join(", ")}`}>
-            <polyline points={xy.map(p => p.join(",")).join(" ")} fill="none" stroke="#ff6a2b" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
-            {xy.map((p, i) => <g key={i}><circle cx={p[0]} cy={p[1]} r="6" fill={i === xy.length - 1 ? "#ff6a2b" : "#14181b"} stroke="#ff6a2b" strokeWidth="3" /><text x={p[0]} y={p[1] - 12} fill="#fff" fontSize="13" fontWeight="700" textAnchor="middle">{fmt(pts[i].value)}</text><text x={p[0]} y={H + 18} fill="rgba(255,255,255,0.5)" fontSize="11" textAnchor="middle">{`${Number(pts[i].date.slice(8))}/${Number(pts[i].date.slice(5, 7))}`}</text></g>)}
+            <polyline points={xy.map(p => p.join(",")).join(" ")} fill="none" stroke={CLR.accentBright} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+            {xy.map((p, i) => <g key={i}><circle cx={p[0]} cy={p[1]} r="6" fill={i === xy.length - 1 ? CLR.accentBright : CLR.ink} stroke={CLR.accentBright} strokeWidth="3" /><text x={p[0]} y={p[1] - 12} fill="#fff" fontSize="13" fontWeight="700" textAnchor="middle">{fmt(pts[i].value)}</text><text x={p[0]} y={H + 18} fill="rgba(255,255,255,0.5)" fontSize="11" textAnchor="middle">{`${Number(pts[i].date.slice(8))}/${Number(pts[i].date.slice(5, 7))}`}</text></g>)}
           </svg>
         </div>
-        {s.others.map((o, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.06)", borderRadius: 14, padding: "12px 14px" }}><span style={{ fontSize: 14, color: "rgba(255,255,255,0.8)" }}>{o.name}</span><span style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{o.from} → {o.to} <span style={{ color: "#7ee08f" }}>+{o.pct} %</span></span></div>)}
+        {s.others.map((o, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.06)", borderRadius: RADIUS.block, padding: "12px 14px" }}><span style={{ fontSize: FS.md, color: "rgba(255,255,255,0.8)" }}>{o.name}</span><span style={{ fontSize: FS.md, fontWeight: FW.bold, color: "#fff" }}>{o.from} → {o.to} <span style={{ color: CLR.successLight }}>+{o.pct} %</span></span></div>)}
       </>);
     }
     case "envie": {
@@ -431,7 +433,7 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
           <span style={small}>Pas envie, mais le corps en état</span>
           <Dots color={PHOTO_ACCENT.envie} items={Array.from({ length: s.ok.total }, (_, i) => ({ on: i < s.ok.part, label: i < s.ok.part ? "séance comme prévu" : "séance plus dure" }))} />
           <Legend>✓ séance comme prévu · pointillé : plus dure</Legend>
-          {s.tired && <div style={{ fontSize: 14, color: "rgba(255,255,255,0.85)" }}>Pas envie, et le corps fatigué : séance plus dure {s.tired.part} fois sur {s.tired.total}.</div>}
+          {s.tired && <div style={{ fontSize: FS.md, color: "rgba(255,255,255,0.85)" }}>Pas envie, et le corps fatigué : séance plus dure {s.tired.part} fois sur {s.tired.total}.</div>}
         </div>
       </>);
     }
@@ -445,7 +447,7 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
         {b && b.days !== a.days && <p style={sub}>{T("Ta", "Sa")} séance de {b.noun}, elle, est récupérée {inDays(b.days)}.</p>}
         {s.families.map((f, i) => (
           <div key={i} style={card}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{f.noun.replace(/^./, x => x.toUpperCase())}, séance très dure</div>
+            <div style={{ fontSize: FS.md, fontWeight: FW.bold, color: "#fff" }}>{f.noun.replace(/^./, x => x.toUpperCase())}, séance très dure</div>
             <DayFrise steps={f.steps} color={PHOTO_ACCENT.recup} />
           </div>
         ))}
@@ -458,9 +460,9 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
           ? <Hero big={s.nights.two.part} unit={`sur ${s.nights.two.total}`} cap="séances plus dures que prévu après deux mauvaises nuits d'affilée." color={PHOTO_ACCENT.sommeil} />
           : s.worst && s.days
           ? (() => { const avg = s.days.reduce((a, b) => a + b.value, 0) / s.days.length, w = s.days.find(d => d.highlight); return <Hero big={`−${round(avg - (w?.value ?? avg))}`} cap={`de forme ${T("tes", "ses")} ${s.worst} : ${T("tes", "ses")} pires jours.`} color={PHOTO_ACCENT.sommeil} />; })()
-          : <h2 style={h2}>Une mauvaise nuit passe. <span style={{ color: "#ff8a5c" }}>Deux d&apos;affilée, non.</span></h2>}
+          : <h2 style={h2}>Une mauvaise nuit passe. <span style={{ color: CLR.accentLight }}>Deux d&apos;affilée, non.</span></h2>}
         {s.worst && (s.soireeShare >= 0.4 || s.next) && <p style={sub}>{s.soireeShare >= 0.4 ? "Souvent le lendemain d'une soirée (alcool ou sortie)." : `Une séance dure ce jour-là passerait mieux le ${s.next}.`}</p>}
-        {s.days && <div style={card}><div style={small}>Forme ressentie moyenne, par jour</div><Bars bars={s.days} height={90} color="#ff6a2b" dim="rgba(255,255,255,0.3)" showValues /></div>}
+        {s.days && <div style={card}><div style={small}>Forme ressentie moyenne, par jour</div><Bars bars={s.days} height={90} color={CLR.accentBright} dim="rgba(255,255,255,0.3)" showValues /></div>}
         {s.nights && <div style={{ ...card, gap: 12 }}>
           {([["Après une mauvaise nuit", s.nights.one], ["Après deux mauvaises nuits d'affilée", s.nights.two]] as const).map(([l, v]) => (
             <div key={l} style={{ display: "flex", flexDirection: "column", gap: 6 }}><span style={small}>{l} · {v.part} sur {v.total}</span>
@@ -474,15 +476,15 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
         {(() => { const k = s.rows.filter(r => r.flag).length; return <Hero big={k} unit={`séance${k > 1 ? "s" : ""}`} cap={`de ${T("ta", "sa")} semaine qui vient à revoir, d'après ce que ${T("tes", "ses")} données ont appris.`} color={PHOTO_ACCENT.prochaine} />; })()}
         <div style={{ ...card, gap: 12 }}>
           {s.rows.map((r, i) => (
-            <div key={i} style={{ display: "grid", gridTemplateColumns: "76px minmax(0, 1fr)", gap: 10, fontSize: 14 }}>
+            <div key={i} style={{ display: "grid", gridTemplateColumns: "76px minmax(0, 1fr)", gap: 10, fontSize: FS.md }}>
               <b style={{ color: "#fff" }}>{r.label}</b>
               <span style={{ color: "rgba(255,255,255,0.85)", minWidth: 0 }}>{r.name}
-                <span style={{ display: "block", fontSize: 12.5, marginTop: 2, color: r.flag ? "#ffb38a" : "rgba(255,255,255,0.55)" }}>{r.flag ? `▲ ${r.flag}` : "✓ Rien à signaler"}</span>
+                <span style={{ display: "block", fontSize: FS.base, marginTop: 2, color: r.flag ? CLR.accentPale : "rgba(255,255,255,0.55)" }}>{r.flag ? `▲ ${r.flag}` : "✓ Rien à signaler"}</span>
               </span>
             </div>
           ))}
         </div>
-        {onPlanning && <button onClick={onPlanning} style={{ height: 48, borderRadius: 14, border: 0, background: "#fff", color: "#14181b", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>Ouvrir mon planning</button>}
+        {onPlanning && <button onClick={onPlanning} style={{ height: 48, borderRadius: RADIUS.block, border: 0, background: "#fff", color: CLR.ink, fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.bold, cursor: "pointer" }}>Ouvrir mon planning</button>}
       </>);
     case "apercu":
       /* Aperçu (2026-11-03) : tant que ses propres écrans n'ont pas assez de données, un écran d'exemple
@@ -495,16 +497,16 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       </>);
     case "partage":
       return (<>
-        <div style={{ borderRadius: 22, padding: "22px 20px", background: "linear-gradient(160deg, #2a1206 0%, #14181b 55%, #0c1a26 100%)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", color: "#ff8a5c" }}>{bilan.title.toUpperCase()}</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, lineHeight: 1.15, color: "#fff" }}>M'entraîner à ma forme du jour</div>
+        <div style={{ borderRadius: RADIUS.card, padding: "22px 20px", background: `linear-gradient(160deg, #2a1206 0%, ${CLR.ink} 55%, #0c1a26 100%)`, border: "1px solid rgba(255,255,255,0.12)", display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ fontSize: FS.sm, fontWeight: FW.bold, letterSpacing: LS.capsWide, color: CLR.accentLight }}>{bilan.title.toUpperCase()}</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, lineHeight: 1.15, color: "#fff" }}>M'entraîner à ma forme du jour</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-            {s.kpis.map((k, i) => <div key={i} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 14, padding: 12, display: "flex", flexDirection: "column", gap: 2 }}><b style={{ fontSize: 22, color: "#fff" }}>{k.value}</b><span style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", lineHeight: 1.3 }}>{k.label}</span></div>)}
+            {s.kpis.map((k, i) => <div key={i} style={{ background: "rgba(255,255,255,0.07)", borderRadius: RADIUS.block, padding: 12, display: "flex", flexDirection: "column", gap: 2 }}><b style={{ fontSize: FS["4xl"], color: "#fff" }}>{k.value}</b><span style={{ fontSize: FS.sm, color: "rgba(255,255,255,0.7)", lineHeight: 1.3 }}>{k.label}</span></div>)}
           </div>
-          {s.line && <div style={{ fontSize: 14, lineHeight: 1.45, color: "rgba(255,255,255,0.8)" }}>{s.line}</div>}
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,255,255,0.45)" }}><span>THEPERFCLUB</span><span>theperfclub.com</span></div>
+          {s.line && <div style={{ fontSize: FS.md, lineHeight: 1.45, color: "rgba(255,255,255,0.8)" }}>{s.line}</div>}
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.caps, color: "rgba(255,255,255,0.45)" }}><span>THEPERFCLUB</span><span>theperfclub.com</span></div>
         </div>
-        <button onClick={onShare} style={{ height: 52, border: "none", borderRadius: 14, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>{shared ? "Copié ✓" : "Partager mon bilan"}</button>
+        <button onClick={onShare} style={buttonStyle("primary", "lg")}>{shared ? "Copié ✓" : "Partager mon bilan"}</button>
       </>);
   }
 }
@@ -516,14 +518,14 @@ const pl = (k: number, w: string) => `${k} ${w}${k > 1 ? "s" : ""}`;
 function Marks({ marks }: { marks: DayMark[] }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 16 }} role="img" aria-label={marks.map(m => (m === "ok" ? "fait" : m === "tired" ? "fait, fatigué" : "manqué")).join(", ")}>
-      {marks.map((m, i) => <div key={i} style={{ flex: 1, boxSizing: "border-box", borderRadius: 3, height: m === "tired" ? 8 : 16, background: m === "ok" ? "#fff" : m === "tired" ? "#f28a00" : "transparent", border: m === "missed" ? "1.5px dashed rgba(255,255,255,0.55)" : "none" }} />)}
+      {marks.map((m, i) => <div key={i} style={{ flex: 1, boxSizing: "border-box", borderRadius: RADIUS.chip, height: m === "tired" ? 8 : 16, background: m === "ok" ? "#fff" : m === "tired" ? CLR.warn : "transparent", border: m === "missed" ? "1.5px dashed rgba(255,255,255,0.55)" : "none" }} />)}
     </div>
   );
 }
 /* Prénom → bilan complet du sportif (2026-10-27), à la 3e personne, par-dessus le bilan du groupe. */
 type OpenAthlete = (id: string, name: string) => void;
 function AthleteLink({ id, name, open }: { id: string; name: string; open: OpenAthlete }) {
-  return <button onClick={() => open(id, name)} style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.7)", textDecoration: "underline", textUnderlineOffset: 3 }}>Bilan de {name} ›</button>;
+  return <button onClick={() => open(id, name)} style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,0.7)", textDecoration: "underline", textUnderlineOffset: 3 }}>Bilan de {name} ›</button>;
 }
 function GroupSlideBody({ s, open }: { s: GroupSlide; open: OpenAthlete }) {
   switch (s.kind) {
@@ -537,18 +539,18 @@ function GroupSlideBody({ s, open }: { s: GroupSlide; open: OpenAthlete }) {
         {s.rows.map((r, i) => (
           <div key={i} style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: "#fff" }}>{r.name}</span>
-              {r.flag && <span style={{ fontSize: 13, fontWeight: 700, color: "#ffb38a" }}>{r.flag}</span>}
+              <span style={{ fontSize: FS.xl, fontWeight: FW.bold, color: "#fff" }}>{r.name}</span>
+              {r.flag && <span style={{ fontSize: FS.base, fontWeight: FW.bold, color: CLR.accentPale }}>{r.flag}</span>}
             </div>
             <Marks marks={r.marks} />
             <div style={small}>{r.missed ? `${pl(r.missed, "point")} forme manqué${r.missed > 1 ? "s" : ""}` : "Aucun point forme manqué"} sur {pl(r.days, "séance")}{r.tired ? `, fatigué ${pl(r.tired, "jour")}` : ""}.</div>
             <AthleteLink id={r.id} name={r.name} open={open} />
           </div>
         ))}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontSize: 12, color: "rgba(255,255,255,0.65)" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: "#fff" }} />fait</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 6, borderRadius: 2, background: "#f28a00" }} />fait, fatigué</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, boxSizing: "border-box", border: "1.5px dashed rgba(255,255,255,0.6)" }} />manqué</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontSize: FS.sm, color: "rgba(255,255,255,0.65)" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: RADIUS.chip, background: "#fff" }} />fait</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 6, borderRadius: RADIUS.chip, background: CLR.warn }} />fait, fatigué</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: RADIUS.chip, boxSizing: "border-box", border: "1.5px dashed rgba(255,255,255,0.6)" }} />manqué</span>
         </div>
         {flagged.length > 0 && s.regular > 0 && <div style={small}>{s.regular > 1 ? `Les ${s.regular} autres sportifs sont réguliers.` : "L'autre sportif est régulier."}</div>}
       </>);
@@ -560,32 +562,32 @@ function GroupSlideBody({ s, open }: { s: GroupSlide; open: OpenAthlete }) {
       return (<>
         {hard
           ? <Hero big={top.harder} unit={`sur ${top.total}`} cap={`séances prévues ${plural(top.planned)}, ressenties ${plural(up(top.planned))}.`} color={PHOTO_ACCENT.groupe_seances} />
-          : <h2 style={h2}>Tes séances <span style={{ color: "#7ee08f" }}>tombent juste.</span></h2>}
+          : <h2 style={h2}>Tes séances <span style={{ color: CLR.successLight }}>tombent juste.</span></h2>}
         <p style={body}>Ce que tu prévois, comparé à ce que tes sportifs ressentent, par niveau de difficulté prévue.</p>
         <div style={card}>
           {s.words.map((w, i) => (
             <div key={i} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <Rows rows={[{ label: `Prévues ${plural(w.planned)} · plus dures que prévu`, part: w.harder, total: w.total, highlight: w === top && hard }]} color="#f28a00" />
+              <Rows rows={[{ label: `Prévues ${plural(w.planned)} · plus dures que prévu`, part: w.harder, total: w.total, highlight: w === top && hard }]} color={CLR.warn} />
               {w.who.length > 0 && <div style={small}>Surtout {names(w.who)}.</div>}
             </div>
           ))}
         </div>
-        {s.same && <p style={{ ...body, fontSize: 14 }}>« {s.same.name} » en particulier : ressentie au-dessus de « {s.same.planned} » {s.same.harder} fois sur {s.same.total}, chez {s.same.athletes} sportifs. La noter un cran plus haut, ou l&apos;alléger.</p>}
+        {s.same && <p style={{ ...body, fontSize: FS.md }}>« {s.same.name} » en particulier : ressentie au-dessus de « {s.same.planned} » {s.same.harder} fois sur {s.same.total}, chez {s.same.athletes} sportifs. La noter un cran plus haut, ou l&apos;alléger.</p>}
       </>);
     }
     case "g_appris":
       return (<>
         {s.rows.length > 1
           ? <Hero big={s.rows.length} unit="signaux" cap={`différents pour ${s.rows.length} sportifs : chacun a les siens.`} color="#d8b4ff" />
-          : <h2 style={h2}>Ce que ses données <span style={{ color: "#c9a2ff" }}>ont appris.</span></h2>}
+          : <h2 style={h2}>Ce que ses données <span style={{ color: CLR.violetLight }}>ont appris.</span></h2>}
         <p style={body}>{s.rows.length > 1 ? "Appris sur l'historique de chacun, pas sur une moyenne." : "L'enseignement le plus net de son historique."}</p>
         {s.rows.map((r, i) => (
           <div key={i} style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-              <span style={{ fontSize: 16, fontWeight: 700, color: "#fff" }}>{r.name}</span>
-              <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#c9a2ff" }}>{r.topic}</span>
+              <span style={{ fontSize: FS.xl, fontWeight: FW.bold, color: "#fff" }}>{r.name}</span>
+              <span style={{ fontSize: FS.sm, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: CLR.violetLight }}>{r.topic}</span>
             </div>
-            <div style={{ fontSize: 15, lineHeight: 1.45, color: "rgba(255,255,255,0.85)" }}>{r.text}</div>
+            <div style={{ fontSize: FS.lg, lineHeight: 1.45, color: "rgba(255,255,255,0.85)" }}>{r.text}</div>
             <AthleteLink id={r.id} name={r.name} open={open} />
           </div>
         ))}
@@ -594,24 +596,24 @@ function GroupSlideBody({ s, open }: { s: GroupSlide; open: OpenAthlete }) {
       return (<>
         <Hero big={s.right} unit={`sur ${s.judged}`} cap="conseils du jour qui ont vu juste, dans tout le groupe." color={PHOTO_ACCENT.groupe_conseils} />
         <div style={card}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{s.right} confirmés sur {s.judged}</div>
-          <Rows rows={s.rows.map((r, i) => ({ label: r.name, part: r.right, total: r.judged, highlight: i === 0 }))} color="#7ee08f" />
+          <div style={{ fontSize: FS.md, fontWeight: FW.bold, color: "#fff" }}>{s.right} confirmés sur {s.judged}</div>
+          <Rows rows={s.rows.map((r, i) => ({ label: r.name, part: r.right, total: r.judged, highlight: i === 0 }))} color={CLR.successLight} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 4 }}>{s.rows.map(r => <AthleteLink key={r.id} id={r.id} name={r.name} open={open} />)}</div>
         </div>
-        <p style={{ ...body, fontSize: 14 }}>Le sportif le moins bien lu apparaît en premier. Son seuil se recale tout seul avec ses séances.</p>
+        <p style={{ ...body, fontSize: FS.md }}>Le sportif le moins bien lu apparaît en premier. Son seuil se recale tout seul avec ses séances.</p>
       </>);
     case "g_charge": {
       const up = s.rows.filter(r => r.above / r.days >= 0.3), down = s.rows.filter(r => r.below / r.days >= 0.3);
       return (<>
-        <h2 style={h2}>{up.length ? <>{names(up.map(r => r.name))} <span style={{ color: "#ff8a5c" }}>{up.length > 1 ? "montent" : "monte"} trop vite.</span></> : down.length ? <>{names(down.map(r => r.name))} <span style={{ color: "#8cc4f5" }}>{down.length > 1 ? "manquent" : "manque"} de charge.</span></> : s.rows.some(r => r.above || r.below) ? <>Le groupe reste dans sa zone, <span style={{ color: "#7ee08f" }}>à quelques jours près.</span></> : <>Le groupe reste <span style={{ color: "#7ee08f" }}>dans sa zone.</span></>}</h2>
+        <h2 style={h2}>{up.length ? <>{names(up.map(r => r.name))} <span style={{ color: CLR.accentLight }}>{up.length > 1 ? "montent" : "monte"} trop vite.</span></> : down.length ? <>{names(down.map(r => r.name))} <span style={{ color: CLR.infoLight }}>{down.length > 1 ? "manquent" : "manque"} de charge.</span></> : s.rows.some(r => r.above || r.below) ? <>Le groupe reste dans sa zone, <span style={{ color: CLR.successLight }}>à quelques jours près.</span></> : <>Le groupe reste <span style={{ color: CLR.successLight }}>dans sa zone.</span></>}</h2>
         <p style={body}>Chaque jour, la charge des 7 derniers jours comparée à celle des 4 dernières semaines.</p>
         {s.rows.filter(r => r.above || r.below).slice(0, 4).map((r, i) => (
           <div key={i} style={card}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#fff" }}>{r.name}</div>
-            <div style={{ display: "flex", height: 12, borderRadius: 6, overflow: "hidden", gap: 2 }}>
-              {r.below > 0 && <div style={{ width: `${(r.below / r.days) * 100}%`, background: "rgba(140,196,245,0.55)" }} />}
+            <div style={{ fontSize: FS.xl, fontWeight: FW.bold, color: "#fff" }}>{r.name}</div>
+            <div style={{ display: "flex", height: 12, borderRadius: RADIUS.chip, overflow: "hidden", gap: 2 }}>
+              {r.below > 0 && <div style={{ width: `${(r.below / r.days) * 100}%`, background: alpha(CLR.infoLight, 0.55) }} />}
               <div style={{ flex: 1, background: "#fff" }} />
-              {r.above > 0 && <div style={{ width: `${(r.above / r.days) * 100}%`, background: "#ff6a2b" }} />}
+              {r.above > 0 && <div style={{ width: `${(r.above / r.days) * 100}%`, background: CLR.accentBright }} />}
             </div>
             <div style={small}>{[r.below ? `En dessous de sa zone ${pl(r.below, "jour")}` : null, r.above ? `${r.below ? "au-dessus" : "Au-dessus de sa zone"} ${pl(r.above, "jour")}` : null].filter(Boolean).join(", ")} sur {r.days}.</div>
             <AthleteLink id={r.id} name={r.name} open={open} />
@@ -761,7 +763,7 @@ export default function BilanCarousel({ userId, kind, anchor, today, source, sub
         if (dx < -50) setIdx(i => Math.min(i + 1, slides.length - 1)); else if (dx > 50) setIdx(i => Math.max(i - 1, 0));
       }}
       style={{
-        position: "fixed", inset: 0, zIndex: 2147483100, background: "#070a0d",
+        position: "fixed", inset: 0, zIndex: 2147483100, background: CLR.night,
         backgroundImage: slide && !photo ? `radial-gradient(ellipse 110% 50% at 50% -8%, ${GLOW[slide.kind]} 0%, transparent 65%)` : undefined,
         color: "#fff", fontFamily: "var(--font-dm-sans), 'Helvetica Neue', sans-serif", display: "flex", justifyContent: "center",
       }}
@@ -769,13 +771,13 @@ export default function BilanCarousel({ userId, kind, anchor, today, source, sub
       {photo && <div style={{ position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 560, height: "min(48vh, 420px)" }}><PhotoBanner photo={photo} height="100%" period={kind} sportPhoto={slide ? sportPhotoFor(slide, sport) : null} /></div>}
       <div style={{ position: "relative", width: "100%", maxWidth: 440, boxSizing: "border-box", padding: "calc(env(safe-area-inset-top, 0px) + 14px) 20px calc(env(safe-area-inset-bottom, 0px) + 20px)", display: "flex", flexDirection: "column", gap: 18, height: "100%" }}>
         <div style={{ display: "flex", gap: 4 }}>
-          {slides.map((_, i) => <div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= idx ? "#fff" : "rgba(255,255,255,0.22)" }} />)}
+          {slides.map((_, i) => <div key={i} style={{ flex: 1, height: 3, borderRadius: RADIUS.chip, background: i <= idx ? "#fff" : "rgba(255,255,255,0.22)" }} />)}
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, fontWeight: 700, letterSpacing: "0.1em", color: "rgba(255,255,255,0.6)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: FS.sm, fontWeight: FW.bold, letterSpacing: LS.capsWide, color: "rgba(255,255,255,0.6)" }}>
           <span>{(() => { const who = group ? "BILAN DU GROUPE" : n ? `BILAN DE ${n.toUpperCase()}` : "TON BILAN"; return bilan && slide ? `${who} · ${n ? KICKER_COACH[slide.kind as BilanSlide["kind"]] ?? KICKER[slide.kind] : KICKER[slide.kind]}` : who; })()}</span>
-          <button onClick={close} aria-label="Fermer le bilan" style={{ background: "none", border: 0, color: "#fff", fontSize: 26, lineHeight: 1, cursor: "pointer", padding: 4 }}>×</button>
+          <button onClick={close} aria-label="Fermer le bilan" style={{ background: "none", border: 0, color: "#fff", fontSize: FS["5xl"], lineHeight: 1, cursor: "pointer", padding: 4 }}>×</button>
         </div>
-        {bilan && slide && LEARNED.has(slide.kind as BilanSlide["kind"]) && bilan.period.kind !== "all" && <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: -8 }}>Appris sur tout {n ? "son" : "ton"} historique</div>}
+        {bilan && slide && LEARNED.has(slide.kind as BilanSlide["kind"]) && bilan.period.kind !== "all" && <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,0.5)", marginTop: -8 }}>Appris sur tout {n ? "son" : "ton"} historique</div>}
 
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 18, paddingTop: 12 }}>
           {!bilan && !failed && <div style={{ ...body, textAlign: "center", marginTop: 80 }}>{group ? "On rassemble les données du groupe…" : n ? "On rassemble ses données…" : "On rassemble tes données…"}</div>}
@@ -788,8 +790,8 @@ export default function BilanCarousel({ userId, kind, anchor, today, source, sub
 
         {slides.length > 0 && (
           <div style={{ flexShrink: 0, display: "flex", gap: 10 }}>
-            {idx > 0 && <button onClick={() => setIdx(i => i - 1)} style={{ flex: 1, height: 52, borderRadius: 14, border: 0, background: "rgba(255,255,255,0.1)", color: "#fff", fontFamily: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Précédent</button>}
-            <button onClick={() => last ? close() : setIdx(i => i + 1)} style={{ flex: 1.6, height: 52, borderRadius: 14, border: 0, background: "#fff", color: "#14181b", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>{last ? "Fermer" : idx === 0 && !group ? (n ? "Voir ce que ses données ont appris" : "Voir ce que tes données ont appris") : "Suivant"}</button>
+            {idx > 0 && <button onClick={() => setIdx(i => i - 1)} style={{ flex: 1, height: 52, borderRadius: RADIUS.block, border: 0, background: "rgba(255,255,255,0.1)", color: "#fff", fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.semibold, cursor: "pointer" }}>Précédent</button>}
+            <button onClick={() => last ? close() : setIdx(i => i + 1)} style={{ flex: 1.6, height: 52, borderRadius: RADIUS.block, border: 0, background: "#fff", color: CLR.ink, fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.bold, cursor: "pointer" }}>{last ? "Fermer" : idx === 0 && !group ? (n ? "Voir ce que ses données ont appris" : "Voir ce que tes données ont appris") : "Suivant"}</button>
           </div>
         )}
       </div>

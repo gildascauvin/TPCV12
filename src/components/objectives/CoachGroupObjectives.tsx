@@ -14,6 +14,7 @@ import { objectivePhoto } from "@/components/objectives/ObjectivesHub";
 import SheetModal from "@/components/ui/SheetModal";
 import { Skel } from "@/components/ui/Skeleton";
 import type { CoachAthlete } from "@/types";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
 
 /* Onglet Objectifs du coach, vue Groupe (P4, 29/11/2026, POC JXgk v65, validé par Gildas).
    Deux actions, rien d'autre : voir les objectifs assignés, en assigner un.
@@ -34,8 +35,8 @@ const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${St
 const ini = (n: string) => n.split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
 const first = (n: string) => n.split(" ")[0];
 const fold = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const INK = "#171b1f", MUTED = "#8a8f94", ACCENT = "#ff8a55";
-const CTA = "linear-gradient(180deg,#f04a08,#d44000)";
+const INK = CLR.ink, MUTED = CLR.muted, ACCENT = CLR.accentLight;
+const CTA = GRAD.cta;
 
 /* Tous les tests qu'un sportif peut suivre (comme sa liste « Tous »), plus régularité, récupération, jour J. */
 const ALL_DEFS: ObjectiveDef[] = [
@@ -45,14 +46,14 @@ const ALL_DEFS: ObjectiveDef[] = [
 
 function Avatar({ name, size = 34, light = false }: { name: string; size?: number; light?: boolean }) {
   return (
-    <span aria-hidden style={{ width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", flexShrink: 0, fontSize: size * 0.34, fontWeight: 800, letterSpacing: ".02em", background: light ? "#ebe8e3" : "rgba(255,255,255,.1)", color: light ? INK : "#fff", boxShadow: light ? "none" : "inset 0 0 0 1px rgba(255,255,255,.08)" }}>{ini(name)}</span>
+    <span aria-hidden style={{ width: size, height: size, borderRadius: "50%", display: "grid", placeItems: "center", flexShrink: 0, fontSize: size * 0.34, fontWeight: FW.heavy, letterSpacing: LS.wide, background: light ? CLR.line : "rgba(255,255,255,.1)", color: light ? INK : "#fff", boxShadow: light ? "none" : "inset 0 0 0 1px rgba(255,255,255,.08)" }}>{ini(name)}</span>
   );
 }
 function Stack({ names }: { names: string[] }) {
   return (
     <span style={{ display: "inline-flex" }} aria-label={names.join(", ")}>
       {names.slice(0, 4).map((n, i) => (
-        <i key={n + i} style={{ fontStyle: "normal", width: 24, height: 24, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 9.5, fontWeight: 800, marginLeft: i ? -7 : 0, background: "#fff", color: INK, border: "2px solid rgba(13,17,20,.9)" }}>{ini(n)}</i>
+        <i key={n + i} style={{ fontStyle: "normal", width: 24, height: 24, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: FS["2xs"], fontWeight: FW.heavy, marginLeft: i ? -7 : 0, background: "#fff", color: INK, border: `2px solid ${alpha(CLR.night, 0.9)}` }}>{ini(n)}</i>
       ))}
     </span>
   );
@@ -125,19 +126,19 @@ export default function CoachGroupObjectives({ athletes, onSelectAthlete, demo }
 
   let body: React.ReactNode;
   if (failed) body = (
-    <div role="alert" style={{ borderRadius: 22, padding: 20, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)", color: "rgba(255,255,255,.8)", fontSize: 14 }}>
+    <div role="alert" style={{ borderRadius: RADIUS.card, padding: 20, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.1)", color: "rgba(255,255,255,.8)", fontSize: FS.md }}>
       Les objectifs du groupe n&apos;ont pas pu être chargés.{" "}
-      <button type="button" onClick={() => setRev(v => v + 1)} style={{ border: 0, background: "none", color: ACCENT, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: 14, padding: 0 }}>Réessayer</button>
+      <button type="button" onClick={() => setRev(v => v + 1)} style={{ border: 0, background: "none", color: ACCENT, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit", fontSize: FS.md, padding: 0 }}>Réessayer</button>
     </div>
   );
   else if (!g) body = <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>{[0, 1].map(i => <Skel key={i} dark h={220} r={24} />)}</div>;
   else if (groupObjs.length === 0) body = (
     <div style={{ borderRadius: 26, padding: "30px 22px 22px", textAlign: "center", background: "linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03))", border: "1px solid rgba(255,255,255,.1)" }}>
-      <div aria-hidden style={{ fontSize: 34 }}>🏁</div>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, marginTop: 8, letterSpacing: "-.01em" }}>Fixe un 1er objectif au groupe</div>
-      <div style={{ fontSize: 14, color: "rgba(255,255,255,.6)", margin: "8px auto 20px", lineHeight: 1.5, maxWidth: 300 }}>Un test, un ou plusieurs sportifs. Leur classement s&apos;affiche ici, et le test se planifie dans leur Programme.</div>
+      <div aria-hidden style={{ fontSize: FS["7xl"] }}>🏁</div>
+      <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, marginTop: 8, letterSpacing: LS.snug }}>Fixe un 1er objectif au groupe</div>
+      <div style={{ fontSize: FS.md, color: "rgba(255,255,255,.6)", margin: "8px auto 20px", lineHeight: 1.5, maxWidth: 300 }}>Un test, un ou plusieurs sportifs. Leur classement s&apos;affiche ici, et le test se planifie dans leur Programme.</div>
       <button type="button" onClick={() => setLib(true)} className="tpc-press"
-        style={{ width: "100%", height: 52, border: 0, borderRadius: 16, background: CTA, color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 12px 28px rgba(212,64,0,.28)" }}>
+        style={{ width: "100%", height: 52, border: 0, borderRadius: RADIUS.block, background: CTA, color: "#fff", fontSize: FS.lg, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit", boxShadow: SHADOW.cta }}>
         Fixer un objectif
       </button>
     </div>
@@ -153,26 +154,26 @@ export default function CoachGroupObjectives({ athletes, onSelectAthlete, demo }
           const none = rows.filter(r => !r.v);
           const days = o.next ? Math.ceil((Date.parse(o.next) - Date.parse(today)) / 86400000) : null;
           return (
-            <section key={o.def.id} aria-label={o.def.label} style={{ borderRadius: 24, overflow: "hidden", background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)", boxShadow: "0 16px 36px rgba(0,0,0,.28)" }}>
+            <section key={o.def.id} aria-label={o.def.label} style={{ borderRadius: RADIUS.card, overflow: "hidden", background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.09)", boxShadow: "0 16px 36px rgba(0,0,0,.28)" }}>
               <div style={{ position: "relative", height: 112, display: "flex", alignItems: "flex-end", gap: 12, padding: "14px 16px" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={objectivePhoto(o.def, sport)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.15) brightness(.42)" }} />
-                <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(7,10,13,0) 30%,rgba(7,10,13,.75))" }} />
+                <span aria-hidden style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,${alpha(CLR.night, 0)} 30%,${alpha(CLR.night, 0.75)})` }} />
                 {days !== null && days >= 0 && (
-                  <span style={{ position: "absolute", top: 12, left: 14, fontSize: 11, fontWeight: 800, letterSpacing: ".02em", padding: "3px 8px", borderRadius: 999, background: "rgba(0,0,0,.5)", color: "#fff", backdropFilter: "blur(6px)" }}>{days === 0 ? "Test aujourd'hui" : `Prochain test J-${days}`}</span>
+                  <span style={{ position: "absolute", top: 12, left: 14, fontSize: FS.xs, fontWeight: FW.heavy, letterSpacing: LS.wide, padding: "3px 8px", borderRadius: RADIUS.pill, background: "rgba(0,0,0,.5)", color: "#fff", backdropFilter: "blur(6px)" }}>{days === 0 ? "Test aujourd'hui" : `Prochain test J-${days}`}</span>
                 )}
                 <span style={{ position: "relative", flex: 1, minWidth: 0 }}>
-                  <b style={{ display: "block", fontSize: 19, fontWeight: 900, letterSpacing: "-.015em", lineHeight: 1.15 }}>{o.def.label}</b>
-                  <small style={{ fontSize: 12.5, color: "rgba(255,255,255,.7)" }}>{o.who.length} sportif{o.who.length > 1 ? "s" : ""}</small>
+                  <b style={{ display: "block", fontSize: FS["3xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1.15 }}>{o.def.label}</b>
+                  <small style={{ fontSize: FS.base, color: "rgba(255,255,255,.7)" }}>{o.who.length} sportif{o.who.length > 1 ? "s" : ""}</small>
                 </span>
                 {metric && (
                   <button type="button" onClick={() => setPlanFor({ metric, ids: o.who.map(w => w.a.id), pre: o.who.filter(w => !w.plan?.next).map(w => w.a.id) })} aria-label={`Planifier le test ${o.def.label}`}
-                    style={{ position: "relative", border: 0, borderRadius: 999, background: CTA, color: "#fff", fontSize: 13, fontWeight: 800, padding: "8px 13px", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+                    style={{ position: "relative", border: 0, borderRadius: RADIUS.pill, background: CTA, color: "#fff", fontSize: FS.base, fontWeight: FW.heavy, padding: "8px 13px", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
                     📅 Planifier
                   </button>
                 )}
                 <button type="button" onClick={() => openAssign(o.def, false)} aria-label={`Ajouter un sportif à ${o.def.label}`}
-                  style={{ position: "relative", border: 0, borderRadius: 999, background: "rgba(255,255,255,.94)", color: INK, fontSize: 13, fontWeight: 800, padding: "8px 13px", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+                  style={{ position: "relative", border: 0, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.94)", color: INK, fontSize: FS.base, fontWeight: FW.heavy, padding: "8px 13px", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
                   ＋ Sportif
                 </button>
               </div>
@@ -184,17 +185,17 @@ export default function CoachGroupObjectives({ athletes, onSelectAthlete, demo }
                   return (
                     <button key={r.a.id} type="button" className="tpc-press" onClick={() => onSelectAthlete(r.a.id, metric)}
                       style={{ display: "grid", gridTemplateColumns: "18px 34px 1fr auto 10px", alignItems: "center", columnGap: 12, width: "100%", padding: "13px 16px", border: 0, borderTop: "1px solid rgba(255,255,255,.07)", background: "none", color: "#fff", cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
-                      <span style={{ fontSize: 12.5, fontWeight: 800, color: "rgba(255,255,255,.45)", fontVariantNumeric: "tabular-nums" }}>{v ? i + 1 : "·"}</span>
+                      <span style={{ fontSize: FS.base, fontWeight: FW.heavy, color: "rgba(255,255,255,.45)", fontVariantNumeric: "tabular-nums" }}>{v ? i + 1 : "·"}</span>
                       <Avatar name={r.a.name} />
                       <span style={{ minWidth: 0 }}>
-                        <b style={{ display: "block", fontSize: 15, fontWeight: 800 }}>{first(r.a.name)}</b>
-                        <small style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,.58)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                          {v && v.n > 1 && <span style={{ color: d === 0 ? "rgba(255,255,255,.7)" : up ? "#7fdb8f" : "#ff8a7a", fontWeight: 800 }}>{d === 0 ? "= " : up ? "▲ " : "▼ "}{d !== 0 ? fmtValue(Math.abs(d), unit) : "stable"}</span>}
+                        <b style={{ display: "block", fontSize: FS.lg, fontWeight: FW.heavy }}>{first(r.a.name)}</b>
+                        <small style={{ display: "block", fontSize: FS.base, color: "rgba(255,255,255,.58)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {v && v.n > 1 && <span style={{ color: d === 0 ? "rgba(255,255,255,.7)" : up ? CLR.successLight : "#ff8a7a", fontWeight: FW.heavy }}>{d === 0 ? "= " : up ? "▲ " : "▼ "}{d !== 0 ? fmtValue(Math.abs(d), unit) : "stable"}</span>}
                           {v && v.n > 1 ? " · " : ""}{r.plan?.next ? `${v ? "test" : "1er test"} le ${dayLabel(r.plan.next)}` : r.plan?.pending ? "résultat à noter" : "pas de test prévu"}
                         </small>
                       </span>
-                      <span style={{ fontSize: v ? 17 : 12.5, fontWeight: v ? 900 : 700, color: v ? "#fff" : "rgba(255,255,255,.5)", fontVariantNumeric: "tabular-nums", letterSpacing: v ? "-.01em" : 0 }}>{v ? fmtValue(v.last, unit) : "à tester"}</span>
-                      <span aria-hidden style={{ color: "rgba(255,255,255,.35)", fontWeight: 800 }}>›</span>
+                      <span style={{ fontSize: v ? FS["2xl"] : FS.base, fontWeight: v ? FW.black : FW.bold, color: v ? "#fff" : "rgba(255,255,255,.5)", fontVariantNumeric: "tabular-nums", letterSpacing: v ? "-.01em" : 0 }}>{v ? fmtValue(v.last, unit) : "à tester"}</span>
+                      <span aria-hidden style={{ color: "rgba(255,255,255,.35)", fontWeight: FW.heavy }}>›</span>
                     </button>
                   );
                 })}
@@ -211,13 +212,13 @@ export default function CoachGroupObjectives({ athletes, onSelectAthlete, demo }
       {/* L'action en haut, à côté du titre (29/11, Gildas) ; sans objectif, la carte vide la porte. */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, margin: "6px 0 16px" }}>
         <span style={{ minWidth: 0 }}>
-          <b style={{ display: "block", fontSize: 20, fontWeight: 900, letterSpacing: "-.015em" }}>Objectifs du groupe</b>
-          {groupObjs.length > 0 && <small style={{ fontSize: 13, color: "rgba(255,255,255,.55)" }}>{groupObjs.length} suivi{groupObjs.length > 1 ? "s" : ""}</small>}
+          <b style={{ display: "block", fontSize: FS["3xl"], fontWeight: FW.black, letterSpacing: LS.tight }}>Objectifs du groupe</b>
+          {groupObjs.length > 0 && <small style={{ fontSize: FS.base, color: "rgba(255,255,255,.55)" }}>{groupObjs.length} suivi{groupObjs.length > 1 ? "s" : ""}</small>}
         </span>
         {groupObjs.length > 0 && (
           <button type="button" onClick={() => setLib(true)} className="tpc-press"
-            style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 6, height: 42, padding: "0 16px", border: 0, borderRadius: 999, background: CTA, color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 10px 24px rgba(212,64,0,.28)", whiteSpace: "nowrap" }}>
-            <span aria-hidden style={{ fontSize: 17, fontWeight: 500, lineHeight: 1 }}>＋</span> Fixer un objectif
+            style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 6, height: 42, padding: "0 16px", border: 0, borderRadius: RADIUS.pill, background: CTA, color: "#fff", fontSize: FS.md, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit", boxShadow: SHADOW.cta, whiteSpace: "nowrap" }}>
+            <span aria-hidden style={{ fontSize: FS["2xl"], fontWeight: FW.semibold, lineHeight: 1 }}>＋</span> Fixer un objectif
           </button>
         )}
       </div>
@@ -270,38 +271,38 @@ function Library({ sports, followed, onClose, onPick }: {
   return (
     <SheetModal label="Fixer un objectif" onClose={onClose}>
       <div style={{ paddingRight: 40 }}>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, color: INK, letterSpacing: "-.015em" }}>Fixer un objectif</div>
-        <div style={{ fontSize: 13.5, color: MUTED, marginTop: 3 }}>Choisis le test, puis les sportifs et leurs dates.</div>
+        <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, color: INK, letterSpacing: LS.tight }}>Fixer un objectif</div>
+        <div style={{ fontSize: FS.md, color: MUTED, marginTop: 3 }}>Choisis le test, puis les sportifs et leurs dates.</div>
       </div>
-      <label style={{ display: "flex", alignItems: "center", gap: 8, background: "#fff", border: "1px solid rgba(0,0,0,.07)", borderRadius: 14, padding: "0 14px", margin: "16px 0 12px" }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, background: "#fff", border: "1px solid rgba(0,0,0,.07)", borderRadius: RADIUS.block, padding: "0 14px", margin: "16px 0 12px" }}>
         <span aria-hidden style={{ color: MUTED }}>🔍</span>
         <input type="text" enterKeyHint="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un test : squat, sprint, CMJ…" aria-label="Rechercher un test"
-          style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: INK, fontSize: 16, fontFamily: "inherit", padding: "13px 0" }} />
-        {query && <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche" style={{ border: 0, background: "none", color: MUTED, fontSize: 16, cursor: "pointer" }}>✕</button>}
+          style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: INK, fontSize: FS.xl, fontFamily: "inherit", padding: "13px 0" }} />
+        {query && <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche" style={{ border: 0, background: "none", color: MUTED, fontSize: FS.xl, cursor: "pointer" }}>✕</button>}
       </label>
       {!query.trim() && (
         <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -18px", padding: "0 18px 2px", scrollbarWidth: "none" }}>
           {([["group", "Pour ton groupe"], ["all", "Tous"], ...QUALITY_ORDER.filter(q => q !== "polyvalence").map(q => [q, `${QUALITY_META[q].emoji} ${QUALITY_META[q].label.split(" / ")[0]}`])] as [string, string][]).map(([k, l]) => (
             <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}
-              style={{ flexShrink: 0, border: `1px solid ${filter === k ? INK : "rgba(0,0,0,.09)"}`, background: filter === k ? INK : "#fff", color: filter === k ? "#fff" : INK, borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{l}</button>
+              style={{ flexShrink: 0, border: `1px solid ${filter === k ? INK : "rgba(0,0,0,.09)"}`, background: filter === k ? INK : "#fff", color: filter === k ? "#fff" : INK, borderRadius: RADIUS.pill, padding: "8px 14px", fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit" }}>{l}</button>
           ))}
         </div>
       )}
-      {groups.length === 0 && <div style={{ fontSize: 14, color: MUTED, padding: "24px 0" }}>Aucun test ne correspond.</div>}
+      {groups.length === 0 && <div style={{ fontSize: FS.md, color: MUTED, padding: "24px 0" }}>Aucun test ne correspond.</div>}
       {groups.map(([grp, defs]) => (
         <div key={grp}>
-          <div style={{ fontSize: 15, fontWeight: 900, color: INK, margin: "20px 0 10px" }}>{GROUP_ICON[grp as keyof typeof GROUP_ICON]} {GROUP_LABEL[grp as keyof typeof GROUP_LABEL]}</div>
+          <div style={{ fontSize: FS.lg, fontWeight: FW.black, color: INK, margin: "20px 0 10px" }}>{GROUP_ICON[grp as keyof typeof GROUP_ICON]} {GROUP_LABEL[grp as keyof typeof GROUP_LABEL]}</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }}>
             {defs.map(d => {
               const f = followed.find(x => x.id === d.id);
               return (
                 <button key={d.id} type="button" className="tpc-press" onClick={() => onPick(d)} aria-label={f ? `${d.label}, suivi par ${f.names.join(", ")}` : d.label}
-                  style={{ position: "relative", height: 124, borderRadius: 18, overflow: "hidden", padding: 0, border: f ? "2px solid #d44000" : "1px solid rgba(0,0,0,.06)", background: "#0d1114", color: "#fff", textAlign: "left", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 6px 16px rgba(0,0,0,.12)" }}>
+                  style={{ position: "relative", height: 124, borderRadius: RADIUS.card, overflow: "hidden", padding: 0, border: f ? `2px solid ${CLR.accent}` : "1px solid rgba(0,0,0,.06)", background: CLR.night, color: "#fff", textAlign: "left", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 6px 16px rgba(0,0,0,.12)" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={objectivePhoto(d, sport)} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.15) brightness(.45)" }} />
-                  <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,transparent 30%,rgba(7,10,13,.9))" }} />
+                  <span aria-hidden style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,transparent 30%,${alpha(CLR.night, 0.9)})` }} />
                   {f && <span style={{ position: "absolute", top: 8, left: 8 }}><Stack names={f.names} /></span>}
-                  <span style={{ position: "absolute", left: 11, right: 11, bottom: 10, fontSize: 14, fontWeight: 800, lineHeight: 1.2 }}>{d.label}</span>
+                  <span style={{ position: "absolute", left: 11, right: 11, bottom: 10, fontSize: FS.md, fontWeight: FW.heavy, lineHeight: 1.2 }}>{d.label}</span>
                 </button>
               );
             })}
@@ -360,21 +361,21 @@ function AssignObjective({ def, athletes, current, sport, valueOf, onClose, onDo
     <SheetModal label={`Assigner ${def.label}`} onClose={onClose}
       footer={
         <button type="button" disabled={!ready || busy} onClick={submit}
-          style={{ width: "100%", height: 52, border: 0, borderRadius: 16, background: ready ? CTA : "#d9d6d1", color: "#fff", fontSize: 15, fontWeight: 800, cursor: ready ? "pointer" : "default", fontFamily: "inherit", opacity: busy ? .7 : 1, boxShadow: ready ? "0 10px 24px rgba(212,64,0,.24)" : "none" }}>
+          style={{ width: "100%", height: 52, border: 0, borderRadius: RADIUS.block, background: ready ? CTA : CLR.lineStrong, color: "#fff", fontSize: FS.lg, fontWeight: FW.heavy, cursor: ready ? "pointer" : "default", fontFamily: "inherit", opacity: busy ? .7 : 1, boxShadow: ready ? SHADOW.cta : "none" }}>
           {busy ? "…" : !sel.length ? "Choisis au moins un sportif" : missingSwap.length ? `Choisis l'objectif à remplacer pour ${first(athletes.find(a => a.id === missingSwap[0])?.name ?? "")}` : `Assigner à ${sel.length} sportif${sel.length > 1 ? "s" : ""}`}
         </button>
       }>
-      <div style={{ position: "relative", height: 128, borderRadius: 22, overflow: "hidden", marginRight: 40 }}>
+      <div style={{ position: "relative", height: 128, borderRadius: RADIUS.card, overflow: "hidden", marginRight: 40 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={objectivePhoto(def, sport)} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.1) brightness(.45)" }} />
         <span style={{ position: "absolute", left: 16, right: 16, bottom: 14, color: "#fff" }}>
-          <small style={{ display: "block", fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.7)" }}>Assigner l&apos;objectif</small>
-          <b style={{ display: "block", fontSize: 21, fontWeight: 900, letterSpacing: "-.015em" }}>{def.label}</b>
+          <small style={{ display: "block", fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.7)" }}>Assigner l&apos;objectif</small>
+          <b style={{ display: "block", fontSize: FS["4xl"], fontWeight: FW.black, letterSpacing: LS.tight }}>{def.label}</b>
         </span>
       </div>
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "20px 0 10px" }}>
-        <b style={{ fontSize: 15, fontWeight: 900, color: INK }}>Sportifs</b>
+        <b style={{ fontSize: FS.lg, fontWeight: FW.black, color: INK }}>Sportifs</b>
       </div>
       {/* Deux colonnes dès que la feuille est assez large (30/11, Gildas) ; une seule sur téléphone. */}
       <div style={{ display: "grid", gridTemplateColumns: isMd ? "1fr 1fr" : "1fr", gap: 8, alignItems: "start" }}>
@@ -385,14 +386,14 @@ function AssignObjective({ def, athletes, current, sport, valueOf, onClose, onDo
             : isMetric ? [had ? "le suit déjà" : null, v ? `dernier test ${fmtValue(v.last, v.unit)}` : "jamais testé"].filter(Boolean).join(" · ")
             : had ? "le suit déjà" : others.length ? `suit ${others.join(", ")}` : "aucun objectif";
           return (
-            <div key={a.id} style={{ borderRadius: 16, background: "#fff", border: `1.5px solid ${on ? "#d44000" : "rgba(0,0,0,.06)"}`, overflow: "hidden", transition: "border-color .15s ease" }}>
+            <div key={a.id} style={{ borderRadius: RADIUS.block, background: "#fff", border: `1.5px solid ${on ? CLR.accent : "rgba(0,0,0,.06)"}`, overflow: "hidden", transition: "border-color .15s ease" }}>
               <button type="button" onClick={() => { toggle(a.id); if (on) setReplace(r => { const n = { ...r }; delete n[a.id]; return n; }); }} aria-pressed={on}
                 style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "11px 14px", border: 0, background: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: INK }}>
-                <span aria-hidden style={{ width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center", flexShrink: 0, fontSize: 13, fontWeight: 900, color: "#fff", background: on ? "#d44000" : "transparent", border: `1.5px solid ${on ? "#d44000" : "rgba(0,0,0,.22)"}` }}>{on ? "✓" : ""}</span>
+                <span aria-hidden style={{ width: 22, height: 22, borderRadius: RADIUS.chip, display: "grid", placeItems: "center", flexShrink: 0, fontSize: FS.base, fontWeight: FW.black, color: "#fff", background: on ? CLR.accent : "transparent", border: `1.5px solid ${on ? CLR.accent : "rgba(0,0,0,.22)"}` }}>{on ? "✓" : ""}</span>
                 <Avatar name={a.name} light />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <b style={{ display: "block", fontSize: 14.5 }}>{a.name}</b>
-                  <small style={{ fontSize: 12.5, color: isFull && on && !replace[a.id] ? "#d44000" : MUTED }}>{sub}</small>
+                  <b style={{ display: "block", fontSize: FS.lg }}>{a.name}</b>
+                  <small style={{ fontSize: FS.base, color: isFull && on && !replace[a.id] ? CLR.accent : MUTED }}>{sub}</small>
                 </span>
               </button>
               {isFull && on && (
@@ -401,7 +402,7 @@ function AssignObjective({ def, athletes, current, sport, valueOf, onClose, onDo
                     const picked = replace[a.id] === o.id;
                     return (
                       <button key={o.id} type="button" aria-pressed={picked} onClick={() => setReplace(r => ({ ...r, [a.id]: o.id }))}
-                        style={{ border: `1.5px solid ${picked ? "#d44000" : "rgba(0,0,0,.12)"}`, background: picked ? "rgba(212,64,0,.08)" : "#faf9f7", color: picked ? "#d44000" : INK, borderRadius: 999, padding: "6px 11px", fontSize: 12.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                        style={{ border: `1.5px solid ${picked ? CLR.accent : "rgba(0,0,0,.12)"}`, background: picked ? alpha(CLR.accent, 0.08) : CLR.surfaceAlt, color: picked ? CLR.accent : INK, borderRadius: RADIUS.pill, padding: "6px 11px", fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit" }}>
                         {picked ? "↺ " : ""}{defOf(o.id)?.label ?? o.id}
                       </button>
                     );

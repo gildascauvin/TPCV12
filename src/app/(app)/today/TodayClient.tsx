@@ -17,7 +17,7 @@ import { openProgramSheet } from "@/lib/programSheet";
 import { notifyOnboardingProgressSoon } from "@/lib/onboardingProgress";
 import { format, addDays, subDays, startOfWeek } from "date-fns";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW } from "@/lib/theme";
 import { createClient } from "@/lib/supabase/client";
 import { withDeviceScore } from "@/lib/deviceWellnessDb";
 import { useDeviceNote } from "@/hooks/useDeviceNote";
@@ -76,6 +76,7 @@ const AddSessionModal = dynamic(() => import("@/components/sessions/AddSessionMo
 /* Bilan (2026-10-23) : carrousel plein écran, chargé seulement à l'ouverture. */
 const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
 import BilanCard from "@/components/bilan/BilanCard";
+import { buttonStyle } from "@/components/ui/Button";
 const CompleteModal = dynamic(() => import("@/components/sessions/CompleteModal"));
 const PaywallModal = dynamic(() => import("@/components/paywall/PaywallModal"));
 const PrimingJourneyModal = dynamic(() => import("@/components/paywall/PrimingJourneyModal"));
@@ -605,7 +606,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
           };
           changedIdx.forEach((li, k) => window.setTimeout(() => {
             const knob = document.querySelector("[data-ring-knob]"), line = document.querySelector(`[data-session-id="${sid}"] [data-ex-idx="${li}"]`);
-            if (knob && line) flyToken(knob, line, label(before[li], after[li]), pct < 0 ? "#d44000" : "#2f9e44");
+            if (knob && line) flyToken(knob, line, label(before[li], after[li]), pct < 0 ? CLR.accent : CLR.success);
           }, 1100 + k * 380)); /* au relâchement de l'essaim (retour à l'équilibre, 08/11) */
           if (celebrationTimer.current) window.clearTimeout(celebrationTimer.current);
           celebrationTimer.current = window.setTimeout(() => setCelebration(null), 6000);
@@ -1003,7 +1004,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                     onClick={() => { setAddSessionInitialName(undefined); setShowAddSession(true); }}
                     /* 09/12 : même bouton texte que le Planning (séance épurée v6), en sombre sur la feuille blanche. */
                     role="button" aria-label="Ajouter une séance aujourd'hui"
-                    style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, marginTop: 2, color: "#171b1f", background: "transparent", fontSize: 14, cursor: "pointer", fontWeight: 800, letterSpacing: "-0.005em" }}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, marginTop: 2, color: CLR.ink, background: "transparent", fontSize: FS.md, cursor: "pointer", fontWeight: FW.heavy, letterSpacing: LS.snug }}
                   >
                     <svg width={13} height={13} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth={2} strokeLinecap="round" /></svg>
                     Ajouter une séance
@@ -1093,9 +1094,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         {/* Lot 4 (2026-11-06) : plus d'onglets, la légende Récup / Charge sous l'anneau ouvre le détail ; retour en haut du détail. */}
         {homeTab !== "today" && (
           <button type="button" onClick={() => setHomeTab("today")}
-            style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "0 0 10px", padding: "7px 12px 7px 9px", borderRadius: 999, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: 13, fontWeight: 800 }}>
+            style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "0 0 10px", padding: "7px 12px 7px 9px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy }}>
             <span aria-hidden>←</span>{homeTab === "charge" ? "Charge" : "Récupération"}
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,.55)" }}>· Aujourd&apos;hui</span>
+            <span style={{ fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)" }}>· Aujourd&apos;hui</span>
           </button>
         )}
         {homeTab === "today" && (
@@ -1192,8 +1193,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                     {startFromRing && (
                       <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
                         <button onClick={() => gateInput(() => handleStart(autoregTargetTop))}
-                          style={{ width: "100%", maxWidth: 320, height: 46, borderRadius: 12, fontSize: 14, fontWeight: 800, cursor: "pointer", border: "none", fontFamily: "inherit",
-                            background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", boxShadow: "0 8px 20px rgba(212,64,0,.22)" }}>
+                          style={{ ...buttonStyle("primary", "md", { full: true }), maxWidth: 320 }}>
                           {isLive(autoregTargetTop) ? "Reprendre la séance" : ringHint === "Allègement appliqué" || ringHint === "Surcharge appliquée" ? "▶ Démarrer ta nouvelle séance" : "▶ Démarrer la séance"}
                         </button>
                       </div>

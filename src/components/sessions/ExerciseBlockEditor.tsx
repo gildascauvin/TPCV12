@@ -21,6 +21,7 @@ import {
 import TestEvolutionChart from "@/components/tests/TestEvolutionChart";
 import { canonicalMetricKey, METRIC_DISPLAY, heightFromFlightTime, dropJumpProfile, RSI_NORMS, formatDropJumpHeightCm, ftctRatio } from "@/lib/testNorms";
 import { buildMergeSuggestions } from "@/lib/testBattery";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
@@ -109,10 +110,10 @@ async function deleteLibraryMedia(name: string, field: LibraryField): Promise<vo
 
 const AC_BADGE_LABEL: Record<TokenType, string> = { name: "Exercice", volume: "Volume", intensity: "Intensité", constraint: "Contrainte" };
 const AC_BADGE_STYLE: Record<TokenType, React.CSSProperties> = {
-  name: { background: "#EBF5FB", color: "#2980B9" },
-  volume: { background: "#F5EEF8", color: "#8E44AD" },
-  intensity: { background: "#FEF0E8", color: "#d44000" },
-  constraint: { background: "#E8F8F5", color: "#1abc9c" },
+  name: { background: CLR.infoTint, color: "#2980B9" },
+  volume: { background: CLR.infoTint, color: "#8E44AD" },
+  intensity: { background: CLR.accentTint, color: CLR.accent },
+  constraint: { background: CLR.successTint, color: "#1abc9c" },
 };
 
 interface AcState {
@@ -167,26 +168,26 @@ function TokenSuggestionPanel({ suggestions, selectedIdx, onAccept, onCancelBlur
 
   const list = suggestions.length > 0 ? (
     <div style={{ padding: "6px 0" }}>
-      {valueRow && <div style={{ padding: "6px 14px 2px", fontSize: 10, fontWeight: 800, letterSpacing: "0.06em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#b0b4b7" }}>Suggestions</div>}
+      {valueRow && <div style={{ ...TYPE.eyebrowSm, padding: "6px 14px 2px", color: CLR.subtle }}>Suggestions</div>}
       {suggestions.map((s, i) => (
         <div key={i} onMouseDown={e => { e.preventDefault(); onCancelBlur(); onAccept(s.value); }}
-          style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", cursor: "pointer", background: i === selectedIdx ? "#fff5f2" : "#fff" }}>
-          <span style={{ fontSize: 15, width: 20, textAlign: "center", flexShrink: 0 }}>{s.icon}</span>
-          <span style={{ fontSize: 14, fontWeight: 600, flex: 1, color: "#171b1f", minWidth: 0 }}>{s.label}</span>
-          <span style={{ fontSize: 11, color: "#bbb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 120 }}>{s.meta}</span>
-          <span style={{ fontSize: 9, fontWeight: 700, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", padding: "2px 7px", borderRadius: 8, flexShrink: 0, ...AC_BADGE_STYLE[s.type] }}>{AC_BADGE_LABEL[s.type]}</span>
+          style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", cursor: "pointer", background: i === selectedIdx ? CLR.accentTint : "#fff" }}>
+          <span style={{ fontSize: FS.lg, width: 20, textAlign: "center", flexShrink: 0 }}>{s.icon}</span>
+          <span style={{ fontSize: FS.md, fontWeight: FW.semibold, flex: 1, color: CLR.ink, minWidth: 0 }}>{s.label}</span>
+          <span style={{ fontSize: FS.xs, color: CLR.subtle, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 120 }}>{s.meta}</span>
+          <span style={{ fontSize: FS["3xs"], fontWeight: FW.bold, fontFamily: FONT.mono, textTransform: "uppercase", padding: "2px 7px", borderRadius: RADIUS.chip, flexShrink: 0, ...AC_BADGE_STYLE[s.type] }}>{AC_BADGE_LABEL[s.type]}</span>
         </div>
       ))}
     </div>
   ) : valueRow ? (
-    <div style={{ padding: "10px 14px", fontSize: 12, color: "#bbb" }}>Aucune suggestion — tape une valeur.</div>
+    <div style={{ padding: "10px 14px", fontSize: FS.sm, color: CLR.subtle }}>Aucune suggestion — tape une valeur.</div>
   ) : null;
 
   const content = (
     <>
       {valueRow && (
-        <div style={{ padding: "10px 14px", borderBottom: (suggestions.length > 0 || valueRow) ? "1px solid #eee" : "none", flexShrink: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, background: "#f5f5f5", borderRadius: 8, padding: "8px 10px" }}>
+        <div style={{ padding: "10px 14px", borderBottom: (suggestions.length > 0 || valueRow) ? `1px solid ${CLR.page}` : "none", flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, background: CLR.surfaceAlt, borderRadius: RADIUS.chip, padding: "8px 10px" }}>
             <input
               ref={valueRow.inputRef}
               value={valueRow.value}
@@ -194,13 +195,13 @@ function TokenSuggestionPanel({ suggestions, selectedIdx, onAccept, onCancelBlur
               onKeyDown={valueRow.onKeyDown}
               onFocus={valueRow.onFocus}
               onBlur={valueRow.onBlur}
-              style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 16, fontFamily: "inherit", color: "#171b1f" }}
+              style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: FS.xl, fontFamily: "inherit", color: CLR.ink }}
             />
             {valueRow.value && (
               <button
                 onMouseDown={e => { e.preventDefault(); onCancelBlur(); valueRow.onClear(); }}
                 aria-label="Effacer"
-                style={{ border: "none", background: "none", cursor: "pointer", color: "#9a9ea1", fontSize: 17, padding: 0, lineHeight: 1, flexShrink: 0 }}
+                style={{ border: "none", background: "none", cursor: "pointer", color: CLR.muted, fontSize: FS["2xl"], padding: 0, lineHeight: 1, flexShrink: 0 }}
               >×</button>
             )}
           </div>
@@ -210,7 +211,7 @@ function TokenSuggestionPanel({ suggestions, selectedIdx, onAccept, onCancelBlur
       {onSwitchToText && (
         <button
           onMouseDown={e => { e.preventDefault(); onCancelBlur(); onSwitchToText(); }}
-          style={{ flexShrink: 0, border: "none", borderTop: "1px solid #eee", background: "#fff", padding: "11px 14px", textAlign: "left", fontSize: 13, fontWeight: 700, color: "#62686e", cursor: "pointer", fontFamily: "inherit" }}
+          style={{ flexShrink: 0, border: "none", borderTop: `1px solid ${CLR.page}`, background: "#fff", padding: "11px 14px", textAlign: "left", fontSize: FS.base, fontWeight: FW.bold, color: CLR.text2, cursor: "pointer", fontFamily: "inherit" }}
         >✏️ Modifier toute la ligne en texte</button>
       )}
     </>
@@ -227,7 +228,7 @@ function TokenSuggestionPanel({ suggestions, selectedIdx, onAccept, onCancelBlur
         }}
       >
         <div style={{ flexShrink: 0, display: "flex", justifyContent: "center", padding: "8px 0 2px" }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: "#e2e2e2" }} />
+          <div style={{ width: 36, height: 4, borderRadius: RADIUS.chip, background: CLR.line }} />
         </div>
         {content}
       </div>
@@ -248,7 +249,7 @@ function TokenSuggestionPanel({ suggestions, selectedIdx, onAccept, onCancelBlur
       position: "fixed", left, width: panelWidth,
       top: showBelow ? rect.bottom + 6 : undefined, bottom: showBelow ? undefined : vpH - rect.top + 6,
       maxHeight: Math.max(160, showBelow ? spaceBelow : spaceAbove),
-      background: "#fff", border: "1px solid #e8e8e8", borderRadius: 16, boxShadow: "0 10px 32px rgba(0,0,0,.18)",
+      background: "#fff", border: `1px solid ${CLR.line}`, borderRadius: RADIUS.block, boxShadow: "0 10px 32px rgba(0,0,0,.18)",
       zIndex: 2147483200, display: "flex", flexDirection: "column", overflow: "hidden",
     }}>
       {content}
@@ -279,7 +280,7 @@ function ActionMenu({ rows, onClose, anchorRect }: { rows: MenuRow[]; onClose: (
         position: "fixed", left, width,
         top: showBelow ? anchorRect.bottom + 4 : undefined,
         bottom: showBelow ? undefined : vpH - anchorRect.top + 4,
-        background: "#fff", border: "1px solid #e8e8e8", borderRadius: 12, boxShadow: "0 10px 32px rgba(0,0,0,.18)",
+        background: "#fff", border: `1px solid ${CLR.line}`, borderRadius: RADIUS.control, boxShadow: "0 10px 32px rgba(0,0,0,.18)",
         zIndex: 2147483200, overflow: "hidden",
       }}>
         {rows.map(r => (
@@ -289,10 +290,10 @@ function ActionMenu({ rows, onClose, anchorRect }: { rows: MenuRow[]; onClose: (
             style={{
               width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "10px 12px",
               border: "none", background: "#fff", cursor: "pointer", textAlign: "left",
-              fontSize: 13, fontWeight: 700, color: r.danger ? "#c81e1e" : "#171b1f",
+              fontSize: FS.base, fontWeight: FW.bold, color: r.danger ? CLR.danger : CLR.ink,
             }}
           >
-            <span style={{ display: "flex", color: r.danger ? "#c81e1e" : "#9a9ea1", flexShrink: 0 }}>{r.icon}</span>
+            <span style={{ display: "flex", color: r.danger ? CLR.danger : CLR.muted, flexShrink: 0 }}>{r.icon}</span>
             {r.label}
           </button>
         ))}
@@ -419,8 +420,8 @@ function TokenInput({ value, onChange, onCommit, onCancel, placeholder, autoFocu
         ref={ref} value={value} autoFocus={autoFocus} placeholder={placeholder} rows={1}
         onChange={e => handleChange(e.target.value)} onKeyDown={handleKeyDown} onBlur={handleBlur} onPaste={handlePaste}
         style={{
-          display: "block", width: "100%", fontSize: 16, fontFamily: "inherit", border: "none", outline: "none",
-          background: "transparent", color: "#171b1f", padding: 0, margin: 0, resize: "none", overflow: "hidden",
+          display: "block", width: "100%", fontSize: FS.xl, fontFamily: "inherit", border: "none", outline: "none",
+          background: "transparent", color: CLR.ink, padding: 0, margin: 0, resize: "none", overflow: "hidden",
           whiteSpace: "pre-wrap", wordBreak: "break-word", lineHeight: 1.4,
         }}
       />
@@ -479,15 +480,15 @@ function vimeoEmbed(url: string): string | null {
 function MediaPreview({ url, kind }: { url: string; kind: "video" | "photo" }) {
   if (kind === "photo") {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" style={{ maxWidth: "100%", maxHeight: 200, borderRadius: 8, display: "block" }} />;
+    return <img src={url} alt="" style={{ maxWidth: "100%", maxHeight: 200, borderRadius: RADIUS.chip, display: "block" }} />;
   }
   if (isVideoFileUrl(url)) {
-    return <video src={url} controls style={{ maxWidth: "100%", maxHeight: 220, borderRadius: 8, display: "block", background: "#000" }} />;
+    return <video src={url} controls style={{ maxWidth: "100%", maxHeight: 220, borderRadius: RADIUS.chip, display: "block", background: "#000" }} />;
   }
   const embed = youTubeEmbed(url) || loomEmbed(url) || vimeoEmbed(url);
   if (embed) {
     return (
-      <div style={{ position: "relative", width: "100%", paddingBottom: "56.25%", borderRadius: 8, overflow: "hidden", background: "#000" }}>
+      <div style={{ position: "relative", width: "100%", paddingBottom: "56.25%", borderRadius: RADIUS.chip, overflow: "hidden", background: "#000" }}>
         <iframe
           src={embed} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
@@ -496,7 +497,7 @@ function MediaPreview({ url, kind }: { url: string; kind: "video" | "photo" }) {
     );
   }
   // Lien vidéo non reconnu (CDN direct sans extension, etc.) — on tente quand même <video>.
-  return <video src={url} controls style={{ maxWidth: "100%", maxHeight: 220, borderRadius: 8, display: "block", background: "#000" }} />;
+  return <video src={url} controls style={{ maxWidth: "100%", maxHeight: 220, borderRadius: RADIUS.chip, display: "block", background: "#000" }} />;
 }
 
 function AttachField({ label, icon, url, kind, onSet, onClear }: {
@@ -509,24 +510,24 @@ function AttachField({ label, icon, url, kind, onSet, onClear }: {
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <MediaPreview url={url} kind={kind} />
         <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={() => { setDraft(url); setEditing(true); }} style={{ fontSize: 11, fontWeight: 700, color: "#62686e", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Remplacer</button>
-          <button onClick={onClear} style={{ fontSize: 11, fontWeight: 700, color: "#c81e1e", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Retirer</button>
+          <button onClick={() => { setDraft(url); setEditing(true); }} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.text2, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Remplacer</button>
+          <button onClick={onClear} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.danger, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Retirer</button>
         </div>
       </div>
     );
   }
   return (
     <div style={{ display: "flex", gap: 6 }}>
-      <span style={{ color: "#9a9ea1", flexShrink: 0, display: "flex", alignItems: "center" }}>{icon}</span>
+      <span style={{ color: CLR.muted, flexShrink: 0, display: "flex", alignItems: "center" }}>{icon}</span>
       <input
         value={draft} onChange={e => setDraft(e.target.value)}
         placeholder={label}
-        style={{ flex: 1, fontSize: 16, padding: "6px 9px", borderRadius: 8, border: "1px solid rgba(0,0,0,.1)", outline: "none" }}
+        style={{ flex: 1, fontSize: FS.xl, padding: "6px 9px", borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.1)", outline: "none" }}
         onKeyDown={e => { if (e.key === "Enter" && draft.trim()) { onSet(draft.trim()); setDraft(""); setEditing(false); } }}
       />
       <button
         onClick={() => { if (draft.trim()) { onSet(draft.trim()); setDraft(""); setEditing(false); } }}
-        style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: "#d44000", border: "none", borderRadius: 8, padding: "0 10px", cursor: "pointer" }}
+        style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "#fff", background: CLR.accent, border: "none", borderRadius: RADIUS.chip, padding: "0 10px", cursor: "pointer" }}
       >
         OK
       </button>
@@ -975,7 +976,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
     >
       <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
         {!large && (
-        <span {...attributes} {...listeners} style={{ cursor: "grab", touchAction: "none", color: "#c7ccd1", flexShrink: 0, display: "flex" }}>
+        <span {...attributes} {...listeners} style={{ cursor: "grab", touchAction: "none", color: CLR.faint, flexShrink: 0, display: "flex" }}>
           <GripIcon />
         </span>
         )}
@@ -996,7 +997,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
         ) : (
           <div
             onClick={() => { setDraftText(line.text); closeClickTok(); onStartEdit(); }}
-            style={{ flex: 1, minWidth: 0, fontSize: large ? 22 : 13.5, fontWeight: large ? 700 : 650, color: dark ? "#fff" : "#2c3236", cursor: "text", whiteSpace: "pre-wrap", wordBreak: "break-word", lineHeight: large ? 1.7 : undefined }}
+            style={{ flex: 1, minWidth: 0, fontSize: large ? FS["4xl"] : FS.md, fontWeight: large ? FW.bold : FW.semibold, color: dark ? "#fff" : CLR.slate, cursor: "text", whiteSpace: "pre-wrap", wordBreak: "break-word", lineHeight: large ? 1.7 : undefined }}
           >
             {/* Même rendu enrichi que partout dans l'app ; chaque pastille et chaque nom ouvrent
                l'éditeur de token sur le texte brut qu'ils représentent, un clic ailleurs ouvre le texte. */}
@@ -1030,7 +1031,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
         )}
 
         {hasResult && !editing && (
-          <span style={{ flexShrink: 0, fontSize: 10, fontWeight: 800, color: "#d44000", background: "rgba(212,64,0,.1)", borderRadius: 8, padding: "2px 6px", whiteSpace: "nowrap" }}>🧪 Test</span>
+          <span style={{ flexShrink: 0, fontSize: FS["2xs"], fontWeight: FW.heavy, color: CLR.accent, background: alpha(CLR.accent, 0.1), borderRadius: RADIUS.chip, padding: "2px 6px", whiteSpace: "nowrap" }}>🧪 Test</span>
         )}
 
         {!large && <button
@@ -1038,9 +1039,9 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
           onClick={() => setMenuOpen(v => !v)}
           aria-label="Actions"
           style={{
-            width: large ? 38 : 26, height: large ? 38 : 26, borderRadius: large ? 12 : 8, flexShrink: 0, border: "none", cursor: "pointer", alignSelf: large ? "flex-start" : undefined,
-            background: (hasMedia || hasComments) ? "rgba(212,64,0,.1)" : "#f1f1f1",
-            color: (hasMedia || hasComments) ? "#d44000" : "#9a9ea1",
+            width: large ? 38 : 26, height: large ? 38 : 26, borderRadius: large ? RADIUS.control : RADIUS.chip, flexShrink: 0, border: "none", cursor: "pointer", alignSelf: large ? "flex-start" : undefined,
+            background: (hasMedia || hasComments) ? alpha(CLR.accent, 0.1) : CLR.page,
+            color: (hasMedia || hasComments) ? CLR.accent : CLR.muted,
             display: "flex", alignItems: "center", justifyContent: "center",
           }}
         >
@@ -1081,13 +1082,13 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
               key={b.key}
               onClick={b.act}
               style={dark ? {
-                padding: "7px 12px", borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
-                border: b.on ? "1px solid rgba(255,138,85,.7)" : "1px solid rgba(255,255,255,.18)",
-                background: b.on ? "rgba(255,138,85,.14)" : "rgba(255,255,255,.06)", color: b.on ? "#ffb08a" : "rgba(255,255,255,.85)", whiteSpace: "nowrap",
+                padding: "7px 12px", borderRadius: RADIUS.pill, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", fontFamily: "inherit",
+                border: b.on ? `1px solid ${alpha(CLR.accentLight, 0.7)}` : "1px solid rgba(255,255,255,.18)",
+                background: b.on ? alpha(CLR.accentLight, 0.14) : "rgba(255,255,255,.06)", color: b.on ? CLR.accentPale : "rgba(255,255,255,.85)", whiteSpace: "nowrap",
               } : {
-                padding: "11px 6px", borderRadius: 12, fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit",
-                border: b.on ? "1px solid rgba(212,64,0,.45)" : "1px dashed rgba(212,64,0,.35)",
-                background: b.on ? "rgba(212,64,0,.08)" : "#fff", color: "#d44000",
+                padding: "11px 6px", borderRadius: RADIUS.control, fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit",
+                border: b.on ? `1px solid ${alpha(CLR.accent, 0.45)}` : `1px dashed ${alpha(CLR.accent, 0.35)}`,
+                background: b.on ? alpha(CLR.accent, 0.08) : "#fff", color: CLR.accent,
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
               }}
             >
@@ -1099,15 +1100,15 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
       {large && (
         /* Suppression volontairement discrète, avec confirmation (séance en direct). Vider le texte
            de la ligne la supprime aussi, comme dans l'éditeur. */
-        <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end", alignItems: "center", minHeight: 30, fontSize: 12.5 }}>
+        <div style={{ marginTop: 12, display: "flex", justifyContent: "flex-end", alignItems: "center", minHeight: 30, fontSize: FS.base }}>
           {confirmDelete ? (
-            <span style={{ color: "#62686e" }}>
+            <span style={{ color: CLR.text2 }}>
               Supprimer cet exercice ?{" "}
-              <button onClick={() => { setConfirmDelete(false); onDelete(); }} style={{ border: "none", background: "none", padding: "0 4px", color: "#b42318", fontWeight: 800, cursor: "pointer", fontSize: 12.5 }}>Supprimer</button>
-              <button onClick={() => setConfirmDelete(false)} style={{ border: "none", background: "none", padding: "0 4px", color: "#62686e", fontWeight: 700, cursor: "pointer", fontSize: 12.5 }}>Annuler</button>
+              <button onClick={() => { setConfirmDelete(false); onDelete(); }} style={{ border: "none", background: "none", padding: "0 4px", color: CLR.danger, fontWeight: FW.heavy, cursor: "pointer", fontSize: FS.base }}>Supprimer</button>
+              <button onClick={() => setConfirmDelete(false)} style={{ border: "none", background: "none", padding: "0 4px", color: CLR.text2, fontWeight: FW.bold, cursor: "pointer", fontSize: FS.base }}>Annuler</button>
             </span>
           ) : (
-            <button onClick={() => setConfirmDelete(true)} aria-label="Supprimer l'exercice" title="Supprimer l'exercice" style={{ width: 30, height: 30, borderRadius: 8, border: "none", background: "transparent", color: "#b0b4b8", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <button onClick={() => setConfirmDelete(true)} aria-label="Supprimer l'exercice" title="Supprimer l'exercice" style={{ width: 30, height: 30, borderRadius: RADIUS.chip, border: "none", background: "transparent", color: CLR.subtle, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
             </button>
           )}
@@ -1120,19 +1121,19 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
             <div>
               {testNameOverride ? (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                  <span style={{ fontSize: 11, color: "#5b5f62" }}>🎯 Sera loggué comme « <b>{testNameOverride}</b> »</span>
-                  <button onClick={() => setTestNameOverride(null)} style={{ fontSize: 10.5, fontWeight: 700, color: "#8a8f94", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Annuler</button>
+                  <span style={{ fontSize: FS.xs, color: CLR.text2 }}>🎯 Sera loggué comme « <b>{testNameOverride}</b> »</span>
+                  <button onClick={() => setTestNameOverride(null)} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Annuler</button>
                 </div>
               ) : nameSuggestions.length > 0 && (
-                <div style={{ marginBottom: 6, padding: "7px 9px", background: "#fff7ed", border: "1px dashed rgba(212,64,0,.25)", borderRadius: 8 }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: "#8a5a2a", marginBottom: 5 }}>
+                <div style={{ marginBottom: 6, padding: "7px 9px", background: CLR.warnTint, border: `1px dashed ${alpha(CLR.accent, 0.25)}`, borderRadius: RADIUS.chip }}>
+                  <div style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "#8a5a2a", marginBottom: 5 }}>
                     Aucun repère automatique pour « {exerciseName} » — nom proche connu :
                   </div>
                   <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
                     {nameSuggestions.map(s => (
                       <button
                         key={s.toName} disabled={mergingSuggestion} onClick={() => handleSelectSuggestion(s.toName)}
-                        style={{ fontSize: 10.5, fontWeight: 700, color: "#d44000", background: "#fff", border: "1px solid rgba(212,64,0,.3)", borderRadius: 24, padding: "3px 9px", cursor: mergingSuggestion ? "default" : "pointer", opacity: mergingSuggestion ? 0.5 : 1 }}
+                        style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.accent, background: "#fff", border: `1px solid ${alpha(CLR.accent, 0.3)}`, borderRadius: RADIUS.card, padding: "3px 9px", cursor: mergingSuggestion ? "default" : "pointer", opacity: mergingSuggestion ? 0.5 : 1 }}
                       >
                         {mergingSuggestion ? "…" : s.label}
                       </button>
@@ -1141,7 +1142,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
                 </div>
               )}
             {isDropJumpHeight && (
-              <div style={{ fontSize: 10.5, color: "#8a8f94", lineHeight: 1.4, marginBottom: 6 }}>
+              <div style={{ fontSize: FS.xs, color: CLR.muted, lineHeight: 1.4, marginBottom: 6 }}>
                 💡 RSI = hauteur de saut ÷ temps de contact au sol : les 2 valeurs sont enregistrées ensemble, pour le même saut.
               </div>
             )}
@@ -1151,9 +1152,9 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
                   <button
                     key={m} type="button" onClick={() => setResultInputMode(m)}
                     style={{
-                      fontSize: 10, fontWeight: 700, padding: "4px 8px", borderRadius: 24, cursor: "pointer",
-                      border: resultInputMode === m ? "1px solid #171b1f" : "1px solid rgba(0,0,0,.10)",
-                      background: resultInputMode === m ? "#171b1f" : "#fff", color: resultInputMode === m ? "#fff" : "#171b1f",
+                      fontSize: FS["2xs"], fontWeight: FW.bold, padding: "4px 8px", borderRadius: RADIUS.card, cursor: "pointer",
+                      border: resultInputMode === m ? `1px solid ${CLR.ink}` : "1px solid rgba(0,0,0,.10)",
+                      background: resultInputMode === m ? CLR.ink : "#fff", color: resultInputMode === m ? "#fff" : CLR.ink,
                     }}
                   >
                     {m === "direct" ? "Hauteur (cm)" : "Temps de vol (ms)"}
@@ -1162,7 +1163,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: isDropJumpHeight ? 6 : 0 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: "#9a9ea1", flexShrink: 0 }}>
+              <span style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted, flexShrink: 0 }}>
                 {isDropJumpHeight ? (resultInputMode === "flight" ? "Temps de vol" : "Hauteur") : "Résultat"}
               </span>
               <input
@@ -1171,40 +1172,40 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
                 onChange={e => setResultDraftValue(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") handleValidateResult(); }}
                 placeholder="Ex. 12,5"
-                style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, padding: "6px 9px", borderRadius: 8, border: "1px solid rgba(0,0,0,.1)", outline: "none", background: "#f7f8f9", color: "#171b1f" }}
+                style={{ flex: 1, minWidth: 0, fontSize: FS.xl, fontWeight: FW.bold, padding: "6px 9px", borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.1)", outline: "none", background: CLR.surfaceAlt, color: CLR.ink }}
               />
               {!isDropJumpHeight && (
                 <select
                   value={resultDraftUnit} onChange={e => setResultDraftUnit(e.target.value)}
-                  style={{ fontSize: 16, fontWeight: 700, padding: "6px 8px", borderRadius: 8, border: "1px solid rgba(0,0,0,.1)", outline: "none", background: "#f7f8f9", color: "#5b5f62", flexShrink: 0 }}
+                  style={{ fontSize: FS.xl, fontWeight: FW.bold, padding: "6px 8px", borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.1)", outline: "none", background: CLR.surfaceAlt, color: CLR.text2, flexShrink: 0 }}
                 >
                   {TEST_UNITS.map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
               )}
-              {isDropJumpHeight && <span style={{ fontSize: 12, fontWeight: 700, color: "#8a8f94", flexShrink: 0 }}>{resultInputMode === "flight" ? "ms" : "cm"}</span>}
+              {isDropJumpHeight && <span style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.muted, flexShrink: 0 }}>{resultInputMode === "flight" ? "ms" : "cm"}</span>}
             </div>
             {flightPreview != null && (
-              <div style={{ fontSize: 10.5, color: "#8a8f94", marginBottom: 6, marginLeft: 60 }}>≈ {formatDropJumpHeightCm(heightFromFlightTime(flightPreview / 1000))}</div>
+              <div style={{ fontSize: FS.xs, color: CLR.muted, marginBottom: 6, marginLeft: 60 }}>≈ {formatDropJumpHeightCm(heightFromFlightTime(flightPreview / 1000))}</div>
             )}
             {isDropJumpHeight && (
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#9a9ea1", flexShrink: 0 }}>Contact sol (ms)</span>
+                <span style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted, flexShrink: 0 }}>Contact sol (ms)</span>
                 <input
                   type="text" inputMode="decimal"
                   value={contactDraftValue}
                   onChange={e => setContactDraftValue(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter") handleValidateResult(); }}
                   placeholder="Ex. 220"
-                  style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 700, padding: "6px 9px", borderRadius: 8, border: "1px solid rgba(0,0,0,.1)", outline: "none", background: "#f7f8f9", color: "#171b1f" }}
+                  style={{ flex: 1, minWidth: 0, fontSize: FS.xl, fontWeight: FW.bold, padding: "6px 9px", borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.1)", outline: "none", background: CLR.surfaceAlt, color: CLR.ink }}
                 />
-                <span style={{ fontSize: 12, fontWeight: 700, color: "#8a8f94", flexShrink: 0 }}>s</span>
+                <span style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.muted, flexShrink: 0 }}>s</span>
               </div>
             )}
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <button
                 onClick={handleValidateResult}
                 disabled={parseResultValue(resultDraftValue) === null || savingResult || (isDropJumpHeight && parseResultValue(contactDraftValue) === null)}
-                style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: "#d44000", border: "none", borderRadius: 8, height: 32, padding: "0 14px", cursor: "pointer", flexShrink: 0, opacity: (parseResultValue(resultDraftValue) === null || (isDropJumpHeight && parseResultValue(contactDraftValue) === null)) ? 0.5 : 1 }}
+                style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "#fff", background: CLR.accent, border: "none", borderRadius: RADIUS.chip, height: 32, padding: "0 14px", cursor: "pointer", flexShrink: 0, opacity: (parseResultValue(resultDraftValue) === null || (isDropJumpHeight && parseResultValue(contactDraftValue) === null)) ? 0.5 : 1 }}
               >
                 {savingResult ? "…" : "Valider"}
               </button>
@@ -1213,22 +1214,22 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
           ) : (
             <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#171b1f" }}>
+                <span style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: CLR.ink }}>
                   {attachments.result?.value || "—"} {isDropJumpHeight ? "cm" : attachments.result?.unit}
                   {isDropJumpHeight && rsiContactSec != null && ` · ${Math.round(rsiContactSec * 1000)} ms`}
                 </span>
                 <div style={{ display: "flex", gap: 10, flexShrink: 0 }}>
-                  <button onClick={handleEditResult} style={{ fontSize: 11, fontWeight: 700, color: "#62686e", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Modifier</button>
-                  <button onClick={handleDeleteResult} style={{ fontSize: 11, fontWeight: 700, color: "#c81e1e", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Supprimer</button>
+                  <button onClick={handleEditResult} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.text2, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Modifier</button>
+                  <button onClick={handleDeleteResult} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.danger, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Supprimer</button>
                 </div>
               </div>
               {isDropJumpHeight && rsiValue != null && (
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#d44000", marginTop: 3 }}>
+                <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.accent, marginTop: 3 }}>
                   RSI : {Math.round(rsiValue * 100) / 100} (repère : {RSI_NORMS[0]}-{RSI_NORMS[1]}){rsiContactSec != null && ` · ${dropJumpProfile(rsiContactSec)?.label ?? ""}`}
                 </div>
               )}
               {isDropJumpHeight && rsiValue != null && rsiContactSec != null && (
-                <div style={{ fontSize: 10.5, color: "#9a9ea1", marginTop: 2 }}>
+                <div style={{ fontSize: FS.xs, color: CLR.muted, marginTop: 2 }}>
                   Ratio temps de vol/contact (style MyJump) : {ftctRatio(rsiValue * rsiContactSec, rsiContactSec).toFixed(2)} · non normé, indicatif
                 </div>
               )}
@@ -1238,10 +1239,10 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
                 </div>
               )}
               {resultHistory && resultHistory.length === 1 && (
-                <div style={{ fontSize: 11, color: "#9a9ea1", marginTop: 4 }}>Premier résultat enregistré pour ce test.</div>
+                <div style={{ fontSize: FS.xs, color: CLR.muted, marginTop: 4 }}>Premier résultat enregistré pour ce test.</div>
               )}
               {!canSyncResult && (
-                <div style={{ fontSize: 11, color: "#c99", marginTop: 4 }}>Historique indisponible ici — sera enregistré à la sauvegarde de la séance.</div>
+                <div style={{ fontSize: FS.xs, color: "#c99", marginTop: 4 }}>Historique indisponible ici — sera enregistré à la sauvegarde de la séance.</div>
               )}
             </div>
           )}
@@ -1282,7 +1283,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
       {(hasComments || open === "comments") && (
         <div style={{
           marginTop: 8, marginLeft: 18, display: "flex", flexDirection: "column", gap: 6,
-          border: "1px solid rgba(0,0,0,.08)", borderRadius: 12, background: "#fafafa", padding: "8px 9px",
+          border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.control, background: CLR.surfaceAlt, padding: "8px 9px",
         }}>
           {attachments.comments.map(c => {
             const mine = c.author === authorRole;
@@ -1290,25 +1291,25 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
               <div key={c.id} style={{ display: "flex", justifyContent: mine ? "flex-end" : "flex-start" }}>
                 <div style={{
                   maxWidth: "80%",
-                  background: editingCommentId === c.id ? "#ffe8dc" : mine ? "rgba(212,64,0,.1)" : "#f7f8f9",
-                  borderRadius: 12,
-                  borderBottomRightRadius: mine ? 2 : 10,
-                  borderBottomLeftRadius: mine ? 10 : 2,
+                  background: editingCommentId === c.id ? "#ffe8dc" : mine ? alpha(CLR.accent, 0.1) : CLR.surfaceAlt,
+                  borderRadius: RADIUS.control,
+                  borderBottomRightRadius: mine ? RADIUS.chip : RADIUS.control,
+                  borderBottomLeftRadius: mine ? RADIUS.control : RADIUS.chip,
                   padding: "6px 9px",
                 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                    <span style={{ fontSize: 9, fontWeight: 800, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: ".03em", color: mine ? "#d44000" : "#9a9ea1" }}>
+                    <span style={{ ...TYPE.eyebrowSm, color: mine ? CLR.accent : CLR.muted }}>
                       {c.authorName}
                     </span>
                     {mine && (
                       <span style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-                        <button onClick={() => { startEditComment(c); setOpen("comments"); }} style={{ fontSize: 10, fontWeight: 700, color: "#62686e", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Modifier</button>
-                        <button onClick={() => deleteComment(c.id)} style={{ fontSize: 10, fontWeight: 700, color: "#c81e1e", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Supprimer</button>
+                        <button onClick={() => { startEditComment(c); setOpen("comments"); }} style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: CLR.text2, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Modifier</button>
+                        <button onClick={() => deleteComment(c.id)} style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: CLR.danger, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Supprimer</button>
                       </span>
                     )}
                   </div>
                   {c.kind === "text" ? (
-                    <div style={{ fontSize: 12, color: "#171b1f", marginTop: 2 }}>{c.text}</div>
+                    <div style={{ fontSize: FS.sm, color: CLR.ink, marginTop: 2 }}>{c.text}</div>
                   ) : (
                     <div style={{ marginTop: 4 }}><MediaPreview url={c.url ?? ""} kind="video" /></div>
                   )}
@@ -1320,19 +1321,19 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
           {open === "comments" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {editingCommentId && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 10, color: "#8a8f94" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: FS["2xs"], color: CLR.muted }}>
                   Modification en cours
-                  <button onClick={resetComposer} style={{ fontSize: 10, fontWeight: 700, color: "#62686e", background: "none", border: "none", cursor: "pointer", padding: 0 }}>Annuler</button>
+                  <button onClick={resetComposer} style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: CLR.text2, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Annuler</button>
                 </div>
               )}
               <div style={{ display: "flex", gap: 6 }}>
-                <div style={{ display: "flex", borderRadius: 8, border: "1px solid rgba(0,0,0,.1)", overflow: "hidden", flexShrink: 0 }}>
+                <div style={{ display: "flex", borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.1)", overflow: "hidden", flexShrink: 0 }}>
                   {(["text", "video"] as const).map(k => (
                     <button
                       key={k} onClick={() => setCommentKind(k)}
                       style={{
-                        fontSize: 10.5, fontWeight: 700, padding: "6px 8px", border: "none", cursor: "pointer",
-                        background: commentKind === k ? "#d44000" : "#fff", color: commentKind === k ? "#fff" : "#7b7f82",
+                        fontSize: FS.xs, fontWeight: FW.bold, padding: "6px 8px", border: "none", cursor: "pointer",
+                        background: commentKind === k ? CLR.accent : "#fff", color: commentKind === k ? "#fff" : CLR.muted,
                       }}
                     >
                       {k === "text" ? "Texte" : "Vidéo"}
@@ -1343,7 +1344,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
                   value={commentDraft} onChange={e => setCommentDraft(e.target.value)}
                   placeholder={commentKind === "text" ? "Écris un commentaire…" : "Lien vidéo (Loom, YouTube…)"}
                   onKeyDown={e => { if (e.key === "Enter") sendComment(); }}
-                  style={{ flex: 1, minWidth: 0, fontSize: 16, padding: "6px 9px", borderRadius: 8, border: "1px solid rgba(0,0,0,.1)", outline: "none" }}
+                  style={{ flex: 1, minWidth: 0, fontSize: FS.xl, padding: "6px 9px", borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.1)", outline: "none" }}
                 />
                 {commentKind === "video" && (
                   <>
@@ -1354,13 +1355,13 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
                     <button
                       onClick={() => fileInputRef.current?.click()} disabled={uploading}
                       title="Envoyer une vidéo depuis l'appareil"
-                      style={{ fontSize: 11, fontWeight: 700, color: "#62686e", background: "#f1f1f1", border: "none", borderRadius: 8, padding: "0 10px", cursor: "pointer", flexShrink: 0 }}
+                      style={{ fontSize: FS.xs, fontWeight: FW.bold, color: CLR.text2, background: CLR.page, border: "none", borderRadius: RADIUS.chip, padding: "0 10px", cursor: "pointer", flexShrink: 0 }}
                     >
                       {uploading ? "…" : "📤"}
                     </button>
                   </>
                 )}
-                <button onClick={sendComment} disabled={uploading} style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: "#d44000", border: "none", borderRadius: 8, padding: "0 10px", cursor: "pointer", flexShrink: 0 }}>
+                <button onClick={sendComment} disabled={uploading} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "#fff", background: CLR.accent, border: "none", borderRadius: RADIUS.chip, padding: "0 10px", cursor: "pointer", flexShrink: 0 }}>
                   OK
                 </button>
               </div>
@@ -1368,7 +1369,7 @@ function ExerciseCard({ line, lineCtx, editing, onStartEdit, onCommitEdit, onLiv
           ) : (
             <button
               onClick={() => setOpen("comments")}
-              style={{ alignSelf: "flex-start", fontSize: 11, fontWeight: 700, color: "#d44000", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              style={{ alignSelf: "flex-start", fontSize: FS.xs, fontWeight: FW.bold, color: CLR.accent, background: "none", border: "none", cursor: "pointer", padding: 0 }}
             >
               + Ajouter un commentaire
             </button>
@@ -1542,7 +1543,7 @@ export default function ExerciseBlockEditor({ value, onChange, authorRole, autho
         </DndContext>
 
         {!focused && <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 2px" }}>
-          <span aria-hidden style={{ color: "#d44000", flexShrink: 0, fontSize: 16, fontWeight: 800, width: 14, textAlign: "center" }}>+</span>
+          <span aria-hidden style={{ color: CLR.accent, flexShrink: 0, fontSize: FS.xl, fontWeight: FW.heavy, width: 14, textAlign: "center" }}>+</span>
           <div style={{ flex: 1 }}>
             <TokenInput
               value={draft} onChange={setDraft} onCommit={addLine}

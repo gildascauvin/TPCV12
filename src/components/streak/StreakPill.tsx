@@ -12,6 +12,7 @@ import { WeekStrip, RewardRail, RewardReveal, streakLine, recordLine } from "@/c
 import { Flame } from "@/components/streak/Flame";
 import { useSheetDismiss } from "@/hooks/useSheetDismiss";
 import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Puce de série du header (P1, 24/11/2026) : remplace la checklist d'onboarding côté sportif, à la même
    place. 🔥 et le nombre de jours, rien d'autre (Gildas : pas d'action écrite dans la puce, pas d'anneau).
@@ -92,11 +93,11 @@ export default function StreakPill() {
         aria-expanded={open}
         aria-label={`Ta série : ${s.current} jour${s.current > 1 ? "s" : ""}${s.todayState.validated ? ", journée validée" : ", journée à valider"}`}
         style={{
-          height: 40, flexShrink: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 14px 0 10px", borderRadius: 999, cursor: "pointer",
-          background: s.todayState.validated ? "rgba(255,122,40,.16)" : "rgba(255,255,255,.08)",
-          border: `1px solid ${s.todayState.validated ? "rgba(255,138,85,.5)" : "rgba(255,255,255,.16)"}`,
+          height: 40, flexShrink: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 14px 0 10px", borderRadius: RADIUS.pill, cursor: "pointer",
+          background: s.todayState.validated ? alpha(CLR.accentBright, 0.16) : "rgba(255,255,255,.08)",
+          border: `1px solid ${s.todayState.validated ? alpha(CLR.accentLight, 0.5) : "rgba(255,255,255,.16)"}`,
           color: s.todayState.validated ? "#fff" : "rgba(255,255,255,.75)",
-          fontFamily: "inherit", fontSize: 15, fontWeight: 800, fontVariantNumeric: "tabular-nums", transition: "background .3s, border-color .3s",
+          fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.heavy, fontVariantNumeric: "tabular-nums", transition: "background .3s, border-color .3s",
         }}
       >
         <Flame lit={s.todayState.validated} size={20} />{s.current}
@@ -107,7 +108,7 @@ export default function StreakPill() {
           <div role="dialog" aria-modal="true" aria-label="Ta série" style={{
             position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483095, width: SHEET_NARROW,
             maxHeight: "88dvh", overflowY: "auto", animation: SHEET_IN,
-            background: "#1a1f24", borderRadius: SHEET_RADIUS,
+            background: CLR.ink, borderRadius: SHEET_RADIUS,
             padding: "0 18px calc(22px + env(safe-area-inset-bottom, 0px))",
             boxShadow: SHEET_SHADOW, color: "#fff", ...drag.style,
           }} ref={drag.contentRef}>
@@ -116,32 +117,32 @@ export default function StreakPill() {
             {(
 
               <>
-                <div style={{ textAlign: "center", margin: "0 -18px", padding: "14px 18px 4px", background: s.todayState.validated ? "radial-gradient(90% 80% at 50% 0%, rgba(232,70,10,.28), rgba(26,31,36,0) 75%)" : "none" }}>
+                <div style={{ textAlign: "center", margin: "0 -18px", padding: "14px 18px 4px", background: s.todayState.validated ? `radial-gradient(90% 80% at 50% 0%, ${alpha(CLR.accentStrong, 0.28)}, ${alpha(CLR.ink, 0)} 75%)` : "none" }}>
                   <Flame lit={s.todayState.validated} size={64} glow />
-                  <div style={{ fontFamily: "var(--font-display)", fontSize: 46, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>{s.current}</div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,.75)", marginTop: 4 }}>{s.current === 0 ? "ta série commence aujourd'hui" : s.current > 1 ? "jours d'affilée" : "jour d'affilée"}</div>
-                  {streakLine(s) && <div style={{ fontSize: 13, color: "rgba(255,255,255,.6)", marginTop: 8, lineHeight: 1.45 }}>{streakLine(s)}</div>}
+                  <div style={{ fontFamily: FONT.display, fontSize: FS.d2, fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>{s.current}</div>
+                  <div style={{ fontSize: FS.md, fontWeight: FW.bold, color: "rgba(255,255,255,.75)", marginTop: 4 }}>{s.current === 0 ? "ta série commence aujourd'hui" : s.current > 1 ? "jours d'affilée" : "jour d'affilée"}</div>
+                  {streakLine(s) && <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", marginTop: 8, lineHeight: 1.45 }}>{streakLine(s)}</div>}
                 </div>
                 <div style={{ marginTop: 14 }}><WeekStrip s={s} /></div>
-                <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.5)", textAlign: "center", marginTop: 10 }}>{recordLine(s)}</div>
+                <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.5)", textAlign: "center", marginTop: 10 }}>{recordLine(s)}</div>
                 {fresh && <div style={{ marginTop: 14 }}><RewardReveal r={fresh} /></div>}
                 {/* P4 (28/11) : la grille de récompenses est remplacée par « Ta progression », le parcours de
                    l'onglet Objectifs (trainingPath.ts). La série reste ici, le parcours là-bas. */}
                 <button type="button" onClick={() => { posthog.capture("streak_progression_opened"); setOpen(false); router.push("/conseils"); }}
-                  style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%", marginTop: 16, padding: "12px", borderRadius: 14, cursor: "pointer", fontFamily: "inherit", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", color: "#fff" }}>
-                  <span style={{ fontSize: 20, flexShrink: 0 }} aria-hidden>🧭</span>
+                  style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%", marginTop: 16, padding: "12px", borderRadius: RADIUS.block, cursor: "pointer", fontFamily: "inherit", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", color: "#fff" }}>
+                  <span style={{ fontSize: FS["3xl"], flexShrink: 0 }} aria-hidden>🧭</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 14.5, fontWeight: 800 }}>Ta progression</span>
-                    <span style={{ display: "block", fontSize: 12.5, color: "rgba(255,255,255,.62)", marginTop: 2 }}>Bien t&apos;entraîner, chapitre par chapitre</span>
+                    <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.heavy }}>Ta progression</span>
+                    <span style={{ display: "block", fontSize: FS.base, color: "rgba(255,255,255,.62)", marginTop: 2 }}>Bien t&apos;entraîner, chapitre par chapitre</span>
                   </span>
                   <span style={{ opacity: .6 }} aria-hidden>›</span>
                 </button>
                 {installMode && (
-                  <button onClick={() => { setOpen(false); runInstall("checklist"); }} style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%", marginTop: 10, padding: "11px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)", color: "#fff" }}>
-                    <span style={{ fontSize: 18, flexShrink: 0 }}>📲</span>
+                  <button onClick={() => { setOpen(false); runInstall("checklist"); }} style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%", marginTop: 10, padding: "11px 12px", borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)", color: "#fff" }}>
+                    <span style={{ fontSize: FS["2xl"], flexShrink: 0 }}>📲</span>
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 14.5, fontWeight: 700 }}>Installer l&apos;app</span>
-                      <span style={{ display: "block", fontSize: 12.5, fontWeight: 500, lineHeight: 1.45, color: "rgba(255,255,255,.62)", marginTop: 3 }}>Une icône sur ton écran d&apos;accueil, en un tap.</span>
+                      <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.bold }}>Installer l&apos;app</span>
+                      <span style={{ display: "block", fontSize: FS.base, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.62)", marginTop: 3 }}>Une icône sur ton écran d&apos;accueil, en un tap.</span>
                     </span>
                   </button>
                 )}

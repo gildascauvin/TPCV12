@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TOAST_EVENT, type ToastInput } from "@/lib/toast";
+import { CLR, FS, FW, RADIUS, alpha } from "@/lib/theme";
 
 /* Toasts d'action (2026-10-27, lib/toast.ts) : un seul à la fois, posé au-dessus de la barre du bas,
    au-dessus des modales aussi (une confirmation peut suivre la fermeture d'une modale). */
@@ -35,15 +36,15 @@ export default function ToastHost() {
     }}>
       <div key={item.id} style={{
         pointerEvents: "auto", display: "flex", alignItems: "center", gap: 14, maxWidth: 420,
-        padding: "12px 14px 12px 16px", borderRadius: 16,
-        background: "rgba(23,27,31,.96)", color: "#fff", border: "1px solid rgba(255,255,255,.12)",
+        padding: "12px 14px 12px 16px", borderRadius: RADIUS.block,
+        background: alpha(CLR.ink, 0.96), color: "#fff", border: "1px solid rgba(255,255,255,.12)",
         boxShadow: "0 18px 44px rgba(0,0,0,.40)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
-        fontSize: 14, fontWeight: 600, lineHeight: 1.3,
+        fontSize: FS.md, fontWeight: FW.semibold, lineHeight: 1.3,
         animation: leaving ? "tpcFadeOut .2s ease forwards" : "tpcToastIn .26s cubic-bezier(.2,0,0,1)",
       }}>
         {item.tone === "success" && (
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <circle cx="12" cy="12" r="11" fill="#2f9e44" />
+            <circle cx="12" cy="12" r="11" fill={CLR.success} />
             <path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
               style={{ strokeDasharray: 16, strokeDashoffset: 16, animation: "tpcCheckDraw .35s .1s ease forwards" }} />
           </svg>
@@ -52,7 +53,7 @@ export default function ToastHost() {
         {item.action && (
           <button onClick={() => { item.action!.onClick(); dismiss(); }} style={{
             background: "none", border: "none", padding: "4px 2px", cursor: "pointer",
-            color: "#ff8a55", fontSize: 14, fontWeight: 800, whiteSpace: "nowrap",
+            color: CLR.accentLight, fontSize: FS.md, fontWeight: FW.heavy, whiteSpace: "nowrap",
           }}>{item.action.label}</button>
         )}
       </div>

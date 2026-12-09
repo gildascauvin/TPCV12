@@ -6,6 +6,7 @@ import { ringWidth } from "@/components/wellness/PointFormeRing";
 import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -26,9 +27,9 @@ const A0 = -120, A1 = 120;
 /* Mêmes dégradés que DiffGauge.tsx / la jauge horizontale (2026-09-30, Gildas : "même gradient que
    les jauges RPE") — un dégradé choisi selon la position du curseur, déroulé le long de l'arc. */
 const DIFF_STOPS = {
-  hard: ["#ffb5a7", "#d44000"],
-  moderate: ["#ffe0a0", "#f28a00"],
-  easy: ["#bfeec8", "#2f9e44"],
+  hard: [CLR.dangerPale, CLR.accent],
+  moderate: [CLR.warnPale, CLR.warn],
+  easy: [CLR.successPale, CLR.success],
 } as const;
 function mixHex(a: string, b: string, t: number) {
   const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
@@ -127,14 +128,14 @@ export function DecisionRingMini({ state, size = 40, hideZone = false, showValue
       {value > MIN && <circle cx={ex} cy={ey} r={sw / 2} fill={c1} />}
       {!hideZone && <path d={sectorPath(cx, cy, rIn, rOut, ang(Math.max(MIN, zoneLow - 0.35)), ang(Math.min(MAX, zoneHigh + 0.35)))}
         fill="rgba(95,174,126,.13)" stroke="rgba(255,255,255,.75)" strokeWidth={1.1} strokeDasharray="2 1.5" />}
-      <circle cx={ex} cy={ey} r={thin ? Math.max(4.5, sw * 0.62) : sw * 0.62} fill={inZone ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={1.1} />
+      <circle cx={ex} cy={ey} r={thin ? Math.max(4.5, sw * 0.62) : sw * 0.62} fill={inZone ? CLR.successDeep : CLR.ink} stroke="#fff" strokeWidth={1.1} />
     </svg>
   );
   if (!showValue && !centerLabel) return svg;
   return (
     <div style={{ position: "relative", width: size, height: h, flexShrink: 0 }}>
       {svg}
-      <span style={{ position: "absolute", left: 0, right: 0, top: cy, transform: "translateY(-50%)", textAlign: "center", fontFamily: "var(--font-mono), monospace", fontSize: Math.round(size * (centerLabel ? 0.22 : 0.24)), fontWeight: 700, lineHeight: 1, color: "#fff" }}>{centerLabel ?? rounded}</span>
+      <span style={{ position: "absolute", left: 0, right: 0, top: cy, transform: "translateY(-50%)", textAlign: "center", fontFamily: FONT.mono, fontSize: Math.round(size * (centerLabel ? 0.22 : 0.24)), fontWeight: FW.bold, lineHeight: 1, color: "#fff" }}>{centerLabel ?? rounded}</span>
     </div>
   );
 }
@@ -373,7 +374,7 @@ function useDecisionField(cvRef: React.RefObject<HTMLCanvasElement> | null, live
         const sc = L.size / 300, RX = G.rx, RY = G.ry;
         const Wr = W * 0.34, Hr = H * 0.34, FX = RX, FY = RY + Hr * 0.3, maxD = Math.hypot(W, H);
         const me = L.magicAt != null && !reduce ? (now - L.magicAt) / 1000 : 99, f0 = Math.max(0, Math.min(1, (L.v - 1) / 9));
-        if (hot > 0.02) { const gr = g.createRadialGradient(FX, FY - Hr * 0.9, 0, FX, FY - Hr * 0.9, Wr * 1.4); gr.addColorStop(0, `rgba(212,64,0,${(0.22 * hot).toFixed(3)})`); gr.addColorStop(1, "rgba(212,64,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+        if (hot > 0.02) { const gr = g.createRadialGradient(FX, FY - Hr * 0.9, 0, FX, FY - Hr * 0.9, Wr * 1.4); gr.addColorStop(0, `rgba(212,64,0,${(0.22 * hot).toFixed(3)})`); gr.addColorStop(1, alpha(CLR.accent, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
         if (cold > 0.02) { const gr = g.createRadialGradient(FX, FY + Hr * 0.9, 0, FX, FY + Hr * 0.9, Wr * 1.4); gr.addColorStop(0, `rgba(47,93,138,${(0.34 * cold).toFixed(3)})`); gr.addColorStop(1, "rgba(47,93,138,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
         for (const q of B) {
           let bx = (q.x0 * W + flow * (0.5 + 0.9 * q.sd)) % W, by = H * (0.5 + (q.y0 - 0.5) * 0.92);
@@ -638,7 +639,7 @@ export default function DecisionRing({
           onPointerCancel={endDrag}
           style={{ position: "relative", display: "block", overflow: "visible", cursor: readOnly ? "default" : "pointer", touchAction: readOnly ? "auto" : "pan-y" }}
         >
-          <path d={arcPath(cx, cy, r, A0, A1)} fill="none" stroke="#1d2226" strokeWidth={sw} strokeLinecap="round" />
+          <path d={arcPath(cx, cy, r, A0, A1)} fill="none" stroke={CLR.ink} strokeWidth={sw} strokeLinecap="round" />
           {fills.map((f, i) => <path key={i} d={f.d} fill="none" stroke={f.color} strokeWidth={sw} strokeLinecap="butt" />)}
           {/* Bouts arrondis du remplissage, aux couleurs de départ et d'arrivée du dégradé. Plus de
               repères blancs par point de RPE (2026-09-30, Gildas). */}
@@ -659,8 +660,8 @@ export default function DecisionRing({
             /* Légende du trait (06/11, Gildas : « on comprend pas ») : « PRÉVU » à l'extérieur de l'arc, sur l'anneau en grand. */
             const [lx, ly] = polar(cx, cy, r + sw * 0.8 + 11, toAng(plannedMarker!));
             return <>
-              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={light ? "#171b1f" : "#fff"} strokeWidth={3} strokeLinecap="round" />
-              {fluid && <text x={lx} y={ly + 3} textAnchor="middle" fontFamily="var(--font-mono), monospace" fontSize={9} fontWeight={700} letterSpacing=".06em" fill={light ? "rgba(23,27,31,.7)" : "rgba(255,255,255,.7)"}>PRÉVU</text>}
+              <line x1={ax} y1={ay} x2={bx} y2={by} stroke={light ? CLR.ink : "#fff"} strokeWidth={3} strokeLinecap="round" />
+              {fluid && <text x={lx} y={ly + 3} textAnchor="middle" fontFamily={FONT.mono} fontSize={9} fontWeight={700} letterSpacing=".06em" fill={light ? alpha(CLR.ink, 0.7) : "rgba(255,255,255,.7)"}>PRÉVU</text>}
             </>;
           })()}
           {/* Étiquette de zone le long de l'arc, à l'extérieur (06/11, Gildas : « Optimale », parallèle à la courbe). */}
@@ -668,7 +669,7 @@ export default function DecisionRing({
             const mid = (zoneA0 + zoneA1) / 2, id = `zl-${uid}`;
             return <>
               <path id={id} d={arcPath(cx, cy, rOut + 9, mid - 70, mid + 70)} fill="none" />
-              <text fontFamily="var(--font-mono), monospace" fontSize={9.5} fontWeight={700} letterSpacing="0.12em" fill={light ? "rgba(23,27,31,.75)" : "rgba(255,255,255,.8)"}>
+              <text fontFamily={FONT.mono} fontSize={9.5} fontWeight={700} letterSpacing="0.12em" fill={light ? alpha(CLR.ink, 0.75) : "rgba(255,255,255,.8)"}>
                 <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{zoneText.toUpperCase()}</textPath>
               </text>
             </>;
@@ -680,8 +681,8 @@ export default function DecisionRing({
               vert dans la zone, halo doux et poignée à 3 traits. Liseré blanc sur fond sombre
               seulement, sinon le curseur sombre se perd sur le track sombre. */}
           <g data-ring-knob="" style={{ transform: `translate(${mx}px, ${my}px)${knob !== 1 ? ` scale(${knob.toFixed(2)})` : ""}`, transition: dragging || introRunning ? "none" : "transform .35s cubic-bezier(.22,1,.36,1)" }}>
-            <circle r={12.5} fill={inZone ? "rgba(42,128,69,.25)" : (light ? "rgba(24,24,27,.1)" : "rgba(255,255,255,.14)")} />
-            <circle r={9.5} fill={inZone ? "#2a8045" : "#18181b"} stroke={light ? "none" : "rgba(255,255,255,.9)"} strokeWidth={1.5} />
+            <circle r={12.5} fill={inZone ? alpha(CLR.successDeep, 0.25) : (light ? alpha(CLR.ink, 0.1) : "rgba(255,255,255,.14)")} />
+            <circle r={9.5} fill={inZone ? CLR.successDeep : CLR.ink} stroke={light ? "none" : "rgba(255,255,255,.9)"} strokeWidth={1.5} />
             {[-3, 0, 3].map(dy => <line key={dy} x1={-3.5} x2={3.5} y1={dy} y2={dy} stroke="#fff" strokeWidth={2} strokeLinecap="round" />)}
           </g>
           {/* Zone de saisie, au-dessus de tout : seul l'anneau bloque le défilement au toucher. */}
@@ -707,16 +708,16 @@ export default function DecisionRing({
             }}>
               {/* Gratuit : le chiffre + son mot restent lisibles, le titre (la décision) est flouté. */}
               {kickerShown && !(titleLocked && centerLabel) && (
-                <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, fontSize: 10.5, letterSpacing: "0.08em", textTransform: "uppercase", color: light ? "rgba(23,27,31,.7)" : "rgba(255,255,255,.75)", marginBottom: 6, maxWidth: Math.round(rIn * 1.7), textAlign: "center", lineHeight: 1.3 }}>
+                <span style={{ ...TYPE.eyebrow, color: light ? alpha(CLR.ink, 0.7) : "rgba(255,255,255,.75)", marginBottom: 6, maxWidth: Math.round(rIn * 1.7), textAlign: "center", lineHeight: 1.3 }}>
                   {kickerShown}
                 </span>
               )}
               {titleLocked && centerLabel && (
-                <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, fontSize: 12, letterSpacing: "0.09em", textTransform: "uppercase", color: light ? "rgba(23,27,31,.75)" : "rgba(255,255,255,.78)", marginBottom: 8 }}>
+                <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, fontSize: FS.sm, letterSpacing: LS.caps, textTransform: "uppercase", color: light ? alpha(CLR.ink, 0.75) : "rgba(255,255,255,.78)", marginBottom: 8 }}>
                   {centerLabel.arrow} · {centerLabel.verb}
                 </span>
               )}
-              <span ref={titleRef} style={{ whiteSpace: voice ? "pre-line" : undefined, fontWeight: 900, fontSize: titleFont, lineHeight: 1.05, letterSpacing: "-0.025em", maxWidth: Math.round(rIn * 1.85), textWrap: "balance", color: light ? "#171b1f" : "#fff", filter: titleLocked ? "blur(7px)" : undefined, userSelect: titleLocked ? "none" : undefined } as React.CSSProperties}>
+              <span ref={titleRef} style={{ whiteSpace: voice ? "pre-line" : undefined, fontWeight: FW.black, fontSize: titleFont, lineHeight: 1.05, letterSpacing: LS.tighter, maxWidth: Math.round(rIn * 1.85), textWrap: "balance", color: light ? CLR.ink : "#fff", filter: titleLocked ? "blur(7px)" : undefined, userSelect: titleLocked ? "none" : undefined } as React.CSSProperties}>
                 {t}
               </span>
             </div>
@@ -725,10 +726,10 @@ export default function DecisionRing({
           position: "absolute", left: 0, right: 0, top: cy, transform: "translateY(-50%)",
           display: "flex", flexDirection: "column", alignItems: "center", pointerEvents: "none",
         }}>
-          <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, lineHeight: 1, letterSpacing: "-0.02em", color: light ? "#171b1f" : "#fff", fontSize: Math.round(size * 0.215) }}>
+          <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, lineHeight: 1, letterSpacing: LS.tight, color: light ? CLR.ink : "#fff", fontSize: Math.round(size * 0.215) }}>
             {centerLabel?.arrow ?? ARROW[k]}
           </span>
-          <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", lineHeight: 1.15, marginTop: 4, color: light ? "#171b1f" : "#fff", fontSize: Math.max(9, Math.round(size * 0.063)) }}>
+          <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", lineHeight: 1.15, marginTop: 4, color: light ? CLR.ink : "#fff", fontSize: Math.max(9, Math.round(size * 0.063)) }}>
             {centerLabel?.verb ?? VERB[k]}
           </span>
         </div>}
@@ -736,20 +737,20 @@ export default function DecisionRing({
       {/* Légende de l'essaim : bleu = récup, orange = charge (couleurs sûres pour les daltoniens, doublées du mot). */}
       {legend ? (
         <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 4 }}>
-          {([["recup", "Récup", "#80b8cc"], ["charge", "Charge", "#f6803f"]] as const).map(([k, lab, col]) => (
+          {([["recup", "Récup", "#80b8cc"], ["charge", "Charge", CLR.accentLight]] as const).map(([k, lab, col]) => (
             <button key={k} type="button" onClick={legend[k].onClick}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", background: light ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.07)", boxShadow: light ? "inset 0 0 0 1px rgba(0,0,0,.08)" : "inset 0 0 0 1px rgba(255,255,255,.1)", color: light ? "rgba(23,27,31,.75)" : "rgba(255,255,255,.75)" }}>
+              style={{ ...TYPE.eyebrowSm, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: light ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.07)", boxShadow: light ? "inset 0 0 0 1px rgba(0,0,0,.08)" : "inset 0 0 0 1px rgba(255,255,255,.1)", color: light ? alpha(CLR.ink, 0.75) : "rgba(255,255,255,.75)" }}>
               <i style={{ width: 7, height: 7, borderRadius: "50%", background: col }} />{lab}
-              <b style={{ color: light ? "#171b1f" : "#fff", fontSize: 11 }}>{legend[k].value ?? "–"}</b>
+              <b style={{ color: light ? CLR.ink : "#fff", fontSize: FS.xs }}>{legend[k].value ?? "–"}</b>
               <span aria-hidden style={{ opacity: 0.5 }}>›</span>
             </button>
           ))}
         </div>
-      ) : swarm && !hideLegend && <div aria-hidden style={{ display: "flex", gap: 14, justifyContent: "center", marginTop: 2, fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: light ? "rgba(23,27,31,.6)" : "rgba(255,255,255,.55)" }}>
+      ) : swarm && !hideLegend && <div aria-hidden style={{ ...TYPE.eyebrowSm, display: "flex", gap: 14, justifyContent: "center", marginTop: 2, color: light ? alpha(CLR.ink, 0.6) : "rgba(255,255,255,.55)" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: "#80b8cc" }} />Récup</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: "#f6803f" }} />Charge</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: CLR.accentLight }} />Charge</span>
       </div>}
-      {!hideHint && <div style={{ marginTop: 8, fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: inZone ? (light ? "#2a8045" : "#4ade80") : (light ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.5)") }}>
+      {!hideHint && <div style={{ ...TYPE.eyebrowSm, marginTop: 8, color: inZone ? (light ? CLR.successDeep : "#4ade80") : (light ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.5)") }}>
         {hintText}
       </div>}
     </div>

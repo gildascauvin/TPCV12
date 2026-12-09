@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { haptic } from "@/lib/native";
 import { zoomTabOf, zoomTo } from "@/lib/tabZoom";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 const athleteTabs = [
   {
@@ -183,9 +184,9 @@ export default function BottomNav({ role = "athlete", basePath }: Props) {
           minWidth: 0,
           gap: isMd ? 5 : 4,
           padding: isMd ? "10px 8px 7px" : "9px 3px 6px",
-          borderRadius: 999,
+          borderRadius: RADIUS.pill,
           // Icône et texte toujours blancs ; l'onglet actif se repère à sa pastille orange translucide.
-          background: active ? "rgba(255,138,85,.12)" : "transparent",
+          background: active ? alpha(CLR.accentLight, 0.12) : "transparent",
           color: "#fff",
           textDecoration: "none",
           transition: "color 0.18s ease, background 0.18s ease, transform .14s ease",
@@ -193,10 +194,10 @@ export default function BottomNav({ role = "athlete", basePath }: Props) {
       >
         {tab.icon(active)}
         <span style={{
-          fontFamily: "var(--font-mono), monospace",
-          fontSize: isMd ? 10 : 9.5,
-          fontWeight: 700,
-          letterSpacing: "0.06em",
+          fontFamily: FONT.mono,
+          fontSize: isMd ? FS["2xs"] : FS["2xs"],
+          fontWeight: FW.bold,
+          letterSpacing: LS.caps,
           textTransform: "uppercase",
           whiteSpace: "nowrap",
           lineHeight: 1,
@@ -227,7 +228,7 @@ export default function BottomNav({ role = "athlete", basePath }: Props) {
         gridAutoFlow: "column",
         gridAutoColumns: "minmax(0, 1fr)",
         gap: isMd ? 6 : 3,
-        borderRadius: 999,
+        borderRadius: RADIUS.pill,
         padding: isMd ? "8px 14px" : "7px 8px",
         // Charte de l'app (2026-10-03) : surface sombre translucide posée sur le fond cyan, comme
         // les cartes (au lieu du dégradé gris neutre d'origine).

@@ -9,6 +9,7 @@ import { HEART_CALIBRATION, HEART_FAMILY_LABEL, PHYSIO_MIN_DAYS, heartFamily, ma
 import { requestPhysioReplay, type PhysioData } from "@/lib/physioData";
 import { canReadHeart } from "@/lib/heartAccess";
 import { isAndroidApp } from "@/lib/native";
+import { CLR, FS, FW, LS, RADIUS, FONT } from "@/lib/theme";
 
 /* Cartes d'indice "Ressenti vs cœur" (onglet Charge) et "Ressenti vs physiologie" (onglet
    Récupération), 2026-10-11. Même gabarit que les autres cartes (IndexCards, extraCards) et même
@@ -44,7 +45,7 @@ export function heartIndexCard(physio: PhysioData | null | undefined, referenceD
       trend: "0 séance mesurée",
       impact: isAndroidApp() ? "Tes séances arrivent dans Health Connect, mais pas encore leur fréquence cardiaque. Autorise la lecture de la fréquence cardiaque dans les paramètres de Health Connect." : "Tes séances arrivent dans Santé, mais pas encore leur fréquence cardiaque. Ouvre l'app iPhone et autorise la lecture de la fréquence cardiaque dans Santé.",
       preview: <GapBars values={[]} />,
-      body: <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", lineHeight: 1.5 }}>Dès que la fréquence cardiaque de tes séances arrive, chaque séance compare ton ressenti à tes données physiologiques (après {HEART_CALIBRATION} séances du même type).</div>,
+      body: <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.7)", lineHeight: 1.5 }}>Dès que la fréquence cardiaque de tes séances arrive, chaque séance compare ton ressenti à tes données physiologiques (après {HEART_CALIBRATION} séances du même type).</div>,
     };
   }
   const ok = rows.filter((x): x is { date: string; r: Ok } => x.r.kind === "ok");
@@ -58,7 +59,7 @@ export function heartIndexCard(physio: PhysioData | null | undefined, referenceD
       accent: null, trend: `${have}/${HEART_CALIBRATION} séances${fam ? ` ${fam}` : ""}`,
       impact: `Encore ${HEART_CALIBRATION - have} séance${HEART_CALIBRATION - have > 1 ? "s" : ""}${fam ? ` ${fam}` : ""} avec fréquence cardiaque et on pourra comparer ton ressenti à tes données physiologiques.`,
       preview: <GapBars values={[]} />,
-      body: <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", lineHeight: 1.5 }}>Chaque séance avec fréquence cardiaque apprend la relation entre ton ressenti et tes données physiologiques. Le verdict arrive après {HEART_CALIBRATION} séances du même type.</div>,
+      body: <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.7)", lineHeight: 1.5 }}>Chaque séance avec fréquence cardiaque apprend la relation entre ton ressenti et tes données physiologiques. Le verdict arrive après {HEART_CALIBRATION} séances du même type.</div>,
     };
   }
 
@@ -129,18 +130,18 @@ export function heartFamilyCards(physio: PhysioData | null | undefined, referenc
   const sentence = top.r / low.r >= 2
     ? `À ressenti égal, tes séances ${FAMILY_WORD[low.k]} chargent ton cœur ${times(low.r)} fois moins que tes séances ${FAMILY_WORD[top.k]}. La fréquence cardiaque mesure mal certains efforts (sprints courts, charges lourdes) : pour ces séances, ton ressenti reste la référence.`
     : null;
-  const mono: React.CSSProperties = { fontFamily: "var(--font-mono), monospace" };
+  const mono: React.CSSProperties = { fontFamily: FONT.mono };
   return (
     <div style={{ marginTop: 14 }}>
-      {sentence && <div style={{ fontSize: 12.5, lineHeight: 1.45, color: "rgba(255,255,255,.8)", marginBottom: 10 }}>{sentence}</div>}
+      {sentence && <div style={{ fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.8)", marginBottom: 10 }}>{sentence}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
         {rows.map(x => {
           const k = top.r / x.r;
           return (
-            <div key={x.k} style={{ background: "rgba(255,255,255,.05)", borderRadius: 12, padding: "8px 10px" }}>
-              <div style={{ ...mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,255,255,.6)" }}>{FAMILY_TITLE[x.k]} · {x.n} SÉANCES</div>
-              <div style={{ fontSize: 14, fontWeight: 800, marginTop: 2, color: "#fff" }}>{x === top || k < 1.5 ? "Cœur ≈ ressenti" : `Cœur ${times(x.r)}× plus bas`}</div>
-              <div style={{ fontSize: 12, color: "rgba(255,255,255,.65)", marginTop: 2 }}>TRIMP moyen {Math.round(x.avg)}</div>
+            <div key={x.k} style={{ background: "rgba(255,255,255,.05)", borderRadius: RADIUS.control, padding: "8px 10px" }}>
+              <div style={{ ...mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "rgba(255,255,255,.6)" }}>{FAMILY_TITLE[x.k]} · {x.n} SÉANCES</div>
+              <div style={{ fontSize: FS.md, fontWeight: FW.heavy, marginTop: 2, color: "#fff" }}>{x === top || k < 1.5 ? "Cœur ≈ ressenti" : `Cœur ${times(x.r)}× plus bas`}</div>
+              <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.65)", marginTop: 2 }}>TRIMP moyen {Math.round(x.avg)}</div>
             </div>
           );
         })}
@@ -173,7 +174,7 @@ function HeartPairChart({ dates, byDate }: { dates: string[]; byDate: Map<string
   return (
     <div>
       <MetricChart spec={spec} height={200} weekLabels={dates.length > 7} picked={picked} onPick={setPicked} />
-      <Legend items={[{ dot: "#ff8a55", label: "Ressenti" }, { hollow: true, label: "Mesuré" }, { dot: "rgba(255,255,255,.3)", label: "En calibrage" }]} />
+      <Legend items={[{ dot: CLR.accentLight, label: "Ressenti" }, { hollow: true, label: "Mesuré" }, { dot: "rgba(255,255,255,.3)", label: "En calibrage" }]} />
       {cur && picked != null && (
         <DetailBox
           date={dates[picked]} sub={cur.name}
@@ -191,7 +192,7 @@ function HeartPairChart({ dates, byDate }: { dates: string[]; byDate: Map<string
 
 function Legend({ items }: { items: { dot?: string; hollow?: boolean; label: string }[] }) {
   return (
-    <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8, fontSize: 11.5, color: "rgba(255,255,255,.7)" }}>
+    <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8, fontSize: FS.sm, color: "rgba(255,255,255,.7)" }}>
       {items.map(it => (
         <span key={it.label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
           <span style={it.hollow ? { width: 7, height: 7, borderRadius: "50%", border: "2px solid #fff" } : { width: 9, height: 9, borderRadius: "50%", background: it.dot }} />
@@ -208,14 +209,14 @@ const dateFr = (iso: string) => { const d = new Date(iso + "T12:00:00"); return 
 
 function DetailBox({ date, sub, title, titleColor, text, onOpen }: { date: string; sub?: string | null; title: string; titleColor: string; text: string; onOpen?: () => void }) {
   return (
-    <div style={{ marginTop: 10, background: "rgba(255,255,255,.07)", borderRadius: 12, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+    <div style={{ marginTop: 10, background: "rgba(255,255,255,.07)", borderRadius: RADIUS.control, padding: "10px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, color: "rgba(255,255,255,.55)" }}>{dateFr(date)}{sub ? ` · ${sub}` : ""}</div>
-        <div style={{ fontSize: 13, fontWeight: 700, marginTop: 2, color: titleColor }}>{title}</div>
-        <div style={{ fontSize: 12, lineHeight: 1.45, color: "rgba(255,255,255,.7)", marginTop: 1 }}>{text}</div>
+        <div style={{ fontFamily: FONT.mono, fontSize: FS.xs, color: "rgba(255,255,255,.55)" }}>{dateFr(date)}{sub ? ` · ${sub}` : ""}</div>
+        <div style={{ fontSize: FS.base, fontWeight: FW.bold, marginTop: 2, color: titleColor }}>{title}</div>
+        <div style={{ fontSize: FS.sm, lineHeight: 1.45, color: "rgba(255,255,255,.7)", marginTop: 1 }}>{text}</div>
       </div>
       {onOpen && (
-        <button onClick={onOpen} style={{ flex: "none", border: "none", background: "none", cursor: "pointer", color: "#ff9a6a", fontSize: 12.5, fontWeight: 800, padding: 0 }}>Ouvrir ›</button>
+        <button onClick={onOpen} style={{ flex: "none", border: "none", background: "none", cursor: "pointer", color: "#ff9a6a", fontSize: FS.base, fontWeight: FW.heavy, padding: 0 }}>Ouvrir ›</button>
       )}
     </div>
   );
@@ -244,7 +245,7 @@ export function physioIndexCard(physio: PhysioData | null | undefined, reference
       trend: `${n}/${PHYSIO_MIN_DAYS} jours`,
       impact: "Ton ressenti et tes données physiologiques sont chacun comparés à leur norme. Il faut quelques jours de points forme et de nuits mesurées.",
       preview: <GapBars values={[]} />,
-      body: <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", lineHeight: 1.5 }}>Le verdict arrive après {PHYSIO_MIN_DAYS} jours de points forme avec une nuit mesurée.</div>,
+      body: <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.7)", lineHeight: 1.5 }}>Le verdict arrive après {PHYSIO_MIN_DAYS} jours de points forme avec une nuit mesurée.</div>,
     };
   }
   const latest = verdicts.get(week[week.length - 1])!;

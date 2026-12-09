@@ -1,4 +1,5 @@
 import { chargeColor, recupColor } from "@/lib/ringColors";
+import { CLR, FW, LS, FONT } from "@/lib/theme";
 
 /* Mini anneau de score (06/11, « nouvelles jauges partout ») : même arc de 240° que les grands anneaux,
    remplissage dans la palette du score (récup bleu, charge orange), chiffre en blanc au centre. Remplace les
@@ -42,19 +43,19 @@ export default function MiniScoreArc({ score, size = 52, label, palette = "recup
   const r = size * (light ? 0.4 : 0.36), sw = Math.max(3, size * 0.1), cx = size / 2, cy = size * (light ? 0.5 : 0.52);
   const vh = light ? Math.round(size * 0.84) : size;
   return (
-    <div style={{ position: "relative", width: size, height: vh, flexShrink: 0, borderRadius: box && !light ? "50%" : 0, background: box && !light ? "#0f1318" : "transparent" }}>
+    <div style={{ position: "relative", width: size, height: vh, flexShrink: 0, borderRadius: box && !light ? "50%" : 0, background: box && !light ? CLR.ink : "transparent" }}>
       <svg width={size} height={vh} viewBox={`0 0 ${size} ${vh}`} style={{ display: "block", overflow: "visible" }} aria-hidden="true">
-        <path d={trackPath(cx, cy, r)} fill="none" stroke={light ? "#ebe9e4" : "rgba(255,255,255,0.12)"} strokeWidth={sw} strokeLinecap="round" />
+        <path d={trackPath(cx, cy, r)} fill="none" stroke={light ? CLR.line : "rgba(255,255,255,0.12)"} strokeWidth={sw} strokeLinecap="round" />
         {arcSegments(cx, cy, r, sw, score, pal)}
       </svg>
       {light && lines ? (
-        <div style={{ position: "absolute", left: 0, right: 0, top: cy, transform: "translateY(-50%)", display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "var(--font-sans), sans-serif", fontWeight: 900, fontSize: size * 0.125, lineHeight: 1.04, color: "#171b1f", textAlign: "center" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: cy, transform: "translateY(-50%)", display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "var(--font-sans), sans-serif", fontWeight: FW.black, fontSize: size * 0.125, lineHeight: 1.04, color: CLR.ink, textAlign: "center" }}>
           {lines.map((l, k) => <span key={k}>{l}</span>)}
         </div>
       ) : (
       <div style={{ position: "absolute", left: 0, right: 0, top: cy, transform: "translateY(-50%)", display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: Math.round(size * 0.27), fontWeight: 700, lineHeight: 1, letterSpacing: "-0.02em", color: light ? "#171b1f" : score === null ? "rgba(255,255,255,.45)" : "#fff" }}>{score !== null ? Math.round(score) : "—"}</span>
-        {label && <span style={{ fontSize: Math.max(6, size * 0.12), fontWeight: 800, letterSpacing: "0.12em", color: light ? "#8a8f94" : "rgba(255,255,255,.56)", marginTop: 2, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>{label}</span>}
+        <span style={{ fontFamily: FONT.mono, fontSize: Math.round(size * 0.27), fontWeight: FW.bold, lineHeight: 1, letterSpacing: LS.tight, color: light ? CLR.ink : score === null ? "rgba(255,255,255,.45)" : "#fff" }}>{score !== null ? Math.round(score) : "—"}</span>
+        {label && <span style={{ fontSize: Math.max(6, size * 0.12), fontWeight: FW.heavy, letterSpacing: LS.capsWide, color: light ? CLR.muted : "rgba(255,255,255,.56)", marginTop: 2, fontFamily: FONT.mono, textTransform: "uppercase" }}>{label}</span>}
       </div>
       )}
     </div>

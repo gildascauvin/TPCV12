@@ -5,6 +5,8 @@ import posthog from "@/lib/ph";
 import { BottomSheet } from "@/components/tests/TestsPanel";
 import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
 import { toast } from "@/lib/toast";
+import { CLR, FS, FW, RADIUS, GRAD } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Planifier le test, côté coach (30/11/2026) : une vraie séance test dans le Programme de chaque sportif coché
    (POST /api/coach/session, même séance que « une courte séance test » côté sportif). C'est elle qui donne la
@@ -54,35 +56,35 @@ export default function CoachPlanTestSheet({ metric, athletes, preselected, demo
 
   return (
     <BottomSheet title="Planifier le test" subtitle={name} onClose={onClose}>
-      <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 14px", borderRadius: 14, background: "#f7f6f4" }}>
-        <span style={{ fontSize: 14.5, fontWeight: 800 }}>Le jour du test</span>
+      <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 14px", borderRadius: RADIUS.block, background: CLR.surfaceAlt }}>
+        <span style={{ fontSize: FS.lg, fontWeight: FW.heavy }}>Le jour du test</span>
         <input type="date" min={today} value={date} onChange={e => setDate(e.target.value)}
-          style={{ fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 10, padding: "6px 10px", fontFamily: "inherit", color: "#171b1f", background: "#fff" }} />
+          style={{ fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "6px 10px", fontFamily: "inherit", color: CLR.ink, background: "#fff" }} />
       </label>
-      <div style={{ fontSize: 13, fontWeight: 800, margin: "16px 0 8px" }}>{athletes.length > 1 ? "Sportifs et objectif de chacun" : "Son objectif"} <span style={{ fontWeight: 600, color: "#8a8f94" }}>· facultatif</span></div>
+      <div style={{ fontSize: FS.base, fontWeight: FW.heavy, margin: "16px 0 8px" }}>{athletes.length > 1 ? "Sportifs et objectif de chacun" : "Son objectif"} <span style={{ fontWeight: FW.semibold, color: CLR.muted }}>· facultatif</span></div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {athletes.map(a => {
           const on = sel.includes(a.id);
           return (
-            <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 14, border: `1.5px solid ${on ? "#d44000" : "rgba(0,0,0,.08)"}`, background: "#fff" }}>
+            <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: RADIUS.block, border: `1.5px solid ${on ? CLR.accent : "rgba(0,0,0,.08)"}`, background: "#fff" }}>
               {athletes.length > 1 && (
                 <button type="button" aria-pressed={on} aria-label={`${on ? "Retirer" : "Ajouter"} ${a.name}`} onClick={() => setSel(s => on ? s.filter(x => x !== a.id) : [...s, a.id])}
-                  style={{ width: 22, height: 22, borderRadius: 7, display: "grid", placeItems: "center", flexShrink: 0, fontSize: 13, fontWeight: 900, color: "#fff", background: on ? "#d44000" : "transparent", border: `1.5px solid ${on ? "#d44000" : "rgba(0,0,0,.22)"}`, cursor: "pointer", padding: 0 }}>{on ? "✓" : ""}</button>
+                  style={{ width: 22, height: 22, borderRadius: RADIUS.chip, display: "grid", placeItems: "center", flexShrink: 0, fontSize: FS.base, fontWeight: FW.black, color: "#fff", background: on ? CLR.accent : "transparent", border: `1.5px solid ${on ? CLR.accent : "rgba(0,0,0,.22)"}`, cursor: "pointer", padding: 0 }}>{on ? "✓" : ""}</button>
               )}
-              <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.name || "Ce sportif"}</span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: FS.lg, fontWeight: FW.heavy, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.name || "Ce sportif"}</span>
               <label style={{ display: "flex", alignItems: "center", gap: 6, opacity: on ? 1 : .4 }}>
                 <input type="text" inputMode="decimal" disabled={!on} placeholder="Objectif" value={targets[a.id] ?? ""} onChange={e => setTargets(t => ({ ...t, [a.id]: e.target.value }))}
-                  aria-label={`Objectif de ${a.name}`} style={{ width: 84, fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 10, padding: "6px 9px", fontFamily: "inherit", color: "#171b1f", background: "#faf9f7", textAlign: "right" }} />
-                {unit && <span style={{ fontSize: 13, color: "#62686e" }}>{unit}</span>}
+                  aria-label={`Objectif de ${a.name}`} style={{ width: 84, fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "6px 9px", fontFamily: "inherit", color: CLR.ink, background: CLR.surfaceAlt, textAlign: "right" }} />
+                {unit && <span style={{ fontSize: FS.base, color: CLR.text2 }}>{unit}</span>}
               </label>
             </div>
           );
         })}
       </div>
-      <div style={{ fontSize: 12.5, color: "#62686e", marginTop: 12, lineHeight: 1.45 }}>Une courte séance test (échauffement puis le test, environ 30 minutes) est ajoutée au Programme. Le résultat noté dedans met à jour la fiche.</div>
-      {err && <div role="alert" style={{ fontSize: 13, color: "#d44000", marginTop: 10 }}>{err}</div>}
+      <div style={{ fontSize: FS.base, color: CLR.text2, marginTop: 12, lineHeight: 1.45 }}>Une courte séance test (échauffement puis le test, environ 30 minutes) est ajoutée au Programme. Le résultat noté dedans met à jour la fiche.</div>
+      {err && <div role="alert" style={{ fontSize: FS.base, color: CLR.accent, marginTop: 10 }}>{err}</div>}
       <button type="button" onClick={apply} disabled={busy || !sel.length}
-        style={{ width: "100%", height: 52, marginTop: 16, borderRadius: 14, border: 0, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontFamily: "inherit", fontSize: 15.5, fontWeight: 800, cursor: "pointer", opacity: busy || !sel.length ? 0.6 : 1 }}>
+        style={{ ...buttonStyle("primary", "lg", { full: true }), marginTop: 16, opacity: busy || !sel.length ? 0.6 : 1 }}>
         {busy ? "Ajout…" : sel.length > 1 ? `Planifier pour ${sel.length} sportifs` : "Planifier le test"}
       </button>
     </BottomSheet>

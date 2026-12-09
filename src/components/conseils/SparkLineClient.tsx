@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { wellnessColor, WELLNESS_RAMP } from "@/lib/wellness";
 import type { DimensionBadge } from "@/lib/wellnessBaseline";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 const MONTH_FR = ["jan","fév","mar","avr","mai","juin","juil","aoû","sep","oct","nov","déc"];
 const DAY_FR   = ["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
@@ -263,7 +264,7 @@ export default function SparkLineClient({
     backdropFilter: "blur(10px)",
     WebkitBackdropFilter: "blur(10px)",
     border: "1px solid rgba(255,255,255,0.13)",
-    borderRadius: 12,
+    borderRadius: RADIUS.control,
     padding: "7px 12px",
     whiteSpace: "nowrap",
     boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
@@ -278,21 +279,21 @@ export default function SparkLineClient({
     <div ref={wrapRef} style={{ position: "relative" }}>
       {hover && hDate && (
         <div style={tooltipStyle}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.45)", marginBottom: 3 }}>
+          <div style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,0.45)", marginBottom: 3 }}>
             {formatDateFr(hDate)}
           </div>
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, color: sequentialFill && hVal !== null ? wellnessColor(hVal) : color }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: sequentialFill && hVal !== null ? wellnessColor(hVal) : color }}>
             {formatTooltipValue(metricType, hVal, hValRaw)}
           </div>
           {points2 && formatFormValue(hVal2Raw, hVal2 !== null && zones2 ? zone2For(zones2, hVal2).label : null) && (
-            <div style={{ fontSize: 12, fontWeight: 700, color: color2 ?? "#8a8f94", marginTop: 2 }}>
+            <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: color2 ?? CLR.muted, marginTop: 2 }}>
               {formatFormValue(hVal2Raw, hVal2 !== null && zones2 ? zone2For(zones2, hVal2).label : null)}
             </div>
           )}
           {hIdx !== null && dimensionBadgesAt?.[hIdx] && dimensionBadgesAt[hIdx]!.length > 0 && (
             <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px solid rgba(255,255,255,0.13)", display: "flex", flexDirection: "column", gap: 2 }}>
               {dimensionBadgesAt[hIdx]!.map(b => (
-                <div key={b.key} style={{ fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,0.7)", letterSpacing: "0.02em" }}>
+                <div key={b.key} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,0.7)", letterSpacing: LS.wide }}>
                   {formatDimensionBadge(b)}
                 </div>
               ))}
@@ -360,10 +361,10 @@ export default function SparkLineClient({
           <>
             <line
               x1={0} y1={toY(thresholdValue).toFixed(1)} x2={W} y2={toY(thresholdValue).toFixed(1)}
-              stroke="#d10000" strokeWidth={1} strokeDasharray="5,4" opacity={0.55}
+              stroke={CLR.alert} strokeWidth={1} strokeDasharray="5,4" opacity={0.55}
             />
             {thresholdLabel && (
-              <text x={W} y={toY(thresholdValue) - 4} textAnchor="end" fontSize={9} fontWeight={800} fill="#d10000" opacity={0.75}>
+              <text x={W} y={toY(thresholdValue) - 4} textAnchor="end" fontSize={9} fontWeight={800} fill={CLR.alert} opacity={0.75}>
                 {thresholdLabel}
               </text>
             )}
@@ -403,7 +404,7 @@ export default function SparkLineClient({
                 if (seg.length < 2) return null;
                 const forward = seg.map(p => `${p.x.toFixed(1)},${p.yTop.toFixed(1)}`).join(" L ");
                 const backward = [...seg].reverse().map(p => `${p.x.toFixed(1)},${p.yBottom.toFixed(1)}`).join(" L ");
-                return <path key={`between-${si}`} d={`M ${forward} L ${backward} Z`} fill="rgba(242,138,0,0.12)" stroke="none" />;
+                return <path key={`between-${si}`} d={`M ${forward} L ${backward} Z`} fill={alpha(CLR.warn, 0.12)} stroke="none" />;
               })}
               {segments.map((seg, si) => {
                 if (!seg.length) return null;
@@ -439,7 +440,7 @@ export default function SparkLineClient({
             if (seg.length < 2) return null;
             const ptStr = seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
             return (
-              <polyline key={`s2-${si}`} points={ptStr} fill="none" stroke={color2 ?? "#8a8f94"}
+              <polyline key={`s2-${si}`} points={ptStr} fill="none" stroke={color2 ?? CLR.muted}
                 strokeWidth={1.5} strokeDasharray="4,3" strokeLinecap="round" strokeLinejoin="round" />
             );
           })}
@@ -483,10 +484,10 @@ export default function SparkLineClient({
               position: "absolute", left: 0, top: `${(PAD_TOP / H) * 100}%`, bottom: `${(PAD_BOT / H) * 100}%`,
               width: 3, background: `linear-gradient(to top, ${WELLNESS_RAMP.map(s => s.hex).join(",")})`,
             }} />
-            <div style={{ fontFamily: "var(--font-mono), monospace", position: "absolute", left: 6, top: `${(PAD_TOP / H) * 100}%`, fontSize: 7.5, fontWeight: 700, letterSpacing: "0.04em", color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex, whiteSpace: "nowrap" as const }}>
+            <div style={{ fontFamily: FONT.mono, position: "absolute", left: 6, top: `${(PAD_TOP / H) * 100}%`, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.wide, color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex, whiteSpace: "nowrap" as const }}>
               EN FORME
             </div>
-            <div style={{ fontFamily: "var(--font-mono), monospace", position: "absolute", left: 6, bottom: `${(PAD_BOT / H) * 100}%`, fontSize: 7.5, fontWeight: 700, letterSpacing: "0.04em", color: WELLNESS_RAMP[0].hex, whiteSpace: "nowrap" as const }}>
+            <div style={{ fontFamily: FONT.mono, position: "absolute", left: 6, bottom: `${(PAD_BOT / H) * 100}%`, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.wide, color: WELLNESS_RAMP[0].hex, whiteSpace: "nowrap" as const }}>
               FATIGUÉ
             </div>
           </>
@@ -500,7 +501,7 @@ export default function SparkLineClient({
             <div key={`z1-${z.label}`} style={{
               position: "absolute", left: 6, top: `${(yTopPct + yBotPct) / 2}%`,
               transform: "translateY(-50%)",
-              fontFamily: "var(--font-mono), monospace", fontSize: 7.5, fontWeight: 700, letterSpacing: "0.04em", color: z.color,
+              fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.wide, color: z.color,
               whiteSpace: "nowrap" as const,
             }}>
               {z.label}
@@ -515,7 +516,7 @@ export default function SparkLineClient({
               position: "absolute",
               left: `calc(${(x / W) * 100}% - ${size / 2}px)`, top: `calc(${(y / H) * 100}% - ${size / 2}px)`,
               width: size, height: size, borderRadius: "50%",
-              background: "#1c1c1c", border: `${hIdx === i ? 3 : 2.5}px solid ${z.color}`,
+              background: CLR.ink, border: `${hIdx === i ? 3 : 2.5}px solid ${z.color}`,
               transition: "width .1s, height .1s",
             }} />
           );
@@ -529,7 +530,7 @@ export default function SparkLineClient({
             <div key={z.label} style={{
               position: "absolute", right: 6, top: `${(yTopPct + yBotPct) / 2}%`,
               transform: "translateY(-50%)",
-              fontFamily: "var(--font-mono), monospace", fontSize: 7.5, fontWeight: 700, letterSpacing: "0.04em", color: z.color,
+              fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.wide, color: z.color,
               textAlign: "right" as const, whiteSpace: "nowrap" as const,
             }}>
               {z.label}
@@ -546,7 +547,7 @@ export default function SparkLineClient({
               <div key={d} style={{
                 position: "absolute", bottom: 0,
                 ...(anchor === "left" ? { left: `${xPct}%` } : anchor === "right" ? { right: `${100 - xPct}%` } : { left: `${xPct}%`, transform: "translateX(-50%)" }),
-                fontSize: 9, fontWeight: 700, color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" as const,
+                fontSize: FS["3xs"], fontWeight: FW.bold, color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" as const,
               }}>
                 {weekLabels ? weekMonthLabel(d, shownI + 1) : dayLabel(d)}
               </div>

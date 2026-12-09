@@ -21,11 +21,12 @@ import { relativeZoneLabel } from "@/lib/wellnessBaseline";
 import { WELLNESS_RAMP } from "@/lib/wellness";
 import { parseAndApply } from "@/lib/loadAdjust";
 import type { Program, ProgramTemplate, Session } from "@/types";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* Écrans du parcours post-signup Elite (2026-10-17, POC https://claude.ai/artifact/HopwXw7gFnAdRLpB496JvE).
    Contenu seulement : le cadre (QuestionShell), l'état et les écritures vivent dans OnboardingFlow. */
 
-const MUTED = "#6b7177";
+const MUTED = CLR.text2;
 const LINE = "rgba(0,0,0,.10)";
 
 /* ── ob_count : la taille du groupe. ── */
@@ -48,20 +49,20 @@ const HEALTH_ROWS = [
 export function HealthStepBody({ error }: { error?: string | null }) {
   return (
     <div>
-      <div style={{ fontSize: 13, color: MUTED, lineHeight: 1.5, marginBottom: 14 }}>
-        <b style={{ color: "#171b1f" }}>Via {healthAppName()}</b> · {isAndroidApp() ? "Samsung · Pixel Watch" : "Apple Watch"} · Garmin · Whoop · Oura · Polar · Coros · Suunto
+      <div style={{ fontSize: FS.base, color: MUTED, lineHeight: 1.5, marginBottom: 14 }}>
+        <b style={{ color: CLR.ink }}>Via {healthAppName()}</b> · {isAndroidApp() ? "Samsung · Pixel Watch" : "Apple Watch"} · Garmin · Whoop · Oura · Polar · Coros · Suunto
       </div>
       {HEALTH_ROWS.map(r => (
-        <div key={r.label} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: 16, border: `1px solid ${LINE}`, background: "#fff", marginBottom: 8 }}>
-          <span style={{ width: 34, height: 34, borderRadius: 999, background: "rgba(212,64,0,.08)", color: "#d44000", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>{r.icon}</span>
+        <div key={r.label} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", borderRadius: RADIUS.block, border: `1px solid ${LINE}`, background: "#fff", marginBottom: 8 }}>
+          <span style={{ width: 34, height: 34, borderRadius: RADIUS.pill, background: alpha(CLR.accent, 0.08), color: CLR.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.xl, flexShrink: 0 }}>{r.icon}</span>
           <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <b style={{ fontSize: 15 }}>{r.label}</b>
-            <span style={{ fontSize: 13, color: MUTED }}>{r.hint}</span>
+            <b style={{ fontSize: FS.lg }}>{r.label}</b>
+            <span style={{ fontSize: FS.base, color: MUTED }}>{r.hint}</span>
           </span>
         </div>
       ))}
-      <p style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.5, marginTop: 12 }}>30 jours d&apos;historique relus : analyses dès aujourd&apos;hui. Tes données ne sont jamais revendues ni utilisées pour de la publicité.</p>
-      {error && <p style={{ fontSize: 13, color: "#b42318", marginTop: 8 }}>{error}</p>}
+      <p style={{ fontSize: FS.base, color: MUTED, lineHeight: 1.5, marginTop: 12 }}>30 jours d&apos;historique relus : analyses dès aujourd&apos;hui. Tes données ne sont jamais revendues ni utilisées pour de la publicité.</p>
+      {error && <p style={{ fontSize: FS.base, color: CLR.danger, marginTop: 8 }}>{error}</p>}
     </div>
   );
 }
@@ -89,7 +90,7 @@ function PlanningDayPreview({ s, today, planned, ring, alert, adjustPct }: {
     <DayColumn date={new Date(`${s.date}T12:00:00`)} sessions={[session]} todayStr={today} wellness={null} hideAddSession
       ringState={ring} alert={alert}
       onAddSession={() => {}} onComplete={() => {}} onEdit={() => {}} onWellness={() => {}}
-      columnStyle={{ color: "#171b1f" }}
+      columnStyle={{ color: CLR.ink }}
       renderSession={c => <WeekSessionCard key={c.id} session={c} hideActions adjustPct={adjustPct ?? null} onComplete={() => {}} onEdit={() => {}} cardStyle={{ cursor: "default" }} />} />
   );
 }
@@ -225,7 +226,7 @@ export function WeekStepBody({ sessions, program, checkinScore, acclimatation, t
                       window.setTimeout(() => {
                         const k = document.querySelector("[data-ring-knob]"), lines = cardRef.current ? Array.from(cardRef.current.querySelectorAll("[data-ex-line='changed']")) : [];
                         if (!k) return;
-                        (lines.length ? lines : cardRef.current ? [cardRef.current] : []).forEach((el, n) => window.setTimeout(() => flyToken(k, el, `${pct < 0 ? "−" : "+"}${Math.abs(Math.round(pct))} %`, pct < 0 ? "#d44000" : "#2f9e44"), n * 380));
+                        (lines.length ? lines : cardRef.current ? [cardRef.current] : []).forEach((el, n) => window.setTimeout(() => flyToken(k, el, `${pct < 0 ? "−" : "+"}${Math.abs(Math.round(pct))} %`, pct < 0 ? CLR.accent : CLR.success), n * 380));
                       }, 1050); /* au relâchement de l'essaim (retour à l'équilibre, 08/11) */
                       window.setTimeout(() => setFlash(false), 6000);
                     }
@@ -248,7 +249,7 @@ export function WeekStepBody({ sessions, program, checkinScore, acclimatation, t
                 actions={<div ref={setSlot} className="autoreg-slot" style={{ marginTop: 4 }} />} />
             </div>
             {isMd ? (
-            <div ref={cardRef} className={flash ? "tpc-line-flash" : undefined} style={{ marginTop: isMd ? 12 : 0, borderRadius: 18 }}>
+            <div ref={cardRef} className={flash ? "tpc-line-flash" : undefined} style={{ marginTop: isMd ? 12 : 0, borderRadius: RADIUS.card }}>
               {/* Comme /today : barré tant qu'il n'a pas validé, puis la séance réécrite telle quelle (avant/après
                   visible quelques secondes juste après la décision). */}
               {/* Même carte que /today (06/11, Gildas) : TodaySessionCard sans jauge, la décision est dans l'anneau. */}
@@ -260,7 +261,7 @@ export function WeekStepBody({ sessions, program, checkinScore, acclimatation, t
               <div aria-hidden style={{ height: 120 }} />
               {typeof document !== "undefined" && createPortal(<HomeSheet height={sheetH} onHeightChange={h => { sheetTouched.current = true; setSheetH(h); }} bottom="calc(84px + env(safe-area-inset-bottom, 0px))" contentKey={flash ? "flash" : "card"}>
                 <div style={{ padding: "0 14px 14px" }}>
-            <div ref={cardRef} className={flash ? "tpc-line-flash" : undefined} style={{ marginTop: isMd ? 12 : 0, borderRadius: 18 }}>
+            <div ref={cardRef} className={flash ? "tpc-line-flash" : undefined} style={{ marginTop: isMd ? 12 : 0, borderRadius: RADIUS.card }}>
               {/* Comme /today : barré tant qu'il n'a pas validé, puis la séance réécrite telle quelle (avant/après
                   visible quelques secondes juste après la décision). */}
               {/* Même carte que /today (06/11, Gildas) : TodaySessionCard sans jauge, la décision est dans l'anneau. */}
@@ -273,37 +274,37 @@ export function WeekStepBody({ sessions, program, checkinScore, acclimatation, t
           </div>
         );
       })()}
-      {!decide && <div style={{ position: "sticky", top: 0, zIndex: 5, background: "rgba(23,27,31,.82)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid rgba(255,255,255,.1)", borderRadius: 16, padding: "13px 14px", marginBottom: 18 }}>
+      {!decide && <div style={{ position: "sticky", top: 0, zIndex: 5, background: alpha(CLR.ink, 0.82), backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid rgba(255,255,255,.1)", borderRadius: RADIUS.block, padding: "13px 14px", marginBottom: 18 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 9 }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: "rgba(255,255,255,.65)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+            <div style={{ fontSize: FS.sm, fontWeight: FW.heavy, color: "rgba(255,255,255,.65)", fontFamily: FONT.mono, textTransform: "uppercase", letterSpacing: LS.wide }}>
               {checkinScore != null && !moved ? "Ta forme du jour" : "Simule ta forme"}
             </div>
-            <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.45)", marginTop: 2 }}>Glisse pour voir ta semaine bouger</div>
+            <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.45)", marginTop: 2 }}>Glisse pour voir ta semaine bouger</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 9, flexShrink: 0 }}>
-            <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#fff" }}>{relativeZoneLabel(base)}</div>
+            <div style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: "#fff" }}>{relativeZoneLabel(base)}</div>
             <WellnessRing score={base?.relativeScore ?? sim} size={50} strokeWidth={5} dark />
           </div>
         </div>
         <input type="range" min={0} max={100} value={sim} aria-label="Simule ta forme"
           onChange={e => { setSim(parseInt(e.target.value, 10)); setMoved(true); }} className="tpc-autoreg-slider"
-          style={{ width: "100%", height: 7, borderRadius: 8, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }} />
+          style={{ width: "100%", height: 7, borderRadius: RADIUS.chip, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }} />
         <style>{`
-          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
-          .tpc-autoreg-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
         `}</style>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 9.5, fontWeight: 800, color: "rgba(255,255,255,.4)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+        <div style={{ ...TYPE.eyebrowSm, display: "flex", justifyContent: "space-between", marginTop: 5, color: "rgba(255,255,255,.4)" }}>
           <span>Fatigué</span><span>Frais</span>
         </div>
-        <div style={{ marginTop: 9, fontSize: 12.5, color: "rgba(255,255,255,.9)", lineHeight: 1.45 }}>
+        <div style={{ marginTop: 9, fontSize: FS.base, color: "rgba(255,255,255,.9)", lineHeight: 1.45 }}>
           {!impacted.length ? "Aucun écart marqué : la semaine reste comme prévu." : (
             <>{impacted[0].sug!.dir === "low" ? "Alléger" : "Augmenter la charge"} recommandé {impacted.length > 1 ? "sur" : "pour"}{" "}
               {impacted.map((w, i) => <span key={w.s.id}>{i > 0 && ", "}<b>{firstName(w.s.date)}</b></span>)}.</>
           )}
         </div>
       </div>}
-      {rest.length > 0 && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.55)", marginBottom: 8 }}>{decide ? `La suite de ${subject ? "sa" : "ta"} semaine` : "Ta première semaine"}</div>}
+      {rest.length > 0 && <div style={{ ...TYPE.eyebrow, color: "rgba(255,255,255,.55)", marginBottom: 8 }}>{decide ? `La suite de ${subject ? "sa" : "ta"} semaine` : "Ta première semaine"}</div>}
       {rest.map(({ s, planned, sug }) => {
         const color = sug ? suggestionSeverityColor(sug) : null;
         const adjusted = sug ? applyAutoregDifficulty(planned, sug.reco) : planned;

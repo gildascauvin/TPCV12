@@ -1,5 +1,5 @@
 import { Skel } from "@/components/ui/Skeleton";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, RADIUS } from "@/lib/theme";
 import CurveSkeleton from "@/components/calendar/CurveSkeleton";
 
 /* Squelette du Planning sportif (2026-10-27, qualité perçue) : calqué sur le 1er rendu (01/12/2026 : courbe en tête, cartes sans anneau) de WeekClient.
@@ -18,7 +18,7 @@ const CSS = `
 
 function DayCard({ today = false }: { today?: boolean }) {
   return (
-    <div style={{ background: "#fff", border: today ? "1.5px solid #d44000" : "1px solid rgba(0,0,0,0.08)", borderRadius: 24, padding: 16, boxShadow: "0 6px 18px rgba(0,0,0,0.05)" }}>
+    <div style={{ background: "#fff", border: today ? `1.5px solid ${CLR.accent}` : "1px solid rgba(0,0,0,0.08)", borderRadius: RADIUS.card, padding: 16, boxShadow: "0 6px 18px rgba(0,0,0,0.05)" }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
           <Skel w={30} h={9} />
@@ -51,7 +51,7 @@ export default function Loading() {
 
       {/* Rangée du header : bascule de vue, semaine centrée, profil. */}
       <div style={{ position: "relative", display: "flex", alignItems: "center", padding: "14px 16px 12px" }}>
-        <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 172, height: 36, borderRadius: 999, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: 172, height: 36, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Skel dark w="62%" h={12} />
         </div>
         <div style={{ display: "flex", alignItems: "center", width: "100%", minHeight: 40 }}>

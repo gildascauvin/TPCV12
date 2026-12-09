@@ -1,5 +1,5 @@
 import { Skel } from "@/components/ui/Skeleton";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, RADIUS } from "@/lib/theme";
 
 /* Squelette de l'Accueil (2026-10-27, qualité perçue) : calqué sur le 1er rendu de TodayClient pour
    que rien ne saute à l'arrivée des données. Même fond (DARK_CARD_BG pleine page), même header
@@ -12,7 +12,7 @@ const CSS = `
 .skt-col{padding:14px 16px 0;max-width:100%;margin:0 auto}
 .skt-tabs{display:flex;gap:4px;justify-content:center;margin-bottom:16px}
 .skt-tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px 9px;border-bottom:2px solid transparent;margin-bottom:-1px}
-.skt-tab.on{border-bottom-color:#d44000}
+.skt-tab.on{border-bottom-color:${CLR.accent}}
 .skt-tab-txt{display:flex;flex-direction:column;align-items:center;gap:4px}
 .skt-mini-d{display:none}
 .skt-block{padding-top:4px}
@@ -53,7 +53,7 @@ export default function Loading() {
 
       {/* Rangée du header : capsule de date centrée, profil à droite. */}
       <div style={{ position: "relative", display: "flex", alignItems: "center", padding: "14px 16px 12px" }}>
-        <div className="skt-date" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", height: 36, borderRadius: 999, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className="skt-date" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", height: 36, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Skel dark w="55%" h={12} />
         </div>
         <div style={{ display: "flex", alignItems: "center", width: "100%", minHeight: 40 }}>
@@ -82,7 +82,7 @@ export default function Loading() {
             <div data-zoom="ring" style={{ display: "flex" }}><Skel dark w={188} h={147} r="94px 94px 40px 40px" /></div>
           </div>
           {/* Carte décision (AlertBox darkColor centrée). */}
-          <div style={{ margin: "0 0 12px", padding: "12px 16px", borderRadius: 16, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>
+          <div style={{ margin: "0 0 12px", padding: "12px 16px", borderRadius: RADIUS.block, background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", display: "flex", flexDirection: "column", alignItems: "center", gap: 9 }}>
             <Skel dark w="48%" h={15} />
             <Skel dark w="86%" h={12} />
             <Skel dark w="64%" h={12} />
@@ -95,7 +95,7 @@ export default function Loading() {
 
           {/* Desktop : séance du jour sous la carte, après le filet. */}
           <div className="skt-desk" style={{ marginTop: 16, borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 16 }}>
-            <div style={{ background: "#fff", borderRadius: 24, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ background: "#fff", borderRadius: RADIUS.card, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                 <Skel w="45%" h={18} />
                 <Skel w={64} h={20} r={999} />
@@ -110,9 +110,9 @@ export default function Loading() {
       {/* Mobile : feuille du bas repliée (HomeSheet), nom de la séance visible. */}
       <div className="skt-sheet" style={{ position: "fixed", left: 0, right: 0, bottom: 0, height: 180, zIndex: 40, background: "#fff", borderRadius: "24px 24px 0 0", boxShadow: "0 -18px 44px rgba(0,0,0,.45)", overflow: "hidden" }}>
         <div style={{ height: 28, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ width: 42, height: 5, borderRadius: 999, background: "rgba(0,0,0,.18)" }} />
+          <span style={{ width: 42, height: 5, borderRadius: RADIUS.pill, background: "rgba(0,0,0,.18)" }} />
         </div>
-        <div style={{ margin: "0 14px", background: "#fff", borderRadius: 24, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ margin: "0 14px", background: "#fff", borderRadius: RADIUS.card, padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
             <Skel w="50%" h={18} />
             <Skel w={64} h={20} r={999} />

@@ -5,10 +5,11 @@ import { CR10_LABELS } from "@/components/ui/ScaleBars";
 import RpeInsightLine from "@/components/sessions/RpeInsightLine";
 import PointFormeRing from "@/components/wellness/PointFormeRing";
 import { rpeInsight, type RpeInsight } from "@/lib/rpeInsight";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, RADIUS, GRAD, SHADOW, alpha } from "@/lib/theme";
 import { sessionLoad } from "@/lib/sessionLoad";
 import type { CoachSession } from "@/types";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
+import { buttonStyle } from "@/components/ui/Button";
 
 interface Props {
   session: CoachSession;
@@ -45,8 +46,8 @@ export default function CoachCompleteModal({ session, athleteName, onSave, onClo
   const L = rpe == null ? null : sessionLoad(rpe, duration);
   const loadFill = L ? L.fill : null;
   const loadLine = (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, height: 22, marginTop: 10, fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.75)", opacity: loadFill == null ? 0 : 1, transition: "opacity .3s" }}>
-      <span aria-hidden style={{ width: 16, height: 4, borderRadius: 2, background: "#ff7a33" }} />
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, height: 22, marginTop: 10, fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.75)", opacity: loadFill == null ? 0 : 1, transition: "opacity .3s" }}>
+      <span aria-hidden style={{ width: 16, height: 4, borderRadius: RADIUS.chip, background: CLR.accentBright }} />
       Charge de la séance{L ? <b style={{ color: "#fff" }}>{L.word.toLowerCase()}</b> : null}
     </div>
   );
@@ -54,7 +55,7 @@ export default function CoachCompleteModal({ session, athleteName, onSave, onClo
   /* « Valider » dans la feuille blanche, sous la réglette de durée (06/11). */
   const validateBtn = (
     <button onClick={handleSave} disabled={saving || rpe == null}
-              style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(212,64,0,0.20)", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 14px 28px rgba(212,64,0,0.25)", fontFamily: "inherit", opacity: rpe == null ? 0.45 : 1 }}>
+              style={{ ...buttonStyle("primary", "lg", { full: true }), opacity: rpe == null ? 0.45 : 1 }}>
               {saving ? <span aria-label="Enregistrement" style={{ width: 16, height: 16, border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%", display: "inline-block", animation: "spinBtn 0.7s linear infinite" }} /> : `Valider ${fmtMin(duration)}`}
             </button>
   );
@@ -64,13 +65,13 @@ export default function CoachCompleteModal({ session, athleteName, onSave, onClo
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12, minHeight: 34 }}>
           {stage === 1 && (
             <button onClick={() => setStage(0)} aria-label="Retour"
-              style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", cursor: "pointer", fontSize: 16, flexShrink: 0, display: "grid", placeItems: "center" }}>←</button>
+              style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", cursor: "pointer", fontSize: FS.xl, flexShrink: 0, display: "grid", placeItems: "center" }}>←</button>
           )}
-          <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.8)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{session.name} · {athleteName}</div>
-          <button onClick={close} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: 14, fontWeight: 700, padding: "6px 2px", fontFamily: "inherit", flexShrink: 0 }}>Annuler</button>
+          <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.8)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{session.name} · {athleteName}</div>
+          <button onClick={close} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: FS.md, fontWeight: FW.bold, padding: "6px 2px", fontFamily: "inherit", flexShrink: 0 }}>Annuler</button>
         </div>
         <div style={{ display: "flex", gap: 3, marginBottom: 22 }}>
-          {[0, 1].map(i => <div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= stage ? "#fff" : "rgba(255,255,255,.14)", transition: "background 0.3s" }} />)}
+          {[0, 1].map(i => <div key={i} style={{ flex: 1, height: 3, borderRadius: RADIUS.chip, background: i <= stage ? "#fff" : "rgba(255,255,255,.14)", transition: "background 0.3s" }} />)}
         </div>
 
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", paddingBottom: 24 }}>

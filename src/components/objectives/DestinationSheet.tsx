@@ -4,6 +4,7 @@ import { lockBodyScroll } from "@/lib/scrollLock";
 import { useEffect, useRef, useState } from "react";
 import { useBreakpoint, sheetWidth, SHEET_OPEN_H } from "@/hooks/useBreakpoint";
 import { SHEET_RADIUS, SHEET_SHADOW, SheetClose, SHEET_BACKDROP } from "@/components/ui/sheetFrame";
+import { CLR, FS, FW, RADIUS } from "@/lib/theme";
 
 /* Feuille du bas toujours visible (P4, 29/11/2026, façon Google Maps) : repliée au-dessus de la barre
    d'onglets, tirée à SHEET_OPEN_H. Même gabarit que la feuille du bandeau (sheetWidth). Utilisée pour
@@ -149,17 +150,17 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
         position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto",
         width: sheetWidth(isMd, isLg), maxWidth: "100vw", zIndex: 2147482990,
         height: dragH !== null ? dragH : open ? SHEET_OPEN_H : collapsedH, transition: dragH !== null ? "none" : "height .35s cubic-bezier(.32,.72,0,1)",
-        borderRadius: SHEET_RADIUS, background: surface ?? (light ? "#fff" : "#151a1e"), color: light ? "#171b1f" : "#fff",
+        borderRadius: SHEET_RADIUS, background: surface ?? (light ? "#fff" : CLR.ink), color: light ? CLR.ink : "#fff",
         boxShadow: SHEET_SHADOW, display: "flex", flexDirection: "column", overflow: "hidden",
       }}>
         <div {...handle} role="button" tabIndex={0} aria-expanded={open}
           onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpenChange(!open); } }}
           style={{ flexShrink: 0, padding: open ? "8px 16px 10px" : "8px 16px 0", borderBottom: open ? `1px solid ${light ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.08)"}` : "1px solid transparent", cursor: "pointer", touchAction: "none", userSelect: "none" }}>
-          <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: 999, background: light ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.25)", margin: "2px auto 12px" }} />
+          <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: RADIUS.pill, background: light ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.25)", margin: "2px auto 12px" }} />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-            <b style={{ fontSize: 15, fontWeight: 900 }}>{title}</b>
+            <b style={{ fontSize: FS.lg, fontWeight: FW.black }}>{title}</b>
             <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <small style={{ fontSize: 12, color: light ? "#8a8f94" : "rgba(255,255,255,.6)", whiteSpace: "nowrap" }}>{open ? sub : <>{sub} ▲ · {more}</>}</small>
+              <small style={{ fontSize: FS.sm, color: light ? CLR.muted : "rgba(255,255,255,.6)", whiteSpace: "nowrap" }}>{open ? sub : <>{sub} ▲ · {more}</>}</small>
               {/* Feuille tirée : un retour visible (29/11, « il manque des retours »), en plus du tap sur l'en-tête et d'Échap. */}
               {open && (
                 <SheetClose onClose={() => onOpenChange(false)} dark={!light} floating={false} label="Replier" />

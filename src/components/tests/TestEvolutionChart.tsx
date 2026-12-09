@@ -1,4 +1,5 @@
 "use client";
+import { CLR, FS, FW } from "@/lib/theme";
 
 const MONTH_FR = ["jan", "fév", "mar", "avr", "mai", "juin", "juil", "aoû", "sep", "oct", "nov", "déc"];
 
@@ -51,26 +52,26 @@ export default function TestEvolutionChart({ points, height = 90, projectedDate 
       <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <defs>
           <linearGradient id="test-evo-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#d44000" stopOpacity=".20" />
-            <stop offset="100%" stopColor="#d44000" stopOpacity="0" />
+            <stop offset="0%" stopColor={CLR.accent} stopOpacity=".20" />
+            <stop offset="100%" stopColor={CLR.accent} stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={areaPath} fill="url(#test-evo-fill)" />
-        <path d={linePath} fill="none" stroke="#d44000" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={linePath} fill="none" stroke={CLR.accent} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
         {ghost && <>
-          <line x1={last.x} y1={last.y} x2={ghost.x} y2={ghost.y} stroke="#d44000" strokeWidth={1.5} strokeDasharray="4 4" opacity={0.55} />
-          <circle cx={ghost.x} cy={ghost.y} r={5} fill="#fff" stroke="#d44000" strokeWidth={1.5} strokeDasharray="3 2" />
+          <line x1={last.x} y1={last.y} x2={ghost.x} y2={ghost.y} stroke={CLR.accent} strokeWidth={1.5} strokeDasharray="4 4" opacity={0.55} />
+          <circle cx={ghost.x} cy={ghost.y} r={5} fill="#fff" stroke={CLR.accent} strokeWidth={1.5} strokeDasharray="3 2" />
         </>}
         {coords.map((c, i) => (
           <circle
             key={i} cx={c.x} cy={c.y}
             r={i === coords.length - 1 ? 5.5 : 3.5}
-            fill={i === coords.length - 1 ? "#d44000" : "#fff"}
-            stroke="#d44000" strokeWidth={i === coords.length - 1 ? 0 : 2}
+            fill={i === coords.length - 1 ? CLR.accent : "#fff"}
+            stroke={CLR.accent} strokeWidth={i === coords.length - 1 ? 0 : 2}
           />
         ))}
       </svg>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, color: "#b0b3b5", fontWeight: 700, marginTop: 4, padding: "0 4px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.xs, color: CLR.subtle, fontWeight: FW.bold, marginTop: 4, padding: "0 4px" }}>
         {labels.map((p, i) => labelIdx.has(i) ? <span key={i}>{formatShort(p.date)}</span> : <span key={i} />)}
       </div>
     </div>

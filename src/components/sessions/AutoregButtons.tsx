@@ -16,6 +16,7 @@ import DecisionGauge from "@/components/sessions/DecisionGauge";
 import { saveDecisionRecord, decisionSummary, type AutoregDecisionRecord, type DecisionViewer } from "@/lib/autoregDecisionRecord";
 import type { RingBreath } from "@/lib/ringAmbience";
 import DecisionRing, { type RingLegend } from "@/components/sessions/DecisionRing";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 // pct <-> difficulté (1-10) — vue/entrée de la jauge, jamais un nouvel axe de calcul : `selectedPct`
 // reste la seule source de vérité (voir plus bas), ces 2 fonctions ne font que le traduire pour
@@ -153,7 +154,7 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
   const hasSuggestion = dir !== undefined;
   // Neutre (ni rouge "Alléger" ni vert "Surcharger") en mode libre — il n'y a pas de recommandation
   // à teinter, seul le curseur (cursorDir, plus bas) dira une direction une fois dragué.
-  const tint = dir === "low" ? "#8a2d00" : dir === "high" ? "#166534" : (light ? "rgba(23,27,31,.5)" : "rgba(255,255,255,.5)"); // même palette que AlertBox
+  const tint = dir === "low" ? CLR.accentDeep : dir === "high" ? "#166534" : (light ? alpha(CLR.ink, 0.5) : "rgba(255,255,255,.5)"); // même palette que AlertBox
   const [mode, setMode] = useState<"active" | "decided">("active");
   // 3e itération (2026-09) — le curseur démarre à la difficulté PRÉVUE d'origine (pct=0), donc EN
   // DEHORS de la zone conseillée par construction (c'est justement ce décalage qui a déclenché la
@@ -402,12 +403,12 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
      jauge reste affichée (annuler quoi — la décision, la saisie ?), alors que l'action est très
      précisément un retour à la séance telle qu'elle était planifiée. */
   const decidedStrip = (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, background: light ? "rgba(0,0,0,.04)" : "rgba(255,255,255,.08)", border: `1px solid ${light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.12)"}`, borderRadius: 12, padding: "8px 11px" }}>
-      <div style={{ width: 18, height: 18, borderRadius: "50%", background: "#2a8045", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 900, flexShrink: 0 }}>✓</div>
-      <div style={{ flex: 1, fontSize: 12, fontWeight: 700, color: light ? "rgba(0,0,0,.75)" : "rgba(255,255,255,.9)", minWidth: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, background: light ? "rgba(0,0,0,.04)" : "rgba(255,255,255,.08)", border: `1px solid ${light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.12)"}`, borderRadius: RADIUS.control, padding: "8px 11px" }}>
+      <div style={{ width: 18, height: 18, borderRadius: "50%", background: CLR.successDeep, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["2xs"], fontWeight: FW.black, flexShrink: 0 }}>✓</div>
+      <div style={{ flex: 1, fontSize: FS.sm, fontWeight: FW.bold, color: light ? "rgba(0,0,0,.75)" : "rgba(255,255,255,.9)", minWidth: 0 }}>
         {(record && decisionSummary(record, viewer)) || (decidedPct !== null ? "Ajustement appliqué." : "Séance prévue maintenue.")}
       </div>
-      <button onClick={undo} disabled={undoing} style={{ background: "none", border: "none", color: light ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.5)", fontSize: 11, fontWeight: 700, cursor: undoing ? "default" : "pointer", opacity: undoing ? 0.6 : 1, flexShrink: 0, whiteSpace: "nowrap" }}>
+      <button onClick={undo} disabled={undoing} style={{ background: "none", border: "none", color: light ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.5)", fontSize: FS.xs, fontWeight: FW.bold, cursor: undoing ? "default" : "pointer", opacity: undoing ? 0.6 : 1, flexShrink: 0, whiteSpace: "nowrap" }}>
         {undoing ? "..." : "↩ Séance prévue"}
       </button>
     </div>
@@ -426,11 +427,11 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
         const detail = nl === -1 ? null : advice.slice(nl + 1);
         return (
           <div style={{ marginBottom: 9 }}>
-            <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, color: light ? tint : "#fff", marginBottom: detail ? 5 : 0 }}>
+            <div style={{ fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.2, color: light ? tint : "#fff", marginBottom: detail ? 5 : 0 }}>
               {headline}
             </div>
             {detail && (
-              <div style={{ fontSize: 11, fontWeight: 500, lineHeight: 1.45, color: light ? tint : "#fff", opacity: light ? 1 : 0.85 }}>
+              <div style={{ fontSize: FS.xs, fontWeight: FW.semibold, lineHeight: 1.45, color: light ? tint : "#fff", opacity: light ? 1 : 0.85 }}>
                 {detail}
               </div>
             )}
@@ -480,12 +481,12 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
               {!free && <button
                 onClick={maintenir}
                 style={light
-                  ? { flex: shape === "ring" ? "none" : 1, border: "1px solid rgba(0,0,0,.14)", background: "rgba(255,255,255,.6)", color: tint, borderRadius: 12, padding: shape === "ring" ? "9px 16px" : 9, fontSize: 12, fontWeight: 900, cursor: "pointer" }
-                  : { flex: shape === "ring" ? "none" : 1, border: "1px solid rgba(255,255,255,.15)", background: "rgba(255,255,255,.12)", color: "#fff", borderRadius: 12, padding: shape === "ring" ? "9px 16px" : 9, fontSize: 12, fontWeight: 900, cursor: "pointer" }}
+                  ? { flex: shape === "ring" ? "none" : 1, border: "1px solid rgba(0,0,0,.14)", background: "rgba(255,255,255,.6)", color: tint, borderRadius: RADIUS.control, padding: shape === "ring" ? "9px 16px" : 9, fontSize: FS.sm, fontWeight: FW.black, cursor: "pointer" }
+                  : { flex: shape === "ring" ? "none" : 1, border: "1px solid rgba(255,255,255,.15)", background: "rgba(255,255,255,.12)", color: "#fff", borderRadius: RADIUS.control, padding: shape === "ring" ? "9px 16px" : 9, fontSize: FS.sm, fontWeight: FW.black, cursor: "pointer" }}
               >
                 → Maintenir
               </button>}
-              <button onClick={apply} disabled={applying} style={{ flex: shape === "ring" ? "none" : 2, background: severityColor ?? "#E8571A", color: "#fff", border: "none", borderRadius: 12, padding: shape === "ring" ? "9px 18px" : 9, fontSize: 12, fontWeight: 900, cursor: applying ? "default" : "pointer", opacity: applying ? 0.7 : 1 }}>
+              <button onClick={apply} disabled={applying} style={{ flex: shape === "ring" ? "none" : 2, background: severityColor ?? "#E8571A", color: "#fff", border: "none", borderRadius: RADIUS.control, padding: shape === "ring" ? "9px 18px" : 9, fontSize: FS.sm, fontWeight: FW.black, cursor: applying ? "default" : "pointer", opacity: applying ? 0.7 : 1 }}>
                 {applying ? "..." : inZone || free ? "Appliquer →" : autoregCtaLabel(cursorDir)}
               </button>
             </div>

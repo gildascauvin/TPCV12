@@ -20,6 +20,8 @@ import { defById } from "@/lib/objectives";
 export const FOLLOW_OBJECTIVE = "tpc:follow-objective";
 import { useSheetDismiss } from "@/hooks/useSheetDismiss";
 import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
+import { CLR, FS, FW, LS, RADIUS, GRAD, FONT } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 export function notifyFollowObjective(metric: string, weeks: number) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(FOLLOW_OBJECTIVE, { detail: { metric, weeks } }));
@@ -111,28 +113,28 @@ export default function FollowProgramObjectives() {
   }
 
   const toggle = (m: string) => setPicked(p => full ? [m] : p.includes(m) ? p.filter(x => x !== m) : p.length >= offer.slots ? p : [...p, m]);
-  const box = (on: boolean, round = false): React.CSSProperties => ({ width: 24, height: 24, borderRadius: round ? "50%" : 8, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 900, background: on ? "#171b1f" : "#fff", color: "#fff", border: on ? "none" : "2px solid rgba(0,0,0,.2)" });
-  const rowStyle = (disabled = false): React.CSSProperties => ({ display: "grid", gridTemplateColumns: "26px 1fr", gap: 12, alignItems: "center", textAlign: "left", padding: "12px 0", border: 0, borderTop: "1px solid rgba(0,0,0,.07)", background: "none", cursor: disabled ? "default" : "pointer", fontFamily: "inherit", color: "#171b1f", opacity: disabled ? 0.45 : 1, width: "100%" });
+  const box = (on: boolean, round = false): React.CSSProperties => ({ width: 24, height: 24, borderRadius: round ? "50%" : RADIUS.chip, display: "grid", placeItems: "center", fontSize: FS.base, fontWeight: FW.black, background: on ? CLR.ink : "#fff", color: "#fff", border: on ? "none" : "2px solid rgba(0,0,0,.2)" });
+  const rowStyle = (disabled = false): React.CSSProperties => ({ display: "grid", gridTemplateColumns: "26px 1fr", gap: 12, alignItems: "center", textAlign: "left", padding: "12px 0", border: 0, borderTop: "1px solid rgba(0,0,0,.07)", background: "none", cursor: disabled ? "default" : "pointer", fontFamily: "inherit", color: CLR.ink, opacity: disabled ? 0.45 : 1, width: "100%" });
 
   return createPortal(
     <>
       <div onClick={close} style={{ position: "fixed", inset: 0, zIndex: 2147483090, background: SHEET_BACKDROP }} />
       <div role="dialog" aria-modal="true" aria-label="Suivre des objectifs" style={{
         position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483100, width: SHEET_NARROW, boxSizing: "border-box",
-        maxHeight: "88dvh", overflowY: "auto", background: "#fff", color: "#171b1f", borderRadius: SHEET_RADIUS,
+        maxHeight: "88dvh", overflowY: "auto", background: "#fff", color: CLR.ink, borderRadius: SHEET_RADIUS,
         padding: "0 22px calc(22px + env(safe-area-inset-bottom, 0px))", boxShadow: SHEET_SHADOW, animation: SHEET_IN, ...sheetDrag.style,
       }} ref={sheetDrag.contentRef}>
         <SheetGrip handle={sheetDrag.handle} />
         <SheetClose onClose={close} />
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, paddingRight: 36 }}>
+        <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.2, paddingRight: 36 }}>
           {full ? "Tu suis déjà 3 objectifs" : offer.name ? "Les objectifs qu'il travaille" : "Suivre cet objectif"}
         </div>
-        <div style={{ fontSize: 13.5, color: "#62686e", marginTop: 6, lineHeight: 1.45 }}>
+        <div style={{ fontSize: FS.md, color: CLR.text2, marginTop: 6, lineHeight: 1.45 }}>
           {full ? "Choisis le nouvel objectif, puis celui qu'il remplace. L'historique de l'ancien reste dans sa fiche."
             : offer.name ? <>{offer.name} les travaille. Tes séances les feront avancer, tu verras où tu en es dans l&apos;onglet Objectifs.</> : "Tes séances le feront avancer, tu verras où tu en es dans l'onglet Objectifs."}
         </div>
         <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
-          {full && <div style={{ fontSize: 12, fontWeight: 700, color: "#8a8f94", marginBottom: 2 }}>Nouvel objectif</div>}
+          {full && <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.muted, marginBottom: 2 }}>Nouvel objectif</div>}
           {offer.items.map(it => {
             const on = picked.includes(it.metric);
             const disabled = !full && !on && picked.length >= offer.slots;
@@ -140,31 +142,31 @@ export default function FollowProgramObjectives() {
               <button key={it.metric} type="button" onClick={() => toggle(it.metric)} disabled={disabled} aria-pressed={on} style={rowStyle(disabled)}>
                 <span style={box(on, full)}>{on ? "✓" : ""}</span>
                 <span>
-                  <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>{it.label}</span>
-                  <span style={{ display: "block", fontSize: 12.5, color: "#62686e", marginTop: 2 }}>{it.line ? `${it.line} · ` : ""}d&apos;ici le {fmt(deadline)}</span>
+                  <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.heavy }}>{it.label}</span>
+                  <span style={{ display: "block", fontSize: FS.base, color: CLR.text2, marginTop: 2 }}>{it.line ? `${it.line} · ` : ""}d&apos;ici le {fmt(deadline)}</span>
                 </span>
               </button>
             );
           })}
           {full && (
             <>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#8a8f94", margin: "14px 0 2px" }}>Il remplace</div>
+              <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.muted, margin: "14px 0 2px" }}>Il remplace</div>
               {offer.followed.map(id => (
                 <button key={id} type="button" onClick={() => setDrop(id)} aria-pressed={drop === id} style={rowStyle()}>
                   <span style={box(drop === id, true)}>{drop === id ? "✓" : ""}</span>
-                  <span style={{ fontSize: 15, fontWeight: 800 }}>{labelOf(id)}</span>
+                  <span style={{ fontSize: FS.lg, fontWeight: FW.heavy }}>{labelOf(id)}</span>
                 </button>
               ))}
             </>
           )}
         </div>
-        {!full && offer.slots < offer.items.length && <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 6 }}>Jusqu&apos;à 3 objectifs : il te reste {offer.slots} place{offer.slots > 1 ? "s" : ""}.</div>}
-        {err && <div role="alert" style={{ fontSize: 13, color: "#d44000", marginTop: 8 }}>{err}</div>}
+        {!full && offer.slots < offer.items.length && <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 6 }}>Jusqu&apos;à 3 objectifs : il te reste {offer.slots} place{offer.slots > 1 ? "s" : ""}.</div>}
+        {err && <div role="alert" style={{ fontSize: FS.base, color: CLR.accent, marginTop: 8 }}>{err}</div>}
         <button type="button" onClick={follow} disabled={saving || (full && !drop)}
-          style={{ width: "100%", height: 52, marginTop: 16, borderRadius: 14, border: 0, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontFamily: "inherit", fontSize: 15.5, fontWeight: 800, cursor: "pointer", opacity: saving || (full && !drop) ? 0.55 : 1 }}>
+          style={{ ...buttonStyle("primary", "lg", { full: true }), marginTop: 16, opacity: saving || (full && !drop) ? 0.55 : 1 }}>
           {saving ? "Enregistrement…" : full ? "Remplacer" : picked.length ? `Suivre ${picked.length > 1 ? `ces ${picked.length} objectifs` : "cet objectif"}` : "Continuer sans objectif"}
         </button>
-        <button type="button" onClick={close} style={{ display: "block", margin: "10px auto 0", border: 0, background: "none", color: "#62686e", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{full ? "Garder mes objectifs" : "Plus tard"}</button>
+        <button type="button" onClick={close} style={{ display: "block", margin: "10px auto 0", border: 0, background: "none", color: CLR.text2, fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}>{full ? "Garder mes objectifs" : "Plus tard"}</button>
       </div>
     </>,
     document.body,

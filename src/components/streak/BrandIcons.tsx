@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { RewardKey } from "@/lib/streak";
+import { CLR } from "@/lib/theme";
 
 /* Icônes de la série dans la charte du logo (24/11/2026, Gildas : « plutôt la charte du logo ») :
    traits épais à bouts ronds, piste grise, segment au dégradé du logo (#ffb5a7 → #d44000), curseur
@@ -13,13 +14,13 @@ function Defs({ id }: { id: string }) {
   return (
     <defs>
       <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="20" y2="18">
-        <stop offset="0" stopColor="#ffb5a7" />
-        <stop offset="1" stopColor="#d44000" />
+        <stop offset="0" stopColor={CLR.dangerPale} />
+        <stop offset="1" stopColor={CLR.accent} />
       </linearGradient>
     </defs>
   );
 }
-const Knob = ({ x, y, r = 2.7 }: { x: number; y: number; r?: number }) => <circle cx={x} cy={y} r={r} fill="#18181b" stroke="#fff" strokeWidth={1.4} />;
+const Knob = ({ x, y, r = 2.7 }: { x: number; y: number; r?: number }) => <circle cx={x} cy={y} r={r} fill={CLR.ink} stroke="#fff" strokeWidth={1.4} />;
 
 export function RewardGlyph({ k, size = 24, on = true }: { k: RewardKey; size?: number; on?: boolean }) {
   const gid = `bi${useId().replace(/:/g, "")}`;
@@ -66,6 +67,6 @@ export function DayGlyph({ kind, size = 18 }: { kind: "session" | "rest" | "save
   );
 }
 
-export function Chevron({ size = 16, color = "#ff8a55" }: { size?: number; color?: string }) {
+export function Chevron({ size = 16, color = CLR.accentLight }: { size?: number; color?: string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }

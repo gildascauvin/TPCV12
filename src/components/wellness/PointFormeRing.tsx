@@ -6,6 +6,7 @@ import { hapticTick } from "@/lib/native";
 import { gaugeLock, gaugeTick } from "@/lib/gaugeSound";
 import { mixLab, recupColor, chargeColor } from "@/lib/ringColors";
 import { flyToken } from "@/lib/flyToken";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 export { mixLab };
 
 /* Point forme, version B (2026-11-06, POC https://claude.ai/artifact/736H2ey2Cr6YHaRcnpeSjZ, section 0 ter) :
@@ -33,8 +34,8 @@ function arc(r: number, from: number, to: number) {
 /* Récup en bleu (point forme), charge en orange (fin de séance), comme les onglets. */
 export type RingPalette = "recup" | "charge";
 const PAL = {
-  recup: { c0: "#2a3c44", c1: "#8cc3d4", score: (f: number) => mixLab("#d2e6ea", "#2f6d8f", f), tint: "235,243,255", glow: "rgba(170,205,255,.85)" },
-  charge: { c0: "#3a2418", c1: "#ff7a33", score: (f: number) => mixLab("#f7d9c6", "#d44000", f), tint: "250,175,130", glow: "rgba(255,160,110,.85)" },
+  recup: { c0: "#2a3c44", c1: "#8cc3d4", score: (f: number) => mixLab(CLR.line, "#2f6d8f", f), tint: "235,243,255", glow: alpha(CLR.infoLight, 0.85) },
+  charge: { c0: "#3a2418", c1: CLR.accentBright, score: (f: number) => mixLab("#f7d9c6", CLR.accent, f), tint: "250,175,130", glow: "rgba(255,160,110,.85)" },
 };
 
 /* `final` 0..1 : la piste de réponse s'efface, la piste du score s'épaissit et vient sur l'arc. */
@@ -42,7 +43,7 @@ function ringSvg(f: number | null, score: number | null, final: number, dim: boo
   const P = PAL[palette], ANS = P, recupCol = P.score;
   const op = (dim ? 0.3 : 1) * (1 - final);
   const GW = SW;
-  let s = `<g opacity="${op.toFixed(2)}"><path d="${arc(R, A0, A1)}" fill="none" stroke="#1d2226" stroke-width="${GW}" stroke-linecap="round"/>`;
+  let s = `<g opacity="${op.toFixed(2)}"><path d="${arc(R, A0, A1)}" fill="none" stroke="${CLR.ink}" stroke-width="${GW}" stroke-linecap="round"/>`;
   for (let t = 0; t < ticks; t++) {
     const u = t / (ticks - 1), a = A0 + (A1 - A0) * u, [ax, ay] = polar(R - SW * 0.5 - 5, a), [bx, by] = polar(R - SW * 0.5 - 10, a);
     s += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${f != null && u <= f + 0.001 ? "rgba(255,255,255,.6)" : "rgba(255,255,255,.18)"}" stroke-width="2" stroke-linecap="round"/>`;
@@ -51,7 +52,7 @@ function ringSvg(f: number | null, score: number | null, final: number, dim: boo
     const end = A0 + (A1 - A0) * f;
     if (f > 0.003) for (let i = 0; i < 28; i++) s += `<path d="${arc(R, A0 + ((end - A0) * i) / 28, A0 + ((end - A0) * (i + 1.02)) / 28)}" fill="none" stroke="${mixLab(ANS.c0, ANS.c1, ((i + 0.5) / 28) * f)}" stroke-width="${GW}"/>`;
     const [sx, sy] = polar(R, A0), [mx, my] = polar(R, end), k = SW / 16;
-    s += `<circle cx="${sx}" cy="${sy}" r="${GW / 2}" fill="${ANS.c0}"/><g transform="translate(${mx.toFixed(2)} ${my.toFixed(2)}) scale(${k.toFixed(2)})"><circle r="12.5" fill="rgba(255,255,255,.14)"/><circle r="9.5" fill="#18181b" stroke="rgba(255,255,255,.9)" stroke-width="1.5"/>${[-3, 0, 3].map(d => `<line x1="-3.5" x2="3.5" y1="${d}" y2="${d}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`).join("")}</g>`;
+    s += `<circle cx="${sx}" cy="${sy}" r="${GW / 2}" fill="${ANS.c0}"/><g transform="translate(${mx.toFixed(2)} ${my.toFixed(2)}) scale(${k.toFixed(2)})"><circle r="12.5" fill="rgba(255,255,255,.14)"/><circle r="9.5" fill="${CLR.ink}" stroke="rgba(255,255,255,.9)" stroke-width="1.5"/>${[-3, 0, 3].map(d => `<line x1="-3.5" x2="3.5" y1="${d}" y2="${d}" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`).join("")}</g>`;
   }
   const tR = TR + (R - TR) * final, tW = TW + (GW - TW) * final;
   s += `</g><path d="${arc(tR, A0, A1)}" fill="none" stroke="rgba(255,255,255,${(0.09 + 0.05 * final).toFixed(2)})" stroke-width="${tW.toFixed(1)}" stroke-linecap="round"/>`;
@@ -59,7 +60,7 @@ function ringSvg(f: number | null, score: number | null, final: number, dim: boo
     const e = A0 + ((A1 - A0) * Math.max(0, Math.min(100, score))) / 100;
     for (let i = 0; i < 28; i++) s += `<path d="${arc(tR, A0 + ((e - A0) * i) / 28, A0 + ((e - A0) * (i + 1.03)) / 28)}" fill="none" stroke="${recupCol(0.25 + (((i + 0.5) / 28) * (e - A0)) / (A1 - A0) * 0.75)}" stroke-width="${tW.toFixed(1)}"/>`;
     const [sx, sy] = polar(tR, A0), [ex, ey] = polar(tR, e);
-    s += `<circle cx="${sx}" cy="${sy}" r="${(tW / 2).toFixed(1)}" fill="${recupCol(0.25)}"/><circle cx="${ex}" cy="${ey}" r="${(tW / 2 + 1.6 * (1 - final)).toFixed(1)}" fill="${recupCol(0.25 + 0.75 * (e - A0) / (A1 - A0))}" stroke="#070a0d" stroke-width="${(1.5 * (1 - final)).toFixed(1)}"/>`;
+    s += `<circle cx="${sx}" cy="${sy}" r="${(tW / 2).toFixed(1)}" fill="${recupCol(0.25)}"/><circle cx="${ex}" cy="${ey}" r="${(tW / 2 + 1.6 * (1 - final)).toFixed(1)}" fill="${recupCol(0.25 + 0.75 * (e - A0) / (A1 - A0))}" stroke="${CLR.night}" stroke-width="${(1.5 * (1 - final)).toFixed(1)}"/>`;
   }
   /* Trait « TA NORME » sur l'arc (récup), comme le POC : la norme se lit sans couleur. */
   if (norm != null) {
@@ -237,11 +238,11 @@ export default function PointFormeRing({ value, min = MIN, max = MAX, ticks = 10
           window.setTimeout(() => {
             const s0 = startScore.current, s1 = scoreNow.current;
             const txt = s1 == null ? "" : s0 == null ? `${Math.round(s1)}` : Math.round(s1 - s0) === 0 ? "=" : `${s1 > s0 ? "+" : "−"}${Math.abs(Math.round(s1 - s0))}`;
-            if (txt && centerRef.current) flyToken(from, centerRef.current, txt, palette === "charge" ? "#d44000" : "#3f7f9a", "center");
+            if (txt && centerRef.current) flyToken(from, centerRef.current, txt, palette === "charge" ? CLR.accent : "#3f7f9a", "center");
           }, 30);
         } else {
           const txt = wordOf ? wordOf(cur.current) : labels?.[cur.current];
-          if (txt) flyToken(from, centerRef.current, txt, palette === "charge" ? "#d44000" : "#3f7f9a", "center");
+          if (txt) flyToken(from, centerRef.current, txt, palette === "charge" ? CLR.accent : "#3f7f9a", "center");
         }
       }
     }
@@ -281,21 +282,21 @@ export default function PointFormeRing({ value, min = MIN, max = MAX, ticks = 10
         <canvas ref={cvRef} aria-hidden style={{ position: "absolute", left: "-12%", top: "-12%", width: "124%", height: "124%", pointerEvents: "none", zIndex: 2 }} />
         <div style={{ position: "relative", zIndex: 1 }} dangerouslySetInnerHTML={{ __html: ringSvg(f, score, fin, !labels && !wordOf && !final, palette, ticks) }} />
         <div ref={centerRef} style={{ position: "absolute", left: 0, right: 0, top: `${centerY}%`, transform: "translateY(-50%)", zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", pointerEvents: "none" }}>
-          <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.55)", marginBottom: 4, maxWidth: "60%" }}>{centerScore ? centerScore.label : kicker}</span>
+          <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.55)", marginBottom: 4, maxWidth: "60%" }}>{centerScore ? centerScore.label : kicker}</span>
           {/* Le score reste au centre en fin de questions (17/11, Gildas : « Ce qui revient dans ta semaine »). */}
           {centerScore ? (
-            <strong style={{ fontFamily: "var(--font-mono), monospace", fontSize: 40, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1, color: "#fff" }}>{centerScore.value == null ? "–" : Math.round(centerScore.value)}</strong>
+            <strong style={{ fontFamily: FONT.mono, fontSize: FS.d1, fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1, color: "#fff" }}>{centerScore.value == null ? "–" : Math.round(centerScore.value)}</strong>
           ) : final ? (
-            <strong style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.05 }}>{placeholder}</strong>
+            <strong style={{ fontSize: FS["5xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1.05 }}>{placeholder}</strong>
           ) : word ? (
-            <strong style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.05, maxWidth: "64%", textWrap: "balance" } as React.CSSProperties}>{word}</strong>
+            <strong style={{ fontSize: FS["5xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1.05, maxWidth: "64%", textWrap: "balance" } as React.CSSProperties}>{word}</strong>
           ) : (
-            <span style={{ fontSize: 14, fontWeight: 600, color: "rgba(255,255,255,.55)", maxWidth: "60%" }}>{sheetOn ? "–" : placeholder}</span>
+            <span style={{ fontSize: FS.md, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)", maxWidth: "60%" }}>{sheetOn ? "–" : placeholder}</span>
           )}
         </div>
       </div>
       {endTexts && !final && !sheetOn && (
-        <div style={{ display: "flex", justifyContent: "space-between", margin: "2px 10px 0", fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>
+        <div style={{ ...TYPE.eyebrowSm, display: "flex", justifyContent: "space-between", margin: "2px 10px 0", color: "rgba(255,255,255,.5)" }}>
           <span>{endTexts[0]}</span><span>{endTexts[1]}</span>
         </div>
       )}
@@ -349,16 +350,16 @@ function AnswerSheet({ kind, value, min, max, palette, ends, label, valueText, w
       {/* Portail : une animation (transform) d'un parent décalerait une feuille en position fixe. */}
       {typeof document !== "undefined" && createPortal(
       <div ref={boxRef} style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 2147483101, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
-        <div style={{ width: "100%", maxWidth: 440, background: "#fff", color: "#171b1f", borderRadius: "22px 22px 0 0", padding: "12px 20px max(16px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", pointerEvents: "auto", boxSizing: "border-box" }}>
-          <div style={{ width: 36, height: 4, borderRadius: 9, background: "rgba(0,0,0,.14)", margin: "0 auto 10px" }} />
-          {title && <div style={{ fontSize: 25, fontWeight: 900, lineHeight: 1.12, letterSpacing: "-0.02em", textWrap: "balance" } as React.CSSProperties}>{title}</div>}
-          {sub && <div style={{ fontSize: 15, lineHeight: 1.4, color: "#6b7076", marginTop: 4 }}>{sub}</div>}
+        <div style={{ width: "100%", maxWidth: 440, background: "#fff", color: CLR.ink, borderRadius: "22px 22px 0 0", padding: "12px 20px max(16px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", pointerEvents: "auto", boxSizing: "border-box" }}>
+          <div style={{ width: 36, height: 4, borderRadius: RADIUS.control, background: "rgba(0,0,0,.14)", margin: "0 auto 10px" }} />
+          {title && <div style={{ fontSize: FS["5xl"], fontWeight: FW.black, lineHeight: 1.12, letterSpacing: LS.tight, textWrap: "balance" } as React.CSSProperties}>{title}</div>}
+          {sub && <div style={{ fontSize: FS.lg, lineHeight: 1.4, color: CLR.text2, marginTop: 4 }}>{sub}</div>}
           {/* Le mot de la réponse, qui change pendant le geste. */}
           <div style={{ textAlign: "center", marginTop: 16 }}>
-            <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#8a8f94" }}>{label}</div>
+            <div style={{ ...TYPE.eyebrow, color: CLR.muted }}>{label}</div>
             {word
-              ? <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.1, minHeight: 38 }}>{word}</div>
-              : <div style={{ fontSize: 17, fontWeight: 600, color: "#9a9ea3", minHeight: 38, paddingTop: 10, boxSizing: "border-box" }}>Touche ou glisse</div>}
+              ? <div style={{ fontSize: FS["7xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1.1, minHeight: 38 }}>{word}</div>
+              : <div style={{ fontSize: FS["2xl"], fontWeight: FW.semibold, color: CLR.muted, minHeight: 38, paddingTop: 10, boxSizing: "border-box" }}>Touche ou glisse</div>}
           </div>
           <div ref={ctlRef} role="slider" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={sel ?? undefined} aria-valuetext={valueText}
             {...handlers}
@@ -367,18 +368,18 @@ function AnswerSheet({ kind, value, min, max, palette, ends, label, valueText, w
               <div style={{ display: "flex", gap: 5, height: 48 }}>
                 {Array.from({ length: n }, (_, i) => {
                   const v = min + i, on = sel != null && v <= sel;
-                  return <span key={v} data-answer-sel={v === sel ? "" : undefined} style={{ flex: 1, borderRadius: 8, background: on ? col(i / (n - 1)) : "#ebe9e4", boxShadow: v === sel ? "0 0 0 2px #171b1f" : undefined, transform: v === sel ? "scaleY(1.08)" : undefined, transition: "background .15s, transform .15s" }} />;
+                  return <span key={v} data-answer-sel={v === sel ? "" : undefined} style={{ flex: 1, borderRadius: RADIUS.chip, background: on ? col(i / (n - 1)) : CLR.line, boxShadow: v === sel ? `0 0 0 2px ${CLR.ink}` : undefined, transform: v === sel ? "scaleY(1.08)" : undefined, transition: "background .15s, transform .15s" }} />;
                 })}
               </div>
             ) : (
-              <div style={{ position: "relative", height: 12, borderRadius: 7, background: "#ebe9e4" }}>
-                <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(f ?? 0) * 100}%`, borderRadius: 7, background: `linear-gradient(90deg, ${col(0)}, ${col(1)})`, backgroundSize: `${100 / Math.max(f ?? 0, 0.02)}% 100%`, backgroundRepeat: "no-repeat" }} />
-                {f != null && <span style={{ position: "absolute", top: "50%", left: `${f * 100}%`, width: 26, height: 26, margin: "-13px 0 0 -13px", borderRadius: "50%", background: "#171b1f", boxShadow: "0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.25)" }} />}
+              <div style={{ position: "relative", height: 12, borderRadius: RADIUS.chip, background: CLR.line }}>
+                <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(f ?? 0) * 100}%`, borderRadius: RADIUS.chip, background: `linear-gradient(90deg, ${col(0)}, ${col(1)})`, backgroundSize: `${100 / Math.max(f ?? 0, 0.02)}% 100%`, backgroundRepeat: "no-repeat" }} />
+                {f != null && <span style={{ position: "absolute", top: "50%", left: `${f * 100}%`, width: 26, height: 26, margin: "-13px 0 0 -13px", borderRadius: "50%", background: CLR.ink, boxShadow: "0 0 0 2px #fff, 0 2px 8px rgba(0,0,0,.25)" }} />}
               </div>
             )}
           </div>
           {ends && (
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontFamily: "var(--font-mono), monospace", fontSize: 11.5, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "#8a8f94" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.bold, letterSpacing: LS.wide, textTransform: "uppercase", color: CLR.muted }}>
               <span>{ends[0]}</span><span>{ends[1]}</span>
             </div>
           )}
@@ -418,15 +419,15 @@ export function ScoreRing({ fill, big, unit, cap, cap2, palette = "recup", width
       <div style={{ position: "relative", zIndex: 1 }} dangerouslySetInnerHTML={{ __html: ringSvg(null, fill * p, 1, false, palette, 10, norm, normLabel) }} />
       <div style={{ position: "absolute", left: 0, right: 0, top: `${(CY / H) * 100}%`, transform: "translateY(-50%)", zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", pointerEvents: "none" }}>
         {typeof big === "number" ? (
-          <span style={{ fontFamily: "var(--font-display)", fontSize: 54, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: color ?? "#fff" }}>
-            {Math.round(big * p)}{unit && <span style={{ fontSize: 18, opacity: 0.6, marginLeft: 2 }}>{unit}</span>}
+          <span style={{ fontFamily: FONT.display, fontSize: FS.d3, fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: color ?? "#fff" }}>
+            {Math.round(big * p)}{unit && <span style={{ fontSize: FS["2xl"], opacity: 0.6, marginLeft: 2 }}>{unit}</span>}
           </span>
         ) : (
-          <span style={{ fontFamily: "var(--font-display)", fontSize: 34, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.05, maxWidth: "62%", color: color ?? "#fff" }}>{big}</span>
+          <span style={{ fontFamily: FONT.display, fontSize: FS["7xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.05, maxWidth: "62%", color: color ?? "#fff" }}>{big}</span>
         )}
-        {zone && <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: color ?? "#fff", marginTop: 8 }}>{zone}</span>}
-        {cap && <span style={{ fontSize: 12.5, lineHeight: 1.35, color: "rgba(255,255,255,.65)", marginTop: 6, maxWidth: "58%" }}>{cap}</span>}
-        {cap2 && <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.35, color: "#ffc8a8", marginTop: 4, maxWidth: "58%" }}>{cap2}</span>}
+        {zone && <span style={{ ...TYPE.eyebrow, color: color ?? "#fff", marginTop: 8 }}>{zone}</span>}
+        {cap && <span style={{ fontSize: FS.base, lineHeight: 1.35, color: "rgba(255,255,255,.65)", marginTop: 6, maxWidth: "58%" }}>{cap}</span>}
+        {cap2 && <span style={{ fontSize: FS.base, fontWeight: FW.bold, lineHeight: 1.35, color: CLR.accentPale, marginTop: 4, maxWidth: "58%" }}>{cap2}</span>}
       </div>
     </div>
   );
@@ -448,8 +449,8 @@ export function DifficultyCrans({ value, onChange, labels, compact = false }: { 
   return (
     <div style={{ marginBottom: compact ? 0 : 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#8a8f94" }}>Difficulté prévue</span>
-        <span style={{ fontSize: 15, fontWeight: 900, color: "#171b1f" }}>{labels[value]}</span>
+        <span style={{ ...TYPE.eyebrow, color: CLR.muted }}>Difficulté prévue</span>
+        <span style={{ fontSize: FS.lg, fontWeight: FW.black, color: CLR.ink }}>{labels[value]}</span>
       </div>
       <div ref={ref} role="slider" aria-label="Difficulté prévue" aria-valuemin={1} aria-valuemax={10} aria-valuenow={value} aria-valuetext={labels[value]} tabIndex={0}
         onKeyDown={e => { const n = e.key === "ArrowRight" ? Math.min(10, value + 1) : e.key === "ArrowLeft" ? Math.max(1, value - 1) : null; if (n != null) { e.preventDefault(); gaugeTick(n); onChange(n); } }}
@@ -460,11 +461,11 @@ export function DifficultyCrans({ value, onChange, labels, compact = false }: { 
         style={{ display: "flex", gap: compact ? 4 : 5, height: compact ? 26 : 40, touchAction: "none", cursor: "pointer", userSelect: "none", WebkitUserSelect: "none", outline: "none" }}>
         {Array.from({ length: 10 }, (_, i) => {
           const v = i + 1, on = v <= value;
-          return <span key={v} style={{ flex: 1, borderRadius: compact ? 6 : 8, background: on ? chargeColor(0.15 + 0.85 * (i / 9)) : "#ebe9e4", boxShadow: v === value ? "0 0 0 2px #171b1f" : undefined, transition: "background .15s" }} />;
+          return <span key={v} style={{ flex: 1, borderRadius: compact ? RADIUS.chip : RADIUS.chip, background: on ? chargeColor(0.15 + 0.85 * (i / 9)) : CLR.line, boxShadow: v === value ? `0 0 0 2px ${CLR.ink}` : undefined, transition: "background .15s" }} />;
         })}
       </div>
       {!compact && (
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "#8a8f94" }}>
+        <div style={{ ...TYPE.eyebrowSm, display: "flex", justifyContent: "space-between", marginTop: 6, color: CLR.muted }}>
           <span>{labels[1]}</span><span>{labels[10]}</span>
         </div>
       )}

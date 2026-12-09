@@ -7,6 +7,7 @@ import { Z_SWC, DIMENSION_KEYS, type WellnessBaselineResult, type DimensionKey }
 import { NEGATIVE_BEHAVIOR_TIPS } from "@/lib/wellness";
 import { computeAutoregSuggestion, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
+import { CLR } from "@/lib/theme";
 
 /* Carte décision unifiée /today + Coach Control + Planning (2026-09, 2e itération — remplace la
    compétition todaySug/chargeRecupSug de la 1re itération) : UN SEUL calcul, toujours contre la
@@ -26,8 +27,8 @@ import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/aut
 
 type Severity = "good" | "watch" | "alert";
 function severityOf(color: string): Severity {
-  if (color === "#d10000") return "alert";
-  if (color === "#f28a00") return "watch";
+  if (color === CLR.alert) return "alert";
+  if (color === CLR.warn) return "watch";
   return "good";
 }
 function worstOf(...sevs: Severity[]): Severity {
@@ -61,11 +62,11 @@ export function monotonyStrainFor(sessions: Pick<Session, "date" | "rpe" | "dura
    teintes que leurs équivalents actionnables (🔴↔🚨 registre alerte, 🟡↔⚠️ watch, 🟢↔🚀 bon signe) —
    jamais une couleur inventée. */
 export function decisionCardColor(icon: string): string {
-  if (icon === "🚨" || icon === "🔴") return icon === "🚨" ? "#dc2626" : "#d44000";
-  if (icon === "⚠️" || icon === "🟡") return "#f28a00";
-  if (icon === "🚀" || icon === "🟢") return "#2f9e44";
-  if (icon === "⚪") return "#8a8f94"; // pas encore de ressenti (carte avec phase) : neutre, jamais une sévérité
-  return "#d44000";
+  if (icon === "🚨" || icon === "🔴") return icon === "🚨" ? CLR.danger : CLR.accent;
+  if (icon === "⚠️" || icon === "🟡") return CLR.warn;
+  if (icon === "🚀" || icon === "🟢") return CLR.success;
+  if (icon === "⚪") return CLR.muted; // pas encore de ressenti (carte avec phase) : neutre, jamais une sévérité
+  return CLR.accent;
 }
 
 /* Ligne de contexte chronique (2026-09) — n'apparaît QUE si `chronicPenalty` a réellement pesé sur
@@ -293,7 +294,7 @@ function feltVsPlanned(rpe: number | null, planned: number | null): string {
 export function chronicPenaltyFor(sessions: Pick<Session, "date" | "rpe" | "duration" | "done">[], anchor: Date = new Date(), perspective: TrendPerspective = "athlete") {
   const { monotonyVal, strainVal } = monotonyStrainFor(sessions, anchor);
   const load42 = lastNLoadPoints(sessions, anchor, 42);
-  const emptyZone = { label: "", color: "#8a8f94", text: "" };
+  const emptyZone = { label: "", color: CLR.muted, text: "" };
   const loadZone = acwr(load42);
   const loadInfo = loadZone.value !== null ? sigDimInfo("load", loadZone.value, perspective) : emptyZone;
   const monotonyInfo = monotonyVal !== null ? sigDimInfo("monotony", monotonyVal, perspective) : emptyZone;
@@ -539,7 +540,7 @@ function withPhase(
   const fitnessTrendInfo = ff.fitness !== null ? trendDimInfo("fitness", ff.fitness, perspective) : null;
   const { monotonyVal, strainVal } = monotonyStrainFor(params.sessions, loadAnchor);
   const acwrZone = acwr(lastNLoadPoints(params.sessions, loadAnchor, 42));
-  const emptyZone = { label: "", color: "#8a8f94", text: "" };
+  const emptyZone = { label: "", color: CLR.muted, text: "" };
   const loadInfo = acwrZone.value !== null ? sigDimInfo("load", acwrZone.value, perspective) : emptyZone;
   const monotonyInfo = monotonyVal !== null ? sigDimInfo("monotony", monotonyVal, perspective) : emptyZone;
   const strainInfo = strainVal !== null ? sigDimInfo("strain", strainVal, perspective) : emptyZone;

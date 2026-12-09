@@ -37,6 +37,8 @@ const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
 import type { AthleteSignature } from "@/lib/fatigueSignature";
 import type { LastTestByAthlete, AthleteTestVerdictByAthlete } from "@/lib/testSummary";
 import type { Verdict } from "@/lib/testNorms";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Bug réel signalé par Gildas : la ring affichait `coach_athletes.wellness_score`, une colonne
    dénormalisée qui garde la dernière valeur jamais écrite pour ce sportif, sans lien garanti avec
@@ -57,13 +59,13 @@ function todayRecovery(athlete: CoachAthlete, signature: AthleteSignature): numb
 function TestBadge({ summary }: { summary: LastTestByAthlete[string] }) {
   if (!summary) return null;
   const arrow = summary.improved === true ? "↑" : summary.improved === false ? "↓" : "→";
-  const color = summary.improved === true ? "#2f9e44" : summary.improved === false ? "#d10000" : "#8a8f94";
+  const color = summary.improved === true ? CLR.success : summary.improved === false ? CLR.alert : CLR.muted;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 78 }}>
-      <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: "0.06em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "rgba(255,255,255,.45)", marginBottom: 2 }}>Dernier test</span>
-      <span style={{ fontSize: 12, fontWeight: 700, color: "#fff" }}>
+      <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)", marginBottom: 2 }}>Dernier test</span>
+      <span style={{ fontSize: FS.sm, fontWeight: FW.bold, color: "#fff" }}>
         {summary.name}{" "}
-        <span style={{ fontFamily: "var(--font-mono), monospace", color, fontWeight: 700 }}>{arrow}{summary.deltaPct !== null ? ` ${summary.deltaPct > 0 ? "+" : ""}${summary.deltaPct}%` : ""}</span>
+        <span style={{ fontFamily: FONT.mono, color, fontWeight: FW.bold }}>{arrow}{summary.deltaPct !== null ? ` ${summary.deltaPct > 0 ? "+" : ""}${summary.deltaPct}%` : ""}</span>
       </span>
     </div>
   );
@@ -80,8 +82,8 @@ function TestBadge({ summary }: { summary: LastTestByAthlete[string] }) {
 function TestVerdictBox({ verdict }: { verdict: Verdict | null | undefined }) {
   if (!verdict) return null;
   return (
-    <div style={{ marginTop: 8, padding: "9px 13px", borderRadius: 12, background: "rgba(212,64,0,.14)", border: "1px solid rgba(212,64,0,.30)", fontSize: 12.5, color: "rgba(255,255,255,.85)", lineHeight: 1.45 }}>
-      <span style={{ fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, letterSpacing: "0.04em", color: "#ff8a55", fontWeight: 800 }}>🧪 {verdict.title} — </span>{verdict.sub}
+    <div style={{ marginTop: 8, padding: "9px 13px", borderRadius: RADIUS.control, background: alpha(CLR.accent, 0.14), border: `1px solid ${alpha(CLR.accent, 0.30)}`, fontSize: FS.base, color: "rgba(255,255,255,.85)", lineHeight: 1.45 }}>
+      <span style={{ fontFamily: FONT.mono, textTransform: "uppercase" as const, letterSpacing: LS.wide, color: CLR.accentLight, fontWeight: FW.heavy }}>🧪 {verdict.title} — </span>{verdict.sub}
     </div>
   );
 }
@@ -275,16 +277,16 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
            et avec le compte déjà lisible en un coup d'œil sur la liste elle-même. Le bouton
            "+ Inviter" survit, déplacé en bas de liste (même convention que CoachClient.tsx). */}
         {athletes.length === 0 ? (
-          <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 24, padding: 28, textAlign: "center", boxShadow: "0 10px 26px rgba(0,0,0,.22)" }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>🏅</div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 8 }}>Aucun sportif encore</div>
-            <div style={{ fontSize: 14, color: "rgba(255,255,255,.55)", lineHeight: 1.5, marginBottom: 20 }}>
+          <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: 28, textAlign: "center", boxShadow: "0 10px 26px rgba(0,0,0,.22)" }}>
+            <div style={{ fontSize: FS.d1, marginBottom: 12 }}>🏅</div>
+            <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: "#fff", marginBottom: 8 }}>Aucun sportif encore</div>
+            <div style={{ fontSize: FS.md, color: "rgba(255,255,255,.55)", lineHeight: 1.5, marginBottom: 20 }}>
               Invite un sportif pour commencer à suivre sa récupération et ses séances.
             </div>
             <button
               data-tour="invite-btn"
               onClick={() => setShowInvite(true)}
-              style={{ height: 46, paddingLeft: 24, paddingRight: 24, borderRadius: 16, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: "0 10px 24px rgba(212,64,0,.24)" }}
+              style={buttonStyle("primary", "md")}
             >
               Inviter un sportif →
             </button>

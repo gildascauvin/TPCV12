@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { notificationSupport, notificationsEnabled, enableNotifications, disableNotifications, type NotifSupport } from "@/lib/notifications";
+import { CLR, FS, FW, RADIUS, FONT } from "@/lib/theme";
 
 /* Notifications dans le profil (2026-07-13, app iOS le 2026-10-14) : ON/OFF par appareil + heure du
    rappel du matin. Web push dans un navigateur, APNs dans l'app iPhone. */
@@ -36,11 +37,11 @@ export default function NotificationToggle({ role = "athlete", initialHour = 8 }
     : "Rappel du point forme chaque jour, séance ajustée à ta réponse";
 
   return (
-    <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: 24, padding: "16px 16px", marginBottom: 22 }}>
+    <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.card, padding: "16px 16px", marginBottom: 22 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 14, fontWeight: 700, color: "#171b1f" }}>🔔 Notifications</div>
-          <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 2 }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS.md, fontWeight: FW.bold, color: CLR.ink }}>🔔 Notifications</div>
+          <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>
             {support === null && "Vérification…"}
             {support === "unsupported" && "Non disponible sur cet appareil"}
             {support === "install-needed" && "Ajoute ThePerfClub à ton écran d'accueil pour les activer"}
@@ -53,8 +54,8 @@ export default function NotificationToggle({ role = "athlete", initialHour = 8 }
             disabled={busy}
             aria-label="Activer ou désactiver les notifications"
             style={{
-              width: 46, height: 28, borderRadius: 999, border: "none", flexShrink: 0, cursor: busy ? "default" : "pointer",
-              padding: 3, background: on ? "#d44000" : "rgba(0,0,0,.12)", opacity: busy ? 0.6 : 1,
+              width: 46, height: 28, borderRadius: RADIUS.pill, border: "none", flexShrink: 0, cursor: busy ? "default" : "pointer",
+              padding: 3, background: on ? CLR.accent : "rgba(0,0,0,.12)", opacity: busy ? 0.6 : 1,
               transition: "background .2s", position: "relative",
             }}
           >
@@ -67,7 +68,7 @@ export default function NotificationToggle({ role = "athlete", initialHour = 8 }
       </div>
       {usable && on && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(0,0,0,.06)" }}>
-          <span style={{ fontSize: 13, color: "#3b4046" }}>Heure du rappel</span>
+          <span style={{ fontSize: FS.base, color: CLR.graphite }}>Heure du rappel</span>
           <HourSelect value={hour} onChange={changeHour} />
         </div>
       )}
@@ -82,9 +83,9 @@ export function HourSelect({ value, onChange, dark = false }: { value: number; o
       onChange={(e) => onChange(Number(e.target.value))}
       aria-label="Heure du rappel"
       style={{
-        fontSize: 16, fontWeight: 700, fontFamily: "var(--font-mono), monospace", borderRadius: 12, padding: "6px 10px",
+        fontSize: FS.xl, fontWeight: FW.bold, fontFamily: FONT.mono, borderRadius: RADIUS.control, padding: "6px 10px",
         border: dark ? "1px solid rgba(255,255,255,.18)" : "1px solid rgba(0,0,0,.12)",
-        background: dark ? "rgba(255,255,255,.08)" : "#f7f8f9", color: dark ? "#fff" : "#171b1f",
+        background: dark ? "rgba(255,255,255,.08)" : CLR.surfaceAlt, color: dark ? "#fff" : CLR.ink,
       }}
     >
       {[5, 6, 7, 8, 9, 10, 11, 12].map((h) => <option key={h} value={h}>{h}h</option>)}

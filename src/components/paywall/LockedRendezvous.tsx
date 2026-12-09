@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { proposalOfDay } from "@/lib/sessionInsight";
+import { FS, FW, LS, FONT, TYPE } from "@/lib/theme";
 
 /* Gratuit dès le jour 0 (08/11, POC « Le gratuit ») : au-dessus du flou, un seul affichage tous les jours.
    Le compte à rebours jusqu'à son prochain point forme (demain, à l'heure de son rappel), puis ce qu'il
@@ -41,9 +42,9 @@ export default function LockedRendezvous({ hour = 8, missed, coach = false }: { 
   const hms = left == null ? "" : [Math.floor(left / 3600), Math.floor((left % 3600) / 60), left % 60].map(x => String(x).padStart(2, "0")).join(":");
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 4, maxWidth: 280 }}>
-      <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.75)", textShadow: "0 2px 10px rgba(0,0,0,.6)" }}>{coach ? "Son prochain point forme" : "Ton prochain point forme"}</span>
-      <b style={{ fontFamily: "var(--font-mono), monospace", fontSize: 34, fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", textShadow: "0 2px 14px rgba(0,0,0,.6)", fontVariantNumeric: "tabular-nums", minHeight: 40 }} aria-label={left == null ? undefined : `Dans ${Math.floor(left / 3600)} heures et ${Math.floor((left % 3600) / 60)} minutes`}>{hms}</b>
-      <span style={{ fontSize: 13, lineHeight: 1.4, color: "rgba(255,255,255,.85)", textShadow: "0 2px 10px rgba(0,0,0,.6)", marginBottom: 6 }}>{missed}</span>
+      <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.75)", textShadow: "0 2px 10px rgba(0,0,0,.6)" }}>{coach ? "Son prochain point forme" : "Ton prochain point forme"}</span>
+      <b style={{ fontFamily: FONT.mono, fontSize: FS["7xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: "#fff", textShadow: "0 2px 14px rgba(0,0,0,.6)", fontVariantNumeric: "tabular-nums", minHeight: 40 }} aria-label={left == null ? undefined : `Dans ${Math.floor(left / 3600)} heures et ${Math.floor((left % 3600) / 60)} minutes`}>{hms}</b>
+      <span style={{ fontSize: FS.base, lineHeight: 1.4, color: "rgba(255,255,255,.85)", textShadow: "0 2px 10px rgba(0,0,0,.6)", marginBottom: 6 }}>{missed}</span>
     </div>
   );
 }

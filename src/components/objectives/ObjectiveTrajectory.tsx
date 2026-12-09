@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { fmtValue } from "@/lib/objectives";
 import type { Trajectory } from "@/lib/objectiveTrajectory";
+import { CLR, FONT } from "@/lib/theme";
 
 /* La trajectoire d'un objectif (30/11/2026) : UN dessin, pour les cartes de l'onglet Objectifs (« card ») et la fiche
    du test (« page »). Calcul : lib/objectiveTrajectory.ts. Une idée : battre son record.
@@ -12,7 +13,7 @@ import type { Trajectory } from "@/lib/objectiveTrajectory";
 const FR_M = ["JANV.", "FÉVR.", "MARS", "AVR.", "MAI", "JUIN", "JUIL.", "AOÛT", "SEPT.", "OCT.", "NOV.", "DÉC."];
 const axisLabel = (s: string) => { const d = new Date(`${s}T12:00:00`); return `${d.getDate()} ${FR_M[d.getMonth()]}`; };
 const daysTo = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-const MONO = "var(--font-mono), monospace";
+const MONO = FONT.mono;
 
 const smooth = (P: [number, number][]) => {
   if (P.length < 2) return "";
@@ -89,10 +90,10 @@ export default function ObjectiveTrajectory({ t, unit, size = "card", style }: {
       role="img" aria-label={`${t.tests.length} test${t.tests.length > 1 ? "s" : ""}, record ${fmtValue(t.best, unit)}${t.deadline ? `, test le ${axisLabel(t.deadline).toLowerCase()}` : ""}`}>
       <style>{TRAJECTORY_CSS}</style>
       <defs>
-        <linearGradient id={`${uid}a`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f04a08" stopOpacity=".4" /><stop offset="1" stopColor="#f04a08" stopOpacity="0" /></linearGradient>
+        <linearGradient id={`${uid}a`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={CLR.accentStrong} stopOpacity=".4" /><stop offset="1" stopColor={CLR.accentStrong} stopOpacity="0" /></linearGradient>
         <linearGradient id={`${uid}n`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".45" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-        <linearGradient id={`${uid}l`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#d44000" /><stop offset="1" stopColor="#ff8a55" /></linearGradient>
-        <linearGradient id={`${uid}c`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f04a08" /><stop offset="1" stopColor="#d44000" /></linearGradient>
+        <linearGradient id={`${uid}l`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={CLR.accent} /><stop offset="1" stopColor={CLR.accentLight} /></linearGradient>
+        <linearGradient id={`${uid}c`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={CLR.accentStrong} /><stop offset="1" stopColor={CLR.accent} /></linearGradient>
         <filter id={`${uid}f`} x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="4" /></filter>
       </defs>
       {/* Le record : la ligne à dépasser, jusqu'au trophée du jour du test. */}
@@ -101,16 +102,16 @@ export default function ObjectiveTrajectory({ t, unit, size = "card", style }: {
       <rect x={nx - 1} y={TOP - 18} width="2" height={BOT - TOP + 30} fill={`url(#${uid}n)`} className="tpo-fade" style={{ animationDelay: ".5s" }} />
       {area && <path d={area} fill={`url(#${uid}a)`} className="tpo-fade" style={{ animationDelay: ".3s" }} />}
       {past && <>
-        <path d={past} stroke="#f04a08" strokeWidth="9" fill="none" strokeLinecap="round" strokeOpacity=".45" filter={`url(#${uid}f)`} pathLength={1} className="tpo-draw" />
+        <path d={past} stroke={CLR.accentStrong} strokeWidth="9" fill="none" strokeLinecap="round" strokeOpacity=".45" filter={`url(#${uid}f)`} pathLength={1} className="tpo-draw" />
         <path d={past} stroke={`url(#${uid}l)`} strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="tpo-draw" />
       </>}
-      {path && <path d={path} stroke="#ff8a55" strokeWidth="2.2" strokeDasharray="0.1 6" strokeLinecap="round" fill="none" className="tpo-fade" style={{ animationDelay: ".85s" }} />}
+      {path && <path d={path} stroke={CLR.accentLight} strokeWidth="2.2" strokeDasharray="0.1 6" strokeLinecap="round" fill="none" className="tpo-fade" style={{ animationDelay: ".85s" }} />}
       {real.map(([x, y], k) => {
         const isBest = t.tests[k].value === t.best;
         return (
           <g key={k} className="tpo-pop" style={{ animationDelay: `${.25 + k * .08}s`, transformOrigin: `${x}px ${y}px` }}>
-            {isBest && <circle cx={x} cy={y} r="11" fill="#f04a08" fillOpacity=".25" />}
-            <circle cx={x} cy={y} r={isBest ? 5 : 3.5} fill={isBest ? "#fff" : "#0a1114"} stroke={isBest ? "#f04a08" : "#ff8a55"} strokeWidth="2" />
+            {isBest && <circle cx={x} cy={y} r="11" fill={CLR.accentStrong} fillOpacity=".25" />}
+            <circle cx={x} cy={y} r={isBest ? 5 : 3.5} fill={isBest ? "#fff" : CLR.night} stroke={isBest ? CLR.accentStrong : CLR.accentLight} strokeWidth="2" />
             {page && <text x={x} y={y + 18} textAnchor={k === 0 ? "start" : "middle"} fontSize="9.5" fontWeight="700" fill="rgba(255,255,255,.72)" fontFamily="inherit">{lab(t.tests[k].value)}</text>}
           </g>
         );
@@ -118,7 +119,7 @@ export default function ObjectiveTrajectory({ t, unit, size = "card", style }: {
       <g className="tpo-pop" style={{ animationDelay: ".7s", transformOrigin: `${cupX + 14}px ${goalY}px` }}>
         <rect x={cupX} y={cupY} width="28" height="28" rx="9" fill={`url(#${uid}c)`} />
         <path d={`M${cupX + 8} ${cupY + 8}h12v4a6 6 0 01-12 0zM${cupX + 14} ${cupY + 18}v4M${cupX + 10} ${cupY + 23}h8`} stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
-        {tg !== null && <text x={cupX + 14} y={cupY - 6} textAnchor="middle" fontSize="11" fontWeight="800" fill="#ff8a55" fontFamily="inherit">{lab(tg)}</text>}
+        {tg !== null && <text x={cupX + 14} y={cupY - 6} textAnchor="middle" fontSize="11" fontWeight="800" fill={CLR.accentLight} fontFamily="inherit">{lab(tg)}</text>}
       </g>
       <text x={L} y={H - 4} fontSize="9.5" fill="rgba(255,255,255,.45)" fontFamily={MONO}>{oneTest ? "" : axisLabel(t0)}</text>
       {fNow > .14 && fNow < .82 && <text x={nx} y={H - 4} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#fff" fontFamily={MONO}>AUJ.</text>}

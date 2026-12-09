@@ -6,12 +6,13 @@ import { notifyOnboardingProgressSoon } from "@/lib/onboardingProgress";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { WIZARD_BANNER_H } from "@/components/paywall/UnsavedBanner";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 /* Mêmes composants que la liste /coach/athletes, réutilisés tels quels (2026-09-14) — exportés
    depuis AthletesClient.tsx pour cet usage précis, déjà le même principe que l'illustration
    pré-signup CoachAthleteRowsPreview (FrisePreviews.tsx) : jamais de ring/statut réinventés à la
    main pour une préview, même avec des données factices. */
 import { AthleteRing, athleteStatus } from "@/components/coach/AthleteRing";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Variété de scores factices (2026-09-14, retour explicite de Gildas — "mets une variété de score
    de forme aux sportifs") : le 1er reste PLACEHOLDER_WELLNESS_SCORE (35, /api/invite/create/
@@ -129,18 +130,18 @@ export default function InviteModal({ onClose, onLinked, onSent, inviteCode, san
                 const previewScore = PREVIEW_SCORES[i % PREVIEW_SCORES.length];
                 const status = athleteStatus(previewScore);
                 return (
-                  <div key={i} style={{ position: "relative", background: "#fff", borderRadius: 24, padding: 14, boxShadow: "0 8px 20px rgba(0,0,0,.18)" }}>
+                  <div key={i} style={{ position: "relative", background: "#fff", borderRadius: RADIUS.card, padding: 14, boxShadow: "0 8px 20px rgba(0,0,0,.18)" }}>
                     {/* Badge "Aperçu" (2026-09-14, retour explicite de Gildas) — le prénom est réel,
                         le score/statut restent factices tant que le sportif n'a pas rempli sa
                         propre forme. */}
-                    <span style={{ position: "absolute", top: 8, right: 10, fontSize: 8.5, fontWeight: 800, letterSpacing: "0.04em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", background: "rgba(23,27,31,.08)", color: "#7b7f82", padding: "2px 7px", borderRadius: 999 }}>
+                    <span style={{ ...TYPE.eyebrowSm, position: "absolute", top: 8, right: 10, background: alpha(CLR.ink, 0.08), color: CLR.muted, padding: "2px 7px", borderRadius: RADIUS.pill }}>
                       Aperçu
                     </span>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <AthleteRing score={previewScore} />
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 15, fontWeight: 950, color: "#1f2428" }}>{name}</div>
-                        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, color: status.color, marginTop: 2 }}>{status.label}</div>
+                        <div style={{ fontSize: FS.lg, fontWeight: FW.black, color: CLR.ink }}>{name}</div>
+                        <div style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: status.color, marginTop: 2 }}>{status.label}</div>
                       </div>
                     </div>
                   </div>
@@ -180,11 +181,11 @@ export default function InviteModal({ onClose, onLinked, onSent, inviteCode, san
                 const previewScore = PREVIEW_SCORES[i % PREVIEW_SCORES.length];
                 const status = athleteStatus(previewScore);
                 return (
-                  <div key={i} style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: 8, background: "#fff", borderRadius: 999, padding: "4px 14px 4px 4px" }}>
+                  <div key={i} style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: 8, background: "#fff", borderRadius: RADIUS.pill, padding: "4px 14px 4px 4px" }}>
                     <AthleteRing score={previewScore} />
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 900, color: "#1f2428", whiteSpace: "nowrap" }}>{name}</div>
-                      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, color: status.color, whiteSpace: "nowrap" }}>{status.label}</div>
+                      <div style={{ fontSize: FS.sm, fontWeight: FW.black, color: CLR.ink, whiteSpace: "nowrap" }}>{name}</div>
+                      <div style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, color: status.color, whiteSpace: "nowrap" }}>{status.label}</div>
                     </div>
                   </div>
                 );
@@ -194,25 +195,25 @@ export default function InviteModal({ onClose, onLinked, onSent, inviteCode, san
 
         {result ? (
           <div style={{ textAlign: "center", padding: "8px 0" }}>
-            <div style={{ fontSize: 44, marginBottom: 14 }}>{result === "linked" ? "🔗" : "✅"}</div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "#171b1f", marginBottom: 8 }}>
+            <div style={{ fontSize: FS.d2, marginBottom: 14 }}>{result === "linked" ? "🔗" : "✅"}</div>
+            <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: CLR.ink, marginBottom: 8 }}>
               {sentCount > 1 ? "Invitations enregistrées !" : result === "linked" ? "Sportif lié !" : "Invitation enregistrée !"}
             </div>
-            <div style={{ fontSize: 14, color: "#62686e", lineHeight: 1.6, marginBottom: 24 }}>
+            <div style={{ fontSize: FS.md, color: CLR.text2, lineHeight: 1.6, marginBottom: 24 }}>
               {sandboxMode
                 ? (sentCount > 1
-                    ? <>Tes <strong style={{ color: "#171b1f" }}>{sentCount} sportifs</strong> viennent de recevoir un lien pour créer leur compte.</>
-                    : <><strong style={{ color: "#171b1f" }}>{firstEmail}</strong> vient de recevoir un lien pour créer son compte.</>)
+                    ? <>Tes <strong style={{ color: CLR.ink }}>{sentCount} sportifs</strong> viennent de recevoir un lien pour créer leur compte.</>
+                    : <><strong style={{ color: CLR.ink }}>{firstEmail}</strong> vient de recevoir un lien pour créer son compte.</>)
                 : sentCount > 1
-                ? <>Tu peux déjà créer des séances et un programme pour tes <strong style={{ color: "#171b1f" }}>{sentCount} sportifs</strong>. Tout se synchronisera automatiquement dès qu&apos;ils créeront leur compte.</>
+                ? <>Tu peux déjà créer des séances et un programme pour tes <strong style={{ color: CLR.ink }}>{sentCount} sportifs</strong>. Tout se synchronisera automatiquement dès qu&apos;ils créeront leur compte.</>
                 : result === "linked"
-                ? <><strong style={{ color: "#171b1f" }}>{firstEmail}</strong> avait déjà un compte, il est maintenant lié à ton espace.</>
-                : <>Tu peux déjà créer des séances et un programme pour <strong style={{ color: "#171b1f" }}>{firstEmail}</strong>. Tout se synchronisera automatiquement dès qu&apos;il créera son compte.</>
+                ? <><strong style={{ color: CLR.ink }}>{firstEmail}</strong> avait déjà un compte, il est maintenant lié à ton espace.</>
+                : <>Tu peux déjà créer des séances et un programme pour <strong style={{ color: CLR.ink }}>{firstEmail}</strong>. Tout se synchronisera automatiquement dès qu&apos;il créera son compte.</>
               }
             </div>
             <button
               onClick={close}
-              style={{ width: "100%", height: 46, borderRadius: 16, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: "0 8px 20px rgba(212,64,0,.22)" }}
+              style={buttonStyle("primary", "md", { full: true })}
             >
               Fermer
             </button>
@@ -220,8 +221,8 @@ export default function InviteModal({ onClose, onLinked, onSent, inviteCode, san
         ) : (
           <>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              {onBack && <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: "#8a8f94", fontSize: 20, padding: "4px 6px", borderRadius: 8, flexShrink: 0, marginLeft: -6 }}>←</button>}
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", color: "#171b1f" }}>
+              {onBack && <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: CLR.muted, fontSize: FS["3xl"], padding: "4px 6px", borderRadius: RADIUS.chip, flexShrink: 0, marginLeft: -6 }}>←</button>}
+              <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: CLR.ink }}>
                 Inviter un sportif
               </div>
             </div>
@@ -237,14 +238,14 @@ export default function InviteModal({ onClose, onLinked, onSent, inviteCode, san
           <div style={{ flexShrink: 0, padding: "16px 28px 20px", background: "#fff", borderTop: "1px solid rgba(0,0,0,.06)", display: "flex", flexDirection: "column", gap: 10 }}>
             <button
               onClick={handleInvite}
-              style={{ width: "100%", height: 48, borderRadius: 16, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: "0 8px 20px rgba(212,64,0,.22)", opacity: saving || !invites.some(r => r.email.trim()) ? 0.6 : 1 }}
+              style={{ ...buttonStyle("primary", "md", { full: true }), opacity: saving || !invites.some(r => r.email.trim()) ? 0.6 : 1 }}
             >
               {saving ? "Vérification…" : "Ajouter et inviter →"}
             </button>
 
             <button
               onClick={close}
-              style={{ width: "100%", height: 44, borderRadius: 16, background: "none", border: "1px solid rgba(0,0,0,.10)", color: "#62686e", fontSize: 14, fontWeight: 700, cursor: "pointer" }}
+              style={{ width: "100%", height: 44, borderRadius: RADIUS.block, background: "none", border: "1px solid rgba(0,0,0,.10)", color: CLR.text2, fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}
             >
               {cancelLabel}
             </button>
@@ -279,11 +280,11 @@ export function InviteForm({ inviteCode, invites, setInvites, error, sandboxMode
     <>
     {/* Lien d'invitation */}
     {inviteCode && !readyMessage && (
-      <div style={{ background: "rgba(212,64,0,.05)", border: "1.5px solid rgba(212,64,0,.18)", borderRadius: 16, padding: "14px 16px", marginBottom: 16 }}>
-        <div style={{ fontSize: 11, fontWeight: 900, color: "#d44000", letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, marginBottom: 8 }}>
+      <div style={{ background: alpha(CLR.accent, 0.05), border: `1.5px solid ${alpha(CLR.accent, 0.18)}`, borderRadius: RADIUS.block, padding: "14px 16px", marginBottom: 16 }}>
+        <div style={{ ...TYPE.eyebrow, color: CLR.accent, marginBottom: 8 }}>
           Lien d'invitation
         </div>
-        <div style={{ fontSize: 12, color: "#d44000", fontWeight: 700, wordBreak: "break-all" as const, marginBottom: 10 }}>
+        <div style={{ fontSize: FS.sm, color: CLR.accent, fontWeight: FW.bold, wordBreak: "break-all" as const, marginBottom: 10 }}>
           go.theperfclub.com/join/{inviteCode}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -293,7 +294,7 @@ export function InviteForm({ inviteCode, invites, setInvites, error, sandboxMode
               setLinkCopied(true);
               setTimeout(() => setLinkCopied(false), 2500);
             }}
-            style={{ flex: 1, height: 38, borderRadius: 12, background: linkCopied ? "linear-gradient(180deg,#2f9e44,#2a8a3c)" : "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", fontSize: 12, fontWeight: 800, cursor: "pointer", transition: "background .2s" }}
+            style={{ flex: 1, height: 38, borderRadius: RADIUS.control, background: linkCopied ? `linear-gradient(180deg,${CLR.success},#2a8a3c)` : GRAD.cta, color: "#fff", border: "none", fontSize: FS.sm, fontWeight: FW.heavy, cursor: "pointer", transition: "background .2s" }}
           >
             {linkCopied ? "✓ Copié !" : "📋 Copier le lien"}
           </button>
@@ -302,7 +303,7 @@ export function InviteForm({ inviteCode, invites, setInvites, error, sandboxMode
               const msg = encodeURIComponent(`Salut ! Je viens de m'inscrire sur ThePerfClub pour suivre notre entraînement. Rejoins mon espace ici : https://go.theperfclub.com/join/${inviteCode}`);
               window.open(`https://wa.me/?text=${msg}`, "_blank");
             }}
-            style={{ height: 38, paddingLeft: 14, paddingRight: 14, borderRadius: 12, border: "1.5px solid rgba(0,0,0,.12)", background: "#fff", fontSize: 18, cursor: "pointer" }}
+            style={{ height: 38, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.control, border: "1.5px solid rgba(0,0,0,.12)", background: "#fff", fontSize: FS["2xl"], cursor: "pointer" }}
           >
             📲
           </button>
@@ -310,19 +311,19 @@ export function InviteForm({ inviteCode, invites, setInvites, error, sandboxMode
       </div>
     )}
 
-    {!readyMessage && <div style={{ fontSize: 13, color: "#8a8f94", lineHeight: 1.5, marginBottom: 14 }}>
+    {!readyMessage && <div style={{ fontSize: FS.base, color: CLR.muted, lineHeight: 1.5, marginBottom: 14 }}>
       {sandboxMode
         ? "Il recevra un email avec un lien pour créer son compte."
         : "Ou invite par email — le sportif sera lié dès qu'il créera son compte."}
     </div>}
 
     {error && (
-      <div style={{ fontSize: 13, color: "#c81e1e", background: "rgba(200,30,30,.08)", border: "1px solid rgba(200,30,30,.18)", borderRadius: 12, padding: "10px 14px", marginBottom: 14 }}>
+      <div style={{ fontSize: FS.base, color: CLR.danger, background: alpha(CLR.danger, 0.08), border: `1px solid ${alpha(CLR.danger, 0.18)}`, borderRadius: RADIUS.control, padding: "10px 14px", marginBottom: 14 }}>
         {error}
       </div>
     )}
 
-    <div style={{ fontSize: 11, fontWeight: 700, color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, letterSpacing: "0.08em", marginBottom: 7 }}>
+    <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>
       Sportif à inviter
     </div>
 
@@ -336,7 +337,7 @@ export function InviteForm({ inviteCode, invites, setInvites, error, sandboxMode
           placeholder="Prénom"
           // Pas de clavier d'office dans l'onboarding (31/10) : il cachait le message WhatsApp prêt et le bouton.
           autoFocus={i === 0 && !readyMessage}
-          style={{ flex: 1, minWidth: 0, boxSizing: "border-box" as const, background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 14px", fontSize: 15, fontFamily: "inherit", outline: "none" }}
+          style={{ flex: 1, minWidth: 0, boxSizing: "border-box" as const, background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 14px", fontSize: FS.lg, fontFamily: "inherit", outline: "none" }}
         />
         <input
           type="email"
@@ -344,12 +345,12 @@ export function InviteForm({ inviteCode, invites, setInvites, error, sandboxMode
           onChange={e => setInvites(arr => arr.map((v, idx) => idx === i ? { ...v, email: e.target.value } : v))}
           onKeyDown={e => e.key === "Enter" && invite.email.trim() && handleInvite()}
           placeholder="sportif@exemple.com"
-          style={{ flex: 1.4, minWidth: 0, boxSizing: "border-box" as const, background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 16, padding: "13px 14px", fontSize: 15, fontFamily: "inherit", outline: "none" }}
+          style={{ flex: 1.4, minWidth: 0, boxSizing: "border-box" as const, background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.block, padding: "13px 14px", fontSize: FS.lg, fontFamily: "inherit", outline: "none" }}
         />
         {invites.length > 1 && (
           <button
             onClick={() => setInvites(arr => arr.filter((_, idx) => idx !== i))}
-            style={{ width: 40, flexShrink: 0, borderRadius: 16, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", color: "#8a8f94", fontSize: 16, cursor: "pointer" }}
+            style={{ width: 40, flexShrink: 0, borderRadius: RADIUS.block, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", color: CLR.muted, fontSize: FS.xl, cursor: "pointer" }}
           >
             ✕
           </button>
@@ -359,24 +360,24 @@ export function InviteForm({ inviteCode, invites, setInvites, error, sandboxMode
 
     <button
       onClick={() => setInvites(arr => [...arr, { name: "", email: "" }])}
-      style={{ background: "none", border: "none", color: "#d44000", fontSize: 13, fontWeight: 800, cursor: "pointer", padding: 0 }}
+      style={{ background: "none", border: "none", color: CLR.accent, fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer", padding: 0 }}
     >
       + Inviter un autre sportif
     </button>
     {inviteCode && readyMessage && (
       <div style={{ marginTop: 20 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, letterSpacing: "0.08em", marginBottom: 7 }}>
+        <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>
           Ou par WhatsApp, message prêt et modifiable
         </div>
         <textarea value={msg} onChange={e => setEditedMsg(e.target.value)} rows={7}
-          style={{ width: "100%", boxSizing: "border-box" as const, background: "#e7f8dd", border: "none", borderRadius: "16px 16px 16px 6px", padding: "12px 14px", fontSize: 14, lineHeight: 1.45, color: "#172018", fontFamily: "inherit", resize: "none", outline: "none" }} />
+          style={{ width: "100%", boxSizing: "border-box" as const, background: "#e7f8dd", border: "none", borderRadius: "16px 16px 16px 6px", padding: "12px 14px", fontSize: FS.md, lineHeight: 1.45, color: CLR.ink, fontFamily: "inherit", resize: "none", outline: "none" }} />
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button onClick={() => { posthog.capture("invite_ready_message", { action: "whatsapp", edited: editedMsg != null }); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank"); }}
-            style={{ flex: 1.3, height: 42, borderRadius: 12, border: "none", background: "#25d366", color: "#fff", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+            style={{ flex: 1.3, height: 42, borderRadius: RADIUS.control, border: "none", background: "#25d366", color: "#fff", fontSize: FS.md, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit" }}>
             Envoyer sur WhatsApp
           </button>
           <button onClick={() => { posthog.capture("invite_ready_message", { action: "copy", edited: editedMsg != null }); navigator.clipboard.writeText(msg); setLinkCopied(true); setTimeout(() => setLinkCopied(false), 2500); }}
-            style={{ flex: 1, height: 42, borderRadius: 12, border: "1px solid rgba(0,0,0,.12)", background: linkCopied ? "#2f9e44" : "#fff", color: linkCopied ? "#fff" : "#171b1f", fontSize: 14, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+            style={{ flex: 1, height: 42, borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.12)", background: linkCopied ? CLR.success : "#fff", color: linkCopied ? "#fff" : CLR.ink, fontSize: FS.md, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit" }}>
             {linkCopied ? "✓ Copié" : "Copier"}
           </button>
         </div>

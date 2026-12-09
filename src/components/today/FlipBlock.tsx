@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FS, FW, LS, RADIUS, FONT, TYPE } from "@/lib/theme";
 
 /* Bloc qui pivote sous l'anneau (2026-11-04, POC « L'anneau, niveau 4 ») : moins de texte à l'écran sans
    perdre d'info. Devant : le conseil du jour ; au dos : la Phase. Un toucher n'importe où dans le bloc le
@@ -26,15 +27,15 @@ export default function FlipBlock({ front, back, backLabel, below, actions, fron
   useEffect(() => { setReduce(!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches); }, []);
 
   const kicker = (txt: React.ReactNode) => (
-    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8, padding: "0 30px", fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,.55)" }}>{txt}</div>
+    <div style={{ ...TYPE.eyebrowSm, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8, padding: "0 30px", color: "rgba(255,255,255,.55)" }}>{txt}</div>
   );
   /* Icône boucle en haut à droite de la carte (06/11, Gildas) : à la place de « ↻ Voir la phase » en bas. */
   const flipIcon = (
-    <span aria-hidden style={{ position: "absolute", top: 10, right: 12, width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.7)", fontSize: 14, lineHeight: 1 }}>↻</span>
+    <span aria-hidden style={{ position: "absolute", top: 10, right: 12, width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.7)", fontSize: FS.md, lineHeight: 1 }}>↻</span>
   );
   const surface: React.CSSProperties = {
     gridArea: "1 / 1", position: "relative", display: "flex", flexDirection: "column", justifyContent: "flex-start",
-    padding: "14px 18px 12px", borderRadius: 20, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)",
+    padding: "14px 18px 12px", borderRadius: RADIUS.card, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)",
     backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden",
   };
   const frontKicker = kicker(frontLabel);
@@ -70,7 +71,7 @@ export default function FlipBlock({ front, back, backLabel, below, actions, fron
           </div>
           <div style={{ ...surface, transform: "rotateY(180deg)", pointerEvents: flipped ? undefined : "none" }} aria-hidden={!flipped}>
             {/* « Phase », puis son nom en dessous (06/11, Gildas). */}
-            {kicker(<span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>Phase{backLabel && <span style={{ color: "#fff", background: "rgba(255,255,255,.14)", borderRadius: 999, padding: "2px 9px", letterSpacing: "0.04em" }}>{backLabel}</span>}</span>)}
+            {kicker(<span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>Phase{backLabel && <span style={{ color: "#fff", background: "rgba(255,255,255,.14)", borderRadius: RADIUS.pill, padding: "2px 9px", letterSpacing: LS.wide }}>{backLabel}</span>}</span>)}
             {back}
             {flipIcon}
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { FS, FW, LS, RADIUS, FONT } from "@/lib/theme";
 
 /* Badge coloré (zone ACWR/Monotonie/Contrainte/Récupération) avec définition au survol OU au tap —
    un `title` HTML natif est peu fiable (délai variable, invisible sur mobile tactile), donc un
@@ -34,9 +35,9 @@ export default function ZoneBadge({ label, color, definition, size = "md" }: {
       onClick={() => { if (definition) { updateAlign(); setShow(s => !s); } }}
     >
       <span style={{
-        fontFamily: "var(--font-mono), monospace",
-        fontSize, fontWeight: 700, color, background: `${color}22`, border: `1px solid ${color}44`,
-        borderRadius: 999, padding, letterSpacing: "0.05em", textTransform: "uppercase" as const,
+        fontFamily: FONT.mono,
+        fontSize, fontWeight: FW.bold, color, background: `${color}22`, border: `1px solid ${color}44`,
+        borderRadius: RADIUS.pill, padding, letterSpacing: LS.wide, textTransform: "uppercase" as const,
         whiteSpace: "nowrap" as const, display: "inline-block", cursor: definition ? "help" : undefined,
       }}>
         {label}
@@ -44,8 +45,8 @@ export default function ZoneBadge({ label, color, definition, size = "md" }: {
       {show && definition && (
         <div style={{
           position: "absolute", bottom: "calc(100% + 6px)",
-          zIndex: 30, background: "rgba(18,18,18,0.96)", color: "#fff", fontSize: 11, fontWeight: 600,
-          padding: "9px 11px", borderRadius: 12, width: 210, lineHeight: 1.45,
+          zIndex: 30, background: "rgba(18,18,18,0.96)", color: "#fff", fontSize: FS.xs, fontWeight: FW.semibold,
+          padding: "9px 11px", borderRadius: RADIUS.control, width: 210, lineHeight: 1.45,
           border: "1px solid rgba(255,255,255,0.13)", boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
           whiteSpace: "normal" as const, textTransform: "none" as const, letterSpacing: "normal",
           ...(align === "left" ? { left: 0 } : align === "right" ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }),

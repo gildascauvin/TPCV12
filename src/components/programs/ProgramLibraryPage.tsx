@@ -13,7 +13,7 @@ import ProgramCreatePicker from "./ProgramCreatePicker";
 import ProgramLibraryBrowser, { type LibraryProgram, fetchLibraryTemplate } from "./ProgramLibraryBrowser";
 import { CreateTiles, TemplateSections, Cover, Carousel, SectionHeader, loadLibrary } from "./ProgramStoreSections";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 import ProgramTemplateDetail from "./ProgramTemplateDetail";
 import { weaknessForMetric } from "@/lib/objectives";
 import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
@@ -25,6 +25,7 @@ import { programSportEmoji } from "@/lib/sportCategories";
 import { toast } from "@/lib/toast";
 import { undoableDelete, isPendingDelete } from "@/lib/undoable";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
+import { buttonStyle } from "@/components/ui/Button";
 
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -99,7 +100,7 @@ type UIStep =
 const BLANK_PROGRAM_DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const NEUTRAL_LEVEL = "intermediaire" as const;
 
-const AVATAR_COLORS = ["#d44000", "#2f9e44", "#1d6fdb", "#7c3aed", "#b96500"];
+const AVATAR_COLORS = [CLR.accent, CLR.success, "#1d6fdb", "#7c3aed", CLR.warnDeep];
 
 const WEEK_DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -339,11 +340,11 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
   const coachSide = !selfUserId;
   const resyncModal = resyncPrompt && (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 2147483300, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-      <div style={{ background: "#fff", borderRadius: 24, padding: 24, width: "100%", maxWidth: 420, boxShadow: "0 42px 120px rgba(0,0,0,.34)" }}>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em", marginBottom: 6 }}>
+      <div style={{ background: "#fff", borderRadius: RADIUS.card, padding: 24, width: "100%", maxWidth: 420, boxShadow: SHADOW.modal }}>
+        <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: CLR.ink, letterSpacing: LS.tight, marginBottom: 6 }}>
           Programme enregistré
         </div>
-        <div style={{ fontSize: 13, color: "#62686e", lineHeight: 1.5, marginBottom: 14 }}>
+        <div style={{ fontSize: FS.base, color: CLR.text2, lineHeight: 1.5, marginBottom: 14 }}>
           {coachSide
             ? <>Suivi par {resyncPrompt.names.join(", ")}. Leurs séances déjà faites ne bougent pas, les dates restent les mêmes.</>
             : <>Tes séances déjà faites ne bougent pas, les dates restent les mêmes.</>}
@@ -351,14 +352,14 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
         <button
           disabled={resyncBusy}
           onClick={() => runResync(resyncPrompt.programId)}
-          style={{ width: "100%", padding: "12px 0", borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer", marginBottom: 8, opacity: resyncBusy ? .6 : 1 }}
+          style={{ ...buttonStyle("primary", "md", { full: true }), marginBottom: 8, opacity: resyncBusy ? .6 : 1 }}
         >
           {resyncBusy ? "Mise à jour…" : coachSide ? "Mettre à jour leurs séances à venir" : "Mettre à jour mes séances à venir"}
         </button>
         <button
           disabled={resyncBusy}
           onClick={() => { setResyncPrompt(null); closeOrList(); }}
-          style={{ width: "100%", padding: "11px 0", borderRadius: 12, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", color: "#555", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
+          style={{ width: "100%", padding: "11px 0", borderRadius: RADIUS.control, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", color: CLR.text2, fontWeight: FW.bold, fontSize: FS.base, cursor: "pointer" }}
         >
           Garder {coachSide ? "le" : "mon"} planning actuel
         </button>
@@ -537,7 +538,7 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
               });
 
               return (
-                <div key={p.id} id={`program-${p.id}`} style={{ width: "100%", display: "flex", flexDirection: "column", position: "relative", overflow: "visible", background: "#fff", borderRadius: 16, padding: "18px 18px 14px", border: p.id === focusProgramId ? "2px solid #d44000" : "1px solid rgba(0,0,0,.07)", boxShadow: p.id === focusProgramId ? "0 8px 24px rgba(212,64,0,.12)" : "0 2px 12px rgba(0,0,0,.04)" }}>
+                <div key={p.id} id={`program-${p.id}`} style={{ width: "100%", display: "flex", flexDirection: "column", position: "relative", overflow: "visible", background: "#fff", borderRadius: RADIUS.block, padding: "18px 18px 14px", border: p.id === focusProgramId ? `2px solid ${CLR.accent}` : "1px solid rgba(0,0,0,.07)", boxShadow: p.id === focusProgramId ? SHADOW.cta : "0 2px 12px rgba(0,0,0,.04)" }}>
                   {/* Partager — haut à droite de la carte (2026-09-05, demande explicite de
                       Gildas) — reste ici plutôt que dans la ligne d'actions du bas, qui ne garde
                       que les 2 CTA principaux + le menu "⋯" (Dupliquer/Supprimer). Style piloté
@@ -548,10 +549,10 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                     title="Copier le lien de partage"
                     style={{
                       position: "absolute", top: 14, right: 14, display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap",
-                      padding: "6px 10px", borderRadius: 999,
+                      padding: "6px 10px", borderRadius: RADIUS.pill,
                       zIndex: 2, border: "none",
-                      background: linkCopied[p.id] ? "#d44000" : "rgba(255,255,255,.92)",
-                      color: linkCopied[p.id] ? "#fff" : "#171b1f", fontSize: 12, fontWeight: 700, cursor: "pointer",
+                      background: linkCopied[p.id] ? CLR.accent : "rgba(255,255,255,.92)",
+                      color: linkCopied[p.id] ? "#fff" : CLR.ink, fontSize: FS.sm, fontWeight: FW.bold, cursor: "pointer",
                     }}
                   >
                     {linkCopied[p.id] ? "✓ Copié" : "🔗 Partager"}
@@ -561,19 +562,19 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                   <Cover id={p.id} sport={p.sport} sizes="(min-width: 640px) 360px, 86vw" emojiSize={40} emojiAt="bottom-left" style={{ height: 110, margin: "-18px -18px 14px", borderRadius: "16px 16px 0 0" }}>
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 40%, rgba(0,0,0,.35))" }} />
                     {(progress || (coachSide && programAssignments.length > 0)) && (
-                      <div style={{ position: "absolute", left: 12, top: 12, fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, color: "#fff", background: progress ? "rgba(47,158,68,.92)" : "rgba(23,27,31,.75)", padding: "4px 9px", borderRadius: 999 }}>
+                      <div style={{ position: "absolute", left: 12, top: 12, fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: "#fff", background: progress ? alpha(CLR.success, 0.92) : alpha(CLR.ink, 0.75), padding: "4px 9px", borderRadius: RADIUS.pill }}>
                         {progress ?? `${programAssignments.length} sportif${programAssignments.length > 1 ? "s" : ""}`}
                       </div>
                     )}
                   </Cover>
 
                   {/* Name */}
-                  <div style={{ fontSize: 17, fontWeight: 800, color: "#171b1f", letterSpacing: "-0.03em", marginBottom: 4, lineHeight: 1.2 }}>
+                  <div style={{ fontSize: FS["2xl"], fontWeight: FW.heavy, color: CLR.ink, letterSpacing: LS.tighter, marginBottom: 4, lineHeight: 1.2 }}>
                     {p.name}
                   </div>
 
                   {/* Meta */}
-                  <div style={{ fontSize: 12, color: "#8a8f94", marginBottom: 12 }}>
+                  <div style={{ fontSize: FS.sm, color: CLR.muted, marginBottom: 12 }}>
                     {[p.sport, `${p.weeks_count} semaines`, `${p.sessions_per_week}j/sem`].filter(Boolean).join(" · ")}
                   </div>
 
@@ -584,13 +585,13 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                         <div key={i} style={{ width: 6, borderRadius: "2px 2px 0 0", height: Math.max(3, Math.round((b / maxBar) * 16)), background: weekLoadColor(b, maxBar) }} />
                       ))}
                     </div>
-                    <span style={{ fontSize: 11, color: "#d44000", fontWeight: 700, cursor: "pointer" }}>Charge planifiée →</span>
+                    <span style={{ fontSize: FS.xs, color: CLR.accent, fontWeight: FW.bold, cursor: "pointer" }}>Charge planifiée →</span>
                   </div>
 
                   {/* Athletes following */}
                   {programAssignments.length > 0 && (
                     <div style={{ marginBottom: 14 }}>
-                      <div style={{ fontSize: 10, fontWeight: 900, color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: ".07em", marginBottom: 8 }}>
+                      <div style={{ ...TYPE.eyebrowSm, color: CLR.muted, marginBottom: 8 }}>
                         Suit ce programme ({programAssignments.length})
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -603,31 +604,31 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                             <div key={a.id} style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 6, borderBottom: "1px solid rgba(0,0,0,.05)" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                 <div style={{ width: 28, height: 28, borderRadius: "50%", background: `${color}20`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                                  <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, color }}>{initials(displayName)}</span>
+                                  <span style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, color }}>{initials(displayName)}</span>
                                 </div>
                                 <span
                                   onClick={() => { onClose(); router.push(isSelf ? (sandboxMode ? "/sandbox/athlete/week" : `/week?date=${a.start_date > todayStr ? a.start_date : todayStr}`) : `${sandboxMode ? "/sandbox" : ""}/coach/planning?athlete=${a.athlete_id}`); }}
                                   title="Voir le planning"
-                                  style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "#171b1f", cursor: "pointer", textDecoration: "underline", textDecorationColor: "rgba(0,0,0,.2)", textUnderlineOffset: 3 }}
+                                  style={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink, cursor: "pointer", textDecoration: "underline", textDecorationColor: "rgba(0,0,0,.2)", textUnderlineOffset: 3 }}
                                 >{displayName}</span>
-                                <span style={{ fontSize: 11, color: "#8a8f94" }}>{a.start_date > todayStr ? "Démarre" : "Démarré"} {fmtDate(a.start_date)}</span>
+                                <span style={{ fontSize: FS.xs, color: CLR.muted }}>{a.start_date > todayStr ? "Démarre" : "Démarré"} {fmtDate(a.start_date)}</span>
                                 <div style={{ position: "relative" }}>
                                   <button
                                     onClick={e => { placeMenu(e); setRowMenuId(id => id === a.id ? null : a.id); }}
                                     aria-label="Actions"
-                                    style={{ width: 26, height: 26, borderRadius: 8, border: "none", background: "#f1f0ee", color: "#8a8f94", fontSize: 14, cursor: "pointer", lineHeight: 1 }}
+                                    style={{ width: 26, height: 26, borderRadius: RADIUS.chip, border: "none", background: CLR.page, color: CLR.muted, fontSize: FS.md, cursor: "pointer", lineHeight: 1 }}
                                   >⋯</button>
                                   {rowMenuId === a.id && (
                                     <>
                                       <div onClick={() => setRowMenuId(null)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
-                                      <div style={{ position: "fixed", top: menuPos?.top, right: menuPos?.right, transform: menuPos?.up ? "translateY(-100%)" : undefined, background: "#fff", borderRadius: 12, border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 8px 24px rgba(0,0,0,.14)", zIndex: 20, minWidth: 210, overflow: "hidden" }}>
+                                      <div style={{ position: "fixed", top: menuPos?.top, right: menuPos?.right, transform: menuPos?.up ? "translateY(-100%)" : undefined, background: "#fff", borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 8px 24px rgba(0,0,0,.14)", zIndex: 20, minWidth: 210, overflow: "hidden" }}>
                                         <button
                                           onClick={() => { setRowMenuId(null); setDateEdit({ assignmentId: a.id, date: todayStr }); }}
-                                          style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#171b1f" }}
+                                          style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: FS.base, fontWeight: FW.semibold, color: CLR.ink }}
                                         >✎ Changer la date de départ</button>
                                         <button
                                           onClick={() => { setRowMenuId(null); gate(() => stopAssignment(a.id)); }}
-                                          style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", borderTop: "1px solid rgba(0,0,0,.06)", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#d44000" }}
+                                          style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", borderTop: "1px solid rgba(0,0,0,.06)", cursor: "pointer", fontSize: FS.base, fontWeight: FW.semibold, color: CLR.accent }}
                                         >⏹ Arrêter</button>
                                       </div>
                                     </>
@@ -636,14 +637,14 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                               </div>
                               {dateEdit?.assignmentId === a.id ? (
                                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                  <button onClick={() => setDateEdit({ assignmentId: a.id, date: todayStr })} style={{ fontSize: 11, fontWeight: 700, color: dateEdit.date === todayStr ? "#fff" : "#d44000", background: dateEdit.date === todayStr ? "#d44000" : "rgba(212,64,0,0.08)", border: "none", borderRadius: 8, padding: "4px 8px", cursor: "pointer" }}>Aujourd'hui</button>
-                                  <input type="date" value={dateEdit.date} onChange={e => setDateEdit({ assignmentId: a.id, date: e.target.value })} style={{ fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 8, padding: "2px 6px", fontFamily: "inherit" }} />
+                                  <button onClick={() => setDateEdit({ assignmentId: a.id, date: todayStr })} style={{ fontSize: FS.xs, fontWeight: FW.bold, color: dateEdit.date === todayStr ? "#fff" : CLR.accent, background: dateEdit.date === todayStr ? CLR.accent : alpha(CLR.accent, 0.08), border: "none", borderRadius: RADIUS.chip, padding: "4px 8px", cursor: "pointer" }}>Aujourd'hui</button>
+                                  <input type="date" value={dateEdit.date} onChange={e => setDateEdit({ assignmentId: a.id, date: e.target.value })} style={{ fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.chip, padding: "2px 6px", fontFamily: "inherit" }} />
                                   <button
                                     disabled={rowBusy === a.id || !dateEdit.date}
                                     onClick={() => gate(() => changeStartDate(a, dateEdit.date))}
-                                    style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: "linear-gradient(180deg,#f04a08,#d44000)", border: "none", borderRadius: 8, padding: "5px 10px", cursor: "pointer", opacity: rowBusy === a.id ? .6 : 1 }}
+                                    style={{ ...buttonStyle("primary", "sm"), opacity: rowBusy === a.id ? .6 : 1 }}
                                   >{rowBusy === a.id ? "…" : "Valider"}</button>
-                                  <button onClick={() => setDateEdit(null)} style={{ fontSize: 11, fontWeight: 600, color: "#8a8f94", background: "none", border: "none", cursor: "pointer" }}>Annuler</button>
+                                  <button onClick={() => setDateEdit(null)} style={{ fontSize: FS.xs, fontWeight: FW.semibold, color: CLR.muted, background: "none", border: "none", cursor: "pointer" }}>Annuler</button>
                                 </div>
                               ) : null}
                             </div>
@@ -657,7 +658,7 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                   <div style={{ marginTop: "auto", borderTop: "1px solid rgba(0,0,0,.06)", paddingTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
                     <button
                       onClick={() => gate(() => setStep({ type: "assign", programId: p.id, programName: p.name }))}
-                      style={{ flex: 1, padding: "9px 0", borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
+                      style={{ ...buttonStyle("primary", "md"), flex: 1 }}
                     >
                       {coachSide ? "Assigner →" : "Démarrer →"}
                     </button>
@@ -667,7 +668,7 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                         const activeCount = assignments.filter(a => a.program_id === p.id && a.status === "active").length;
                         setStep({ type: "builder", template: p.template, meta: fakeMeta, programId: p.id, programName: p.name, assignmentCount: activeCount });
                       }}
-                      style={{ flex: 1, padding: "9px 0", borderRadius: 12, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", color: "#555" }}
+                      style={{ flex: 1, padding: "9px 0", borderRadius: RADIUS.control, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", fontWeight: FW.bold, fontSize: FS.base, cursor: "pointer", color: CLR.text2 }}
                     >
                       ✏️ Modifier
                     </button>
@@ -676,19 +677,19 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
                     <div style={{ position: "relative" }}>
                       <button
                         onClick={e => { placeMenu(e); setMenuOpenId(id => id === p.id ? null : p.id); }}
-                        style={{ padding: "9px 10px", borderRadius: 12, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", fontSize: 14, cursor: "pointer", color: "#8a8f94" }}
+                        style={{ padding: "9px 10px", borderRadius: RADIUS.control, border: "1.5px solid rgba(0,0,0,.10)", background: "#fff", fontSize: FS.md, cursor: "pointer", color: CLR.muted }}
                       >⋯</button>
                       {menuOpenId === p.id && (
                         <>
                           <div onClick={() => setMenuOpenId(null)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
-                          <div style={{ position: "fixed", top: menuPos?.top, right: menuPos?.right, transform: menuPos?.up ? "translateY(-100%)" : undefined, background: "#fff", borderRadius: 12, border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 8px 24px rgba(0,0,0,.14)", zIndex: 20, minWidth: 150, overflow: "hidden" }}>
+                          <div style={{ position: "fixed", top: menuPos?.top, right: menuPos?.right, transform: menuPos?.up ? "translateY(-100%)" : undefined, background: "#fff", borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 8px 24px rgba(0,0,0,.14)", zIndex: 20, minWidth: 150, overflow: "hidden" }}>
                             <button
                               onClick={() => { setMenuOpenId(null); gate(() => duplicateProgram(p)); }}
-                              style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#171b1f" }}
+                              style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: FS.base, fontWeight: FW.semibold, color: CLR.ink }}
                             >⎘ Dupliquer</button>
                             <button
                               onClick={() => { setMenuOpenId(null); gate(() => deleteProgram(p.id)); }}
-                              style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", borderTop: "1px solid rgba(0,0,0,.06)", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#d44000" }}
+                              style={{ width: "100%", textAlign: "left", padding: "10px 14px", background: "none", border: "none", borderTop: "1px solid rgba(0,0,0,.06)", cursor: "pointer", fontSize: FS.base, fontWeight: FW.semibold, color: CLR.accent }}
                             >🗑 Supprimer</button>
                           </div>
                         </>
@@ -729,8 +730,8 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
     <div className={standalone ? undefined : exitClass} style={standalone
       /* Fond clair étendu sous la marge réservée à la navigation (même procédé que les autres pages),
          sinon le fond sombre de l'app apparaît en bas. */
-      ? { background: "#f1f0ee", minHeight: "100vh", marginBottom: -132, paddingBottom: 132 }
-      : { position: "fixed", inset: 0, background: "#f1f0ee", zIndex: 2147483100, display: "flex", flexDirection: "column" }
+      ? { background: CLR.page, minHeight: "100vh", marginBottom: -132, paddingBottom: 132 }
+      : { position: "fixed", inset: 0, background: CLR.page, zIndex: 2147483100, display: "flex", flexDirection: "column" }
     }>
       <div style={standalone ? undefined : { flex: 1, overflowY: "auto" }}>
       {/* En-tête sur le fond sombre de l'app (2026-10-04, demande de Gildas), le reste reste clair. */}
@@ -739,19 +740,19 @@ export default function ProgramLibraryPage({ athletes, selfUserId, activeProgram
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
             {/* Flèche retour seulement en modale : /programmes est une vraie page (bottom nav). */}
             {!standalone && (
-              <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.7)", fontSize: 18, padding: "4px 8px 4px 0" }}>←</button>
+              <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.7)", fontSize: FS["2xl"], padding: "4px 8px 4px 0" }}>←</button>
             )}
             {/* P4c (27/11) : côté sportif, plus d'onglet Programmes ; la page est le détail de la légende de
                la Progression, avec le même retour que Récup / Charge sur l'Accueil. */}
             {standalone && !coachSide ? (
-              <button type="button" onClick={() => router.push("/week")} style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "0 0 10px", padding: "7px 12px 7px 9px", borderRadius: 999, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: 13, fontWeight: 800 }}>
+              <button type="button" onClick={() => router.push("/week")} style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "0 0 10px", padding: "7px 12px 7px 9px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy }}>
                 <span aria-hidden>←</span>Programmes
-                <span style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,.55)" }}>· Planning</span>
+                <span style={{ fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)" }}>· Planning</span>
               </button>
             ) : (
             <div>
-              <h1 style={{ fontFamily: "var(--font-display)", fontSize: isMd ? 30 : 26, fontWeight: 700, color: "#fff", letterSpacing: "-0.03em", margin: 0 }}>Programmes</h1>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,.6)", marginTop: 2 }}>Chaque séance s&apos;ajuste à la forme du jour.</div>
+              <h1 style={{ fontFamily: FONT.display, fontSize: isMd ? FS["6xl"] : FS["5xl"], fontWeight: FW.bold, color: "#fff", letterSpacing: LS.tighter, margin: 0 }}>Programmes</h1>
+              <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", marginTop: 2 }}>Chaque séance s&apos;ajuste à la forme du jour.</div>
             </div>
             )}
           </div>

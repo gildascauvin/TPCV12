@@ -21,6 +21,7 @@ import ProgramSheet from "@/components/layout/ProgramSheet";
 import DestinationSheet from "@/components/objectives/DestinationSheet";
 import ProgramPreview from "@/components/layout/ProgramPreview";
 import { OPEN_PROGRAM_SHEET, CLOSE_PROGRAM_SHEET, takeProgramSheetRequest, type ProgramSheetRequest } from "@/lib/programSheet";
+import { CLR, FS, FW, RADIUS, GRAD, FONT } from "@/lib/theme";
 
 /* Bandeau d'activité (2026-10-04, POC poc-element-activation-v5.html v14) : pilule du header et
    bannière du Planning fusionnées en un bandeau pleine largeur, tout en haut de l'écran, identique
@@ -74,7 +75,7 @@ function Led({ size, light }: { size: number; light?: boolean }) {
   return (
     <span aria-hidden="true" style={{
       position: "absolute", right: -1, bottom: -1, width: d, height: d, borderRadius: "50%",
-      background: GREEN, border: `2px solid ${light ? "#fff" : "#070a0d"}`, animation: "activityLed 1.8s ease-in-out infinite",
+      background: GREEN, border: `2px solid ${light ? "#fff" : CLR.night}`, animation: "activityLed 1.8s ease-in-out infinite",
     }} />
   );
 }
@@ -128,8 +129,8 @@ function IconBtn({ label, onClick, orange, children }: { label: string; onClick:
       style={{
         width: 32, height: 32, borderRadius: "50%", flexShrink: 0, cursor: "pointer", padding: 0,
         display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "inherit",
-        fontSize: orange ? 18 : 14, fontWeight: 800, color: "#fff",
-        background: orange ? "linear-gradient(180deg,#f04a08,#d44000)" : "transparent",
+        fontSize: orange ? FS["2xl"] : FS.md, fontWeight: FW.heavy, color: "#fff",
+        background: orange ? GRAD.cta : "transparent",
         border: orange ? "none" : "1px solid rgba(255,255,255,.2)",
       }}
     >
@@ -218,12 +219,12 @@ export function ActivityStripBar({ subject, period, athleteId, who, prefix, onOp
           <span key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
             <i style={{
               width: d, height: d, borderRadius: "50%", boxSizing: "border-box", fontStyle: "normal",
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: isMd ? 8 : 0, color: "#fff",
-              background: st === 2 ? "#2f9e44" : st === 1 ? "transparent" : "rgba(255,255,255,.14)",
-              border: st === 1 ? "1.5px solid #ff8a55" : "none",
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: isMd ? FS["3xs"] : 0, color: "#fff",
+              background: st === 2 ? CLR.success : st === 1 ? "transparent" : "rgba(255,255,255,.14)",
+              border: st === 1 ? `1.5px solid ${CLR.accentLight}` : "none",
               outline: i === dayIdx ? "1.5px solid rgba(255,255,255,.85)" : "none", outlineOffset: 1,
             }}>{st === 2 ? "✓" : ""}</i>
-            {isMd && <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 8, fontWeight: 700, color: "rgba(255,255,255,.45)" }}>{DAY_LETTERS[i]}</span>}
+            {isMd && <span style={{ fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, color: "rgba(255,255,255,.45)" }}>{DAY_LETTERS[i]}</span>}
           </span>
         ))}
       </span>
@@ -241,7 +242,7 @@ export function ActivityStripBar({ subject, period, athleteId, who, prefix, onOp
         onClick={e => { e.stopPropagation(); posthog.capture("activity_strip_action", { role, action: "add", active, program: false }); onOpen(); }}
         style={{
           display: "flex", alignItems: "center", gap: 8, height: 40, padding: "0 12px 0 4px", flexShrink: 0,
-          borderRadius: 999, background: "transparent", border: "1.5px dashed rgba(255,255,255,.38)",
+          borderRadius: RADIUS.pill, background: "transparent", border: "1.5px dashed rgba(255,255,255,.38)",
           color: "#fff", cursor: "pointer", fontFamily: "inherit",
         }}
       >
@@ -251,7 +252,7 @@ export function ActivityStripBar({ subject, period, athleteId, who, prefix, onOp
         }}>
           <PlusIcon size={15} color="rgba(255,255,255,.8)" />
         </span>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>Ajouter</span>
+        <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap" }}>Ajouter</span>
       </button>
     );
   }
@@ -265,7 +266,7 @@ export function ActivityStripBar({ subject, period, athleteId, who, prefix, onOp
       className="activity-strip-bar"
       style={{
         display: "flex", alignItems: "center", gap: 10, minHeight: 48, width: "100%", cursor: "pointer", color: "#fff",
-        borderRadius: 12, padding: "0 6px", margin: "0 -6px",
+        borderRadius: RADIUS.control, padding: "0 6px", margin: "0 -6px",
       }}
     >
       {prefix}
@@ -273,19 +274,19 @@ export function ActivityStripBar({ subject, period, athleteId, who, prefix, onOp
         <span style={{
           position: "absolute", inset: 0, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
           border: active ? "1px solid rgba(255,255,255,.18)" : "1.5px dashed rgba(255,255,255,.35)",
-          fontSize: 18, filter: active ? "none" : "grayscale(1)", opacity: active ? 1 : 0.7,
+          fontSize: FS["2xl"], filter: active ? "none" : "grayscale(1)", opacity: active ? 1 : 0.7,
         }}>{subject?.periodEmoji}</span>
         {active
           ? <Led size={34} />
-          : <span aria-hidden="true" style={{ position: "absolute", right: -1, bottom: -1, width: 9, height: 9, borderRadius: "50%", background: "#5b6168", border: "2px solid #070a0d" }} />}
+          : <span aria-hidden="true" style={{ position: "absolute", right: -1, bottom: -1, width: 9, height: 9, borderRadius: "50%", background: CLR.text2, border: `2px solid ${CLR.night}` }} />}
       </span>
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
         {who && (
-          <span style={{ fontSize: 11, fontWeight: 800, color: "rgba(255,255,255,.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{who}</span>
+          <span style={{ fontSize: FS.xs, fontWeight: FW.heavy, color: "rgba(255,255,255,.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{who}</span>
         )}
           <span style={{
             display: "flex", alignItems: "center", gap: 5, minWidth: 0,
-            fontFamily: "var(--font-mono), monospace", fontSize: 12.5, fontWeight: 700,
+            fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold,
           }}>
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</span>
           </span>
@@ -445,7 +446,7 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
       {/* Drawer (2026-10-03, retour de Gildas : le bottom sheet était le seul de l'app) : même
           convention que les autres tiroirs — docké à droite en desktop, plein écran en mobile. */}
       {mounted && docked && sheet && createPortal(
-        <DestinationSheet open={open} onOpenChange={setOpen} light surface="#f1f0ee" label="Programmes" title="Programmes"
+        <DestinationSheet open={open} onOpenChange={setOpen} light surface={CLR.page} label="Programmes" title="Programmes"
           sub="Ton groupe"
           more="la bibliothèque" collapsedH="calc(140px + env(safe-area-inset-bottom,0px))">
           {sheet}
@@ -456,13 +457,13 @@ export default function ActivityPill({ contentMaxWidth }: { contentMaxWidth?: nu
         <div className={exitClass} onClick={e => { if (e.target === e.currentTarget) closeDrawer(); }}
           style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: SHEET_BACKDROP, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
           <div role="dialog" aria-label={isTeam ? "Ton groupe" : "Entraînement"} style={{
-            width: sheetWidth(isMd, isLg), maxWidth: "100vw", height: SHEET_OPEN_H, background: "#f1f0ee", borderRadius: SHEET_RADIUS,
+            width: sheetWidth(isMd, isLg), maxWidth: "100vw", height: SHEET_OPEN_H, background: CLR.page, borderRadius: SHEET_RADIUS,
             boxShadow: SHEET_SHADOW, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative",
             animation: SHEET_IN, ...sheetDrag.style,
           }}>
             <SheetClose onClose={closeDrawer} />
             <button type="button" aria-label="Fermer" {...sheetDrag.handle} style={{ flexShrink: 0, border: 0, background: "none", height: 28, padding: 0, display: "flex", alignItems: "center", justifyContent: "center", width: "100%", ...sheetDrag.handle.style }}>
-              <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: 999, background: "rgba(0,0,0,.18)" }} />
+              <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: RADIUS.pill, background: "rgba(0,0,0,.18)" }} />
             </button>
             <div ref={sheetDrag.contentRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: "18px 18px calc(24px + env(safe-area-inset-bottom,0px))" }}>
               {sheet}

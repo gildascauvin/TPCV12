@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { hapticTick } from "@/lib/native";
 import type { AutoregDir } from "@/lib/autoregulation";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 const MIN = 1, MAX = 10;
 
@@ -14,9 +15,9 @@ function leftToDiff(l: number) { return clampDiff(MIN + (l / 100) * (MAX - MIN))
    5-7, dure 8-10), un seul dégradé choisi selon la position du curseur (2026-09-30, Gildas : "le
    même gradient que les autres jauges"). Remplace les segments pleins par palier du 2026-09-29. */
 const DIFF_GRADIENT = {
-  hard: "linear-gradient(90deg,#ffb5a7,#d44000)",
-  moderate: "linear-gradient(90deg,#ffe0a0,#f28a00)",
-  easy: "linear-gradient(90deg,#bfeec8,#2f9e44)",
+  hard: `linear-gradient(90deg,${CLR.dangerPale},${CLR.accent})`,
+  moderate: `linear-gradient(90deg,${CLR.warnPale},${CLR.warn})`,
+  easy: `linear-gradient(90deg,${CLR.successPale},${CLR.success})`,
 } as const;
 
 export default function DecisionGauge({
@@ -105,12 +106,12 @@ export default function DecisionGauge({
   return (
     <div>
       {!noZone && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 7 }}>
-        <span style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.09em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: dim(0.45) }}>
+        <span style={{ ...TYPE.eyebrowSm, color: dim(0.45) }}>
           Difficulté
         </span>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 16, fontWeight: 700, color: inZone ? "#2a8045" : (light ? "#171b1f" : "#fff") }}>
+        <span style={{ fontFamily: FONT.mono, fontSize: FS.xl, fontWeight: FW.bold, color: inZone ? CLR.successDeep : (light ? CLR.ink : "#fff") }}>
           {value % 1 === 0 ? value : value.toFixed(1)}
-          <span style={{ fontSize: 11, fontWeight: 600, color: dim(0.45) }}> / 10</span>
+          <span style={{ fontSize: FS.xs, fontWeight: FW.semibold, color: dim(0.45) }}> / 10</span>
         </span>
       </div>}
       {/* `overflow: visible` (jamais hidden) — la zone conseillée (18px) doit déborder au-dessus/en
@@ -127,18 +128,18 @@ export default function DecisionGauge({
              où la jauge est vide à droite en dark") — le pointillé de la zone conseillée, lui, passe
              en clair : sur un track clair il se perdait. Sombre plutôt que clair aussi parce que le
              contraste avec les paliers colorés du remplissage est plus net des deux côtés. */
-          position: "relative", height: 12, borderRadius: 999, cursor: readOnly ? "default" : "pointer", touchAction: "none",
+          position: "relative", height: 12, borderRadius: RADIUS.pill, cursor: readOnly ? "default" : "pointer", touchAction: "none",
           /* Fond gris clair (2026-09-30, Gildas : "trop différente des autres") — le même track que
              DiffGauge.tsx, la barre de difficulté de toutes les autres cartes séance. */
-          background: light ? "#e7e4df" : "rgba(255,255,255,.12)",
+          background: light ? CLR.line : "rgba(255,255,255,.12)",
         }}
       >
         {/* Repère de la difficulté PRÉVUE (mode décidé) — un simple trait, jamais un 2e curseur :
             il n'y a rien à y ramener directement, le retour arrière se fait par le bouton dédié. */}
         {markerLeft !== null && (
           <div style={{ position: "absolute", top: "50%", left: `${markerLeft}%`, transform: "translate(-50%,-50%)", zIndex: 2, pointerEvents: "none" }}>
-            <div style={{ width: 2, height: 16, borderRadius: 1, background: dim(0.32) }} />
-            <div style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", fontFamily: "var(--font-mono), monospace", fontSize: 8.5, fontWeight: 700, letterSpacing: "0.04em", color: dim(0.4), whiteSpace: "nowrap" }}>
+            <div style={{ width: 2, height: 16, borderRadius: RADIUS.chip, background: dim(0.32) }} />
+            <div style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.wide, color: dim(0.4), whiteSpace: "nowrap" }}>
               prévu
             </div>
           </div>
@@ -148,7 +149,7 @@ export default function DecisionGauge({
             choisi selon la position du curseur. */}
         <div style={{
           position: "absolute", top: 0, left: 0, height: "100%",
-          width: `${cursorLeft}%`, borderRadius: 999, zIndex: 1,
+          width: `${cursorLeft}%`, borderRadius: RADIUS.pill, zIndex: 1,
           background: DIFF_GRADIENT[roundedValue >= 8 ? "hard" : roundedValue >= 5 ? "moderate" : "easy"],
           transition: dragging ? "none" : "width .35s cubic-bezier(.22,1,.36,1)",
         }} />
@@ -159,7 +160,7 @@ export default function DecisionGauge({
           /* Déborde de 4px au-dessus et en dessous du track (2026-09-30, Gildas) : la zone se lit
              comme un cadre posé sur la barre, pas comme une bande de la barre. */
           position: "absolute", top: -4, bottom: -4,
-          left: `${zoneLeft}%`, width: `${zoneWidth}%`, borderRadius: 999, zIndex: 2,
+          left: `${zoneLeft}%`, width: `${zoneWidth}%`, borderRadius: RADIUS.pill, zIndex: 2,
           /* Pointillé CLAIR, et contenu dans la hauteur du track (2026-09-30) : il se lit sur les
              paliers colorés du remplissage comme sur la partie vide sombre, et ne déborde plus sur
              le fond de la carte — sinon il resterait invisible sur les surfaces à carte blanche
@@ -170,19 +171,19 @@ export default function DecisionGauge({
         <div style={{
           position: "absolute", top: "50%", left: `${cursorLeft}%`, transform: "translate(-50%,-50%)",
           width: 19, height: 19, borderRadius: "50%", zIndex: 3,
-          background: inZone ? "#2a8045" : "#18181b",
-          boxShadow: inZone ? "0 0 0 3px rgba(42,128,69,.2), 0 2px 8px rgba(0,0,0,.12)" : "0 0 0 3px rgba(24,24,27,.1), 0 2px 8px rgba(0,0,0,.18)",
+          background: inZone ? CLR.successDeep : CLR.ink,
+          boxShadow: inZone ? `0 0 0 3px ${alpha(CLR.successDeep, 0.2)}, 0 2px 8px rgba(0,0,0,.12)` : `0 0 0 3px ${alpha(CLR.ink, 0.1)}, 0 2px 8px rgba(0,0,0,.18)`,
           transition: dragging ? "none" : "left .35s cubic-bezier(.22,1,.36,1), background .2s",
         }}>
           {/* Poignée de préhension (3 traits horizontaux) — même détail que le POC (`.gauge-cursor::after`, box-shadow dupliqué au-dessus/en dessous). */}
           <div style={{
             position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
-            width: 7, height: 2, background: "#fff", borderRadius: 1,
+            width: 7, height: 2, background: "#fff", borderRadius: RADIUS.chip,
             boxShadow: "0 -3px 0 #fff, 0 3px 0 #fff",
           }} />
         </div>
       </div>
-      {!noZone && <div style={{ marginTop: 7, fontSize: 10.5, fontWeight: 700, textAlign: "center", color: inZone ? "#2a8045" : dim(0.5) }}>
+      {!noZone && <div style={{ marginTop: 7, fontSize: FS.xs, fontWeight: FW.bold, textAlign: "center", color: inZone ? CLR.successDeep : dim(0.5) }}>
         {hint}
       </div>}
     </div>

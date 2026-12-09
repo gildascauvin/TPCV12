@@ -13,6 +13,7 @@ import DestinationSheet from "@/components/objectives/DestinationSheet";
 import { toast } from "@/lib/toast";
 import ProgressionCurve from "@/components/objectives/ProgressionCurve";
 import type { Progression } from "@/lib/progressionCurve";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
 
 /* Onglet Objectifs (P4, 30/11/2026, spec « Écran Objectifs » de Gildas + carte « v2 » du canevas) :
    « où ça me mène ? ». Tes objectifs épinglés (3 au plus) en grandes cartes, comme les cartes de la
@@ -27,7 +28,7 @@ const FR_M = ["JANV.", "FÉVR.", "MARS", "AVR.", "MAI", "JUIN", "JUIL.", "AOÛT"
 const axisLabel = (s: string) => { const d = new Date(`${s}T12:00:00`); return `${d.getDate()} ${FR_M[d.getMonth()]}`; };
 const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const daysTo = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-const MONO = "var(--font-mono), monospace";
+const MONO = FONT.mono;
 type Card = {
   it: ObjectiveItem; label: string; unit: string; photo: string; metric: MetricKey | null;
   /** Le test vient du Programme (30/11) : prochain test prévu, ou rien. */
@@ -147,17 +148,17 @@ export default function ProgressionView({ items, sport, data, path, progression 
             <div key={c.it.id} role="listitem" style={{ position: "relative", flex: isMd ? undefined : "0 0 310px", minWidth: 0, boxSizing: "border-box", scrollSnapAlign: "center", padding: 5, borderRadius: 32, border: `2px solid ${on ? "rgba(255,255,255,.92)" : "transparent"}`, transition: "border-color .25s ease" }}>
               <button type="button" onClick={() => { if (!isMd && !on) goTo(i); else if (c.metric) onOpenMetric?.(c.metric); }}
                 aria-label={`${c.label}${c.best !== null ? `, record ${fmtValue(c.best, c.unit)}` : ""}${c.plan?.next ? `, test le ${axisLabel(c.plan.next).toLowerCase()}` : ""}`}
-                className="tpc-press" style={{ position: "relative", display: "block", width: "100%", height: cardH, borderRadius: 26, overflow: "hidden", padding: 0, border: 0, cursor: "pointer", color: "#fff", textAlign: "left", fontFamily: "inherit", background: "#0d1114" }}>
+                className="tpc-press" style={{ position: "relative", display: "block", width: "100%", height: cardH, borderRadius: 26, overflow: "hidden", padding: 0, border: 0, cursor: "pointer", color: "#fff", textAlign: "left", fontFamily: "inherit", background: CLR.night }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.1) brightness(.34)" }} />
-                <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(10,17,20,.35),rgba(10,17,20,.55) 40%,rgba(10,17,20,.95))" }} />
+                <span style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,${alpha(CLR.night, 0.35)},${alpha(CLR.night, 0.55)} 40%,${alpha(CLR.night, 0.95)})` }} />
                 <span style={{ position: "absolute", left: 18, right: 68, top: 16 }}>
-                  <span style={{ display: "block", minHeight: c.metric && !c.plan?.next && !c.plan?.pending ? 30 : 14, fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", color: c.plan?.pending && c.days === null ? "#ff8a55" : "rgba(255,255,255,.7)" }}>
+                  <span style={{ display: "block", minHeight: c.metric && !c.plan?.next && !c.plan?.pending ? 30 : 14, fontFamily: MONO, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.capsWide, color: c.plan?.pending && c.days === null ? CLR.accentLight : "rgba(255,255,255,.7)" }}>
                     {c.days !== null ? (c.days > 0 ? `J-${c.days}` : "JOUR J") : c.plan?.pending ? "RÉSULTAT À NOTER" : ""}
                   </span>
-                  <span style={{ display: "block", fontSize: 15, fontWeight: 800, marginTop: 8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.label}</span>
-                  <span style={{ display: "block", fontSize: 34, fontWeight: 900, letterSpacing: "-.03em", lineHeight: 1.05, marginTop: 4, fontVariantNumeric: "tabular-nums" }}>{c.best !== null ? fmtValue(c.best, c.unit) : "À tester"}</span>
-                  <span style={{ display: "block", fontSize: 13, color: "rgba(255,255,255,.7)", marginTop: 3 }}>{(() => {
+                  <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.heavy, marginTop: 8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.label}</span>
+                  <span style={{ display: "block", fontSize: FS["7xl"], fontWeight: FW.black, letterSpacing: LS.tighter, lineHeight: 1.05, marginTop: 4, fontVariantNumeric: "tabular-nums" }}>{c.best !== null ? fmtValue(c.best, c.unit) : "À tester"}</span>
+                  <span style={{ display: "block", fontSize: FS.base, color: "rgba(255,255,255,.7)", marginTop: 3 }}>{(() => {
                       const parts = [c.plan?.target ? `Objectif ${fmtValue(c.plan.target, c.unit)}` : c.best !== null ? "Record à battre" : null, c.plan?.next ? `test le ${axisLabel(c.plan.next).toLowerCase()}` : null].filter(Boolean) as string[];
                       const txt = parts.join(" · ");
                       return txt ? txt.charAt(0).toUpperCase() + txt.slice(1) : "Pas encore testé";
@@ -168,13 +169,13 @@ export default function ProgressionView({ items, sport, data, path, progression 
               {/* Aucun test prévu : le planifier, c'est une vraie séance dans le Programme (30/11, activation). */}
               {c.metric && !c.plan?.next && !c.plan?.pending && (
                 <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(OBJECTIVE_PLAN, { detail: { metric: c.metric } }))}
-                  style={{ position: "absolute", left: 21, top: 18, height: 26, padding: "0 11px", borderRadius: 999, border: 0, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontFamily: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer", boxShadow: "0 4px 12px rgba(212,64,0,.35)" }}>
+                  style={{ position: "absolute", left: 21, top: 18, height: 26, padding: "0 11px", borderRadius: RADIUS.pill, border: 0, background: GRAD.cta, color: "#fff", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.heavy, cursor: "pointer", boxShadow: SHADOW.ctaSm }}>
                   ＋ Planifier le test
                 </button>
               )}
               {/* L'action de la carte : retirer l'objectif (la place se libère). */}
               <button type="button" onClick={() => remove(c)} aria-label={`Retirer ${c.label} ${he ? "de ses" : "de tes"} objectifs`} title="Retirer"
-                style={{ position: "absolute", right: 19, top: 19, width: 40, height: 40, borderRadius: "50%", border: 0, background: "#fff", color: "#171b1f", display: "grid", placeItems: "center", cursor: "pointer", boxShadow: "0 6px 16px rgba(0,0,0,.35)" }}>
+                style={{ position: "absolute", right: 19, top: 19, width: 40, height: 40, borderRadius: "50%", border: 0, background: "#fff", color: CLR.ink, display: "grid", placeItems: "center", cursor: "pointer", boxShadow: "0 6px 16px rgba(0,0,0,.35)" }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
               </button>
             </div>
@@ -184,9 +185,9 @@ export default function ProgressionView({ items, sport, data, path, progression 
           <div role="listitem" style={{ flex: isMd ? undefined : "0 0 310px", minWidth: 0, boxSizing: "border-box", scrollSnapAlign: "center", padding: 5, borderRadius: 32, border: `2px solid ${!isMd && cur === cards.length ? "rgba(255,255,255,.5)" : "transparent"}` }}>
             <button type="button" onClick={() => { goTo(cards.length); setSheet(true); }} className="tpc-press"
               style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", height: cardH, borderRadius: 26, border: "2px dashed rgba(255,255,255,.22)", background: "rgba(255,255,255,.03)", color: "rgba(255,255,255,.8)", cursor: "pointer", fontFamily: "inherit" }}>
-              <span aria-hidden style={{ width: 56, height: 56, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(255,255,255,.08)", fontSize: 28, fontWeight: 300 }}>+</span>
-              <span style={{ fontSize: 16, fontWeight: 800 }}>Suivre un test</span>
-              <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.5)" }}>{cards.length} sur {MAX_OBJECTIVES}</span>
+              <span aria-hidden style={{ width: 56, height: 56, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(255,255,255,.08)", fontSize: FS["6xl"], fontWeight: 300 }}>+</span>
+              <span style={{ fontSize: FS.xl, fontWeight: FW.heavy }}>Suivre un test</span>
+              <span style={{ fontSize: FS.base, color: "rgba(255,255,255,.5)" }}>{cards.length} sur {MAX_OBJECTIVES}</span>
             </button>
           </div>
         )}
@@ -195,7 +196,7 @@ export default function ProgressionView({ items, sport, data, path, progression 
         <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 14 }}>
           {Array.from({ length: total }).map((_, i) => (
             <button key={i} type="button" onClick={() => goTo(i)} aria-label={`Carte ${i + 1}`}
-              style={{ width: i === cur ? 18 : 6, height: 6, padding: 0, border: 0, borderRadius: 3, background: i === cur ? "#fff" : "rgba(255,255,255,.3)", cursor: "pointer", transition: "width .25s ease" }} />
+              style={{ width: i === cur ? 18 : 6, height: 6, padding: 0, border: 0, borderRadius: RADIUS.chip, background: i === cur ? "#fff" : "rgba(255,255,255,.3)", cursor: "pointer", transition: "width .25s ease" }} />
           ))}
         </div>
       )}

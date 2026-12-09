@@ -10,10 +10,11 @@ import { chronoMinutes } from "@/lib/liveSession";
 import { invalidatePhysio, requestPhysioReveal } from "@/lib/physioData";
 import { CR10_LABELS } from "@/components/ui/ScaleBars";
 import PointFormeRing from "@/components/wellness/PointFormeRing";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, RADIUS, GRAD, SHADOW, alpha } from "@/lib/theme";
 import { sessionLoad } from "@/lib/sessionLoad";
 import RpeInsightLine from "@/components/sessions/RpeInsightLine";
 import { rpeInsight, type RatedSession, type RpeInsight } from "@/lib/rpeInsight";
+import { buttonStyle } from "@/components/ui/Button";
 
 
 const DUR_MIN = 5, DUR_MAX = 240;
@@ -96,23 +97,23 @@ export default function CompleteModal({ session, onSave, onClose, summary }: Com
   const L = rpe == null ? null : sessionLoad(rpe, duration);
   const loadFill = L ? L.fill : null;
   const loadLine = (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, height: 22, marginTop: 10, fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.75)", opacity: loadFill == null ? 0 : 1, transition: "opacity .3s" }}>
-      <span aria-hidden style={{ width: 16, height: 4, borderRadius: 2, background: "#ff7a33" }} />
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, height: 22, marginTop: 10, fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.75)", opacity: loadFill == null ? 0 : 1, transition: "opacity .3s" }}>
+      <span aria-hidden style={{ width: 16, height: 4, borderRadius: RADIUS.chip, background: CLR.accentBright }} />
       Charge de la séance{L ? <b style={{ color: "#fff" }}>{L.word.toLowerCase()}</b> : null}
     </div>
   );
   const chip = (on: boolean) => ({
-    display: "flex", alignItems: "center", gap: 6, padding: "7px 11px", borderRadius: 999, fontFamily: "inherit",
-    border: on ? "1px solid rgba(255,140,90,.65)" : "1px solid rgba(255,255,255,.14)",
-    background: on ? "rgba(212,64,0,.18)" : "rgba(255,255,255,.05)", color: on ? "#ffc8a8" : "rgba(255,255,255,.75)",
-    fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+    display: "flex", alignItems: "center", gap: 6, padding: "7px 11px", borderRadius: RADIUS.pill, fontFamily: "inherit",
+    border: on ? `1px solid ${alpha(CLR.accentLight, 0.65)}` : "1px solid rgba(255,255,255,.14)",
+    background: on ? alpha(CLR.accent, 0.18) : "rgba(255,255,255,.05)", color: on ? CLR.accentPale : "rgba(255,255,255,.75)",
+    fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer",
   }) as React.CSSProperties;
   const fmtMin = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}` : `${m} min`);
 
   /* « Valider » dans la feuille blanche, sous la réglette de durée (06/11). */
   const validateBtn = (
     <button onClick={handleSave} disabled={saving || rpeMissing}
-              style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: "14px 16px", borderRadius: 16, border: "1px solid rgba(212,64,0,0.20)", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 14px 28px rgba(212,64,0,0.25)", fontFamily: "inherit", opacity: rpeMissing ? 0.45 : 1 }}>
+              style={{ ...buttonStyle("primary", "lg", { full: true }), opacity: rpeMissing ? 0.45 : 1 }}>
               {saving ? <span aria-label="Enregistrement" style={{ width: 16, height: 16, border: "2px solid currentColor", borderTopColor: "transparent", borderRadius: "50%", display: "inline-block", animation: "spinBtn 0.7s linear infinite" }} /> : `Valider ${fmtMin(duration)}`}
             </button>
   );
@@ -122,20 +123,20 @@ export default function CompleteModal({ session, onSave, onClose, summary }: Com
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12, minHeight: 34 }}>
           {stage === 1 && (
             <button onClick={() => setStage(0)} aria-label="Retour"
-              style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", cursor: "pointer", fontSize: 16, flexShrink: 0, display: "grid", placeItems: "center" }}>←</button>
+              style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)", color: "#fff", cursor: "pointer", fontSize: FS.xl, flexShrink: 0, display: "grid", placeItems: "center" }}>←</button>
           )}
-          <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.8)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{session.name}</div>
-          <button onClick={close} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: 14, fontWeight: 700, padding: "6px 2px", fontFamily: "inherit", flexShrink: 0 }}>Annuler</button>
+          <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.8)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{session.name}</div>
+          <button onClick={close} style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.6)", fontSize: FS.md, fontWeight: FW.bold, padding: "6px 2px", fontFamily: "inherit", flexShrink: 0 }}>Annuler</button>
         </div>
         <div style={{ display: "flex", gap: 3, marginBottom: 22 }}>
-          {[0, 1].map(i => <div key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i <= stage ? "#fff" : "rgba(255,255,255,.14)", transition: "background 0.3s" }} />)}
+          {[0, 1].map(i => <div key={i} style={{ flex: 1, height: 3, borderRadius: RADIUS.chip, background: i <= stage ? "#fff" : "rgba(255,255,255,.14)", transition: "background 0.3s" }} />)}
         </div>
 
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", paddingBottom: 24 }}>
           {stage === 0 ? (
             <div key="effort" style={{ animation: "modalIn 0.25s cubic-bezier(0.2,0,0,1)" }}>
               {summary && (
-                <div style={{ fontSize: 13, lineHeight: 1.45, color: "rgba(255,255,255,.85)", background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 14, padding: "10px 12px", marginBottom: 14 }}>{summary}</div>
+                <div style={{ fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.85)", background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.12)", borderRadius: RADIUS.block, padding: "10px 12px", marginBottom: 14 }}>{summary}</div>
               )}
               <div style={{ marginTop: 4 }}>
                 <PointFormeRing value={rpe} labels={CR10_LABELS} kicker="Effort" placeholder="Touche ou glisse sur l'anneau" palette="charge" sheet="seg"
@@ -177,7 +178,7 @@ export default function CompleteModal({ session, onSave, onClose, summary }: Com
                   ))}
                 </div>
               )}
-              {workouts.length > 0 && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.5)", textAlign: "center", marginTop: 6 }}>Enregistré{workouts.length > 1 ? "s" : ""} dans {isAndroidApp() ? "Health Connect" : "Santé"} ce jour-là</div>}
+              {workouts.length > 0 && <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.5)", textAlign: "center", marginTop: 6 }}>Enregistré{workouts.length > 1 ? "s" : ""} dans {isAndroidApp() ? "Health Connect" : "Santé"} ce jour-là</div>}
             </div>
           )}
         </div>

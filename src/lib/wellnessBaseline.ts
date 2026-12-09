@@ -1,6 +1,7 @@
 import type { WellnessDaily } from "@/types";
 import { daysAgoStr } from "@/lib/trainingLoad";
 import { effectiveSleep, rhrComponent, hrvComponent, sleepMinutesScore, RHR_BASELINE_MIN_DAYS } from "@/lib/deviceWellness";
+import { CLR } from "@/lib/theme";
 
 /* Baseline personnelle du wellness — Z-score vs moyenne/écart-type glissants (14-28j, défaut 21j),
    composite ET par dimension (sommeil/stress/récup/motivation), pour remplacer les seuils absolus
@@ -490,7 +491,7 @@ export type DimensionBadge = { key: DimensionKey; label: string; z: number; arro
    opposées). */
 export const DIMENSION_ARROW: Record<DimensionBadge["arrow"], string> = { up: "↑", down: "↓", stable: "→" };
 export function dimensionBadgeColor(arrow: DimensionBadge["arrow"]): string {
-  return arrow === "up" ? "#2f9e44" : arrow === "down" ? "#f28a00" : "#8a8f94";
+  return arrow === "up" ? CLR.success : arrow === "down" ? CLR.warn : CLR.muted;
 }
 
 /* Badges de dimension pour un point donné d'une série (ex. survol du chart Récupération) — un badge

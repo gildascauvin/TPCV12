@@ -5,6 +5,7 @@ import { getShare } from "./shareMeta";
 import { wellnessColor, WELLNESS_RAMP } from "@/lib/wellness";
 import DiffGauge from "@/components/calendar/DiffGauge";
 import { ShareRing, ShareChip, ShareExerciseList, type ShareBehavior } from "./ShareCardParts";
+import { CLR, FS, RADIUS, GRAD, alpha } from "@/lib/theme";
 
 /* Image OG dynamique par partage — sans ça, WhatsApp n'affiche souvent AUCUNE carte de preview.
    v5 (2026-08-16, suite) : suite à une discussion avec Gildas (relayant une critique de ChatGPT sur
@@ -37,7 +38,7 @@ export const runtime = "nodejs";
 export const size = { width: 1200, height: 1500 };
 export const contentType = "image/png";
 
-const ACCENT = "#d44000";
+const ACCENT = CLR.accent;
 const DAY_FR = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 type Badge = { key: string; label: string; color: string };
 
@@ -83,8 +84,8 @@ async function loadFonts() {
 function Logo() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <div style={{ width: 34, height: 34, borderRadius: 10, background: "linear-gradient(180deg,#f04a08,#d44000)", display: "flex" }} />
-      <div style={{ fontSize: 28, fontWeight: fw(900), display: "flex", color: "#171b1f" }}>ThePerfClub</div>
+      <div style={{ width: 34, height: 34, borderRadius: RADIUS.control, background: GRAD.cta, display: "flex" }} />
+      <div style={{ fontSize: FS["6xl"], fontWeight: fw(900), display: "flex", color: CLR.ink }}>ThePerfClub</div>
     </div>
   );
 }
@@ -94,8 +95,8 @@ function Logo() {
 function MiniBadge({ b }: { b: Badge }) {
   return (
     <div style={{
-      display: "flex", fontSize: 26, fontWeight: fw(900), color: b.color, background: `${b.color}22`,
-      border: `1px solid ${b.color}44`, borderRadius: 999, padding: "9px 22px", letterSpacing: 1, textTransform: "uppercase",
+      display: "flex", fontSize: FS["5xl"], fontWeight: fw(900), color: b.color, background: `${b.color}22`,
+      border: `1px solid ${b.color}44`, borderRadius: RADIUS.pill, padding: "9px 22px", letterSpacing: 1, textTransform: "uppercase",
     }}>
       {b.label}
     </div>
@@ -108,8 +109,8 @@ function MiniBadge({ b }: { b: Badge }) {
 // que le tracé lui-même, plutôt qu'une proportion approximative codée en dur.
 const CHARGE_ZONES = [
   { min: 0, max: 0.8, color: "#7ecb20" },
-  { min: 0.8, max: 1.3, color: "#2f9e44" },
-  { min: 1.3, max: Infinity, color: "#d44000" },
+  { min: 0.8, max: 1.3, color: CLR.success },
+  { min: 1.3, max: Infinity, color: CLR.accent },
 ];
 // 2026-09, suite — même palette que FORM_ZONES/WELLNESS_ZONES (SparkLineClient.tsx) : 3 bleus de
 // WELLNESS_RAMP, plus l'ancien rouge/gris/vert.
@@ -173,7 +174,7 @@ function MiniChart({ points, dates, colorFn, maxVal, h = 480, showZones, sequent
         {showZones && <div style={{ display: "flex", marginRight: 12 }}><ZoneBands zones={CHARGE_ZONES} toY={toY} maxVal={maxVal} h={h} /></div>}
         {sequentialFill && (
           <div style={{
-            display: "flex", width: 8, height: h, marginRight: 12, borderRadius: 4,
+            display: "flex", width: 8, height: h, marginRight: 12, borderRadius: RADIUS.chip,
             background: `linear-gradient(to top, ${WELLNESS_RAMP.map(s => s.hex).join(",")})`,
           }} />
         )}
@@ -185,23 +186,23 @@ function MiniChart({ points, dates, colorFn, maxVal, h = 480, showZones, sequent
               </linearGradient>
             </defs>
           )}
-          {fillD && <path d={fillD} fill={sequentialFill ? `url(#${gradId})` : "#7fa8ea"} fillOpacity={sequentialFill ? 0.32 : 0.16} />}
+          {fillD && <path d={fillD} fill={sequentialFill ? `url(#${gradId})` : CLR.info} fillOpacity={sequentialFill ? 0.32 : 0.16} />}
           <polyline points={line} fill="none" stroke={sequentialFill ? `url(#${gradId})` : "rgba(255,255,255,.85)"} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
           {known2.length > 1 && (
             <polyline points={line2} fill="none" stroke="#9aa0a6" strokeWidth={3} strokeDasharray="11,8" strokeLinecap="round" strokeLinejoin="round" />
           )}
           {coords.map((c, i) => c && (
-            <circle key={i} cx={c.x} cy={c.y} r={8} fill="#1c1c1c" stroke={colorFn(points[i] as number)} strokeWidth={4} />
+            <circle key={i} cx={c.x} cy={c.y} r={8} fill={CLR.ink} stroke={colorFn(points[i] as number)} strokeWidth={4} />
           ))}
           {zones2FormColorFn && coords2.map((c, i) => c && (
-            <circle key={`f${i}`} cx={c.x} cy={c.y} r={7} fill="#1c1c1c" stroke={zones2FormColorFn(c.v)} strokeWidth={3} />
+            <circle key={`f${i}`} cx={c.x} cy={c.y} r={7} fill={CLR.ink} stroke={zones2FormColorFn(c.v)} strokeWidth={3} />
           ))}
         </svg>
         {sequentialFill && <div style={{ display: "flex", marginLeft: 12 }}><ZoneBands zones={FORM_ZONES_MIRROR} toY={toY} maxVal={100} h={h} /></div>}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, marginLeft: gutter, marginRight: sequentialFill ? 8 + 12 : 0 }}>
         {dates.map((d, i) => (
-          <div key={i} style={{ display: "flex", fontSize: 20, fontWeight: fw(700), color: "rgba(255,255,255,.4)" }}>{dayLabel(d)}</div>
+          <div key={i} style={{ display: "flex", fontSize: FS["3xl"], fontWeight: fw(700), color: "rgba(255,255,255,.4)" }}>{dayLabel(d)}</div>
         ))}
       </div>
     </div>
@@ -214,7 +215,7 @@ function MiniChart({ points, dates, colorFn, maxVal, h = 480, showZones, sequent
 // texte") mais la marge elle-même est maintenant modeste plutôt que la moitié du canvas.
 function Page({ children, cardWidth = 1080 }: { children: React.ReactNode; cardWidth?: number }) {
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f1f0ee", fontFamily: "DM Sans" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: CLR.page, fontFamily: "DM Sans" }}>
       <div style={{ display: "flex", marginBottom: 18 }}><Logo /></div>
       <div style={{ display: "flex", width: cardWidth }}>{children}</div>
     </div>
@@ -226,8 +227,8 @@ function Card({ children, dark }: { children: React.ReactNode; dark?: boolean })
     <div style={{
       width: "100%", display: "flex", flexDirection: "column",
       padding: 56, borderRadius: 32, border: dark ? "1px solid rgba(255,255,255,.08)" : "1px solid rgba(0,0,0,.06)",
-      background: dark ? "linear-gradient(145deg,#1a1a1a,#282828)" : "#ffffff",
-      color: dark ? "#ffffff" : "#171b1f",
+      background: dark ? `linear-gradient(145deg,${CLR.ink},${CLR.slate})` : "#ffffff",
+      color: dark ? "#ffffff" : CLR.ink,
     }}>
       {children}
     </div>
@@ -236,7 +237,7 @@ function Card({ children, dark }: { children: React.ReactNode; dark?: boolean })
 
 function AuthorFooter({ name, dark }: { name?: string; dark?: boolean }) {
   return (
-    <div style={{ display: "flex", fontSize: 26, color: dark ? "rgba(255,255,255,.35)" : "#9a9ea1", marginTop: 36, justifyContent: "center", width: "100%" }}>
+    <div style={{ display: "flex", fontSize: FS["5xl"], color: dark ? "rgba(255,255,255,.35)" : CLR.muted, marginTop: 36, justifyContent: "center", width: "100%" }}>
       Partagé par {name ?? "un membre ThePerfClub"}
     </div>
   );
@@ -253,8 +254,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         <Page>
           <Card dark>
             <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: "10px 0" }}>
-              <div style={{ fontSize: 26, fontWeight: fw(900), letterSpacing: 2, color: ACCENT, display: "flex" }}>PARTAGE</div>
-              <div style={{ fontSize: 56, fontWeight: fw(900), display: "flex" }}>ThePerfClub</div>
+              <div style={{ fontSize: FS["5xl"], fontWeight: fw(900), letterSpacing: 2, color: ACCENT, display: "flex" }}>PARTAGE</div>
+              <div style={{ fontSize: FS.d3, fontWeight: fw(900), display: "flex" }}>ThePerfClub</div>
             </div>
           </Card>
         </Page>
@@ -272,8 +273,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         <Page>
           <Card>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginBottom: 36 }}>
-              <div style={{ display: "flex", flex: 1, minWidth: 0, fontSize: 74, fontWeight: fw(900), letterSpacing: -1, lineHeight: 1.05 }}>{s.name}</div>
-              <div style={{ display: "flex", flexShrink: 0, fontSize: 30, fontWeight: fw(800), padding: "14px 28px", borderRadius: 999, background: s.done ? "rgba(47,158,68,.13)" : "rgba(212,64,0,.1)", color: s.done ? "#2f9e44" : "#d44000" }}>
+              <div style={{ display: "flex", flex: 1, minWidth: 0, fontSize: FS.d5, fontWeight: fw(900), letterSpacing: -1, lineHeight: 1.05 }}>{s.name}</div>
+              <div style={{ display: "flex", flexShrink: 0, fontSize: FS["6xl"], fontWeight: fw(800), padding: "14px 28px", borderRadius: RADIUS.pill, background: s.done ? alpha(CLR.success, 0.13) : alpha(CLR.accent, 0.1), color: s.done ? CLR.success : CLR.accent }}>
                 {s.done ? "Terminé" : "Prévu"}
               </div>
             </div>
@@ -299,8 +300,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <div style={{ display: "flex", alignItems: "center", gap: 34, marginBottom: isCoach ? 28 : 40 }}>
               <ShareRing score={s.score ?? null} size={isCoach ? 220 : 280} />
               <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 30, fontWeight: fw(900), letterSpacing: 2, color: "#ff8a55", display: "flex", marginBottom: 9 }}>{eyebrow}</div>
-                <div style={{ fontSize: 74, fontWeight: fw(900), display: "flex", letterSpacing: -1, lineHeight: 1.05 }}>{heading}</div>
+                <div style={{ fontSize: FS["6xl"], fontWeight: fw(900), letterSpacing: 2, color: CLR.accentLight, display: "flex", marginBottom: 9 }}>{eyebrow}</div>
+                <div style={{ fontSize: FS.d5, fontWeight: fw(900), display: "flex", letterSpacing: -1, lineHeight: 1.05 }}>{heading}</div>
                 {behaviors.length > 0 && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 20 }}>
                     {behaviors.map((b, i) => <ShareChip key={i} b={b} fontSize={32} padding="14px 26px" />)}
@@ -312,15 +313,15 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             {!isCoach && (
               <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
                 <div style={{ display: "flex", height: 1, background: "rgba(255,255,255,.08)", margin: "4px 0 32px" }} />
-                <div style={{ display: "flex", fontSize: 30, fontWeight: fw(900), letterSpacing: 1, color: "#ff8a55", marginBottom: 20 }}>✨ CONSEILS</div>
+                <div style={{ display: "flex", fontSize: FS["6xl"], fontWeight: fw(900), letterSpacing: 1, color: CLR.accentLight, marginBottom: 20 }}>✨ CONSEILS</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                  <div style={{ display: "flex", flexDirection: "column", background: "rgba(255,255,255,.05)", borderRadius: 22, padding: "28px 32px" }}>
-                    <div style={{ display: "flex", fontSize: 22, fontWeight: fw(900), letterSpacing: 1, color: "rgba(255,255,255,.6)", marginBottom: 10 }}>⚡ ENTRAÎNEMENT</div>
-                    <div style={{ display: "flex", fontSize: 34, lineHeight: 1.35 }}>{truncate(s.trainingAdvice ?? "", 140)}</div>
+                  <div style={{ display: "flex", flexDirection: "column", background: "rgba(255,255,255,.05)", borderRadius: RADIUS.card, padding: "28px 32px" }}>
+                    <div style={{ display: "flex", fontSize: FS["4xl"], fontWeight: fw(900), letterSpacing: 1, color: "rgba(255,255,255,.6)", marginBottom: 10 }}>⚡ ENTRAÎNEMENT</div>
+                    <div style={{ display: "flex", fontSize: FS["7xl"], lineHeight: 1.35 }}>{truncate(s.trainingAdvice ?? "", 140)}</div>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", background: "rgba(255,255,255,.05)", borderRadius: 22, padding: "28px 32px" }}>
-                    <div style={{ display: "flex", fontSize: 22, fontWeight: fw(900), letterSpacing: 1, color: "rgba(255,255,255,.6)", marginBottom: 10 }}>🌿 RÉCUPÉRATION</div>
-                    <div style={{ display: "flex", fontSize: 34, lineHeight: 1.35 }}>{truncate(s.recoveryAdvice ?? "", 140)}</div>
+                  <div style={{ display: "flex", flexDirection: "column", background: "rgba(255,255,255,.05)", borderRadius: RADIUS.card, padding: "28px 32px" }}>
+                    <div style={{ display: "flex", fontSize: FS["4xl"], fontWeight: fw(900), letterSpacing: 1, color: "rgba(255,255,255,.6)", marginBottom: 10 }}>🌿 RÉCUPÉRATION</div>
+                    <div style={{ display: "flex", fontSize: FS["7xl"], lineHeight: 1.35 }}>{truncate(s.recoveryAdvice ?? "", 140)}</div>
                   </div>
                 </div>
               </div>
@@ -329,18 +330,18 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             {isCoach && (
               <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
                 <div style={{
-                  display: "flex", borderRadius: 22, padding: "24px 30px", marginBottom: s.topSession ? 20 : 0,
-                  background: s.isPriority ? "rgba(212,64,0,.16)" : "rgba(47,158,68,.14)",
-                  border: `1px solid ${s.isPriority ? "rgba(212,64,0,.3)" : "rgba(47,158,68,.3)"}`,
-                  fontSize: 32, lineHeight: 1.3, fontWeight: fw(650),
+                  display: "flex", borderRadius: RADIUS.card, padding: "24px 30px", marginBottom: s.topSession ? 20 : 0,
+                  background: s.isPriority ? alpha(CLR.accent, 0.16) : alpha(CLR.success, 0.14),
+                  border: `1px solid ${s.isPriority ? alpha(CLR.accent, 0.3) : alpha(CLR.success, 0.3)}`,
+                  fontSize: FS["7xl"], lineHeight: 1.3, fontWeight: fw(650),
                 }}>
                   {s.isPriority ? "⚠️" : "👌"} {truncate(s.decision ?? "", 140)}
                 </div>
                 {s.topSession && (
-                  <div style={{ display: "flex", flexDirection: "column", background: "#fff", borderRadius: 22, padding: "26px 30px", color: "#171b1f" }}>
+                  <div style={{ display: "flex", flexDirection: "column", background: "#fff", borderRadius: RADIUS.card, padding: "26px 30px", color: CLR.ink }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
-                      <div style={{ display: "flex", fontSize: 34, fontWeight: fw(800) }}>{s.topSession.name}</div>
-                      <div style={{ display: "flex", fontSize: 24, fontWeight: fw(800), padding: "8px 18px", borderRadius: 999, background: s.topSession.done ? "rgba(47,158,68,.12)" : "rgba(212,64,0,.1)", color: s.topSession.done ? "#2f9e44" : "#d44000" }}>
+                      <div style={{ display: "flex", fontSize: FS["7xl"], fontWeight: fw(800) }}>{s.topSession.name}</div>
+                      <div style={{ display: "flex", fontSize: FS["5xl"], fontWeight: fw(800), padding: "8px 18px", borderRadius: RADIUS.pill, background: s.topSession.done ? alpha(CLR.success, 0.12) : alpha(CLR.accent, 0.1), color: s.topSession.done ? CLR.success : CLR.accent }}>
                         {s.topSession.done ? "Terminé" : "Prévu"}
                       </div>
                     </div>
@@ -369,19 +370,19 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         <Page>
           <Card dark>
             {s.insight && (
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 9, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 20, padding: "20px 24px", marginBottom: 28 }}>
-                <div style={{ display: "flex", fontSize: 26 }}>{s.emoji}</div>
-                {s.action && <div style={{ display: "flex", fontSize: 26, fontWeight: fw(900), textTransform: "uppercase", letterSpacing: 1, color: "#ff8a55" }}>{s.action} —</div>}
-                <div style={{ display: "flex", fontSize: 26, color: "rgba(255,255,255,.9)", fontWeight: fw(650), lineHeight: 1.35 }}>{truncate(s.insight ?? "", 155)}</div>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 9, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: "20px 24px", marginBottom: 28 }}>
+                <div style={{ display: "flex", fontSize: FS["5xl"] }}>{s.emoji}</div>
+                {s.action && <div style={{ display: "flex", fontSize: FS["5xl"], fontWeight: fw(900), textTransform: "uppercase", letterSpacing: 1, color: CLR.accentLight }}>{s.action} —</div>}
+                <div style={{ display: "flex", fontSize: FS["5xl"], color: "rgba(255,255,255,.9)", fontWeight: fw(650), lineHeight: 1.35 }}>{truncate(s.insight ?? "", 155)}</div>
               </div>
             )}
             <div style={{ display: "flex", flexDirection: "column", width: "100%", gap: 28 }}>
               <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "flex", fontSize: 22, fontWeight: fw(900), letterSpacing: 1, marginBottom: 14 }}>⚡ CHARGE</div>
+                <div style={{ display: "flex", fontSize: FS["4xl"], fontWeight: fw(900), letterSpacing: 1, marginBottom: 14 }}>⚡ CHARGE</div>
                 <MiniChart points={s.chargePoints ?? []} dates={dates} colorFn={zoneColorFor} maxVal={2} showZones h={360} />
               </div>
               <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "flex", fontSize: 22, fontWeight: fw(900), letterSpacing: 1, marginBottom: 14 }}>🌿 RÉCUPÉRATION</div>
+                <div style={{ display: "flex", fontSize: FS["4xl"], fontWeight: fw(900), letterSpacing: 1, marginBottom: 14 }}>🌿 RÉCUPÉRATION</div>
                 <MiniChart points={s.recoveryPoints ?? []} dates={dates} colorFn={v => wellnessColor(v)} maxVal={100} sequentialFill points2={s.recoveryPoints2} zones2FormColorFn={formZoneColorFor} h={360} />
               </div>
             </div>
@@ -402,7 +403,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     (
       <Page>
         <Card dark>
-          <div style={{ display: "flex", fontSize: 30, fontWeight: fw(900), letterSpacing: -0.3, marginBottom: 16 }}>
+          <div style={{ display: "flex", fontSize: FS["6xl"], fontWeight: fw(900), letterSpacing: -0.3, marginBottom: 16 }}>
             {isCharge ? "⚡ Charge" : "🌿 Récupération"}
           </div>
           {badges.length > 0 && (
@@ -410,7 +411,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               {badges.map((b, i) => <MiniBadge key={i} b={b} />)}
             </div>
           )}
-          <div style={{ display: "flex", fontSize: 28, color: "rgba(255,255,255,.75)", lineHeight: 1.35, marginBottom: 24 }}>{truncate(s.insight ?? "", 170)}</div>
+          <div style={{ display: "flex", fontSize: FS["6xl"], color: "rgba(255,255,255,.75)", lineHeight: 1.35, marginBottom: 24 }}>{truncate(s.insight ?? "", 170)}</div>
           {isCharge
             ? <MiniChart points={points} dates={dates} colorFn={zoneColorFor} maxVal={2} showZones />
             : <MiniChart points={points} dates={dates} colorFn={v => wellnessColor(v)} maxVal={100} sequentialFill points2={s.points2} zones2FormColorFn={formZoneColorFor} />}

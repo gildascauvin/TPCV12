@@ -9,6 +9,8 @@ import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { programServes } from "@/lib/programServes";
 import ServeObjectiveCards from "@/components/objectives/ServeObjectiveCards";
 import { ServeTag } from "./ProgramStoreSections";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Fiche d'un modèle de programme (2026-10-03, V2 de la page Programmes, POC
    poc-programme-header-v3.html) : comme une page produit — photo, ce que ça change, la
@@ -77,8 +79,8 @@ export default function ProgramTemplateDetail({ program: p, role, onBack, onStar
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const chip: React.CSSProperties = { fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, color: "#fff", background: "rgba(255,255,255,.2)", padding: "4px 9px", borderRadius: 999, backdropFilter: "blur(6px)" };
-  const h2: React.CSSProperties = { fontFamily: "var(--font-display)", fontSize: 16, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em", margin: "26px 0 10px" };
+  const chip: React.CSSProperties = { fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: "#fff", background: "rgba(255,255,255,.2)", padding: "4px 9px", borderRadius: RADIUS.pill, backdropFilter: "blur(6px)" };
+  const h2: React.CSSProperties = { fontFamily: FONT.display, fontSize: FS.xl, fontWeight: FW.bold, color: CLR.ink, letterSpacing: LS.tight, margin: "26px 0 10px" };
   const features = coach ? [
     ["📈", "Les charges progressent toutes seules, semaine après semaine."],
     ["🔋", "Un sportif sans énergie ? Sa séance s'allège au lieu de le griller."],
@@ -90,14 +92,14 @@ export default function ProgramTemplateDetail({ program: p, role, onBack, onStar
   ];
 
   return (
-    <div className={exitClass} style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: "#f1f0ee", overflowY: "auto", overflowX: "hidden", animation: "modalIn 0.18s cubic-bezier(0.2,0,0,1)" }}>
+    <div className={exitClass} style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: CLR.page, overflowY: "auto", overflowX: "hidden", animation: "modalIn 0.18s cubic-bezier(0.2,0,0,1)" }}>
       <div style={{ maxWidth: 760, margin: "0 auto", paddingBottom: 130 }}>
         {/* Héros : photo WordPress du programme, sinon dégradé de la famille + emoji. */}
         <Cover id={p.id} sport={p.sport} sizes="(min-width: 760px) 760px, 100vw" emojiSize={120} priority style={{ height: isMd ? 360 : 300, borderRadius: isMd ? "0 0 28px 28px" : 0 }}>
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(rgba(0,0,0,.25), transparent 30%, rgba(0,0,0,.78))" }} />
           <div style={{ position: "absolute", top: "calc(14px + env(safe-area-inset-top,0px))", left: 14, right: 14, display: "flex", justifyContent: "space-between" }}>
-            <button onClick={close} aria-label="Retour" style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.4)", color: "#fff", fontSize: 18, cursor: "pointer" }}>←</button>
-            <button onClick={share} style={{ height: 38, padding: "0 14px", borderRadius: 999, border: "none", background: copied ? "#d44000" : "rgba(0,0,0,.4)", color: "#fff", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
+            <button onClick={close} aria-label="Retour" style={{ width: 38, height: 38, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.4)", color: "#fff", fontSize: FS["2xl"], cursor: "pointer" }}>←</button>
+            <button onClick={share} style={{ height: 38, padding: "0 14px", borderRadius: RADIUS.pill, border: "none", background: copied ? CLR.accent : "rgba(0,0,0,.4)", color: "#fff", fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer" }}>
               {copied ? "✓ Lien copié" : "🔗 Partager"}
             </button>
           </div>
@@ -107,24 +109,24 @@ export default function ProgramTemplateDetail({ program: p, role, onBack, onStar
               <span style={chip}>{p.sessions_per_week} J/SEM</span>
               {level && <span style={chip}>{level.toUpperCase()}</span>}
             </div>
-            <h1 style={{ fontFamily: "var(--font-display)", fontSize: isMd ? 30 : 25, fontWeight: 700, color: "#fff", letterSpacing: "-0.03em", lineHeight: 1.1, margin: 0 }}>{p.name}</h1>
+            <h1 style={{ fontFamily: FONT.display, fontSize: isMd ? FS["6xl"] : FS["5xl"], fontWeight: FW.bold, color: "#fff", letterSpacing: LS.tighter, lineHeight: 1.1, margin: 0 }}>{p.name}</h1>
           </div>
         </Cover>
 
         <div style={{ padding: "18px 20px 0" }}>
           {/* Résumé chiffré, lu dans le modèle. */}
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11.5, fontWeight: 700, color: "#8a8f94", letterSpacing: ".02em", minHeight: 15 }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.bold, color: CLR.muted, letterSpacing: LS.wide, minHeight: 15 }}>
             {template && <>{totalSessions} SÉANCES</>}{template && trainingDays.length ? ` · ${trainingDays.join(" · ").toUpperCase()}` : ""}
           </div>
           {/* Intro reprise de la page WordPress, affichée en entier. */}
           {intro.length > 0 ? (
             <div style={{ marginTop: 10 }}>
               {intro.map((para, i) => (
-                <p key={i} style={{ fontSize: 14, color: "#4a5057", lineHeight: 1.6, margin: i === 0 ? 0 : "10px 0 0" }}>{para}</p>
+                <p key={i} style={{ fontSize: FS.md, color: CLR.graphite, lineHeight: 1.6, margin: i === 0 ? 0 : "10px 0 0" }}>{para}</p>
               ))}
             </div>
           ) : (
-            <p style={{ fontSize: 14, color: "#4a5057", lineHeight: 1.55, margin: "10px 0 0" }}>
+            <p style={{ fontSize: FS.md, color: CLR.graphite, lineHeight: 1.55, margin: "10px 0 0" }}>
               Chaque séance s'ajuste à {coach ? "la forme du sportif" : "ta forme"} du jour après le point forme.
             </p>
           )}
@@ -141,8 +143,8 @@ export default function ProgramTemplateDetail({ program: p, role, onBack, onStar
           <h2 style={h2}>{coach ? "Ce que ça change pour tes sportifs" : "Ce que ça change pour toi"}</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {features.map(([icon, text]) => (
-              <div key={text} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 13.5, color: "#2b3036" }}>
-                <span style={{ width: 34, height: 34, borderRadius: 12, background: "rgba(212,64,0,.1)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 16 }}>{icon}</span>
+              <div key={text} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: FS.md, color: CLR.slate }}>
+                <span style={{ width: 34, height: 34, borderRadius: RADIUS.control, background: alpha(CLR.accent, 0.1), display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: FS.xl }}>{icon}</span>
                 {text}
               </div>
             ))}
@@ -160,8 +162,8 @@ export default function ProgramTemplateDetail({ program: p, role, onBack, onStar
                 src={`/p/${p.id}?inapp=1${coach ? "" : "&lock=1"}`}
                 scrolling="no"
                 style={isMd
-                  ? { display: "block", position: "relative", left: "50%", transform: "translateX(-50%)", width: "100vw", height: frameHeight ?? 700, border: 0, background: "#f1f0ee" }
-                  : { display: "block", width: "calc(100% + 40px)", margin: "0 -20px", height: frameHeight ?? 700, border: 0, background: "#f1f0ee" }}
+                  ? { display: "block", position: "relative", left: "50%", transform: "translateX(-50%)", width: "100vw", height: frameHeight ?? 700, border: 0, background: CLR.page }
+                  : { display: "block", width: "calc(100% + 40px)", margin: "0 -20px", height: frameHeight ?? 700, border: 0, background: CLR.page }}
               />
             </>
           )}
@@ -169,17 +171,13 @@ export default function ProgramTemplateDetail({ program: p, role, onBack, onStar
       </div>
 
       {/* Barre d'action fixe */}
-      <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "12px 20px calc(16px + env(safe-area-inset-bottom,0px))", background: "linear-gradient(transparent, #f1f0ee 28%)" }}>
+      <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "12px 20px calc(16px + env(safe-area-inset-bottom,0px))", background: `linear-gradient(transparent, ${CLR.page} 28%)` }}>
         <div style={{ maxWidth: 520, margin: "0 auto" }}>
-          {error && <div style={{ fontSize: 12.5, color: "#d44000", textAlign: "center", marginBottom: 8 }}>{error}</div>}
-          <button onClick={start} disabled={starting} style={{
-            width: "100%", height: 50, borderRadius: 12, border: "none", cursor: starting ? "default" : "pointer", fontFamily: "inherit",
-            background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 15, fontWeight: 800,
-            boxShadow: "0 8px 20px rgba(212,64,0,.22)", opacity: starting ? .7 : 1,
-          }}>
+          {error && <div style={{ fontSize: FS.base, color: CLR.accent, textAlign: "center", marginBottom: 8 }}>{error}</div>}
+          <button onClick={start} disabled={starting} style={{ ...buttonStyle("primary", "lg", { full: true }), opacity: starting ? .7 : 1 }}>
             {starting ? "Préparation…" : coach ? "Assigner à des sportifs" : "Démarrer ce programme"}
           </button>
-          <button onClick={onCustomize} disabled={starting} style={{ width: "100%", marginTop: 8, background: "none", border: "none", cursor: "pointer", fontSize: 13, fontWeight: 700, color: "#62686e", fontFamily: "inherit" }}>
+          <button onClick={onCustomize} disabled={starting} style={{ width: "100%", marginTop: 8, background: "none", border: "none", cursor: "pointer", fontSize: FS.base, fontWeight: FW.bold, color: CLR.text2, fontFamily: "inherit" }}>
             Personnaliser avant de {coach ? "l'assigner" : "démarrer"}
           </button>
         </div>

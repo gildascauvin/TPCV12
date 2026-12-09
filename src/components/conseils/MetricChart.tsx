@@ -3,6 +3,7 @@
 import { useState, useId } from "react";
 import type { ChartSpec } from "@/lib/metricCards";
 import { markPrimingSource } from "@/lib/primingSource";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* Chart générique d'UN indice (2026-09-28) — le détail qui se déplie sous une carte d'indice de
    l'Accueil. Les charts existants (ZoneSparkline, SparkLineClient) sont composites par
@@ -226,7 +227,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         {locked && onUnlock && (
           <button
             onClick={e => { e.stopPropagation(); markPrimingSource("insight", { ifEmpty: true }); onUnlock(); }}
-            style={{ position: "absolute", left: "50%", top: "44%", transform: "translate(-50%, -50%)", pointerEvents: "auto" as const, zIndex: 5, border: "1px solid rgba(255,255,255,.25)", cursor: "pointer", color: "#fff", fontSize: 12, fontWeight: 800, borderRadius: 999, padding: "7px 13px", background: "rgba(7,10,13,.7)", whiteSpace: "nowrap" as const }}
+            style={{ position: "absolute", left: "50%", top: "44%", transform: "translate(-50%, -50%)", pointerEvents: "auto" as const, zIndex: 5, border: "1px solid rgba(255,255,255,.25)", cursor: "pointer", color: "#fff", fontSize: FS.sm, fontWeight: FW.heavy, borderRadius: RADIUS.pill, padding: "7px 13px", background: alpha(CLR.night, 0.7), whiteSpace: "nowrap" as const }}
           >
             Activer l&apos;ajustement
           </button>
@@ -234,13 +235,13 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         {/* Nom de zone ET seuil d'entrée : "ÉLEVÉE" ne dit pas à partir de quand, "ÉLEVÉE ≥ 2,00"
             si. Pas de seuil sur la zone du bas, qui n'en a pas (elle part du plancher de l'axe). */}
         {zones?.filter(z => z.to > lo && z.from < hi).map(z => (
-          <div key={z.label} style={{ position: "absolute", left: 14, top: `${pctY(Math.min(hi, z.to))}%`, transform: "translateY(2px)", fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, letterSpacing: "0.06em", color: z.color, whiteSpace: "nowrap" as const }}>
+          <div key={z.label} style={{ position: "absolute", left: 14, top: `${pctY(Math.min(hi, z.to))}%`, transform: "translateY(2px)", fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: z.color, whiteSpace: "nowrap" as const }}>
             {z.label}
-            {z.from > lo && <span style={{ opacity: 0.75, fontWeight: 600 }}>{` ≥ ${fmt(z.from)}`}</span>}
+            {z.from > lo && <span style={{ opacity: 0.75, fontWeight: FW.semibold }}>{` ≥ ${fmt(z.from)}`}</span>}
           </div>
         ))}
         {spec.showTicks && tickVals.map(v => (
-          <div key={`t${v}`} style={{ position: "absolute", left: 0, top: `${pctY(v)}%`, transform: "translateY(-50%)", width: 30, textAlign: "right" as const, fontFamily: "var(--font-mono), monospace", fontSize: 9.5, color: "rgba(255,255,255,.38)" }}>
+          <div key={`t${v}`} style={{ position: "absolute", left: 0, top: `${pctY(v)}%`, transform: "translateY(-50%)", width: 30, textAlign: "right" as const, fontFamily: FONT.mono, fontSize: FS["2xs"], color: "rgba(255,255,255,.38)" }}>
             {fmt(v).replace(/\s*(UA|\/100)$/, "")}
           </div>
         ))}
@@ -248,7 +249,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         {/* Légende de la ligne de repère (séance moyenne 4 sem.) — sans elle, un pointillé au milieu
             du chart ne dit pas ce qu'il représente. */}
         {spec.refLine && spec.refLine.value <= hi && (
-          <div style={{ position: "absolute", right: 10, top: `${pctY(spec.refLine.value)}%`, transform: "translateY(-100%)", marginTop: -3, fontFamily: "var(--font-mono), monospace", fontSize: 9, color: "rgba(255,255,255,.55)", whiteSpace: "nowrap" as const }}>
+          <div style={{ position: "absolute", right: 10, top: `${pctY(spec.refLine.value)}%`, transform: "translateY(-100%)", marginTop: -3, fontFamily: FONT.mono, fontSize: FS["3xs"], color: "rgba(255,255,255,.55)", whiteSpace: "nowrap" as const }}>
             {spec.refLine.label}
           </div>
         )}
@@ -259,9 +260,9 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
           const sel = picked === p.i || hover === p.i;
           return (
             <div key={p.i}>
-              {sel && <div style={{ position: "absolute", left: `${pctX(p.i)}%`, top: 0, bottom: `${(PAD_BOT / H) * 100}%`, width: 14, transform: "translateX(-50%)", borderRadius: 7, background: "rgba(255,255,255,.10)" }} />}
-              {b != null && <div style={{ position: "absolute", left: `${pctX(p.i)}%`, top: `${Math.min(ya, yb)}%`, height: `${Math.abs(ya - yb)}%`, width: 3, transform: "translateX(-50%)", borderRadius: 2, background: spec.pairColorAt?.(p.i) ?? "rgba(255,255,255,.45)" }} />}
-              {b != null && <div style={{ position: "absolute", left: `${pctX(p.i)}%`, top: `${yb}%`, width: 8, height: 8, borderRadius: "50%", transform: "translate(-50%,-50%)", background: "#070a0d", border: "2px solid #fff" }} />}
+              {sel && <div style={{ position: "absolute", left: `${pctX(p.i)}%`, top: 0, bottom: `${(PAD_BOT / H) * 100}%`, width: 14, transform: "translateX(-50%)", borderRadius: RADIUS.chip, background: "rgba(255,255,255,.10)" }} />}
+              {b != null && <div style={{ position: "absolute", left: `${pctX(p.i)}%`, top: `${Math.min(ya, yb)}%`, height: `${Math.abs(ya - yb)}%`, width: 3, transform: "translateX(-50%)", borderRadius: RADIUS.chip, background: spec.pairColorAt?.(p.i) ?? "rgba(255,255,255,.45)" }} />}
+              {b != null && <div style={{ position: "absolute", left: `${pctX(p.i)}%`, top: `${yb}%`, width: 8, height: 8, borderRadius: "50%", transform: "translate(-50%,-50%)", background: CLR.night, border: "2px solid #fff" }} />}
               <div style={{ position: "absolute", left: `${pctX(p.i)}%`, top: `${ya}%`, width: 10, height: 10, borderRadius: "50%", transform: "translate(-50%,-50%)", background: b == null ? "rgba(255,255,255,.3)" : colorAt(p.v) }} />
             </div>
           );
@@ -273,7 +274,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
             <div key={p.i} style={{
               position: "absolute", left: `calc(${pctX(p.i)}% - ${size / 2}px)`, top: `calc(${pctY(p.v)}% - ${size / 2}px)`,
               width: size, height: size, borderRadius: "50%",
-              background: spec.lineColor ?? "#1c1c1c", border: `${hover === p.i ? 3 : markerSize <= 6 ? 2 : 2.5}px solid ${spec.lineColor ?? colorAt(p.v)}`,
+              background: spec.lineColor ?? CLR.ink, border: `${hover === p.i ? 3 : markerSize <= 6 ? 2 : 2.5}px solid ${spec.lineColor ?? colorAt(p.v)}`,
             }} />
           );
         })}
@@ -282,7 +283,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
           return (
             <div key={`o${p.i}`} style={{
               position: "absolute", left: `calc(${pctX(p.i)}% - ${size / 2}px)`, top: `calc(${pctY(p.v)}% - ${size / 2}px)`,
-              width: size, height: size, borderRadius: "50%", background: "#070a0d", border: `${markerSize <= 6 ? 2 : 2.5}px solid ${spec.overlay!.color}`,
+              width: size, height: size, borderRadius: "50%", background: CLR.night, border: `${markerSize <= 6 ? 2 : 2.5}px solid ${spec.overlay!.color}`,
             }} />
           );
         })}
@@ -291,17 +292,17 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
           if (i % labelStep !== 0 && i !== n - 1) return null;
           if (weekLabels) weekNum += 1;
           return (
-            <div key={d} style={{ position: "absolute", left: `${pctX(i)}%`, bottom: 0, transform: i === 0 ? "none" : i === n - 1 ? "translateX(-100%)" : "translateX(-50%)", fontFamily: "var(--font-mono), monospace", fontSize: 9.5, color: "rgba(255,255,255,.38)", whiteSpace: "nowrap" as const }}>
+            <div key={d} style={{ position: "absolute", left: `${pctX(i)}%`, bottom: 0, transform: i === 0 ? "none" : i === n - 1 ? "translateX(-100%)" : "translateX(-50%)", fontFamily: FONT.mono, fontSize: FS["2xs"], color: "rgba(255,255,255,.38)", whiteSpace: "nowrap" as const }}>
               {weekLabels ? weekMonthLabel(d, weekNum) : dayLabel(d)}
             </div>
           );
         })}
 
         {hover !== null && (vals[hover] ?? ov[hover] ?? null) !== null && (
-          <div style={{ position: "absolute", left: `${pctX(hover)}%`, top: `${pctY((vals[hover] ?? ov[hover]) as number)}%`, transform: "translate(-50%, calc(-100% - 10px))", background: "rgba(18,18,18,.92)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,.13)", borderRadius: 12, padding: "7px 11px", whiteSpace: "nowrap" as const, boxShadow: "0 8px 24px rgba(0,0,0,.5)", zIndex: 20 }}>
-            <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, color: "rgba(255,255,255,.5)" }}>{formatDateFr(dates[hover])}</div>
-            {vals[hover] !== null && fmt(vals[hover] as number) !== "" && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, color: spec.lineColor ?? colorAt(vals[hover] as number) }}>{fmt(vals[hover] as number)}</div>}
-            {spec.tooltipExtra?.(hover) && <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.55)", marginTop: 2 }}>{spec.tooltipExtra(hover)}</div>}
+          <div style={{ position: "absolute", left: `${pctX(hover)}%`, top: `${pctY((vals[hover] ?? ov[hover]) as number)}%`, transform: "translate(-50%, calc(-100% - 10px))", background: "rgba(18,18,18,.92)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,.13)", borderRadius: RADIUS.control, padding: "7px 11px", whiteSpace: "nowrap" as const, boxShadow: "0 8px 24px rgba(0,0,0,.5)", zIndex: 20 }}>
+            <div style={{ fontFamily: FONT.mono, fontSize: FS.xs, color: "rgba(255,255,255,.5)" }}>{formatDateFr(dates[hover])}</div>
+            {vals[hover] !== null && fmt(vals[hover] as number) !== "" && <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: spec.lineColor ?? colorAt(vals[hover] as number) }}>{fmt(vals[hover] as number)}</div>}
+            {spec.tooltipExtra?.(hover) && <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.55)", marginTop: 2 }}>{spec.tooltipExtra(hover)}</div>}
           </div>
         )}
       </div>
@@ -316,21 +317,20 @@ export function ExampleNote({ text, top = "44%", compact = false }: { text?: str
     /* Petits aperçus (cartes repliées, lignes de liste, jauges de tests) : une seule pastille. */
     return (
       <div style={{
-        position: "absolute", left: "50%", top, transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none",
-        fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase",
-        color: "#7dd3fc", whiteSpace: "nowrap", border: "1px solid rgba(125,211,252,.35)", borderRadius: 999,
-        padding: "3px 8px", background: "rgba(7,10,13,.82)",
+        ...TYPE.eyebrowSm, position: "absolute", left: "50%", top, transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none",
+        color: "#7dd3fc", whiteSpace: "nowrap", border: "1px solid rgba(125,211,252,.35)", borderRadius: RADIUS.pill,
+        padding: "3px 8px", background: alpha(CLR.night, 0.82),
       }}>🔎 Exemple</div>
     );
   }
   return (
     <div style={{
       position: "absolute", left: "50%", top, transform: "translate(-50%, -50%)", zIndex: 5, pointerEvents: "none",
-      textAlign: "center", maxWidth: "86%", border: "1px solid rgba(125,211,252,.35)", borderRadius: 16,
-      padding: "8px 13px", background: "rgba(7,10,13,.78)", boxShadow: "0 8px 22px rgba(0,0,0,.35)",
+      textAlign: "center", maxWidth: "86%", border: "1px solid rgba(125,211,252,.35)", borderRadius: RADIUS.block,
+      padding: "8px 13px", background: alpha(CLR.night, 0.78), boxShadow: "0 8px 22px rgba(0,0,0,.35)",
     }}>
-      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "#7dd3fc", textTransform: "uppercase" }}>🔎 Exemple</div>
-      {text && <div style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,.85)", lineHeight: 1.35, marginTop: 2 }}>{text}</div>}
+      <div style={{ ...TYPE.eyebrow, color: "#7dd3fc" }}>🔎 Exemple</div>
+      {text && <div style={{ fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.85)", lineHeight: 1.35, marginTop: 2 }}>{text}</div>}
     </div>
   );
 }

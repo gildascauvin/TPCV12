@@ -1,4 +1,4 @@
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, RADIUS } from "@/lib/theme";
 
 /* Fantômes animés pendant les temps de chargement (2026-10-04, demande de Gildas : partout dans
    l'app). `Skel` = un bloc qui scintille ; `PageSkeleton` = la silhouette d'une page entière, rendue
@@ -31,7 +31,7 @@ function Header({ dark }: { dark: boolean }) {
 function Card({ dark, h, children }: { dark: boolean; h?: number; children?: React.ReactNode }) {
   return (
     <div style={{
-      borderRadius: 24, padding: 16, minHeight: h,
+      borderRadius: RADIUS.card, padding: 16, minHeight: h,
       background: dark ? "rgba(255,255,255,.055)" : "#fff", border: `1px solid ${dark ? "rgba(255,255,255,.10)" : "rgba(0,0,0,.07)"}`,
       display: "flex", flexDirection: "column", gap: 12,
     }}>{children}</div>
@@ -44,7 +44,7 @@ export function PageSkeleton({ variant }: { variant: PageSkeletonVariant }) {
   const dark = variant !== "programmes";
   const wrap: React.CSSProperties = dark
     ? { background: DARK_CARD_BG, minHeight: "100vh", marginBottom: -132, paddingBottom: 132 }
-    : { background: "#f1f0ee", minHeight: "100vh", marginBottom: -132, paddingBottom: 132 };
+    : { background: CLR.page, minHeight: "100vh", marginBottom: -132, paddingBottom: 132 };
   const col: React.CSSProperties = { maxWidth: 1000, margin: "0 auto", padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 14 };
 
   if (variant === "programmes") {

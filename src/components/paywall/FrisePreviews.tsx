@@ -17,7 +17,7 @@ import { classifyTrend, describeTrend, trendSeverity, trendActionWord, type Tren
 import { sigDimInfo } from "@/lib/fatigueSignature";
 import { syntheticBaselineFor } from "@/lib/sandboxFixtures";
 import { relativeZoneLabel } from "@/lib/wellnessBaseline";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 
 /* Illustrations sous chaque point de la frise paywall_priming (Enregistre/Cible/Progresse) —
@@ -92,14 +92,14 @@ const DEFAULT_SESSIONS: SessionPreview[] = [
 function SessionMiniCard({ preview, width }: { preview: SessionPreview; width?: number }) {
   return (
     <div style={width
-      ? { flexShrink: 0, width, border: "1px solid rgba(212,64,0,0.16)", background: "#fff", borderRadius: 16, padding: "10px 11px", boxShadow: "0 2px 10px rgba(0,0,0,0.045)" }
-      : { flex: 1, minWidth: 0, border: "1px solid rgba(212,64,0,0.16)", background: "#fff", borderRadius: 16, padding: "10px 11px", boxShadow: "0 2px 10px rgba(0,0,0,0.045)" }}>
+      ? { flexShrink: 0, width, border: `1px solid ${alpha(CLR.accent, 0.16)}`, background: "#fff", borderRadius: RADIUS.block, padding: "10px 11px", boxShadow: "0 2px 10px rgba(0,0,0,0.045)" }
+      : { flex: 1, minWidth: 0, border: `1px solid ${alpha(CLR.accent, 0.16)}`, background: "#fff", borderRadius: RADIUS.block, padding: "10px 11px", boxShadow: "0 2px 10px rgba(0,0,0,0.045)" }}>
       {/* Même anneau que le Planning (06/11) à la place de la barre. */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 6, marginBottom: 8 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 800, lineHeight: 1.25, color: "#171b1f", letterSpacing: "-0.02em" }}>{preview.name}</div>
+        <div style={{ fontSize: FS.sm, fontWeight: FW.heavy, lineHeight: 1.25, color: CLR.ink, letterSpacing: LS.tight }}>{preview.name}</div>
         <SessionRing session={{ date: "9999-12-31", done: false, target_difficulty: preview.diff }} today="" size={48} dark />
       </div>
-      <div style={{ borderRadius: 12, overflow: "hidden", background: "#f7f7f7", border: "1px solid rgba(0,0,0,.07)" }}>
+      <div style={{ borderRadius: RADIUS.control, overflow: "hidden", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.07)" }}>
         {exerciseViews(preview.exercises).map((v, i) => (
           <div key={i} style={{ padding: "6px 8px", borderTop: i > 0 ? "1px solid rgba(0,0,0,.07)" : "none", background: "#fff" }}>
             <ExerciseLineView text={v.text} ctx={v.ctx} compact />
@@ -146,13 +146,13 @@ export function WellnessCardPreview({ score = 45, behaviors = ["alcohol", "late_
 
   return (
     <div style={{
-      width: "100%", background: DARK_CARD_BG, borderRadius: 24, padding: 16,
+      width: "100%", background: DARK_CARD_BG, borderRadius: RADIUS.card, padding: 16,
       color: "#fff", boxShadow: "0 14px 36px rgba(0,0,0,.24)",
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
         <WellnessRing score={score} size={52} strokeWidth={5} dark />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.12em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#ff8a55", marginBottom: 3 }}>
+          <div style={{ ...TYPE.eyebrowSm, color: CLR.accentLight, marginBottom: 3 }}>
             {zoneLabel(score)}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
@@ -160,7 +160,7 @@ export function WellnessCardPreview({ score = 45, behaviors = ["alcohol", "late_
               const meta = BEHAVIOR_META[b];
               if (!meta) return null;
               return (
-                <span key={b} style={{ fontSize: 9, padding: "2px 6px", borderRadius: 999, background: "rgba(212,64,0,.22)", color: "#ffd2bf" }}>
+                <span key={b} style={{ fontSize: FS["3xs"], padding: "2px 6px", borderRadius: RADIUS.pill, background: alpha(CLR.accent, 0.22), color: "#ffd2bf" }}>
                   {meta.emoji} {meta.label}
                 </span>
               );
@@ -182,7 +182,7 @@ export function WellnessCardPreview({ score = 45, behaviors = ["alcohol", "late_
             onMaintenir={noop}
           />
         ) : (
-          <div style={{ fontSize: 11.5, lineHeight: 1.5, color: "rgba(255,255,255,.78)" }}>
+          <div style={{ fontSize: FS.sm, lineHeight: 1.5, color: "rgba(255,255,255,.78)" }}>
             🌿 {advice}
           </div>
         )}
@@ -213,27 +213,27 @@ export function CoachControlPreview({ name, score = 88, plannedDiff = 3, behavio
 
   return (
     <div style={{
-      width: "100%", position: "relative", background: DARK_CARD_BG, borderRadius: 24, padding: 16,
+      width: "100%", position: "relative", background: DARK_CARD_BG, borderRadius: RADIUS.card, padding: 16,
       color: "#fff", boxShadow: "0 14px 36px rgba(0,0,0,.24)",
     }}>
       {showPreviewBadge && (
-        <span style={{ position: "absolute", top: 10, right: 10, fontSize: 9, fontWeight: 800, letterSpacing: "0.04em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", background: "rgba(255,255,255,.14)", color: "rgba(255,255,255,.85)", padding: "3px 8px", borderRadius: 999 }}>
+        <span style={{ ...TYPE.eyebrowSm, position: "absolute", top: 10, right: 10, background: "rgba(255,255,255,.14)", color: "rgba(255,255,255,.85)", padding: "3px 8px", borderRadius: RADIUS.pill }}>
           Aperçu
         </span>
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
         <WellnessRing score={score} size={52} strokeWidth={5} dark />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.12em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#ff8a55", marginBottom: 3 }}>
+          <div style={{ ...TYPE.eyebrowSm, color: CLR.accentLight, marginBottom: 3 }}>
             {zoneLabel(score)}
           </div>
-          <div style={{ fontSize: 12, fontWeight: 900, color: "#fff", letterSpacing: "-0.02em", marginBottom: 4 }}>{firstName}</div>
+          <div style={{ fontSize: FS.sm, fontWeight: FW.black, color: "#fff", letterSpacing: LS.tight, marginBottom: 4 }}>{firstName}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
             {behaviors.map(b => {
               const meta = BEHAVIOR_META[b];
               if (!meta) return null;
               return (
-                <span key={b} style={{ fontSize: 9, padding: "2px 6px", borderRadius: 999, background: "rgba(47,158,68,.18)", color: "#bfeec8" }}>
+                <span key={b} style={{ fontSize: FS["3xs"], padding: "2px 6px", borderRadius: RADIUS.pill, background: alpha(CLR.success, 0.18), color: CLR.successPale }}>
                   {meta.emoji} {meta.label}
                 </span>
               );
@@ -258,7 +258,7 @@ export function CoachControlPreview({ name, score = 88, plannedDiff = 3, behavio
       ) : (
         /* Pas de mismatch actionnable — même texte que decisionText() (CoachAthleteCard.tsx) pour
            le cas "rien à ajuster", jamais un fallback inventé. */
-        <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.78)" }}>👌 Plan cohérent : suivre la difficulté réelle.</div>
+        <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.78)" }}>👌 Plan cohérent : suivre la difficulté réelle.</div>
       )}
     </div>
   );
@@ -316,22 +316,22 @@ export function FullWellnessAdvicePreview() {
   return (
     <div style={{
       width: "100%", maxWidth: isMd ? 460 : undefined, margin: isMd ? "0 auto" : undefined,
-      background: DARK_CARD_BG, borderRadius: 24, padding: 18,
+      background: DARK_CARD_BG, borderRadius: RADIUS.card, padding: 18,
       color: "#fff", boxShadow: "0 14px 36px rgba(0,0,0,.24)", pointerEvents: "none",
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 16 }}>
         <WellnessRing score={baseline?.relativeScore ?? wellnessScore} size={72} strokeWidth={6} dark />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: "0.12em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#ff8a55", marginBottom: 4 }}>
+          <div style={{ ...TYPE.eyebrow, color: CLR.accentLight, marginBottom: 4 }}>
             Score & conseils
           </div>
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 7 }}>{zone}</div>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight, marginBottom: 7 }}>{zone}</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
             {behaviors.map(b => {
               const meta = BEHAVIOR_META[b];
               if (!meta) return null;
               return (
-                <span key={b} style={{ fontSize: 9.5, padding: "3px 7px", borderRadius: 999, background: "rgba(212,64,0,.22)", color: "#ffd2bf" }}>
+                <span key={b} style={{ fontSize: FS["2xs"], padding: "3px 7px", borderRadius: RADIUS.pill, background: alpha(CLR.accent, 0.22), color: "#ffd2bf" }}>
                   {meta.emoji} {meta.label}
                 </span>
               );
@@ -340,22 +340,22 @@ export function FullWellnessAdvicePreview() {
         </div>
       </div>
       <div style={{ borderTop: "1px solid rgba(255,255,255,.10)", paddingTop: 14 }}>
-        <div style={{ fontSize: 10.5, fontWeight: 900, letterSpacing: "0.12em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#ff8a55", marginBottom: 9 }}>
+        <div style={{ ...TYPE.eyebrow, color: CLR.accentLight, marginBottom: 9 }}>
           ✦ Conseils
         </div>
-        <div style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: RADIUS.block, padding: 12, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-            <span style={{ fontSize: 13 }}>⚡</span>
+            <span style={{ fontSize: FS.base }}>⚡</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 9, fontWeight: 900, color: "rgba(255,255,255,.6)", letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", marginBottom: 3 }}>Entraînement</div>
-              <div style={{ fontSize: 12, lineHeight: 1.45, color: "#fff" }}>{rule.title}. {rule.text}</div>
+              <div style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.6)", marginBottom: 3 }}>Entraînement</div>
+              <div style={{ fontSize: FS.sm, lineHeight: 1.45, color: "#fff" }}>{rule.title}. {rule.text}</div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "flex-start", borderTop: "1px solid rgba(255,255,255,.07)", paddingTop: 10 }}>
-            <span style={{ fontSize: 13 }}>🌿</span>
+            <span style={{ fontSize: FS.base }}>🌿</span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 9, fontWeight: 900, color: "rgba(255,255,255,.6)", letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", marginBottom: 3 }}>Récupération</div>
-              <div style={{ fontSize: 12, lineHeight: 1.45, color: "#fff" }}>{advice}</div>
+              <div style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.6)", marginBottom: 3 }}>Récupération</div>
+              <div style={{ fontSize: FS.sm, lineHeight: 1.45, color: "#fff" }}>{advice}</div>
             </div>
           </div>
         </div>
@@ -385,26 +385,26 @@ export function CoachAthleteRowsPreview() {
         const status = athleteStatus(row.recovery);
         const chargeInfo = sigDimInfo("load", row.acwr, "coach");
         return (
-          <div key={row.name} style={{ background: "#fff", border: "1px solid rgba(47,158,68,.20)", borderRadius: 24, padding: 18, boxShadow: "0 8px 24px rgba(47,158,68,.07)" }}>
+          <div key={row.name} style={{ background: "#fff", border: `1px solid ${alpha(CLR.success, 0.20)}`, borderRadius: RADIUS.card, padding: 18, boxShadow: `0 8px 24px ${alpha(CLR.success, 0.07)}` }}>
             <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <AthleteRing score={row.recovery} />
               <div style={{ flex: 1, minWidth: 140 }}>
-                <div style={{ fontSize: 16, fontWeight: 950, lineHeight: 1.1, color: "#1f2428" }}>{row.name}</div>
-                <div style={{ fontSize: 11, color: "#6f7478", marginTop: 3 }}>{row.sport}</div>
+                <div style={{ fontSize: FS.xl, fontWeight: FW.black, lineHeight: 1.1, color: CLR.ink }}>{row.name}</div>
+                <div style={{ fontSize: FS.xs, color: "#6f7478", marginTop: 3 }}>{row.sport}</div>
               </div>
               <div style={{ display: "flex", gap: 40, flexShrink: 0 }}>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 72 }}>
-                  <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: "0.06em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#8a8f94", marginBottom: 2 }}>Charge</span>
-                  <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11.5, fontWeight: 700, color: chargeInfo.color, whiteSpace: "nowrap" }}>{chargeInfo.label}</span>
+                  <span style={{ ...TYPE.eyebrowSm, color: CLR.muted, marginBottom: 2 }}>Charge</span>
+                  <span style={{ fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.bold, color: chargeInfo.color, whiteSpace: "nowrap" }}>{chargeInfo.label}</span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 72 }}>
-                  <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: "0.06em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#8a8f94", marginBottom: 2 }}>Récupération</span>
-                  <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11.5, fontWeight: 700, color: status.color, whiteSpace: "nowrap" }}>{status.label}</span>
+                  <span style={{ ...TYPE.eyebrowSm, color: CLR.muted, marginBottom: 2 }}>Récupération</span>
+                  <span style={{ fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.bold, color: status.color, whiteSpace: "nowrap" }}>{status.label}</span>
                 </div>
               </div>
             </div>
-            <div style={{ marginTop: 12, padding: "9px 13px", borderRadius: 12, background: "rgba(0,0,0,.035)", fontSize: 12.5, color: "#3a3f43", lineHeight: 1.45 }}>
-              {row.emoji} <span style={{ fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em", color: "#d44000", fontWeight: 800 }}>{row.action} — </span>{row.text}
+            <div style={{ marginTop: 12, padding: "9px 13px", borderRadius: RADIUS.control, background: "rgba(0,0,0,.035)", fontSize: FS.base, color: CLR.graphite, lineHeight: 1.45 }}>
+              {row.emoji} <span style={{ fontFamily: FONT.mono, textTransform: "uppercase", letterSpacing: LS.wide, color: CLR.accent, fontWeight: FW.heavy }}>{row.action} — </span>{row.text}
             </div>
           </div>
         );
@@ -444,7 +444,7 @@ export function ProgramPreview3Days({ role, sport, athleteName }: { role: "athle
   const alertDiff = previews[0]?.diff ?? 8;
   const baseline = syntheticBaselineFor(alertScore, "preview-program3-alert");
   const suggestion = computeAutoregSuggestion(alertScore, alertDiff, baseline);
-  const badgeColor = suggestion ? suggestionSeverityColor(suggestion) : "#d44000";
+  const badgeColor = suggestion ? suggestionSeverityColor(suggestion) : CLR.accent;
   const alert = suggestion ? {
     border: `${badgeColor}66`, glow: badgeColor,
     text: `${suggestion.icon} ${autoregHeadline(suggestion.dir)}\n${autoregAdvice(suggestion.dir, alertDiff, coach ? name : undefined)}`,
@@ -459,8 +459,8 @@ export function ProgramPreview3Days({ role, sport, athleteName }: { role: "athle
     <div style={{ display: "flex", gap: 20, marginBottom: 16, borderBottom: "1px solid rgba(0,0,0,.08)", overflowX: "auto" }}>
       {PROGRAM3_TABS.map((n, i) => (
         <div key={n} style={{
-          fontSize: 13, fontWeight: 800, color: i === 0 ? "#171b1f" : "#8a8f94", whiteSpace: "nowrap",
-          padding: "0 0 10px", borderBottom: i === 0 ? "2.5px solid #d44000" : "2.5px solid transparent",
+          fontSize: FS.base, fontWeight: FW.heavy, color: i === 0 ? CLR.ink : CLR.muted, whiteSpace: "nowrap",
+          padding: "0 0 10px", borderBottom: i === 0 ? `2.5px solid ${CLR.accent}` : "2.5px solid transparent",
         }}>
           {n}
         </div>
@@ -523,7 +523,7 @@ export function SingleSessionAdjustPreview({ sport }: { sport?: string }) {
   const diff = p?.diff ?? 8;
   const baseline = syntheticBaselineFor(score, "preview-single-session-alert");
   const suggestion = computeAutoregSuggestion(score, diff, baseline);
-  const badgeColor = suggestion ? suggestionSeverityColor(suggestion) : "#d44000";
+  const badgeColor = suggestion ? suggestionSeverityColor(suggestion) : CLR.accent;
   const alert = suggestion ? {
     border: `${badgeColor}66`, glow: badgeColor,
     text: `${suggestion.icon} ${autoregHeadline(suggestion.dir)}\n${autoregAdvice(suggestion.dir, diff)}`,
@@ -582,8 +582,8 @@ const TREND_ACTION = trendActionWord(TREND_CODE);
 function TrendInsight({ perspective }: { perspective: "athlete" | "coach" }) {
   const text = describeTrend(TREND_CODE, TREND_INPUT, perspective);
   return (
-    <div style={{ marginBottom: 10, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 16, padding: "12px 14px", fontSize: 12, color: "rgba(255,255,255,.88)", lineHeight: 1.5, fontWeight: 600 }}>
-      {TREND_EMOJI} <span style={{ fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em", color: "#ff8a55" }}>{TREND_ACTION} — </span>{text}
+    <div style={{ marginBottom: 10, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block, padding: "12px 14px", fontSize: FS.sm, color: "rgba(255,255,255,.88)", lineHeight: 1.5, fontWeight: FW.semibold }}>
+      {TREND_EMOJI} <span style={{ fontFamily: FONT.mono, textTransform: "uppercase", letterSpacing: LS.wide, color: CLR.accentLight }}>{TREND_ACTION} — </span>{text}
     </div>
   );
 }
@@ -617,19 +617,19 @@ export function CombinedInsightPreview({ perspective }: { perspective: "athlete"
   return (
     <div style={{
       width: "100%", maxWidth: isMd ? 460 : undefined, margin: isMd ? "0 auto" : undefined,
-      background: DARK_CARD_BG, borderRadius: 24, padding: "14px 16px 16px",
+      background: DARK_CARD_BG, borderRadius: RADIUS.card, padding: "14px 16px 16px",
       boxShadow: "0 14px 36px rgba(0,0,0,.24)",
     }}>
       <TrendInsight perspective={perspective} />
-      <div style={{ fontFamily: "var(--font-mono), monospace", display: "flex", gap: 14, marginBottom: 8, fontSize: 10.5, fontWeight: 700 }}>
-        <span style={{ color: "#5aa9e6" }}>● Récupération</span>
-        <span style={{ color: "#d44000" }}>● Charge</span>
+      <div style={{ fontFamily: FONT.mono, display: "flex", gap: 14, marginBottom: 8, fontSize: FS.xs, fontWeight: FW.bold }}>
+        <span style={{ color: CLR.info }}>● Récupération</span>
+        <span style={{ color: CLR.accent }}>● Charge</span>
       </div>
       <div style={{ maxWidth: chartMaxWidth }}>
         <SparkLineClient
-          points={DEMO_RECOVERY} dates={DEMO_DATES} color="#5aa9e6" maxVal={100} height={chartHeight}
+          points={DEMO_RECOVERY} dates={DEMO_DATES} color={CLR.info} maxVal={100} height={chartHeight}
           metricType="recovery" uid="frise-combined-demo" chartType="line" sequentialFill zones1={WELLNESS_ZONES}
-          points2={DEMO_ACWR.map(acwrToChartPosition)} points2Raw={DEMO_ACWR} color2="#d44000"
+          points2={DEMO_ACWR.map(acwrToChartPosition)} points2Raw={DEMO_ACWR} color2={CLR.accent}
         />
       </div>
     </div>

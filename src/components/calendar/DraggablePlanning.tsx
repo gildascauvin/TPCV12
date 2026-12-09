@@ -7,6 +7,7 @@ import { haptic } from "@/lib/native";
 import { WeekSessionCard, type SessionLike } from "@/components/calendar/DayColumn";
 import UnseenDot, { hasUnseenAttachment } from "@/components/sessions/UnseenDot";
 import { ExerciseLineView, type LineContext } from "@/components/sessions/ExerciseLineView";
+import { CLR, FS, FW, RADIUS, alpha } from "@/lib/theme";
 
 /* Wrappers dnd-kit partagés par /week (WeekClient.tsx) ET /coach/planning (CoachPlanningClient.tsx) —
    "le même composant" des deux côtés, générique sur SessionLike (Session ou CoachViewSession).
@@ -16,7 +17,7 @@ import { ExerciseLineView, type LineContext } from "@/components/sessions/Exerci
 export function DroppableDay({ dstr, children }: { dstr: string; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: dstr, data: { type: "day" } });
   return (
-    <div ref={setNodeRef} style={{ borderRadius: 24, outline: isOver ? "2px dashed rgba(212,64,0,.55)" : "2px dashed transparent", outlineOffset: 4, background: isOver ? "rgba(212,64,0,.06)" : "transparent", transition: "outline-color .15s, background .15s" }}>
+    <div ref={setNodeRef} style={{ borderRadius: RADIUS.card, outline: isOver ? `2px dashed ${alpha(CLR.accent, 0.55)}` : "2px dashed transparent", outlineOffset: 4, background: isOver ? alpha(CLR.accent, 0.06) : "transparent", transition: "outline-color .15s, background .15s" }}>
       {children}
     </div>
   );
@@ -112,18 +113,18 @@ export function DraggableExerciseLine({ sessionId, index, text, originalText, un
     <div
       ref={el => { setDragRef(el); setDropRef(el); }}
       style={{
-        padding: compact ? "7px 9px" : "10px 12px", fontSize: 11.5, lineHeight: 1.4, color: "#2c3236", fontWeight: 600,
+        padding: compact ? "7px 9px" : "10px 12px", fontSize: FS.sm, lineHeight: 1.4, color: CLR.slate, fontWeight: FW.semibold,
         borderTop: index > 0 ? "1px solid rgba(0,0,0,.07)" : "none",
-        background: isOver ? "#fff5f2" : "#fff", whiteSpace: "pre-wrap", wordBreak: "break-word",
+        background: isOver ? CLR.accentTint : "#fff", whiteSpace: "pre-wrap", wordBreak: "break-word",
         // Ligne d'insertion orange au-dessus de la ligne survolée : on voit où l'exercice va tomber.
-        boxShadow: isOver && !isDragging ? "inset 0 2px 0 #d44000" : "none", transition: "background .12s, box-shadow .12s",
+        boxShadow: isOver && !isDragging ? `inset 0 2px 0 ${CLR.accent}` : "none", transition: "background .12s, box-shadow .12s",
         display: "flex", alignItems: "flex-start", gap: 6,
         opacity: isDragging ? 0.4 : 1,
       }}
     >
       <span
         {...attributes} {...listeners}
-        style={{ cursor: "grab", touchAction: "none", color: "#c7ccd1", fontSize: 11, flexShrink: 0, userSelect: "none" as const, lineHeight: 1.4, marginTop: 1 }}
+        style={{ cursor: "grab", touchAction: "none", color: CLR.faint, fontSize: FS.xs, flexShrink: 0, userSelect: "none" as const, lineHeight: 1.4, marginTop: 1 }}
       >⠿</span>
       <span style={{ flex: 1, minWidth: 0, position: "relative" }}>
         <ExerciseLineView text={text} original={originalText} ctx={ctx} compact={compact} adjusting={adjusting} />
@@ -153,8 +154,8 @@ export function PlanningDnd({ sensors, onDragEnd, children }: {
       {active?.type === "session" && active.session ? (
         <WeekSessionCard session={active.session} onComplete={() => {}} onEdit={() => {}} hideActions cardStyle={LIFT} />
       ) : active?.type === "exercise" && active.text ? (
-        <div style={{ ...LIFT, background: "#fff", borderRadius: 10, padding: "7px 9px", fontSize: 11.5, lineHeight: 1.4, fontWeight: 600, color: "#2c3236", display: "flex", gap: 6 }}>
-          <span style={{ color: "#c7ccd1" }}>⠿</span>
+        <div style={{ ...LIFT, background: "#fff", borderRadius: RADIUS.control, padding: "7px 9px", fontSize: FS.sm, lineHeight: 1.4, fontWeight: FW.semibold, color: CLR.slate, display: "flex", gap: 6 }}>
+          <span style={{ color: CLR.faint }}>⠿</span>
           <ExerciseLineView text={active.text} compact />
         </div>
       ) : null}

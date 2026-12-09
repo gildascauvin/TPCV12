@@ -1,7 +1,7 @@
 "use client";
 
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR } from "@/lib/theme";
 
 /* Fond plein-page de l'onboarding — pas de carte flottante, pas de faux aperçu d'app flouté.
    dark = steps value/concept/célébration, light = steps de questions/formulaire.
@@ -23,8 +23,8 @@ export default function OnboardingBackground({ variant, center, children }: { va
     <div style={{
       position: "fixed", inset: 0, overflowY: "auto",
       background: variant === "dark"
-        ? "linear-gradient(135deg,#161616 0%,#303030 54%,#111 100%)"
-        : variant === "glow" ? DARK_CARD_BG : "#f1f0ee",
+        ? `linear-gradient(135deg,${CLR.ink} 0%,${CLR.slate} 54%,${CLR.ink} 100%)`
+        : variant === "glow" ? DARK_CARD_BG : CLR.page,
       transition: "background .25s ease",
     }}>
       <div style={{ minHeight: "100%", display: "flex", justifyContent: "center", alignItems: center ? "center" : undefined }}>

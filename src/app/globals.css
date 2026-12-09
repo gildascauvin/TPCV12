@@ -3,16 +3,57 @@
 @tailwind utilities;
 
 :root {
-  --bg: #f1f1f1;
+  /* Couleurs : miroir exact de CLR (src/lib/theme.ts), régénéré par scripts/design-tokens/sync-css.mjs */
+  --c-page: #f1f0ee;
+  --c-surface-alt: #f7f6f4;
+  --c-line: #e8e4df;
+  --c-line-strong: #d9d6d1;
+  --c-faint: #c7ccd1;
+  --c-subtle: #a9aeb3;
+  --c-muted: #8a8f94;
+  --c-text2: #62686e;
+  --c-graphite: #3a3f44;
+  --c-slate: #2c3236;
+  --c-ink: #171b1f;
+  --c-night: #070a0d;
+  --c-accent: #d44000;
+  --c-accent-strong: #f04a08;
+  --c-accent-bright: #ff6a2b;
+  --c-accent-light: #ff8a55;
+  --c-accent-pale: #ffb08a;
+  --c-accent-tint: #fff3ee;
+  --c-accent-deep: #a83300;
+  --c-success: #2f9e44;
+  --c-success-deep: #2a8045;
+  --c-success-light: #7fdb8f;
+  --c-success-pale: #bfeec8;
+  --c-success-tint: #edf9f0;
+  --c-warn: #f28a00;
+  --c-warn-deep: #b96500;
+  --c-warn-light: #ffc861;
+  --c-warn-pale: #ffe0a0;
+  --c-warn-tint: #fff7e6;
+  --c-danger: #c81e1e;
+  --c-alert: #d10000;
+  --c-danger-light: #ff6b6b;
+  --c-danger-pale: #ffb5a7;
+  --c-danger-tint: #fef2f2;
+  --c-info: #6da7ec;
+  --c-info-light: #9fd0ff;
+  --c-info-deep: #2368bc;
+  --c-info-tint: #eef4fc;
+  --c-violet: #a855f7;
+  --c-violet-light: #c79bf7;
+  --bg: var(--c-page);
   --surface: #ffffff;
   --border: rgba(0,0,0,0.10);
-  --text: #1f2428;
-  --muted: #7b7f82;
-  --accent: #d44000;
-  --accent-strong: #e44700;
+  --text: var(--c-ink);
+  --muted: var(--c-muted);
+  --accent: var(--c-accent);
+  --accent-strong: var(--c-accent-strong);
   --accent-dim: rgba(212,64,0,0.10);
-  --danger: #c81e1e;
-  --warn: #f28a00;
+  --danger: var(--c-danger);
+  --warn: var(--c-warn);
   --radius: 12px;
   /* Largeur d'une colonne-jour, UNIQUE pour Planning (sportif, coach), éditeur de programme, modèles,
      /p/ (iframe comprise), Reconduire (2026-10-07). */
@@ -92,7 +133,7 @@
 html,
 body {
   min-height: 100%;
-  background: #f1f1f1;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-dm-sans), 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;

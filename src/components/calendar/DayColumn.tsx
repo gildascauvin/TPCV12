@@ -15,6 +15,8 @@ import { loadRule, type LoadContext } from "@/lib/loadRule";
 import type { DayAlert } from "@/lib/alerts";
 import type { ExerciseAttachments } from "@/types";
 import DoneBurst, { useJustDone } from "@/components/sessions/DoneBurst";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 /* Seul le score est lu ici — un objet minimal suffit, permet à /coach/planning (qui n'a qu'un
    score déjà résolu par jour, pas une ligne wellness_daily complète) de passer directement sans
    fabriquer un faux WellnessDaily. `zoneLabel` (optionnel) : libellé de zone déjà résolu par
@@ -27,7 +29,7 @@ const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 function scoreColor(score: number | null) {
   if (score === null) return "rgba(255,255,255,0.18)";
-  return score >= 75 ? "#2f9e44" : score >= 55 ? "#f28a00" : "#d10000";
+  return score >= 75 ? CLR.success : score >= 55 ? CLR.warn : CLR.alert;
 }
 function formLabel(score: number | null) {
   if (score === null) return "Non renseigné";
@@ -101,16 +103,16 @@ export function DayColumnHeader({ date, sessions, todayStr, todayRing, ringState
       {/* Header: day + ring */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 10, fontWeight: 1000, letterSpacing: "0.12em", color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>
+          <div style={{ ...TYPE.eyebrowSm, color: CLR.muted }}>
             {DAYS[date.getDay() === 0 ? 6 : date.getDay() - 1]}
           </div>
           {!hideDayNumber && (
-            <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 26, fontWeight: 700, color: "#171b1f", lineHeight: 1.05, letterSpacing: "-0.02em" }}>
+            <div style={{ fontFamily: FONT.mono, fontSize: FS["5xl"], fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.05, letterSpacing: LS.tight }}>
               {date.getDate()}
             </div>
           )}
           {(dstr === todayStr) && (
-            <span style={{ fontFamily: "var(--font-mono), monospace", display: "inline-block", fontSize: 9, fontWeight: 700, color: "#fff", background: "#d44000", padding: "2px 7px", borderRadius: 999, marginTop: 3, letterSpacing: "0.04em" }}>
+            <span style={{ fontFamily: FONT.mono, display: "inline-block", fontSize: FS["3xs"], fontWeight: FW.bold, color: "#fff", background: CLR.accent, padding: "2px 7px", borderRadius: RADIUS.pill, marginTop: 3, letterSpacing: LS.wide }}>
               Aujourd'hui
             </span>
           )}
@@ -183,7 +185,7 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
         position: "relative",
         /* Séance épurée E (08/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : sur le Planning (flat), une feuille blanche
            posée sur le fond sombre, sans carte du jour autour, avec un vrai titre. */
-        background: "#fff", borderRadius: flat ? 20 : 16, overflow: "hidden",
+        background: "#fff", borderRadius: flat ? RADIUS.card : RADIUS.block, overflow: "hidden",
         cursor: concealed ? "default" : "pointer", boxShadow: flat ? "none" : "0 2px 10px rgba(0,0,0,0.045)",
         transition: "transform .14s ease, box-shadow .2s ease, filter .14s ease",
         animation: justDone ? "sessionDone 0.7s ease" : undefined,
@@ -197,22 +199,22 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
           <span
             {...dragHandleProps}
             title="Glisser vers un autre jour"
-            style={{ cursor: "grab", touchAction: "none", color: "#c7ccd1", fontSize: 12, flexShrink: 0, marginTop: 2, userSelect: "none" as const, lineHeight: 1 }}
+            style={{ cursor: "grab", touchAction: "none", color: CLR.faint, fontSize: FS.sm, flexShrink: 0, marginTop: 2, userSelect: "none" as const, lineHeight: 1 }}
           >⠿</span>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: flat ? "var(--font-display)" : undefined, fontSize: flat ? 16.5 : 13, fontWeight: 800, lineHeight: flat ? 1.2 : 1.25, color: "#171b1f", letterSpacing: "-0.025em", wordBreak: "break-word" }}>{session.name}</div>
+          <div style={{ fontFamily: flat ? FONT.display : undefined, fontSize: flat ? FS.xl : FS.base, fontWeight: FW.heavy, lineHeight: flat ? 1.2 : 1.25, color: CLR.ink, letterSpacing: LS.tighter, wordBreak: "break-word" }}>{session.name}</div>
           {liveLabel && !session.done && (
-            <span style={{ display: "inline-block", marginTop: 4, fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, padding: "3px 7px", borderRadius: 999, whiteSpace: "nowrap", background: "rgba(212,64,0,0.10)", color: "#d44000" }}>● {liveLabel}</span>
+            <span style={{ display: "inline-block", marginTop: 4, fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, padding: "3px 7px", borderRadius: RADIUS.pill, whiteSpace: "nowrap", background: alpha(CLR.accent, 0.10), color: CLR.accent }}>● {liveLabel}</span>
           )}
-          {doneMeta && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: flat ? 11 : 10, fontWeight: 600, color: "#8a8f94", marginTop: 3 }}>{doneMeta}</div>}
+          {doneMeta && <div style={{ fontFamily: FONT.mono, fontSize: flat ? FS.xs : FS["2xs"], fontWeight: FW.semibold, color: CLR.muted, marginTop: 3 }}>{doneMeta}</div>}
         </div>
         {/* Feuille du Planning : la poignée passe à droite, le titre s'aligne sur les lignes. */}
         {dragHandleProps && !concealed && flat && (
           <span
             {...dragHandleProps}
             title="Glisser vers un autre jour"
-            style={{ cursor: "grab", touchAction: "none", color: "#c7ccd1", fontSize: 13, flexShrink: 0, padding: "2px 0 0 6px", userSelect: "none" as const, lineHeight: 1 }}
+            style={{ cursor: "grab", touchAction: "none", color: CLR.faint, fontSize: FS.base, flexShrink: 0, padding: "2px 0 0 6px", userSelect: "none" as const, lineHeight: 1 }}
           >⠿</span>
         )}
       </div>
@@ -235,7 +237,7 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
               <ExerciseLinesBox lines={exercises} />
             </div>
           )}
-          <div style={{ marginTop: 7, fontSize: 11, fontWeight: 700, color: "#8a8f94" }}>🔒 {concealed}</div>
+          <div style={{ marginTop: 7, fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted }}>🔒 {concealed}</div>
         </div>
       ) : exercises.length > 0 && (
         <div style={{ margin: flat ? "0 -9px 4px" : "0 -9px 8px" }}>
@@ -254,7 +256,7 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
           termine pas une séance qui n'a pas eu lieu). Aujourd'hui : Démarrer + « Déjà faite ? ».
           Jour passé : Terminer. Dupliquer vit désormais dans le tiroir d'édition. */}
       {!hideActions && session.done && (session.duration || session.rpe) ? (
-        <button onClick={e => { e.stopPropagation(); onComplete(session); }} style={{ width: "100%", border: "none", background: "none", color: "#8a8f94", fontSize: 10.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline", padding: 0 }}>
+        <button onClick={e => { e.stopPropagation(); onComplete(session); }} style={{ width: "100%", border: "none", background: "none", color: CLR.muted, fontSize: FS.xs, fontWeight: FW.bold, cursor: "pointer", textDecoration: "underline", padding: 0 }}>
           Corriger le résultat
         </button>
       ) : !hideActions && !session.done && !isFuture && (
@@ -262,7 +264,7 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
           {onStart ? (
             <button
               onClick={() => onStart(session)}
-              style={{ width: "100%", height: 32, borderRadius: 12, fontSize: 11, fontWeight: 800, cursor: "pointer", border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", boxShadow: "0 4px 12px rgba(212,64,0,.20)" }}
+              style={buttonStyle("primary", "sm", { full: true })}
             >
               {liveLabel ? "Reprendre la séance" : "▶ Démarrer"}
             </button>
@@ -270,14 +272,14 @@ export function WeekSessionCard<T extends SessionLike>({ session, onComplete, on
             <button
               data-tour="terminer-btn"
               onClick={() => onComplete(session)}
-              style={{ width: "100%", height: 32, borderRadius: 12, fontSize: 11, fontWeight: 800, cursor: "pointer", border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", boxShadow: "0 4px 12px rgba(212,64,0,.20)" }}
+              style={buttonStyle("primary", "sm", { full: true })}
             >
               Terminer<span className="tour-lock">🔒</span>
             </button>
           )}
           {onStart && !liveLabel && (
             <div style={{ textAlign: "center", marginTop: 6 }}>
-              <button onClick={() => onComplete(session)} style={{ border: "none", background: "none", color: "#8a8f94", fontSize: 10.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
+              <button onClick={() => onComplete(session)} style={{ border: "none", background: "none", color: CLR.muted, fontSize: FS.xs, fontWeight: FW.bold, cursor: "pointer", textDecoration: "underline" }}>
                 Déjà faite ? Noter le résultat
               </button>
             </div>
@@ -349,20 +351,20 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
       /* Séance épurée E (08/12/2026) : sur le Planning (curveMode), plus de carte du jour ; le jour est un
          titre centré sur le fond sombre, dans l'axe des étiquettes de la frise. */
       background: curveMode ? "transparent" : "#fff",
-      border: curveMode ? "none" : isToday ? "1.5px solid #d44000" : "1px solid rgba(0,0,0,0.08)",
-      borderRadius: 24, padding: curveMode ? 0 : 16,
-      boxShadow: curveMode ? "none" : isToday ? "0 0 0 0 transparent, 0 8px 24px rgba(212,64,0,.08)" : "0 6px 18px rgba(0,0,0,0.05)",
+      border: curveMode ? "none" : isToday ? `1.5px solid ${CLR.accent}` : "1px solid rgba(0,0,0,0.08)",
+      borderRadius: RADIUS.card, padding: curveMode ? 0 : 16,
+      boxShadow: curveMode ? "none" : isToday ? `0 0 0 0 transparent, 0 8px 24px ${alpha(CLR.accent, 0.08)}` : "0 6px 18px rgba(0,0,0,0.05)",
       scrollSnapAlign: "start",
       transition: "transform 0.22s ease, box-shadow 0.22s ease",
       ...columnStyle,
     }}>
       {curveMode ? (
         /* Même format que les étiquettes de la frise : jour en petit, numéro dessous ; aujourd'hui en orange. */
-        <div style={{ textAlign: "center", padding: "14px 0 8px", fontFamily: "var(--font-mono), monospace", color: isToday ? "#ff8a55" : "#fff" }}>
-          <div style={{ fontSize: hideDayNumber ? 13 : 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", opacity: isToday || hideDayNumber ? 1 : 0.6 }}>
+        <div style={{ textAlign: "center", padding: "14px 0 8px", fontFamily: FONT.mono, color: isToday ? CLR.accentLight : "#fff" }}>
+          <div style={{ fontSize: hideDayNumber ? FS.base : FS.xs, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", opacity: isToday || hideDayNumber ? 1 : 0.6 }}>
             {format(date, hideDayNumber ? "EEEE" : "EEE", { locale: fr }).replace(".", "")}
           </div>
-          {!hideDayNumber && <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.15 }}>{date.getDate()}</div>}
+          {!hideDayNumber && <div style={{ fontSize: FS["3xl"], fontWeight: FW.bold, lineHeight: 1.15 }}>{date.getDate()}</div>}
         </div>
       ) : (
         <DayColumnHeader date={date} sessions={sessions} todayStr={todayStr} hideDayNumber={hideDayNumber} noRing />
@@ -378,23 +380,23 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
       ) : alert ? (
         <AlertBox alert={alert} actions={alertActions} lead={<DayRing date={date} sessions={sessions} todayStr={todayStr} todayRing={todayRing} ringState={ringState} restRecup={wellness?.score ?? null} size={84} locked={lockDecision} />} />
       ) : recoveryAdvice ? (
-        <div style={{ margin: "0 0 12px", padding: "11px 13px", borderRadius: 16, background: "#f5f5f5", border: "1px solid rgba(0,0,0,.06)" }}>
+        <div style={{ margin: "0 0 12px", padding: "11px 13px", borderRadius: RADIUS.block, background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.06)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <DayRing date={date} sessions={sessions} todayStr={todayStr} todayRing={todayRing} ringState={ringState} restRecup={wellness?.score ?? null} size={84} locked={lockDecision} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.09em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#171b1f", marginBottom: 4 }}>🌿 Récupération</div>
-              <div style={{ fontSize: 11, lineHeight: 1.45, color: "#555b60" }}>{recoveryAdvice}</div>
+              <div style={{ ...TYPE.eyebrowSm, color: CLR.ink, marginBottom: 4 }}>🌿 Récupération</div>
+              <div style={{ fontSize: FS.xs, lineHeight: 1.45, color: CLR.text2 }}>{recoveryAdvice}</div>
             </div>
           </div>
         </div>
       ) : (
-        <div style={{ margin: "0 0 12px", padding: "11px 13px", borderRadius: 16, background: "#f5f5f5", border: "1px solid rgba(0,0,0,.06)" }}>
+        <div style={{ margin: "0 0 12px", padding: "11px 13px", borderRadius: RADIUS.block, background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.06)" }}>
           {/* Anneau du jour + titre (06/11, Gildas) : plus de pastille, l'anneau dit déjà la difficulté. */}
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <DayRing date={date} sessions={sessions} todayStr={todayStr} todayRing={todayRing} ringState={ringState} restRecup={wellness?.score ?? null} size={84} locked={lockDecision} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 900, letterSpacing: "-0.02em", color: "#171b1f", lineHeight: 1.2, marginBottom: 4 }}>{rule.title}</div>
-              <div style={{ fontSize: 11, lineHeight: 1.45, color: "#555b60" }}>{rule.text}</div>
+              <div style={{ fontSize: FS.base, fontWeight: FW.black, letterSpacing: LS.tight, color: CLR.ink, lineHeight: 1.2, marginBottom: 4 }}>{rule.title}</div>
+              <div style={{ fontSize: FS.xs, lineHeight: 1.45, color: CLR.text2 }}>{rule.text}</div>
             </div>
           </div>
         </div>
@@ -411,7 +413,7 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
           ))}
         </DayAlertSlot.Provider>
         {curveMode && sessions.length === 0 && (
-          <div style={{ minHeight: 52, borderRadius: 18, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.06)", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,.62)" }}>
+          <div style={{ minHeight: 52, borderRadius: RADIUS.card, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.06)", display: "grid", placeItems: "center", fontSize: FS.lg, fontWeight: FW.bold, color: "rgba(255,255,255,.62)" }}>
             Repos
           </div>
         )}
@@ -421,8 +423,8 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
             onClick={e => { e.stopPropagation(); onAddSession(dstr); }}
             aria-label={curveMode ? `Ajouter une séance le ${format(date, "EEEE d", { locale: fr })}` : undefined}
             style={curveMode
-              ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, marginTop: -2, color: "#fff", background: "transparent", fontSize: 14, cursor: "pointer", fontWeight: 800, letterSpacing: "-0.005em" }
-              : { border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11, cursor: "pointer", fontWeight: 700, transition: "background-color .15s ease, border-color .15s ease" }}
+              ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, marginTop: -2, color: "#fff", background: "transparent", fontSize: FS.md, cursor: "pointer", fontWeight: FW.heavy, letterSpacing: LS.snug }
+              : { border: `0.5px dashed ${alpha(CLR.accent, 0.32)}`, color: CLR.accent, background: "#fff", borderRadius: RADIUS.control, padding: "9px 8px", textAlign: "center", fontSize: FS.xs, cursor: "pointer", fontWeight: FW.bold, transition: "background-color .15s ease, border-color .15s ease" }}
           >
             {curveMode && <svg width={13} height={13} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth={2} strokeLinecap="round" /></svg>}
             {curveMode ? "Ajouter une séance" : "+ Ajouter une séance"}
@@ -432,7 +434,7 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
            (2026-10-05), la carte de charge au-dessus dit déjà que c'est un jour de repos. */}
         {!curveMode && !hideAddSession && !showEmptyToday && sessions.length === 0 && onProgram && (
           <div style={{ textAlign: "center", marginTop: 4 }}>
-            <button type="button" onClick={e => { e.stopPropagation(); onProgram(); }} style={{ border: "none", background: "none", cursor: "pointer", color: curveMode ? "rgba(255,255,255,.55)" : "#8a8f94", fontSize: 10.5, fontWeight: 700, textDecoration: "underline", fontFamily: "inherit" }}>
+            <button type="button" onClick={e => { e.stopPropagation(); onProgram(); }} style={{ border: "none", background: "none", cursor: "pointer", color: curveMode ? "rgba(255,255,255,.55)" : CLR.muted, fontSize: FS.xs, fontWeight: FW.bold, textDecoration: "underline", fontFamily: "inherit" }}>
               Ou démarrer un programme
             </button>
           </div>

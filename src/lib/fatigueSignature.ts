@@ -2,6 +2,7 @@ import type { Session, WellnessDaily } from "@/types";
 import { dailyLoad, monotony as monotonyOf, strain as strainOf, strainTrendPct, acwr as acwrOf, acwrSeries as acwrSeriesOf, formPercentSeries as formPercentSeriesOf, rollingStats as rollingStatsOf, daysAgoStr, type LoadPoint, type TrendDirection, type TrendCode } from "@/lib/trainingLoad";
 import { wellnessColor } from "@/lib/wellness";
 import { Z_SWC, wellnessSignal, describeDominantDimension, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
+import { CLR } from "@/lib/theme";
 
 export { fitnessFatigueTrend } from "@/lib/trainingLoad";
 export type { TrendDirection } from "@/lib/trainingLoad";
@@ -84,9 +85,9 @@ export function sigDimInfo(dim: "load" | "monotony" | "recovery" | "strain" | "f
   if (dim === "form") {
     // 3 bandes (pas 5) — la version à 5 paliers testée d'abord ajoutait plus de bruit que de
     // lecture utile sur un aussi petit chart ; ±8% aligné sur recoveryCrossInsight juste au-dessus.
-    if (value >= 8) return { label: "FRAIS", color: "#2f9e44", text: coach ? "Charge récente sous sa charge chronique : fraîcheur disponible." : "Ta charge récente est sous ta charge chronique : fraîcheur disponible." };
-    if (value > -8) return { label: "ÉQUILIBRÉ", color: "#8a8f94", text: "Charge récente proche de la charge chronique." };
-    return { label: "FATIGUE ACCUMULÉE", color: "#d10000", text: coach ? "Charge récente au-dessus de sa charge chronique : fatigue qui s'accumule." : "Ta charge récente est au-dessus de ta charge chronique : fatigue qui s'accumule." };
+    if (value >= 8) return { label: "FRAIS", color: CLR.success, text: coach ? "Charge récente sous sa charge chronique : fraîcheur disponible." : "Ta charge récente est sous ta charge chronique : fraîcheur disponible." };
+    if (value > -8) return { label: "ÉQUILIBRÉ", color: CLR.muted, text: "Charge récente proche de la charge chronique." };
+    return { label: "FATIGUE ACCUMULÉE", color: CLR.alert, text: coach ? "Charge récente au-dessus de sa charge chronique : fatigue qui s'accumule." : "Ta charge récente est au-dessus de ta charge chronique : fatigue qui s'accumule." };
   }
   if (dim === "load") {
     /* Jaune et non plus gris (2026-09-27, demande de Gildas pour la ligne du chart Charge — "jaune si
@@ -95,19 +96,19 @@ export function sigDimInfo(dim: "load" | "monotony" | "recovery" | "strain" | "f
        Changé ici, à la source, plutôt que dans le chart seul — sinon la ligne et le badge du même état
        auraient deux couleurs différentes. Teinte reprise du POC de Gildas (`charge-poc (4).html`). */
     if (value < 0.8) return { label: "SOUS-CHARGE", color: "#eab308", text: coach ? "En dessous de sa zone d'entraînement optimale (ACWR < 0,8)." : "En dessous de ta zone d'entraînement optimale (ACWR < 0,8)." };
-    if (value <= 1.3) return { label: "ZONE OPTIMALE", color: "#2f9e44", text: "Dans la fourchette de charge recommandée (ACWR 0,8–1,3)." };
-    if (value <= 1.5) return { label: "RISQUE MODÉRÉ", color: "#f28a00", text: coach ? "Charge récente nettement au-dessus de sa charge chronique : récupération à surveiller." : "Charge récente nettement au-dessus de ta charge chronique : surveille la récupération." };
-    return { label: "RISQUE ÉLEVÉ", color: "#d10000", text: coach ? "Charge récente très au-dessus de sa charge chronique (ACWR > 1,5)." : "Charge récente très au-dessus de ta charge chronique (ACWR > 1,5)." };
+    if (value <= 1.3) return { label: "ZONE OPTIMALE", color: CLR.success, text: "Dans la fourchette de charge recommandée (ACWR 0,8–1,3)." };
+    if (value <= 1.5) return { label: "RISQUE MODÉRÉ", color: CLR.warn, text: coach ? "Charge récente nettement au-dessus de sa charge chronique : récupération à surveiller." : "Charge récente nettement au-dessus de ta charge chronique : surveille la récupération." };
+    return { label: "RISQUE ÉLEVÉ", color: CLR.alert, text: coach ? "Charge récente très au-dessus de sa charge chronique (ACWR > 1,5)." : "Charge récente très au-dessus de ta charge chronique (ACWR > 1,5)." };
   }
   if (dim === "monotony") {
-    if (value < 2) return { label: "VARIÉE", color: "#2f9e44", text: "Charge bien variée d'un jour à l'autre." };
-    if (value <= 2.5) return { label: "FATIGUE PROBABLE", color: "#f28a00", text: "Diminution de la capacité de performance probable au-delà de 2 (Foster, 1998)." };
-    return { label: "RISQUE BLESSURE", color: "#d10000", text: "Risque de blessure accru au-delà de 2,5 (Foster, 1998)." };
+    if (value < 2) return { label: "VARIÉE", color: CLR.success, text: "Charge bien variée d'un jour à l'autre." };
+    if (value <= 2.5) return { label: "FATIGUE PROBABLE", color: CLR.warn, text: "Diminution de la capacité de performance probable au-delà de 2 (Foster, 1998)." };
+    return { label: "RISQUE BLESSURE", color: CLR.alert, text: "Risque de blessure accru au-delà de 2,5 (Foster, 1998)." };
   }
   if (dim === "strain") {
-    if (value < 6000) return { label: "CONTRAINTE OK", color: "#2f9e44", text: "En dessous du seuil de fatigue (Foster, 1998)." };
-    if (value < 10000) return { label: "RISQUE FATIGUE", color: "#f28a00", text: "Fatigue/surentraînement possible au-delà de 6000 UA/semaine (Foster, 1998)." };
-    return { label: "RISQUE BLESSURE", color: "#d10000", text: "Risque de blessure accru au-delà de 10000 UA/semaine (Foster, 1998)." };
+    if (value < 6000) return { label: "CONTRAINTE OK", color: CLR.success, text: "En dessous du seuil de fatigue (Foster, 1998)." };
+    if (value < 10000) return { label: "RISQUE FATIGUE", color: CLR.warn, text: "Fatigue/surentraînement possible au-delà de 6000 UA/semaine (Foster, 1998)." };
+    return { label: "RISQUE BLESSURE", color: CLR.alert, text: "Risque de blessure accru au-delà de 10000 UA/semaine (Foster, 1998)." };
   }
   // Couleur = wellnessColor(value) (dégradé séquentiel bleu, même source que le ring/chart) au lieu
   // de rouge/orange/vert — la fonction elle-même n'est jamais modifiée, seul le nombre qu'elle reçoit
@@ -133,13 +134,13 @@ export function sigDimInfo(dim: "load" | "monotony" | "recovery" | "strain" | "f
 export function trendDimInfo(dim: "fitness" | "fatigue", trend: TrendDirection, perspective: Perspective = "athlete"): { label: string; color: string; text: string } {
   const coach = perspective === "coach";
   if (dim === "fitness") {
-    if (trend === "up") return { label: "FITNESS ↗", color: "#2f9e44", text: coach ? "Charge chronique en hausse : adaptation à l'entraînement en cours." : "Ta charge chronique est en hausse : tu es en phase d'adaptation." };
-    if (trend === "down") return { label: "FITNESS ↘", color: "#f28a00", text: coach ? "Charge chronique en baisse : possible perte de forme si ça dure." : "Ta charge chronique est en baisse : possible perte de forme si ça dure." };
-    return { label: "FITNESS → STABLE", color: "#8a8f94", text: "Charge chronique stable ces derniers jours." };
+    if (trend === "up") return { label: "FITNESS ↗", color: CLR.success, text: coach ? "Charge chronique en hausse : adaptation à l'entraînement en cours." : "Ta charge chronique est en hausse : tu es en phase d'adaptation." };
+    if (trend === "down") return { label: "FITNESS ↘", color: CLR.warn, text: coach ? "Charge chronique en baisse : possible perte de forme si ça dure." : "Ta charge chronique est en baisse : possible perte de forme si ça dure." };
+    return { label: "FITNESS → STABLE", color: CLR.muted, text: "Charge chronique stable ces derniers jours." };
   }
-  if (trend === "up") return { label: "FATIGUE ACCUMULÉE ↗", color: "#f28a00", text: coach ? "Charge récente en hausse par rapport à sa charge chronique." : "Ta charge récente est en hausse par rapport à ta charge chronique." };
-  if (trend === "down") return { label: "FATIGUE ACCUMULÉE ↘", color: "#2f9e44", text: coach ? "Charge récente en baisse : récupération en cours." : "Ta charge récente est en baisse : récupération en cours." };
-  return { label: "FATIGUE ACCUMULÉE → STABLE", color: "#8a8f94", text: "Charge récente stable ces derniers jours." };
+  if (trend === "up") return { label: "FATIGUE ACCUMULÉE ↗", color: CLR.warn, text: coach ? "Charge récente en hausse par rapport à sa charge chronique." : "Ta charge récente est en hausse par rapport à ta charge chronique." };
+  if (trend === "down") return { label: "FATIGUE ACCUMULÉE ↘", color: CLR.success, text: coach ? "Charge récente en baisse : récupération en cours." : "Ta charge récente est en baisse : récupération en cours." };
+  return { label: "FATIGUE ACCUMULÉE → STABLE", color: CLR.muted, text: "Charge récente stable ces derniers jours." };
 }
 
 type ZoneInfo = { label: string; color: string; text: string };
@@ -150,8 +151,8 @@ export type Severity = "good" | "watch" | "alert";
    sévérité pour décider si l'insight doit porter l'action (l'indice décroche) ou expliquer
    l'indicateur (tout va bien). Dupliquer ce test de couleur ailleurs le ferait diverger. */
 export function severityOf(color: string): Severity {
-  if (color === "#d10000") return "alert";
-  if (color === "#f28a00") return "watch";
+  if (color === CLR.alert) return "alert";
+  if (color === CLR.warn) return "watch";
   return "good";
 }
 

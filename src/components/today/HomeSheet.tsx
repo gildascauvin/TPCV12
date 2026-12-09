@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CLR, RADIUS } from "@/lib/theme";
 
 /* Accueil mobile (2026-10-22, POC « séance en sheet » PgTQbMYpsUhqCounWHL28M) : la séance du jour, ou
    le point forme tant qu'il n'est pas fait, vit dans une feuille posée en bas de l'écran, au-dessus de la
@@ -240,14 +241,14 @@ export default function HomeSheet({ height, onHeightChange, onVisibleHeight, chi
   return (
     <div style={{
       position: "fixed", left: 0, right: 0, bottom: bottom ?? 0, height: h, zIndex: 40,
-      background: "#fff", color: "#171b1f", borderRadius: "24px 24px 0 0", // 09/12 : blanche, plus de gris autour des séances
+      background: "#fff", color: CLR.ink, borderRadius: "24px 24px 0 0", // 09/12 : blanche, plus de gris autour des séances
       boxShadow: "0 -18px 44px rgba(0,0,0,.45)", display: "flex", flexDirection: "column", overflow: "hidden",
       transition: dragging ? "none" : "height .32s cubic-bezier(.22,1,.36,1)",
     }}>
       <div role="slider" aria-label="Hauteur de la feuille" aria-valuemin={b.min} aria-valuemax={b.max} aria-valuenow={Math.round(h)} tabIndex={0}
         {...grab}
         style={{ flexShrink: 0, height: 28, display: "flex", alignItems: "center", justifyContent: "center", touchAction: "none", cursor: "grab" }}>
-        <span style={{ width: 42, height: 5, borderRadius: 999, background: "rgba(0,0,0,.18)" }} />
+        <span style={{ width: 42, height: 5, borderRadius: RADIUS.pill, background: "rgba(0,0,0,.18)" }} />
       </div>
       <div ref={headRef} {...grab} style={{ flexShrink: 0, touchAction: "none", cursor: "grab" }} />
       <div ref={scrollRef}

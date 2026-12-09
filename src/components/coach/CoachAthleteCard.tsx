@@ -32,6 +32,8 @@ import {
 import type { TrendCode, TrendInput } from "@/lib/trainingLoad";
 import type { CoachAthlete, CoachViewSession, Session } from "@/types";
 import DoneBurst, { useJustDone } from "@/components/sessions/DoneBurst";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Séance future : la jauge ne touche que la difficulté prévue, l'aperçu ne modifie pas les charges. */
 const isFutureDate = (date: string) => date > new Date().toLocaleDateString("sv-SE");
@@ -58,7 +60,7 @@ export function WellnessRing({ score, size = 72, label }: {
   const sw = Math.round(size * 0.077);
   const color = scoreColor(score);
   return (
-    <div style={{ position: "relative", flexShrink: 0, width: size, height: size, borderRadius: "50%", background: "linear-gradient(145deg,#171717,#2f2f2f)", filter: "drop-shadow(0 6px 16px rgba(0,0,0,.18))" }}>
+    <div style={{ position: "relative", flexShrink: 0, width: size, height: size, borderRadius: "50%", background: `linear-gradient(145deg,${CLR.ink},${CLR.slate})`, filter: "drop-shadow(0 6px 16px rgba(0,0,0,.18))" }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: "rotate(-90deg)", display: "block" }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={sw} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={sw}
@@ -66,8 +68,8 @@ export function WellnessRing({ score, size = 72, label }: {
           style={{ transition: "stroke-dashoffset 0.5s ease" }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: Math.round(size * 0.307), fontWeight: 700, lineHeight: 1, letterSpacing: "-0.02em", color }}>{score !== null ? score : "—"}</span>
-        <span style={{ fontSize: label ? Math.round(size * 0.1) : Math.round(size * 0.11), fontWeight: 1000, letterSpacing: "0.06em", color: label ? color : "rgba(255,255,255,0.56)", marginTop: 2, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", textAlign: "center", lineHeight: 1.1 }}>{label ?? "well."}</span>
+        <span style={{ fontFamily: FONT.mono, fontSize: Math.round(size * 0.307), fontWeight: FW.bold, lineHeight: 1, letterSpacing: LS.tight, color }}>{score !== null ? score : "—"}</span>
+        <span style={{ fontSize: label ? Math.round(size * 0.1) : Math.round(size * 0.11), fontWeight: FW.black, letterSpacing: LS.caps, color: label ? color : "rgba(255,255,255,0.56)", marginTop: 2, fontFamily: FONT.mono, textTransform: "uppercase", textAlign: "center", lineHeight: 1.1 }}>{label ?? "well."}</span>
       </div>
     </div>
   );
@@ -362,8 +364,8 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
     <div data-tour={tourId} style={page ? { position: "relative", minWidth: 0, color: "#fff" } : {
       position: "relative", overflow: "hidden", minWidth: 0,
       background: "rgba(255,255,255,.055)",
-      border: showReviewed ? "1.5px solid rgba(47,158,68,.30)" : "1px solid rgba(255,255,255,.10)",
-      borderRadius: 24, padding: 18,
+      border: showReviewed ? `1.5px solid ${alpha(CLR.success, 0.30)}` : "1px solid rgba(255,255,255,.10)",
+      borderRadius: RADIUS.card, padding: 18,
       boxShadow: "0 14px 36px rgba(0,0,0,.28)",
       transition: "border 0.3s ease, box-shadow 0.3s ease",
       color: "#fff",
@@ -399,7 +401,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
          `label` de WellnessRing, coloré comme le score — POC `.ring .state`), remplace l'ancienne
          eyebrow orange séparée. */}
       {!page && <div style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: "rgba(255,255,255,.55)", marginBottom: 10 }}>
+        <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.55)", marginBottom: 10 }}>
           {selfView ? "Ta forme" : firstName}
         </div>
       </div>}
@@ -502,17 +504,17 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
         {(!!athlete.invite_email || showBadge || showReviewed) && (
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             {!!athlete.invite_email && (
-              <div style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", background: "rgba(255,255,255,.1)", color: "#c7ccd1", border: "1px solid rgba(255,255,255,.14)", borderRadius: 999, padding: "3px 8px" }}>
+              <div style={{ ...TYPE.eyebrowSm, background: "rgba(255,255,255,.1)", color: CLR.faint, border: "1px solid rgba(255,255,255,.14)", borderRadius: RADIUS.pill, padding: "3px 8px" }}>
                 ⏳ En attente
               </div>
             )}
             {showBadge && (
-              <div style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", background: "#d44000", color: "#fff", borderRadius: 999, padding: "3px 8px" }}>
+              <div style={{ ...TYPE.eyebrowSm, background: CLR.accent, color: "#fff", borderRadius: RADIUS.pill, padding: "3px 8px" }}>
                 Attention requise
               </div>
             )}
             {showReviewed && (
-              <div style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", background: "rgba(47,158,68,.18)", color: "#bfeec8", border: "1px solid rgba(47,158,68,.35)", borderRadius: 999, padding: "3px 8px" }}>
+              <div style={{ ...TYPE.eyebrowSm, background: alpha(CLR.success, 0.18), color: CLR.successPale, border: `1px solid ${alpha(CLR.success, 0.35)}`, borderRadius: RADIUS.pill, padding: "3px 8px" }}>
                 Traité ✓
               </div>
             )}
@@ -546,12 +548,12 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
       {page && onCheckin && (
         athlete.wellnessFilledToday === false ? (
           <button type="button" onClick={onCheckin}
-            style={{ width: "100%", height: 46, borderRadius: 12, fontSize: 14, fontWeight: 800, cursor: "pointer", border: "none", marginTop: 12, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", boxShadow: "0 8px 20px rgba(212,64,0,.22)" }}>
+            style={{ ...buttonStyle("primary", "md", { full: true }), marginTop: 12 }}>
             Faire le point forme de {firstName}
           </button>
         ) : (
           <div style={{ textAlign: "center", marginTop: 10 }}>
-            <button type="button" onClick={onCheckin} style={{ border: "none", background: "none", color: "rgba(255,255,255,.6)", fontSize: 12.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
+            <button type="button" onClick={onCheckin} style={{ border: "none", background: "none", color: "rgba(255,255,255,.6)", fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", textDecoration: "underline" }}>
               Modifier son point forme
             </button>
           </div>
@@ -583,9 +585,9 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
             <div
               onClick={e => { e.stopPropagation(); onAddSession(); }}
               style={{
-                border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff",
-                borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11,
-                cursor: "pointer", fontWeight: 700, marginTop: 6,
+                border: `0.5px dashed ${alpha(CLR.accent, 0.32)}`, color: CLR.accent, background: "#fff",
+                borderRadius: RADIUS.control, padding: "9px 8px", textAlign: "center", fontSize: FS.xs,
+                cursor: "pointer", fontWeight: FW.bold, marginTop: 6,
               }}
             >
               + Ajouter une séance
@@ -595,13 +597,13 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
       )}
       {!page && programPill && <div style={{ marginTop: 12 }}>{programPill}</div>}
       {!page && topSession && (
-        <div {...pressable(() => (topSession.done && onEditSession ? onEditSession(topSession) : onDecide()))} className="tpc-press" onClick={() => (topSession.done && onEditSession ? onEditSession(topSession) : onDecide())} style={{ position: "relative", background: "#fff", borderRadius: 16, padding: "11px 13px", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", cursor: "pointer" }}>
+        <div {...pressable(() => (topSession.done && onEditSession ? onEditSession(topSession) : onDecide()))} className="tpc-press" onClick={() => (topSession.done && onEditSession ? onEditSession(topSession) : onDecide())} style={{ position: "relative", background: "#fff", borderRadius: RADIUS.block, padding: "11px 13px", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", cursor: "pointer" }}>
           {topDoneBurst && <DoneBurst radius={16} size={40} />}
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 5, marginBottom: 8 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.25, color: "#171b1f", letterSpacing: "-0.025em", wordBreak: "break-word" }}>
+            <div style={{ fontSize: FS.base, fontWeight: FW.heavy, lineHeight: 1.25, color: CLR.ink, letterSpacing: LS.tighter, wordBreak: "break-word" }}>
               {topSession.name}
             </div>
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, padding: "3px 7px", borderRadius: 999, whiteSpace: "nowrap", flexShrink: 0, background: topSession.done ? "rgba(47,158,68,.12)" : "rgba(212,64,0,0.10)", color: topSession.done ? "#2f9e44" : "#d44000" }}>
+            <span style={{ fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, padding: "3px 7px", borderRadius: RADIUS.pill, whiteSpace: "nowrap", flexShrink: 0, background: topSession.done ? alpha(CLR.success, 0.12) : alpha(CLR.accent, 0.10), color: topSession.done ? CLR.success : CLR.accent }}>
               {topSession.done ? "Terminé" : "Prévu"}
             </span>
           </div>
@@ -609,7 +611,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
           <SessionSynthesis notes={topSession.notes} adjustPct={effectivePreviewPct} originalNotes={validDecision(topSession)?.original?.notes ?? null} compact style={{ marginTop: 6 }} />
           {/* Plus de barre (06/11) : l'anneau de la carte porte déjà la séance. */}
           {topSession.notes && (
-            <div style={{ marginTop: 7, borderRadius: 12, overflow: "hidden", background: "#f7f7f7", border: "1px solid rgba(0,0,0,.07)" }}>
+            <div style={{ marginTop: 7, borderRadius: RADIUS.control, overflow: "hidden", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.07)" }}>
               {exerciseViews(topSession.notes.split("\n").filter(Boolean), effectivePreviewPct).map((v, i) => {
                 const unseen = hasUnseenAttachment(topSession.exercise_media?.[String(i)], "coach", topSession.viewed_by_coach_at);
                 return (
@@ -627,21 +629,21 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
           {topSession.done && (topSession.duration || topSession.rpe) && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 7 }}>
               {topSession.duration != null && (
-                <div style={{ background: "#f7f8f9", borderRadius: 12, padding: "6px 6px", textAlign: "center" }}>
-                  <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#d44000", letterSpacing: "-0.02em", lineHeight: 1 }}>{topSession.duration}</div>
-                  <div style={{ fontSize: 8, fontWeight: 900, letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#8a8f94", marginTop: 2 }}>MIN</div>
+                <div style={{ background: CLR.surfaceAlt, borderRadius: RADIUS.control, padding: "6px 6px", textAlign: "center" }}>
+                  <div style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: CLR.accent, letterSpacing: LS.tight, lineHeight: 1 }}>{topSession.duration}</div>
+                  <div style={{ ...TYPE.eyebrowSm, color: CLR.muted, marginTop: 2 }}>MIN</div>
                 </div>
               )}
               {topSession.rpe != null && (
-                <div style={{ background: "#f7f8f9", borderRadius: 12, padding: "6px 6px", textAlign: "center" }}>
-                  <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#d44000", letterSpacing: "-0.02em", lineHeight: 1 }}>{topSession.rpe}</div>
-                  <div style={{ fontSize: 8, fontWeight: 900, letterSpacing: "0.08em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "#8a8f94", marginTop: 2 }}>DIFF.</div>
+                <div style={{ background: CLR.surfaceAlt, borderRadius: RADIUS.control, padding: "6px 6px", textAlign: "center" }}>
+                  <div style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: CLR.accent, letterSpacing: LS.tight, lineHeight: 1 }}>{topSession.rpe}</div>
+                  <div style={{ ...TYPE.eyebrowSm, color: CLR.muted, marginTop: 2 }}>DIFF.</div>
                 </div>
               )}
             </div>
           )}
           {extraSessions > 0 && (
-            <div style={{ fontSize: 10, color: "#8a8f94", marginTop: 7 }}>+{extraSessions} autre{extraSessions > 1 ? "s" : ""} séance{extraSessions > 1 ? "s" : ""}</div>
+            <div style={{ fontSize: FS["2xs"], color: CLR.muted, marginTop: 7 }}>+{extraSessions} autre{extraSessions > 1 ? "s" : ""} séance{extraSessions > 1 ? "s" : ""}</div>
           )}
         </div>
       )}
@@ -654,9 +656,9 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
         <div
           onClick={e => { e.stopPropagation(); onAddSession(); }}
           style={{
-            border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff",
-            borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11,
-            cursor: "pointer", fontWeight: 700, marginTop: topSession ? 8 : 12,
+            border: `0.5px dashed ${alpha(CLR.accent, 0.32)}`, color: CLR.accent, background: "#fff",
+            borderRadius: RADIUS.control, padding: "9px 8px", textAlign: "center", fontSize: FS.xs,
+            cursor: "pointer", fontWeight: FW.bold, marginTop: topSession ? 8 : 12,
           }}
         >
           + Ajouter une séance

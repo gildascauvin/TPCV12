@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
    lib/planningCurve.ts). Ruban = la zone de chaque jour, trait plein = le vécu, pointillés = le prévu ; couleur = difficulté (bleu facile, rouge
@@ -33,7 +34,7 @@ const GEOM: Record<CurveVariant, Geom> = {
   mini: { top: 4, bottom: 30, labels: 0, pad: 0, r: 2.8, lw: 1.8, rT: 4, swT: 2, rP: 2.8, swP: 1.1, swR: 1 },
 };
 
-const DIFF_STOPS: [number, string][] = [[1, "#2f5d8a"], [3, "#3f7f9a"], [4.5, "#4f9e94"], [6, "#5fae7e"], [7.5, "#d6a24a"], [9, "#d44000"], [10, "#8e2a2a"]];
+const DIFF_STOPS: [number, string][] = [[1, "#2f5d8a"], [3, "#3f7f9a"], [4.5, "#4f9e94"], [6, "#5fae7e"], [7.5, "#d6a24a"], [9, CLR.accent], [10, "#8e2a2a"]];
 export function diffColor(v: number): string {
   const c = Math.max(1, Math.min(10, v));
   for (let i = 1; i < DIFF_STOPS.length; i++) if (c <= DIFF_STOPS[i][0]) {
@@ -264,8 +265,8 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
           if (d.rest || d.missed) return null;
           const cy = Math.min(base - 3, Y(d.value)), r = desk ? 5 : variant === "compact" ? 2.6 : 3.8;
           return d.real
-            ? <circle key={`k${i}`} className="tpc-cv-fade" style={{ animationDelay: ".6s" }} cx={X(i)} cy={cy} r={r} fill={inZone(d) ? "#2a8045" : "#18181b"} stroke="#fff" strokeWidth={1.2} />
-            : <circle key={`k${i}`} className="tpc-cv-fade" style={{ animationDelay: ".6s" }} cx={X(i)} cy={cy} r={r} fill="#0d1114" stroke="#fff" strokeWidth={1.1} strokeDasharray={d.when === "today" ? undefined : "1.6 1.6"} />;
+            ? <circle key={`k${i}`} className="tpc-cv-fade" style={{ animationDelay: ".6s" }} cx={X(i)} cy={cy} r={r} fill={inZone(d) ? CLR.successDeep : CLR.ink} stroke="#fff" strokeWidth={1.2} />
+            : <circle key={`k${i}`} className="tpc-cv-fade" style={{ animationDelay: ".6s" }} cx={X(i)} cy={cy} r={r} fill={CLR.night} stroke="#fff" strokeWidth={1.1} strokeDasharray={d.when === "today" ? undefined : "1.6 1.6"} />;
         })}
       </>
     );
@@ -285,7 +286,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
             <filter id={`${uid}b`}><feGaussianBlur stdDeviation="5" /></filter>
           </>}
         </defs>
-        {desk && labelDay >= 0 && <text x={X(labelDay) - zw / 2 + 2} y={Math.min(Y(days[labelDay].zone.high) - pad, Y(days[labelDay].value)) - 8} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(255,255,255,.8)" fontFamily="var(--font-mono), monospace">{zoneLabel}</text>}
+        {desk && labelDay >= 0 && <text x={X(labelDay) - zw / 2 + 2} y={Math.min(Y(days[labelDay].zone.high) - pad, Y(days[labelDay].value)) - 8} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(255,255,255,.8)" fontFamily={FONT.mono}>{zoneLabel}</text>}
         {locked
           ? <>
               <g clipPath={`url(#${uid}l)`} filter={`url(#${uid}b)`} opacity={.7}>{lived_}</g>
@@ -295,7 +296,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
         {variant === "compact" && days.map((d, i) => {
           const dt = new Date(d.date + "T12:00:00"), today = d.when === "today";
           return (
-            <text key={`l${i}`} x={X(i)} y={g.bottom + 15} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={today ? "#ff8a55" : "rgba(255,255,255,.6)"} fontFamily="var(--font-mono), monospace">
+            <text key={`l${i}`} x={X(i)} y={g.bottom + 15} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={today ? CLR.accentLight : "rgba(255,255,255,.6)"} fontFamily={FONT.mono}>
               {format(dt, "EEEEE", { locale: fr }).toUpperCase()} {dt.getDate()}
             </text>
           );
@@ -303,7 +304,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
         {variant === "band" && days.map((d, i) => {
           const dt = new Date(d.date + "T12:00:00"), today = d.when === "today";
           return (
-            <text key={`l${i}`} x={X(i)} y={g.bottom + 16} textAnchor="middle" fontSize={12} fontWeight={800} fill={today ? "#ff8a55" : "#fff"} fontFamily="inherit">{dt.getDate()}</text>
+            <text key={`l${i}`} x={X(i)} y={g.bottom + 16} textAnchor="middle" fontSize={12} fontWeight={800} fill={today ? CLR.accentLight : "#fff"} fontFamily="inherit">{dt.getDate()}</text>
           );
         })}
       </svg>
@@ -358,7 +359,7 @@ export function PlanningCurveBand({ days, locked, onTap }: { days: CurveDay[]; l
       <div ref={ref}><PlanningCurveTap days={days} variant="band" locked={locked} onTap={onTap} /></div>
       <div aria-hidden={!stuck} style={{
         position: "fixed", left: 0, right: 0, top: 0, zIndex: 60, paddingTop: "env(safe-area-inset-top, 0px)",
-        background: "rgba(16,22,26,.94)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)",
+        background: alpha(CLR.ink, 0.94), backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)",
         borderBottom: "1px solid rgba(255,255,255,.08)",
         transform: stuck ? "translateY(0)" : "translateY(-110%)", transition: "transform .22s cubic-bezier(.23,1,.32,1)",
         pointerEvents: stuck ? "auto" : "none",
@@ -389,14 +390,14 @@ function Lane({ days, X, W, step, desk, open, setOpen, locked }: { days: CurveDa
   const sel = chips.find(c => c.key === open);
   return (
     <>
-      <div aria-hidden style={{ position: "absolute", left: 6, right: 6, top: y + b / 2 - 1, height: 2, borderRadius: 1, background: "rgba(159,211,236,.28)" }} />
+      <div aria-hidden style={{ position: "absolute", left: 6, right: 6, top: y + b / 2 - 1, height: 2, borderRadius: RADIUS.chip, background: "rgba(159,211,236,.28)" }} />
       {chips.map(c => {
         const on = open === c.key;
         return (
           <button key={c.key} type="button" onClick={() => setOpen(on ? null : c.key)} aria-label={`${dayName(c.d.date)} : ${c.e.label}`}
             style={{ position: "absolute", left: c.x, top: y, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, background: "transparent", padding: 0, cursor: "pointer", zIndex: 3, filter: locked ? "blur(4px)" : undefined }}>
-            <span style={{ width: b, height: b, borderRadius: desk ? 9 : 7, display: "grid", placeItems: "center", fontSize: desk ? 15 : 11, fontWeight: 900, color: "#111", background: on || c.e.icon.startsWith("+") ? "#fff" : "#2f6d8f", boxShadow: `0 0 0 ${desk ? 4 : 3}px #142a34${on ? ", 0 0 0 " + (desk ? 6 : 5) + "px #9fd3ec" : ""}` }}>{c.e.icon}</span>
-            {c.label && <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".06em", color: "rgba(159,211,236,.95)", textTransform: "uppercase", whiteSpace: "nowrap" }}>{c.e.label}</span>}
+            <span style={{ width: b, height: b, borderRadius: desk ? RADIUS.control : RADIUS.chip, display: "grid", placeItems: "center", fontSize: desk ? FS.lg : FS.xs, fontWeight: FW.black, color: CLR.ink, background: on || c.e.icon.startsWith("+") ? "#fff" : "#2f6d8f", boxShadow: `0 0 0 ${desk ? 4 : 3}px #142a34${on ? ", 0 0 0 " + (desk ? 6 : 5) + "px #9fd3ec" : ""}` }}>{c.e.icon}</span>
+            {c.label && <span style={{ ...TYPE.eyebrowSm, color: "rgba(159,211,236,.95)", whiteSpace: "nowrap" }}>{c.e.label}</span>}
           </button>
         );
       })}
@@ -404,10 +405,10 @@ function Lane({ days, X, W, step, desk, open, setOpen, locked }: { days: CurveDa
         const all = sel.d.events ?? [], nextNote = days[sel.i + 1]?.note ?? null;
         const w = Math.min(280, W - 8), left = Math.max(4, Math.min(W - w - 4, sel.x - 40));
         return (
-          <div role="dialog" onClick={() => setOpen(null)} style={{ position: "absolute", zIndex: 8, left, top: y + b + 10, width: w, background: "#16191c", border: "1px solid rgba(159,211,236,.5)", borderRadius: 16, padding: "12px 14px", boxShadow: "0 18px 40px rgba(0,0,0,.5)", display: "flex", flexDirection: "column", gap: 6, color: "#fff", cursor: "pointer" }}>
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".1em", color: "rgba(255,255,255,.5)" }}>{dayName(sel.d.date)}</span>
-            <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: 14, fontWeight: 700 }}>{all.map(e => <span key={e.label}>{e.icon} {e.label}</span>)}</span>
-            {nextNote && <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.7)", lineHeight: 1.4 }}>Le lendemain : {nextNote.text.split(" · ")[0].toLowerCase()}.</span>}
+          <div role="dialog" onClick={() => setOpen(null)} style={{ position: "absolute", zIndex: 8, left, top: y + b + 10, width: w, background: CLR.ink, border: "1px solid rgba(159,211,236,.5)", borderRadius: RADIUS.block, padding: "12px 14px", boxShadow: "0 18px 40px rgba(0,0,0,.5)", display: "flex", flexDirection: "column", gap: 6, color: "#fff", cursor: "pointer" }}>
+            <span style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.capsWide, color: "rgba(255,255,255,.5)" }}>{dayName(sel.d.date)}</span>
+            <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: FS.md, fontWeight: FW.bold }}>{all.map(e => <span key={e.label}>{e.icon} {e.label}</span>)}</span>
+            {nextNote && <span style={{ fontSize: FS.base, color: "rgba(255,255,255,.7)", lineHeight: 1.4 }}>Le lendemain : {nextNote.text.split(" · ")[0].toLowerCase()}.</span>}
           </div>
         );
       })()}

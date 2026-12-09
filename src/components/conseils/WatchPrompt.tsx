@@ -8,6 +8,7 @@ import { signupPlatform, isAndroidApp, healthAppName } from "@/lib/native";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/storeLinks";
 import { syncHealthData } from "@/lib/healthSync";
 import { invalidatePhysio, type PhysioData } from "@/lib/physioData";
+import { CLR, FS, FW, LS, RADIUS, FONT, TYPE } from "@/lib/theme";
 
 /* Encart « ta montre » de l'onglet analyses pendant la collecte (2026-10-23, POC
    https://claude.ai/artifact/8WtC2JiFrJUR4auL7nEQVq). Les mesures sont gratuites : ramener la montre
@@ -23,13 +24,13 @@ import { invalidatePhysio, type PhysioData } from "@/lib/physioData";
 
 const DISMISS_KEY = (uid: string) => `tpc_no_watch_${uid}`;
 
-const card: React.CSSProperties = { background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 20, padding: "16px 14px", display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 };
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#7dd3fc" };
-const title: React.CSSProperties = { fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 700, letterSpacing: "-.02em", lineHeight: 1.3, color: "#fff" };
-const text: React.CSSProperties = { fontSize: 13, lineHeight: 1.45, color: "rgba(255,255,255,.7)" };
-const primary: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, borderRadius: 12, border: "none", background: "#d44000", color: "#fff", fontWeight: 800, fontSize: 14.5, cursor: "pointer", textDecoration: "none", fontFamily: "inherit" };
-const secondary: React.CSSProperties = { ...primary, background: "transparent", border: "1px solid rgba(255,255,255,.18)", fontWeight: 700, fontSize: 14 };
-const foot: React.CSSProperties = { fontSize: 12, color: "rgba(255,255,255,.55)", textAlign: "center" };
+const card: React.CSSProperties = { background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: "16px 14px", display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 };
+const eyebrow: React.CSSProperties = { ...TYPE.eyebrowSm, color: "#7dd3fc" };
+const title: React.CSSProperties = { fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.3, color: "#fff" };
+const text: React.CSSProperties = { fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.7)" };
+const primary: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, borderRadius: RADIUS.control, border: "none", background: CLR.accent, color: "#fff", fontWeight: FW.heavy, fontSize: FS.lg, cursor: "pointer", textDecoration: "none", fontFamily: "inherit" };
+const secondary: React.CSSProperties = { ...primary, background: "transparent", border: "1px solid rgba(255,255,255,.18)", fontWeight: FW.bold, fontSize: FS.md };
+const foot: React.CSSProperties = { fontSize: FS.sm, color: "rgba(255,255,255,.55)", textAlign: "center" };
 const brands = "Apple Watch, Garmin, Whoop, Oura, Polar, Coros, Suunto";
 const brandsAndroid = "Samsung, Pixel Watch, Garmin, Whoop, Oura, Polar, Coros, Suunto";
 
@@ -89,14 +90,14 @@ export default function WatchPrompt({ userId, physio }: { userId: string; physio
     }
   };
   const noWatchLink = (
-    <button type="button" onClick={dismiss} style={{ border: "none", background: "transparent", color: "rgba(255,255,255,.55)", fontSize: 12.5, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>
+    <button type="button" onClick={dismiss} style={{ border: "none", background: "transparent", color: "rgba(255,255,255,.55)", fontSize: FS.base, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit" }}>
       Je n&apos;ai pas de montre
     </button>
   );
 
   if (kase === "garmin_waiting") {
     return (
-      <div style={{ borderRadius: 14, padding: "11px 13px", background: "rgba(125,211,252,.10)", border: "1px solid rgba(125,211,252,.30)", fontSize: 13, lineHeight: 1.45, color: "#fff", marginBottom: 12 }}>
+      <div style={{ borderRadius: RADIUS.block, padding: "11px 13px", background: "rgba(125,211,252,.10)", border: "1px solid rgba(125,211,252,.30)", fontSize: FS.base, lineHeight: 1.45, color: "#fff", marginBottom: 12 }}>
         <b>⌚ Garmin connecté.</b> Tes données arrivent après ta prochaine nuit. D&apos;ici là, ton point forme fait avancer ta norme.
       </div>
     );
@@ -108,14 +109,14 @@ export default function WatchPrompt({ userId, physio }: { userId: string; physio
         <span style={eyebrow}>Tu as une montre ?</span>
         <span style={title}>Ramène tes 30 derniers jours : tes charts se remplissent dès aujourd&apos;hui.</span>
         <span style={text}>L&apos;app iPhone relit Apple Santé : nuits, FC au repos, VFC et entraînements avec leur fréquence cardiaque.</span>
-        <a href={APP_STORE_URL} onClick={() => posthog.capture("watch_prompt_clicked", { case: kase, action: "app_store" })} style={{ ...primary, background: "#fff", color: "#070a0d" }}>Télécharger l&apos;app iPhone · gratuit</a>
+        <a href={APP_STORE_URL} onClick={() => posthog.capture("watch_prompt_clicked", { case: kase, action: "app_store" })} style={{ ...primary, background: "#fff", color: CLR.night }}>Télécharger l&apos;app iPhone · gratuit</a>
         <span style={foot}>{isAndroidApp() ? brandsAndroid : brands}</span>
       </>}
       {kase === "web_android" && PLAY_STORE_URL && <>
         <span style={eyebrow}>Tu as une montre ?</span>
         <span style={title}>Ramène tes 30 derniers jours : tes charts se remplissent dès aujourd&apos;hui.</span>
         <span style={text}>L&apos;app Android relit Health Connect : nuits, FC au repos, VFC et entraînements avec leur fréquence cardiaque.</span>
-        <a href={PLAY_STORE_URL} onClick={() => posthog.capture("watch_prompt_clicked", { case: kase, action: "play_store" })} style={{ ...primary, background: "#fff", color: "#070a0d" }}>Télécharger l&apos;app Android · gratuit</a>
+        <a href={PLAY_STORE_URL} onClick={() => posthog.capture("watch_prompt_clicked", { case: kase, action: "play_store" })} style={{ ...primary, background: "#fff", color: CLR.night }}>Télécharger l&apos;app Android · gratuit</a>
         <button type="button" onClick={connectGarmin} style={secondary}>Connecter Garmin</button>
         <span style={foot}>{brandsAndroid}</span>
       </>}
@@ -134,8 +135,8 @@ export default function WatchPrompt({ userId, physio }: { userId: string; physio
           : "Avec un iPhone : télécharge l'app, elle relit Apple Santé. Avec une Garmin : connecte-la ici, tes données arrivent dès ta prochaine nuit."}</span>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PLAY_STORE_URL ? "/app-qr.svg" : "/app-store-qr.svg"} alt="QR code pour télécharger l'app ThePerfClub" width={76} height={76} style={{ borderRadius: 10, background: "#fff", padding: 4, flexShrink: 0 }} />
-          <span style={{ ...text, fontSize: 12.5 }}>Scanne avec ton {PLAY_STORE_URL ? "téléphone" : "iPhone"} pour télécharger l&apos;app.</span>
+          <img src={PLAY_STORE_URL ? "/app-qr.svg" : "/app-store-qr.svg"} alt="QR code pour télécharger l'app ThePerfClub" width={76} height={76} style={{ borderRadius: RADIUS.control, background: "#fff", padding: 4, flexShrink: 0 }} />
+          <span style={{ ...text, fontSize: FS.base }}>Scanne avec ton {PLAY_STORE_URL ? "téléphone" : "iPhone"} pour télécharger l&apos;app.</span>
         </div>
         <button type="button" onClick={connectGarmin} style={secondary}>Connecter Garmin</button>
         <span style={foot}>{isAndroidApp() ? brandsAndroid : brands}</span>

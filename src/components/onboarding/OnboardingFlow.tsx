@@ -59,6 +59,8 @@ import {
   FREQ_OPTIONS, STAG_OPTIONS, FREQ_REACTIONS, STAG_REACTIONS, sportReaction, goalReaction, coachGoalReaction, goalPhrase as vecuGoalPhrase, habitsScore, effortHours, demoLoads, trameSessionFrom, daysReaction,
   type VecuHabits,
 } from "@/lib/vecuModel";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 type Level = "beginner" | "intermediate" | "elite";
 
@@ -305,16 +307,16 @@ function EmailSentScreen({ email }: { email: string }) {
     : null;
   return (
     <div style={{ textAlign: "center" }}>
-      <div style={{ fontSize: 36, marginBottom: 10 }}>📬</div>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 8 }}>Vérifie tes emails</div>
-      <div style={{ fontSize: 13, color: "#62686e", lineHeight: 1.6, marginBottom: 18 }}>
+      <div style={{ fontSize: FS["7xl"], marginBottom: 10 }}>📬</div>
+      <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, letterSpacing: LS.tight, marginBottom: 8 }}>Vérifie tes emails</div>
+      <div style={{ fontSize: FS.base, color: CLR.text2, lineHeight: 1.6, marginBottom: 18 }}>
         On a envoyé un lien à <strong style={{ overflowWrap: "anywhere" }}>{email}</strong>.<br />
         Clique dessus pour activer ton compte et accéder à ton espace.
       </div>
       {/* Bouton selon la messagerie (31/10) : « Ouvrir Gmail » s'affichait aussi pour une adresse iCloud ou Outlook. */}
       {mailbox && (
         <a href={mailbox.url} target="_blank" rel="noopener noreferrer"
-          style={{ display: "inline-block", padding: "12px 24px", borderRadius: 12, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 13, fontWeight: 800, textDecoration: "none" }}>
+          style={buttonStyle("primary", "md")}>
           Ouvrir {mailbox.name} →
         </a>
       )}
@@ -1341,7 +1343,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     const deadline = obGoal === "competition" && obDeadline ? obDeadline : "";
     const dur = durationFromDeadline(deadline);
     const monday = (new Date(`${localTodayStr()}T12:00:00`).getDay() + 6) % 7 === 0;
-    const b = (t: string) => <b style={{ color: "#171b1f" }}>{t}</b>;
+    const b = (t: string) => <b style={{ color: CLR.ink }}>{t}</b>;
     const dateLabel = deadline ? new Date(`${deadline}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
     return (
       <>
@@ -1361,8 +1363,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   }
   function obRecapCard(title: string) {
     return (
-      <div style={{ marginTop: 20, padding: "14px 16px", borderRadius: 16, background: "rgba(212,64,0,.06)", border: "1px solid rgba(212,64,0,.22)", fontSize: 14, lineHeight: 1.55, color: "#3d4247", textAlign: "left" }}>
-        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#d44000", marginBottom: 6 }}>{title}</div>
+      <div style={{ marginTop: 20, padding: "14px 16px", borderRadius: RADIUS.block, background: alpha(CLR.accent, 0.06), border: `1px solid ${alpha(CLR.accent, 0.22)}`, fontSize: FS.md, lineHeight: 1.55, color: CLR.graphite, textAlign: "left" }}>
+        <div style={{ ...TYPE.eyebrow, color: CLR.accent, marginBottom: 6 }}>{title}</div>
         {obRecap()}
       </div>
     );
@@ -1800,8 +1802,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   }
 
   const inputStyle: React.CSSProperties = {
-    width: "100%", boxSizing: "border-box", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)",
-    borderRadius: 12, padding: "12px 14px", fontSize: 16, fontFamily: "inherit", outline: "none", marginBottom: 12,
+    width: "100%", boxSizing: "border-box", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)",
+    borderRadius: RADIUS.control, padding: "12px 14px", fontSize: FS.xl, fontFamily: "inherit", outline: "none", marginBottom: 12,
   };
 
   /* Formulaire de compte — reste une fonction (héritage du chantier fusion decision/account du
@@ -1868,11 +1870,11 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         {/* Photo derrière un dégradé, en haut de l'écran comme sur les questions (31/10, Gildas : pas d'encadré). */}
         <div aria-hidden style={{ position: "absolute", top: 0, left: 0, right: 0, height: 250, zIndex: -1, pointerEvents: "none" }}>
           <Image src={claimedCover} alt="" fill priority sizes="100vw" style={{ objectFit: "cover", objectPosition: "center 35%" }} />
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(7,10,13,.45) 0%, rgba(7,10,13,.5) 40%, rgba(7,10,13,.85) 75%, #070a0d 100%)" }} />
+          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, ${alpha(CLR.night, 0.45)} 0%, ${alpha(CLR.night, 0.5)} 40%, ${alpha(CLR.night, 0.85)} 75%, ${CLR.night} 100%)` }} />
         </div>
         <div style={{ position: "relative", zIndex: 1, height: 40 }} />
         {claimedProgramName && (
-          <div style={{ position: "relative", zIndex: 1, textAlign: "center", marginBottom: 10, fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "rgba(255,255,255,.75)" }}>
+          <div style={{ ...TYPE.eyebrow, position: "relative", zIndex: 1, textAlign: "center", marginBottom: 10, color: "rgba(255,255,255,.75)" }}>
             {claimedProgramName.split(" — ")[0]}{wizardTemplate?.weeks.length ? ` · ${wizardTemplate.weeks.length} semaines` : ""}
           </div>
         )}
@@ -1881,7 +1883,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     const content = (
       <>
         {claimBanner}
-        <div style={{ position: "relative", zIndex: 1, fontFamily: "var(--font-display)", fontSize: 27, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 28, lineHeight: "normal", textAlign: "center", color: "#fff" }}>
+        <div style={{ position: "relative", zIndex: 1, fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, marginBottom: 28, lineHeight: "normal", textAlign: "center", color: "#fff" }}>
           {(() => {
             // Programme claimé : le sport est connu (fetch du claim), on le nomme. Sinon titre générique.
             const comp = hasClaimedProgram ? sessionsComplement(sport) : null;
@@ -1890,34 +1892,34 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
           })()}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, padding: "14px 16px", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, padding: "14px 16px", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", borderRadius: RADIUS.block }}>
           <div style={{ display: "flex" }}>
             {PAYWALL_AVATARS.slice(0, 3).map((src, i) => (
-              <div key={i} style={{ width: 36, height: 36, borderRadius: "50%", border: "2px solid #10161b", marginLeft: i > 0 ? -10 : 0, overflow: "hidden", flexShrink: 0, position: "relative", zIndex: 5 - i, boxShadow: "0 1px 3px rgba(0,0,0,.12)" }}>
+              <div key={i} style={{ width: 36, height: 36, borderRadius: "50%", border: `2px solid ${CLR.ink}`, marginLeft: i > 0 ? -10 : 0, overflow: "hidden", flexShrink: 0, position: "relative", zIndex: 5 - i, boxShadow: "0 1px 3px rgba(0,0,0,.12)" }}>
                 <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               </div>
             ))}
-            <div style={{ width: 36, height: 36, borderRadius: "50%", border: "2px solid #10161b", marginLeft: -10, background: "#2a3138", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800, flexShrink: 0, position: "relative", zIndex: 1 }}>+</div>
+            <div style={{ width: 36, height: 36, borderRadius: "50%", border: `2px solid ${CLR.ink}`, marginLeft: -10, background: CLR.slate, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.base, fontWeight: FW.heavy, flexShrink: 0, position: "relative", zIndex: 1 }}>+</div>
           </div>
           <div>
-            <div style={{ fontSize: 13, fontWeight: 900, color: "#fff", lineHeight: 1.2 }}>+600 sportifs, coachs et clubs</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,.6)", marginTop: 2, display: "flex", alignItems: "center", gap: 5 }}>
-              <span style={{ color: "#f28a00", letterSpacing: 1 }}>★★★★★</span>
+            <div style={{ fontSize: FS.base, fontWeight: FW.black, color: "#fff", lineHeight: 1.2 }}>+600 sportifs, coachs et clubs</div>
+            <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.6)", marginTop: 2, display: "flex", alignItems: "center", gap: 5 }}>
+              <span style={{ color: CLR.warn, letterSpacing: 1 }}>★★★★★</span>
               <span>font confiance à ThePerfClub</span>
             </div>
           </div>
         </div>
 
         {error && (
-          <div style={{ fontSize: 13, color: "#ffb3a7", background: "rgba(200,30,30,.18)", border: "1px solid rgba(255,120,100,.3)", borderRadius: 12, padding: "10px 14px", marginBottom: 12 }}>
+          <div style={{ fontSize: FS.base, color: CLR.dangerPale, background: alpha(CLR.danger, 0.18), border: `1px solid ${alpha(CLR.dangerLight, 0.3)}`, borderRadius: RADIUS.control, padding: "10px 14px", marginBottom: 12 }}>
             {error}{" "}
             {(error.toLowerCase().includes("déjà") || error.toLowerCase().includes("already") || error.toLowerCase().includes("registered")) && (
-              <Link href="/login" style={{ color: "#ff8a5c", fontWeight: 700, textDecoration: "none" }}>Me connecter</Link>
+              <Link href="/login" style={{ color: CLR.accentLight, fontWeight: FW.bold, textDecoration: "none" }}>Me connecter</Link>
             )}
           </div>
         )}
 
-        <div style={{ background: "#fff", borderRadius: 24, padding: 24, boxShadow: "0 2px 16px rgba(0,0,0,.06)" }}>
+        <div style={{ background: "#fff", borderRadius: RADIUS.card, padding: 24, boxShadow: "0 2px 16px rgba(0,0,0,.06)" }}>
           {/* Un champ actif ou rempli = l'utilisateur a choisi l'inscription par email : Apple/Google
               et le séparateur disparaissent (2026-10-28, demande de Gildas). */}
           {/* Repli animé (grille 1fr → 0fr, ~200 ms) plutôt qu'une disparition sèche : la carte remonte
@@ -1931,8 +1933,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                   onClick={() => { if (!saving) handleAppleRegister(); }}
                   disabled={saving}
                   style={{
-                    width: "100%", height: 48, borderRadius: 16, border: "none", background: "#000",
-                    color: "#fff", fontSize: 14, fontWeight: 800, cursor: saving ? "default" : "pointer",
+                    width: "100%", height: 48, borderRadius: RADIUS.block, border: "none", background: "#000",
+                    color: "#fff", fontSize: FS.md, fontWeight: FW.heavy, cursor: saving ? "default" : "pointer",
                     opacity: saving ? 0.7 : 1, display: "flex", alignItems: "center", justifyContent: "center",
                     gap: 10, marginBottom: 10,
                   }}
@@ -1949,8 +1951,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                 onClick={() => { if (!saving) handleGoogleRegister(); }}
                 disabled={saving}
                 style={{
-                  width: "100%", height: 48, borderRadius: 16, border: "none", background: "#171b1f",
-                  color: "#fff", fontSize: 14, fontWeight: 800, cursor: saving ? "default" : "pointer",
+                  width: "100%", height: 48, borderRadius: RADIUS.block, border: "none", background: CLR.ink,
+                  color: "#fff", fontSize: FS.md, fontWeight: FW.heavy, cursor: saving ? "default" : "pointer",
                   opacity: saving ? 0.7 : 1, display: "flex", alignItems: "center", justifyContent: "center",
                   gap: 10, marginBottom: 18,
                 }}
@@ -1961,29 +1963,25 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
 
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
                 <div style={{ flex: 1, height: 1, background: "rgba(0,0,0,.08)" }} />
-                <span style={{ fontSize: 11, color: "#8a8f94" }}>ou avec email</span>
+                <span style={{ fontSize: FS.xs, color: CLR.muted }}>ou avec email</span>
                 <div style={{ flex: 1, height: 1, background: "rgba(0,0,0,.08)" }} />
               </div>
             </div>
           </div>
 
-          <div style={{ fontSize: 11, color: "#62686e", fontWeight: 700, marginBottom: 6 }}>Prénom</div>
+          <div style={{ fontSize: FS.xs, color: CLR.text2, fontWeight: FW.bold, marginBottom: 6 }}>Prénom</div>
           {/* Formulaire (31/10) : sur iPhone le clavier cache le bouton du bas, la touche Entrée doit donc valider. */}
           <form id="ob-account-form" noValidate onSubmit={e => { e.preventDefault(); if (!saving && emailValid) handleFinish(); }}>
           <input type="text" value={name} onChange={e => setName(e.target.value)} onFocus={() => setAccountFieldFocus(true)} onBlur={accountBlur} placeholder="ex : Alex" style={inputStyle}
             autoComplete="given-name" autoCapitalize="words" maxLength={40} enterKeyHint="next"
             onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); emailInputRef.current?.focus(); } }} />
-          <div style={{ fontSize: 11, color: "#62686e", fontWeight: 700, marginBottom: 6 }}>Email</div>
+          <div style={{ fontSize: FS.xs, color: CLR.text2, fontWeight: FW.bold, marginBottom: 6 }}>Email</div>
           <input ref={emailInputRef} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={254} enterKeyHint="go" value={email} onChange={e => setEmail(e.target.value)} onFocus={() => { setAccountFieldFocus(true); setTimeout(() => document.getElementById("ob-inline-cta")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 350); }} onBlur={accountBlur} placeholder="toi@exemple.com" style={{ ...inputStyle, marginBottom: 0 }} />
           {inlineCta && (
             <button id="ob-inline-cta" type="submit" disabled={saving || !emailValid}
               // Garde le clavier ouvert : sans ça le champ perd le focus, le bouton se déplace avant le clic.
               onPointerDown={e => e.preventDefault()}
-              style={{
-                width: "100%", minHeight: 52, padding: "8px 16px", marginTop: 14, borderRadius: 16, border: "none",
-                background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 15, fontWeight: 900,
-                opacity: (saving || !emailValid) ? 0.5 : 1, cursor: (saving || !emailValid) ? "default" : "pointer",
-              }}>
+              style={{ ...buttonStyle("primary", "lg", { full: true }), minHeight: 52, marginTop: 14, opacity: (saving || !emailValid) ? 0.5 : 1 }}>
               {saving ? "Création…" : role === "coach" ? "Activer mon espace coach →" : "Activer mon espace →"}
             </button>
           )}
@@ -1997,20 +1995,13 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         {showBack && (
           <button
             onClick={doBack} aria-label="Retour"
-            style={{ width: 52, height: 52, borderRadius: 16, flexShrink: 0, cursor: "pointer", fontSize: 17, border: "1.5px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.08)", color: "#fff" }}
+            style={{ width: 52, height: 52, borderRadius: RADIUS.block, flexShrink: 0, cursor: "pointer", fontSize: FS["2xl"], border: "1.5px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.08)", color: "#fff" }}
           >←</button>
         )}
         <button
           type="submit" form="ob-account-form"
           disabled={saving || !emailValid}
-          style={{
-            flex: 1, minHeight: 52, padding: "8px 16px", borderRadius: 16, border: "none",
-            background: "linear-gradient(180deg,#f04a08,#d44000)",
-            color: "#fff", fontSize: 15, fontWeight: 900, cursor: (saving || !emailValid) ? "default" : "pointer",
-            opacity: (saving || !emailValid) ? 0.5 : 1,
-            display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-            boxShadow: (saving || !emailValid) ? "none" : "0 8px 20px rgba(212,64,0,.26)",
-          }}
+          style={{ ...buttonStyle("primary", "lg"), flex: 1, minHeight: 52, opacity: (saving || !emailValid) ? 0.5 : 1, gap: 10 }}
         >
           {saving
             ? "Création…"
@@ -2024,12 +2015,12 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     return (
       <div>
         {content}
-        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 20, background: "#070a0d",
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 20, background: CLR.night,
           padding: "14px 20px calc(24px + env(safe-area-inset-bottom, 0px))", display: inlineCta ? "none" : undefined }}>
           <div style={{ maxWidth: colMaxWidth, margin: "0 auto", display: "flex", gap: 10 }}>{ctaButtons}</div>
         </div>
-        <div style={{ textAlign: "center", fontSize: 11, color: "rgba(255,255,255,.55)", marginTop: 14, lineHeight: 1.6 }}>
-          Déjà un compte ?{" "}<Link href="/login" style={{ color: "#ff8a5c", fontWeight: 700, textDecoration: "none" }}>Se connecter</Link>
+        <div style={{ textAlign: "center", fontSize: FS.xs, color: "rgba(255,255,255,.55)", marginTop: 14, lineHeight: 1.6 }}>
+          Déjà un compte ?{" "}<Link href="/login" style={{ color: CLR.accentLight, fontWeight: FW.bold, textDecoration: "none" }}>Se connecter</Link>
         </div>
       </div>
     );
@@ -2074,9 +2065,9 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     return (
       <OnboardingBackground variant="dark">
         <div style={{ textAlign: "center", color: "#fff" }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>⚡</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Création de ton espace…</div>
-          <div style={{ fontSize: 13, opacity: 0.7 }}>Ça prend quelques secondes</div>
+          <div style={{ fontSize: FS["7xl"], marginBottom: 12 }}>⚡</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, marginBottom: 6 }}>Création de ton espace…</div>
+          <div style={{ fontSize: FS.base, opacity: 0.7 }}>Ça prend quelques secondes</div>
         </div>
       </OnboardingBackground>
     );
@@ -2086,9 +2077,9 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     return (
       <OnboardingBackground variant="dark">
         <div style={{ textAlign: "center", color: "#fff" }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>⚡</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Reprise de ton inscription…</div>
-          <div style={{ fontSize: 13, opacity: 0.7 }}>Ça prend quelques secondes</div>
+          <div style={{ fontSize: FS["7xl"], marginBottom: 12 }}>⚡</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, marginBottom: 6 }}>Reprise de ton inscription…</div>
+          <div style={{ fontSize: FS.base, opacity: 0.7 }}>Ça prend quelques secondes</div>
         </div>
       </OnboardingBackground>
     );
@@ -2098,12 +2089,12 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   if (obFinishing) {
     return (
       <OnboardingBackground variant="light" center>
-        <div style={{ textAlign: "center", color: "#171b1f" }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>⚡</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, marginBottom: 6 }}>
+        <div style={{ textAlign: "center", color: CLR.ink }}>
+          <div style={{ fontSize: FS["7xl"], marginBottom: 12 }}>⚡</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, marginBottom: 6 }}>
             {(obHas === "later" && !hasClaimedProgram) || elite ? "Ouverture de ton espace…" : "Préparation de ton programme…"}
           </div>
-          <div style={{ fontSize: 13, opacity: 0.7 }}>Ça prend quelques secondes</div>
+          <div style={{ fontSize: FS.base, opacity: 0.7 }}>Ça prend quelques secondes</div>
           {obHas === "generate" && !hasClaimedProgram && !elite && <div style={{ maxWidth: 420, margin: "0 auto" }}>{obRecapCard("Ton programme")}</div>}
         </div>
       </OnboardingBackground>
@@ -2196,7 +2187,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                 {vcSports.length > 0 && (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
                     {vcSports.map(v => (
-                      <button key={v} type="button" onClick={() => toggleSport(v)} style={{ border: "1.5px solid rgba(255,176,138,.6)", background: "rgba(240,74,8,.22)", color: "#fff", borderRadius: 999, padding: "6px 10px", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                      <button key={v} type="button" onClick={() => toggleSport(v)} style={{ border: `1.5px solid ${alpha(CLR.accentPale, 0.6)}`, background: alpha(CLR.accentStrong, 0.22), color: "#fff", borderRadius: RADIUS.pill, padding: "6px 10px", fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer", fontFamily: "inherit" }}>
                         {catalogEntry(v)?.label ?? v} ×
                       </button>
                     ))}
@@ -2318,8 +2309,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
             </Sheet>
           }>
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, letterSpacing: ".12em", textTransform: "uppercase", color: "#ffb08a" }}>Ton essai est actif</div>
-              <h2 style={{ fontFamily: "var(--font-display)", fontSize: 27, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.12, margin: "8px 0 0" }}>Invite ton premier sportif.<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>Son point forme arrive demain.</em></h2>
+              <div style={{ ...TYPE.eyebrow, color: CLR.accentPale }}>Ton essai est actif</div>
+              <h2 style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.12, margin: "8px 0 0" }}>Invite ton premier sportif.<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>Son point forme arrive demain.</em></h2>
             </div>
           </VecuFrame>
         );
@@ -2403,7 +2394,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       };
       return (
         /* Le point forme a sa propre navigation : pas de frise ni de retour du parcours derrière (20/11, double nav). */
-        <div style={{ position: "fixed", inset: 0, background: "#070a0d" }}>
+        <div style={{ position: "fixed", inset: 0, background: CLR.night }}>
           <WellnessModal date={todayStr} offline={!uidPf} skipResult required onBack={() => back?.()}
             onClose={() => back?.()}
             onSave={async data => {
@@ -2606,7 +2597,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     const curTheme = themeSteps.findIndex(t => t.includes(currentStep));
     const segments = themeSteps.map((t, k) => k < curTheme ? 1 : k > curTheme ? 0 : (t.indexOf(currentStep) + 1) / t.length);
     const common = { index: idx, total: post.length, segments: curTheme >= 0 ? segments : undefined, cover, onBack: back };
-    const errorLine = obError ? <p style={{ fontSize: 13, color: "#fca5a5", marginTop: 12 }}>{obError}</p> : null;
+    const errorLine = obError ? <p style={{ fontSize: FS.base, color: "#fca5a5", marginTop: 12 }}>{obError}</p> : null;
 
     if (currentStep === "ob_sport") {
       const analyzed = obCustom && obCustom.status !== "failed";
@@ -2771,7 +2762,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         }} />
     ) : null;
 
-    const letterIcon = (k: number) => <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, borderRadius: 8, border: "1px solid rgba(0,0,0,.14)", fontFamily: "var(--font-mono), monospace", fontSize: 12, fontWeight: 700, color: "#6b7177" }}>{String.fromCharCode(65 + k)}</span>;
+    const letterIcon = (k: number) => <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 26, height: 26, borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.14)", fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.bold, color: CLR.text2 }}>{String.fromCharCode(65 + k)}</span>;
     if (currentStep === "ob_count") {
       const chooseCount = (v: ObCount) => {
         setObCount(v);
@@ -2840,8 +2831,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         <>
           <QuestionShell {...common}
             title={plan
-              ? <>{claimedLabel} Mais il ne sait pas <span style={{ color: "#d44000" }}>comment {who} aujourd'hui.</span></>
-              : <>Voici une séance type{label ? ` de ${label}` : ""}. Elle ne sait pas <span style={{ color: "#d44000" }}>comment {who} aujourd'hui.</span></>}
+              ? <>{claimedLabel} Mais il ne sait pas <span style={{ color: CLR.accent }}>comment {who} aujourd'hui.</span></>
+              : <>Voici une séance type{label ? ` de ${label}` : ""}. Elle ne sait pas <span style={{ color: CLR.accent }}>comment {who} aujourd'hui.</span></>}
             sub={coach
               ? `${plan ? "Tel quel, il fait faire la même séance à chacun, en forme ou pas." : "Telle quelle, elle se fait pareil, en forme ou pas."} Pense à l'un d'eux et à sa forme aujourd'hui.`
               : `${plan ? "Tel quel, il te fait faire la même séance, en forme ou pas." : "Telle quelle, elle se fait pareil, en forme ou pas."}${next === "ob_health" ? "" : " Un point forme de 10 secondes, et il s'ajuste."}`}
@@ -2944,10 +2935,10 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       return (
         <QuestionShell {...common}
           title={coach
-            ? <>{capS(decideLeadCoach(answers, coachFirst))}, et sa séance « {ses.name} » est prévue. <span style={{ color: "#d44000" }}>Tu lui dis quoi ?</span></>
+            ? <>{capS(decideLeadCoach(answers, coachFirst))}, et sa séance « {ses.name} » est prévue. <span style={{ color: CLR.accent }}>Tu lui dis quoi ?</span></>
             : obExample
-            ? <>Imaginons : nuit courte, et ta séance « {ses.name} » est prévue. <span style={{ color: "#d44000" }}>Tu fais quoi ?</span></>
-            : <>{decideLead(answers)}, et ta séance « {ses.name} » est prévue. <span style={{ color: "#d44000" }}>Tu fais quoi ?</span></>}
+            ? <>Imaginons : nuit courte, et ta séance « {ses.name} » est prévue. <span style={{ color: CLR.accent }}>Tu fais quoi ?</span></>
+            : <>{decideLead(answers)}, et ta séance « {ses.name} » est prévue. <span style={{ color: CLR.accent }}>Tu fais quoi ?</span></>}
           onSkip={() => obAdvance()}>
           {opts.map((o, k) => <OptionCard key={o.value} label={o.label} on={obPick === o.value} onClick={() => choose(o.value)} icon={letterIcon(k)} />)}
         </QuestionShell>
@@ -2995,7 +2986,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       const title = appSheet ? (coach ? "Tes sportifs, sur ton téléphone" : "Ton point forme de demain, sur ton téléphone")
         : coach ? "Sois prévenu quand un sportif a besoin de toi" : `Demain à ${obNotifHour} h, ton point forme en 10 secondes`;
       const sub = coach ? "Chaque jour, tu sauras qui a fait son point forme." : "Il dira si ta forme a changé, et ta séance suivra.";
-      const btn: React.CSSProperties = { width: "100%", padding: "14px 16px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 15, fontWeight: 800, color: "#fff", background: "linear-gradient(180deg,#f04a08,#d44000)" };
+      const btn: React.CSSProperties = { width: "100%", padding: "14px 16px", borderRadius: RADIUS.block, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.heavy, color: "#fff", background: GRAD.cta };
       const toStore = (url: string) => { posthog.capture("onboarding_app_push", { device: webPhone ?? "desktop", surface: "apres_bilan" }); window.open(url, "_blank"); closeNotif(); };
       /* Badges officiels des stores (08/11, Gildas). */
       const badge = (href: string, src: string, alt: string, h: number) => (
@@ -3007,31 +2998,31 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       const cta = !appSheet ? <button type="button" onClick={enable} disabled={obNotifBusy} style={btn}>{obNotifBusy ? "…" : "Me le rappeler"}</button>
         : webPhone === "iphone" ? badge(APP_STORE_URL, "https://levplovrwwsqvswmolik.supabase.co/storage/v1/object/public/email-assets/emails/app-appstore-badge.png", "Télécharger dans l'App Store", 52)
         : webPhone === "android" ? badge(PLAY_STORE_URL, "https://play.google.com/intl/en_us/badges/static/images/badges/fr_badge_web_generic.png", "Disponible sur Google Play", 76)
-        : notifMode === "web" ? <button type="button" onClick={enable} disabled={obNotifBusy} style={{ ...btn, background: "#fff", color: "#171b1f", border: "1px solid rgba(0,0,0,.14)" }}>{obNotifBusy ? "…" : "Recevoir plutôt les rappels sur cet ordinateur"}</button>
+        : notifMode === "web" ? <button type="button" onClick={enable} disabled={obNotifBusy} style={{ ...btn, background: "#fff", color: CLR.ink, border: "1px solid rgba(0,0,0,.14)" }}>{obNotifBusy ? "…" : "Recevoir plutôt les rappels sur cet ordinateur"}</button>
         : null;
       const skip = () => { if (appSheet) posthog.capture("onboarding_app_push_skipped"); else { snooze(); posthog.capture("notif_prompt_dismissed", { role, surface: "onboarding" }); } closeNotif(); };
       return typeof document === "undefined" ? null : createPortal(
-        <div style={{ position: "fixed", inset: 0, zIndex: 2147483150, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "rgba(7,10,13,.35)" }}>
-          <div role="dialog" aria-label={title} style={{ width: "100%", maxWidth: 520, background: "#fff", color: "#171b1f", borderRadius: "22px 22px 0 0", padding: "10px 20px max(18px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", animation: "modalIn .3s cubic-bezier(.2,0,0,1)" }}>
-            <div style={{ width: 36, height: 4, borderRadius: 9, background: "rgba(0,0,0,.14)", margin: "0 auto 14px" }} />
+        <div style={{ position: "fixed", inset: 0, zIndex: 2147483150, display: "flex", alignItems: "flex-end", justifyContent: "center", background: alpha(CLR.night, 0.35) }}>
+          <div role="dialog" aria-label={title} style={{ width: "100%", maxWidth: 520, background: "#fff", color: CLR.ink, borderRadius: "22px 22px 0 0", padding: "10px 20px max(18px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", animation: "modalIn .3s cubic-bezier(.2,0,0,1)" }}>
+            <div style={{ width: 36, height: 4, borderRadius: RADIUS.control, background: "rgba(0,0,0,.14)", margin: "0 auto 14px" }} />
             <div style={{ display: appSheet && !webPhone ? "grid" : "block", gridTemplateColumns: "96px minmax(0,1fr)", gap: 16, alignItems: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {appSheet && !webPhone && <img src={PLAY_STORE_URL ? "/app-qr.svg" : "/app-store-qr.svg"} alt="QR code pour télécharger l'app" width={96} height={96} style={{ borderRadius: 8 }} />}
+              {appSheet && !webPhone && <img src={PLAY_STORE_URL ? "/app-qr.svg" : "/app-store-qr.svg"} alt="QR code pour télécharger l'app" width={96} height={96} style={{ borderRadius: RADIUS.chip }} />}
               <div>
-                <div style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.15, letterSpacing: "-0.02em" }}>{title}</div>
-                <div style={{ fontSize: 14.5, color: "#5d6166", lineHeight: 1.45, marginTop: 4 }}>{appSheet ? (webPhone ? "Installe l'app, puis touche le lien qu'on vient de t'envoyer par email : tu reprends là où tu en es." : "Scanne pour installer l'app, puis touche sur ton téléphone le lien qu'on vient de t'envoyer par email : tu reprends là où tu en es.") : sub}</div>
+                <div style={{ fontSize: FS["4xl"], fontWeight: FW.black, lineHeight: 1.15, letterSpacing: LS.tight }}>{title}</div>
+                <div style={{ fontSize: FS.lg, color: CLR.text2, lineHeight: 1.45, marginTop: 4 }}>{appSheet ? (webPhone ? "Installe l'app, puis touche le lien qu'on vient de t'envoyer par email : tu reprends là où tu en es." : "Scanne pour installer l'app, puis touche sur ton téléphone le lien qu'on vient de t'envoyer par email : tu reprends là où tu en es.") : sub}</div>
               </div>
             </div>
             {appSheet ? <div style={{ height: 14 }} /> : <div style={{ display: "flex", gap: 8, margin: "14px 0" }}>
               {NOTIF_HOURS.map(h => (
                 <button key={h} type="button" onClick={() => setObNotifHour(h)}
-                  style={{ flex: 1, padding: "10px 0", borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontWeight: 800, fontSize: 14, color: obNotifHour === h ? "#d44000" : "#171b1f", border: obNotifHour === h ? "2px solid #d44000" : "1px solid rgba(0,0,0,.12)", background: obNotifHour === h ? "rgba(212,64,0,.06)" : "#fff" }}>
+                  style={{ flex: 1, padding: "10px 0", borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit", fontWeight: FW.heavy, fontSize: FS.md, color: obNotifHour === h ? CLR.accent : CLR.ink, border: obNotifHour === h ? `2px solid ${CLR.accent}` : "1px solid rgba(0,0,0,.12)", background: obNotifHour === h ? alpha(CLR.accent, 0.06) : "#fff" }}>
                   {h} h
                 </button>
               ))}
             </div>}
             {cta}
-            <button type="button" onClick={skip} style={{ display: "block", margin: "10px auto 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "#8a8f94", textDecoration: "underline" }}>{appSheet ? "Continuer sur le web" : "Plus tard"}</button>
+            <button type="button" onClick={skip} style={{ display: "block", margin: "10px auto 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold, color: CLR.muted, textDecoration: "underline" }}>{appSheet ? "Continuer sur le web" : "Plus tard"}</button>
           </div>
         </div>, document.body);
     };
@@ -3179,8 +3170,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
             : coachInviteName
             ? <>Ton coach <em>{coachInviteName}</em> t&apos;attend.</>
             : showClaimedName
-            ? <>Ton programme <em>{claimedShortName}</em> ne sait pas que tu as mal dormi. <span style={{ color: "#ff8a5c" }}>ThePerfClub, si.</span></>
-            : <>Ton programme ne sait pas que tu as mal dormi. <span style={{ color: "#ff8a5c" }}>ThePerfClub, si.</span></>;
+            ? <>Ton programme <em>{claimedShortName}</em> ne sait pas que tu as mal dormi. <span style={{ color: CLR.accentLight }}>ThePerfClub, si.</span></>
+            : <>Ton programme ne sait pas que tu as mal dormi. <span style={{ color: CLR.accentLight }}>ThePerfClub, si.</span></>;
 
           const subhead = "Sommeil, stress, courbatures : ta forme du jour ajuste la charge de tes séances. Le plan, lui, ne bouge pas.";
 
@@ -3192,8 +3183,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
           }
 
           const roleCards = [
-            { r: "athlete" as Role, icon: "🏃", label: "Pour moi",         sub: "Un programme qui s'ajuste à ta forme du jour.", badgeBg: "linear-gradient(145deg, #fff0e8, #ffe0d0)" },
-            { r: "coach"   as Role, icon: "🧑‍🏫", label: "Pour mes sportifs", sub: "Fais progresser tout ton groupe sans t'épuiser à tout replanifier.", badgeBg: "linear-gradient(145deg, #eef1ff, #dde3ff)" },
+            { r: "athlete" as Role, icon: "🏃", label: "Pour moi",         sub: "Un programme qui s'ajuste à ta forme du jour.", badgeBg: `linear-gradient(145deg, ${CLR.accentTint}, #ffe0d0)` },
+            { r: "coach"   as Role, icon: "🧑‍🏫", label: "Pour mes sportifs", sub: "Fais progresser tout ton groupe sans t'épuiser à tout replanifier.", badgeBg: `linear-gradient(145deg, ${CLR.infoTint}, #dde3ff)` },
           ];
 
           return (
@@ -3230,7 +3221,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                     <AhaMorningCard isMd={colIsMd} session={claimDemo} />
                   </div>
                 </div>
-                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(10,10,10,.6) 0%, rgba(10,10,10,.75) 40%, rgba(8,8,8,.95) 85%)" }} />
+                <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, ${alpha(CLR.night, 0.6)} 0%, ${alpha(CLR.night, 0.75)} 40%, ${alpha(CLR.night, 0.95)} 85%)` }} />
               </div>
 
               {/* Justifié à gauche + titre descendu (2026-09-03, demande explicite de Gildas, capture
@@ -3257,9 +3248,9 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                 zIndex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", minHeight: "70svh", paddingBottom: roleKnownUpfront ? 110 : 100, paddingLeft: 20, paddingRight: 20,
               }}>
                 <div style={{ maxWidth: colMaxWidth, margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
-                  <div style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.12em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "rgba(255,255,255,.55)", marginBottom: 10 }}>ThePerfClub</div>
-                  <div style={{ fontFamily: "var(--font-display)", fontSize: "clamp(28px, 5vw, 40px)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.08, marginBottom: 14, color: "#fff" }}>{headline}</div>
-                  <div style={{ fontSize: 15.5, color: "rgba(255,255,255,.62)", lineHeight: 1.55, maxWidth: 440, marginBottom: 8 }}>{subhead}</div>
+                  <div style={{ ...TYPE.eyebrow, color: "rgba(255,255,255,.55)", marginBottom: 10 }}>ThePerfClub</div>
+                  <div style={{ fontFamily: FONT.display, fontSize: "clamp(28px, 5vw, 40px)", fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.08, marginBottom: 14, color: "#fff" }}>{headline}</div>
+                  <div style={{ fontSize: FS.xl, color: "rgba(255,255,255,.62)", lineHeight: 1.55, maxWidth: 440, marginBottom: 8 }}>{subhead}</div>
                 </div>
               </div>
 
@@ -3278,7 +3269,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
               ) : (
                 <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 20, padding: "14px 20px calc(24px + env(safe-area-inset-bottom, 0px))" }}>
                   <div style={{ maxWidth: colMaxWidth, margin: "0 auto" }}>
-                    <div style={{ fontSize: 13, fontWeight: 800, color: "rgba(255,255,255,.75)", marginBottom: 10 }}>
+                    <div style={{ fontSize: FS.base, fontWeight: FW.heavy, color: "rgba(255,255,255,.75)", marginBottom: 10 }}>
                       Comment vas-tu l&apos;utiliser ?
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -3287,19 +3278,19 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                         return (
                           <button type="button" key={r} onClick={() => chooseRole(r)} className="tpc-press"
                             style={{
-                              cursor: "pointer", display: "flex", alignItems: "center", gap: 16, borderRadius: 16, padding: "16px 18px",
+                              cursor: "pointer", display: "flex", alignItems: "center", gap: 16, borderRadius: RADIUS.block, padding: "16px 18px",
                               width: "100%", textAlign: "left", font: "inherit", color: "inherit",
-                              border: picked ? "2px solid #d44000" : "1.5px solid rgba(255,255,255,.16)",
-                              background: picked ? "rgba(212,64,0,.16)" : "rgba(255,255,255,.08)",
+                              border: picked ? `2px solid ${CLR.accent}` : "1.5px solid rgba(255,255,255,.16)",
+                              background: picked ? alpha(CLR.accent, 0.16) : "rgba(255,255,255,.08)",
                               backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
                               transition: "transform .14s ease, filter .14s ease, border-color .15s ease, background .15s ease",
                             }}>
-                            <div style={{ flexShrink: 0, width: 52, height: 52, borderRadius: 16, background: badgeBg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>{icon}</div>
+                            <div style={{ flexShrink: 0, width: 52, height: 52, borderRadius: RADIUS.block, background: badgeBg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["5xl"] }}>{icon}</div>
                             <div style={{ flex: 1 }}>
-                              <div style={{ fontFamily: "var(--font-display)", fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", color: picked ? "#ff8a55" : "#fff", marginBottom: 2 }}>{label}</div>
-                              <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.6)", lineHeight: 1.35 }}>{sub}</div>
+                              <div style={{ fontFamily: FONT.display, fontSize: FS.xl, fontWeight: FW.bold, letterSpacing: LS.snug, color: picked ? CLR.accentLight : "#fff", marginBottom: 2 }}>{label}</div>
+                              <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", lineHeight: 1.35 }}>{sub}</div>
                             </div>
-                            <div style={{ flexShrink: 0, color: "rgba(255,255,255,.35)", fontSize: 18 }}>→</div>
+                            <div style={{ flexShrink: 0, color: "rgba(255,255,255,.35)", fontSize: FS["2xl"] }}>→</div>
                           </button>
                         );
                       })}

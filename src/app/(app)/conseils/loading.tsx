@@ -1,5 +1,5 @@
 import { Skel } from "@/components/ui/Skeleton";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, RADIUS } from "@/lib/theme";
 
 /* Squelette de l'onglet Objectifs, calqué sur ConseilsClient + ProgressionCurve (04/12/2026) : bandeau d'activité
    48 px + rangée du haut, puis le verdict centré, la courbe « Ta progression » (aux proportions du POC) et
@@ -59,7 +59,7 @@ export default function Loading() {
           <path d="M14 160 L974 61" stroke="rgba(255,255,255,.25)" strokeWidth={1.2} strokeDasharray="4 5" />
         </svg>
         </div>
-        <div style={{ maxWidth: 560, margin: "14px auto 0", padding: "14px 18px", borderRadius: 20, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+        <div style={{ maxWidth: 560, margin: "14px auto 0", padding: "14px 18px", borderRadius: RADIUS.card, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
           <Skel dark w={190} h={10} />
           <Skel dark w={260} h={13} />
           <Skel dark w={220} h={13} />
@@ -69,7 +69,7 @@ export default function Loading() {
 
       {/* Feuille « Tes objectifs » repliée (DestinationSheet, 140 px). */}
       <div className="sko-sheet" style={{ position: "fixed", left: 0, right: 0, bottom: 0, margin: "0 auto", maxWidth: "100vw", height: "calc(140px + env(safe-area-inset-bottom,0px))", background: "#fff", borderRadius: "28px 28px 0 0", boxShadow: "0 -12px 40px rgba(0,0,0,.25)", padding: "10px 16px 0", boxSizing: "border-box" }}>
-        <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: 999, background: "rgba(0,0,0,.18)", margin: "2px auto 14px" }} />
+        <span aria-hidden style={{ display: "block", width: 42, height: 5, borderRadius: RADIUS.pill, background: "rgba(0,0,0,.18)", margin: "2px auto 14px" }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <Skel w={110} h={13} />
           <Skel w={120} h={10} />

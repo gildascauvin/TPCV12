@@ -1,4 +1,5 @@
 "use client";
+import { FS, FW, RADIUS } from "@/lib/theme";
 
 export type RangeMode = "week" | "month" | "quarter";
 
@@ -15,16 +16,16 @@ const OPTIONS: { key: RangeMode; label: string }[] = [
    à 3 boutons, celui actif surligné — même esprit que le seg() du POC. */
 export default function RangeToggle({ mode, onChange }: { mode: RangeMode; onChange: (m: RangeMode) => void }) {
   return (
-    <div style={{ display: "flex", gap: 2, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)", borderRadius: 12, padding: 2 }}>
+    <div style={{ display: "flex", gap: 2, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.14)", borderRadius: RADIUS.control, padding: 2 }}>
       {OPTIONS.map(o => (
         <button
           key={o.key}
           onClick={() => onChange(o.key)}
           style={{
-            height: 28, padding: "0 10px", borderRadius: 8, border: "none", cursor: "pointer",
+            height: 28, padding: "0 10px", borderRadius: RADIUS.chip, border: "none", cursor: "pointer",
             background: mode === o.key ? "rgba(255,255,255,.18)" : "transparent",
             color: mode === o.key ? "#fff" : "rgba(255,255,255,.55)",
-            fontSize: 11, fontWeight: 800, whiteSpace: "nowrap",
+            fontSize: FS.xs, fontWeight: FW.heavy, whiteSpace: "nowrap",
           }}
         >
           {o.label}

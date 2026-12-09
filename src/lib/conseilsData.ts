@@ -7,6 +7,7 @@ import { fitnessFatigueTrend, dailyLoad } from "@/lib/trainingLoad";
 import { buildDeviceSeries, type DeviceDay, type HealthRow } from "@/lib/deviceWellness";
 import { withWatchEstimates, isEstimated, type WatchWorkout } from "@/lib/watchEstimates";
 import { computeWellnessBaselineAt, computeWellnessBaselineSeries, sleepZFromDeviceOnly, normalCDF, WELLNESS_BASELINE_WINDOW_DAYS, wellnessSignal, dimensionRaw, DIMENSION_KEYS, DIMENSION_LABELS, type WellnessBaselineResult, type DimensionKey } from "@/lib/wellnessBaseline";
+import { CLR } from "@/lib/theme";
 
 /* Calcul pur de tout ce qu'affiche /conseils, paramétré par une date de référence — réutilisé par
    la page (SSR, date = aujourd'hui) et par GET /api/conseils?date=... (sélecteur de calendrier,
@@ -21,9 +22,9 @@ import { computeWellnessBaselineAt, computeWellnessBaselineSeries, sleepZFromDev
 export const CONSEILS_HISTORY_DAYS = 104;
 
 export function sessionStatusInfo(done: number, target: number): { label: string; color: string } {
-  if (done >= target) return { label: "OBJECTIF ATTEINT", color: "#2f9e44" };
-  if (done > 0)       return { label: "EN COURS",         color: "#f28a00" };
-  return                { label: "SEMAINE LÉGÈRE",   color: "#8a8f94" };
+  if (done >= target) return { label: "OBJECTIF ATTEINT", color: CLR.success };
+  if (done > 0)       return { label: "EN COURS",         color: CLR.warn };
+  return                { label: "SEMAINE LÉGÈRE",   color: CLR.muted };
 }
 
 export type BehaviorCorrelation = {
@@ -380,10 +381,10 @@ export function computeConseilsData(
   const todayAcwr = timeSeries[timeSeries.length - 1]?.acwr ?? null;
   const loadInfo = todayAcwr !== null
     ? sigDimInfo("load", todayAcwr, perspective)
-    : { label: "HISTORIQUE INSUFFISANT", color: "#8a8f94", text: perspective === "coach" ? "Disponible après 14 jours : compare sa charge de la semaine à sa charge habituelle." : "Disponible après 14 jours : compare ta charge de la semaine à ta charge habituelle." };
+    : { label: "HISTORIQUE INSUFFISANT", color: CLR.muted, text: perspective === "coach" ? "Disponible après 14 jours : compare sa charge de la semaine à sa charge habituelle." : "Disponible après 14 jours : compare ta charge de la semaine à ta charge habituelle." };
   const monotonyInfo = sig.monotony !== null
     ? sigDimInfo("monotony", sig.monotony, perspective)
-    : { label: "PAS ASSEZ D'HISTORIQUE", color: "#8a8f94", text: "Termine des séances sur au moins 7 jours pour calculer ta monotonie." };
+    : { label: "PAS ASSEZ D'HISTORIQUE", color: CLR.muted, text: "Termine des séances sur au moins 7 jours pour calculer ta monotonie." };
   const strainInfo = sig.strain !== null ? sigDimInfo("strain", sig.strain, perspective) : null;
   // Baseline personnelle du jour de référence — history = jours strictement antérieurs, dans la
   // fenêtre déjà fetchée (allWellness, 42j). refWellness peut être absent (jour non renseigné) :
@@ -433,7 +434,7 @@ export function computeConseilsData(
 
   /* Fitness/Fatigue passent de l'insight de charge à celui de récupération (2026-09-29) : ce sont
      des cartes de l'onglet Récupération, elles doivent être racontées là où elles sont affichées. */
-  const chargeInsight = chargeCrossInsight(loadInfo, monotonyInfo, strainInfo ?? { label: "", color: "#8a8f94", text: "" }, perspective);
+  const chargeInsight = chargeCrossInsight(loadInfo, monotonyInfo, strainInfo ?? { label: "", color: CLR.muted, text: "" }, perspective);
   const recoveryInsight = recoveryCrossInsight(recoveryInfo, todayForm, perspective, wellnessBaseline, fitnessTrendInfo, fatigueTrendInfo);
 
 

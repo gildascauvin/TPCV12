@@ -10,6 +10,8 @@ import {
   useOnboardingProgress, refreshOnboardingProgress, OPEN_QUICKADD, OPEN_PRIMING,
   type OnboardingStep, type OnboardingStepKey,
 } from "@/lib/onboardingProgress";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Checklist d'onboarding dans le header (2026-10-01, remplace le wizard post-signup et la bannière
    du haut) : puce de progression à gauche du sélecteur de date + panneau dépliable. Dérivée des
@@ -119,29 +121,29 @@ export default function OnboardingChecklist() {
           aria-label={`Démarrage ${doneCount}/${total}`}
           style={{
             position: "relative", width: 40, height: 40, borderRadius: "50%", flexShrink: 0, padding: 0, cursor: "pointer",
-            background: "rgba(255,138,85,.14)", border: "1px solid rgba(255,138,85,.45)", color: "#ffb08a",
+            background: alpha(CLR.accentLight, 0.14), border: `1px solid ${alpha(CLR.accentLight, 0.45)}`, color: CLR.accentPale,
           }}
         >
           <svg width="38" height="38" viewBox="0 0 36 36" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
             <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.14)" strokeWidth="3" />
-            <circle cx="18" cy="18" r="14" fill="none" stroke="#ff8a55" strokeWidth="3" strokeLinecap="round"
+            <circle cx="18" cy="18" r="14" fill="none" stroke={CLR.accentLight} strokeWidth="3" strokeLinecap="round"
               strokeDasharray={`${(doneCount / total) * 88} 88`} transform="rotate(-90 18 18)" />
           </svg>
-          <span style={{ position: "relative", fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700 }}>{doneCount}/{total}</span>
+          <span style={{ position: "relative", fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold }}>{doneCount}/{total}</span>
         </button>
       {open && pos && createPortal(
         <>
-          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 2147483090, background: "rgba(4,6,8,.45)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }} />
+          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 2147483090, background: alpha(CLR.night, 0.45), backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }} />
           <div style={{
             position: "fixed", top: pos.top, left: pos.left, zIndex: 2147483095, width: `min(${PANEL_W}px, calc(100vw - 24px))`,
             maxHeight: `calc(100dvh - ${pos.top + 16}px)`, overflowY: "auto",
-            background: "#1a1f24", border: "1px solid rgba(255,255,255,.14)", borderRadius: 24, padding: 18,
+            background: CLR.ink, border: "1px solid rgba(255,255,255,.14)", borderRadius: RADIUS.card, padding: 18,
             boxShadow: "0 20px 50px rgba(0,0,0,.55)", color: "#fff",
           }}>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 2 }}>
+            <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, letterSpacing: LS.tight, marginBottom: 2 }}>
               {role === "coach" ? "Lance ton groupe" : "Lance ton autorégulation"}
             </div>
-            <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.6)", marginBottom: 14 }}>
+            <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", marginBottom: 14 }}>
               {doneCount}/{total} étapes · {nextStep ? `Prochaine : ${nextStep.label.toLowerCase()}` : "Tout est prêt"}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -150,14 +152,10 @@ export default function OnboardingChecklist() {
                 if (s.key === "unlock" && !s.done) {
                   return (
                     <div key={s.key} style={{ marginTop: 8 }}>
-                    {WHY[role][s.key] && <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.6)", lineHeight: 1.45, textAlign: "center", margin: "0 6px 10px" }}>{WHY[role][s.key]}</div>}
+                    {WHY[role][s.key] && <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", lineHeight: 1.45, textAlign: "center", margin: "0 6px 10px" }}>{WHY[role][s.key]}</div>}
                     <button
                       onClick={() => runStep(s)}
-                      style={{
-                        width: "100%", padding: "13px 14px", borderRadius: 12, border: "none", cursor: "pointer",
-                        fontFamily: "inherit", fontSize: 14, fontWeight: 800, color: "#fff",
-                        background: "linear-gradient(180deg,#f04a08,#d44000)", boxShadow: "0 8px 20px rgba(212,64,0,.35)",
-                      }}
+                      style={buttonStyle("primary", "md", { full: true })}
                     >
                       🔓 {s.label}
                     </button>
@@ -171,28 +169,28 @@ export default function OnboardingChecklist() {
                     onClick={() => runStep(s)}
                     style={{
                       display: "flex", alignItems: "flex-start", gap: 12, textAlign: "left", width: "100%",
-                      padding: "11px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit",
-                      background: isNext ? "rgba(255,138,85,.12)" : "transparent",
-                      border: isNext ? "1px solid rgba(255,138,85,.35)" : "1px solid transparent",
+                      padding: "11px 12px", borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit",
+                      background: isNext ? alpha(CLR.accentLight, 0.12) : "transparent",
+                      border: isNext ? `1px solid ${alpha(CLR.accentLight, 0.35)}` : "1px solid transparent",
                       color: s.done ? "rgba(255,255,255,.45)" : "#fff",
                     }}
                   >
                     <span style={{
                       width: 22, height: 22, borderRadius: "50%", flexShrink: 0, marginTop: 1, display: "flex", alignItems: "center", justifyContent: "center",
-                      fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700,
-                      background: s.done ? "#2f9e44" : "transparent",
-                      border: s.done ? "none" : `1.5px solid ${isNext ? "#ff8a55" : "rgba(255,255,255,.3)"}`,
-                      color: s.done ? "#fff" : isNext ? "#ff8a55" : "rgba(255,255,255,.6)",
+                      fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold,
+                      background: s.done ? CLR.success : "transparent",
+                      border: s.done ? "none" : `1.5px solid ${isNext ? CLR.accentLight : "rgba(255,255,255,.3)"}`,
+                      color: s.done ? "#fff" : isNext ? CLR.accentLight : "rgba(255,255,255,.6)",
                     }}>
                       {s.done ? "✓" : i + 1}
                     </span>
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 14.5, fontWeight: isNext ? 800 : 700, textDecoration: s.done ? "line-through" : "none" }}>{s.label}</span>
+                      <span style={{ display: "block", fontSize: FS.lg, fontWeight: isNext ? FW.heavy : FW.bold, textDecoration: s.done ? "line-through" : "none" }}>{s.label}</span>
                       {!s.done && WHY[role][s.key] && (
-                        <span style={{ display: "block", fontSize: 12.5, fontWeight: 500, lineHeight: 1.45, color: "rgba(255,255,255,.62)", marginTop: 3 }}>{WHY[role][s.key]}</span>
+                        <span style={{ display: "block", fontSize: FS.base, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.62)", marginTop: 3 }}>{WHY[role][s.key]}</span>
                       )}
                     </span>
-                    {isNext && <span style={{ fontSize: 12, fontWeight: 800, color: "#ff8a55" }}>→</span>}
+                    {isNext && <span style={{ fontSize: FS.sm, fontWeight: FW.heavy, color: CLR.accentLight }}>→</span>}
                   </button>
                 );
               })}
@@ -202,14 +200,14 @@ export default function OnboardingChecklist() {
                 onClick={() => { setOpen(false); runInstall("checklist"); }}
                 style={{
                   display: "flex", alignItems: "center", gap: 12, textAlign: "left", width: "100%", marginTop: 12,
-                  padding: "11px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit",
+                  padding: "11px 12px", borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit",
                   background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.12)", color: "#fff",
                 }}
               >
-                <span style={{ fontSize: 18, flexShrink: 0 }}>📲</span>
+                <span style={{ fontSize: FS["2xl"], flexShrink: 0 }}>📲</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 14.5, fontWeight: 700 }}>Installer l'app</span>
-                  <span style={{ display: "block", fontSize: 12.5, fontWeight: 500, lineHeight: 1.45, color: "rgba(255,255,255,.62)", marginTop: 3 }}>
+                  <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.bold }}>Installer l'app</span>
+                  <span style={{ display: "block", fontSize: FS.base, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.62)", marginTop: 3 }}>
                     Une icône sur ton écran d'accueil, en un tap.
                   </span>
                 </span>

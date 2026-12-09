@@ -7,7 +7,7 @@ import type { Program, SessionTemplate, WeekTemplate } from "@/types";
 import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import DayColumn, { WeekSessionCard } from "@/components/calendar/DayColumn";
 import PlanningCurve from "@/components/calendar/PlanningCurve";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 import { planCurveDays } from "@/lib/planningCurve";
 import { NOT_STARTED_LABEL } from "@/lib/programReveal";
 import AlertBox from "@/components/calendar/AlertBox";
@@ -16,6 +16,7 @@ import { syntheticBaselineFor } from "@/lib/sandboxFixtures";
 import { WELLNESS_RAMP } from "@/lib/wellness";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import AppBanner from "@/components/AppBanner";
+import { buttonStyle } from "@/components/ui/Button";
 
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const DAY_NAMES: Record<string, string> = { Lun: "Lundi", Mar: "Mardi", Mer: "Mercredi", Jeu: "Jeudi", Ven: "Vendredi", Sam: "Samedi", Dim: "Dimanche" };
@@ -252,20 +253,20 @@ export default function PublicProgramView({ program, coachName }: Props) {
      Plus de paragraphe ni de phrase de résultat à l'écran ; le résultat reste lu aux lecteurs d'écran. */
   const autoregBanner = (
     <div style={{ margin: "10px 16px 4px", display: "flex", alignItems: "center", flexWrap: "wrap", gap: isMd ? 16 : 10, color: "#fff" }}>
-      <span style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", flexShrink: 0 }}>⚡ Ton programme s&apos;ajuste chaque jour à ta forme</span>
+      <span style={{ fontFamily: FONT.display, fontSize: FS.lg, fontWeight: FW.bold, letterSpacing: LS.snug, flexShrink: 0 }}>⚡ Ton programme s&apos;ajuste chaque jour à ta forme</span>
       {/* Mobile : le curseur sur sa propre ligne, sous le titre et le score (pas de recomposition au glisser). */}
       <div style={{ flex: isMd ? "1 1 260px" : "1 1 100%", order: isMd ? 0 : 3, minWidth: isMd ? 220 : 0, maxWidth: isMd ? 520 : undefined, display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Fatigué</span>
+        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)" }}>Fatigué</span>
         <input
           type="range" min={0} max={100} value={simScore} aria-label="Simule ta forme"
           onChange={e => handleSliderChange(parseInt(e.target.value, 10))}
           className="tpc-autoreg-slider"
-          style={{ flex: 1, minWidth: 0, height: 7, borderRadius: 8, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
+          style={{ flex: 1, minWidth: 0, height: 7, borderRadius: RADIUS.chip, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
         />
-        <span style={{ fontSize: 10, fontWeight: 800, color: "rgba(255,255,255,.45)", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.04em" }}>Frais</span>
+        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)" }}>Frais</span>
         <style>{`
-          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
-          .tpc-autoreg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d44000; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+          .tpc-autoreg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
         `}</style>
       </div>
       <span aria-live="polite" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
@@ -283,13 +284,13 @@ export default function PublicProgramView({ program, coachName }: Props) {
       {/* Topbar */}
       {!inApp && <div style={{ background: "transparent", borderBottom: "1px solid rgba(255,255,255,.08)", height: 56, padding: "0 18px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {!isEmbedded && <a href="/" style={{ color: "rgba(255,255,255,.6)", fontSize: 20, textDecoration: "none", padding: "4px 6px" }}>←</a>}
+          {!isEmbedded && <a href="/" style={{ color: "rgba(255,255,255,.6)", fontSize: FS["3xl"], textDecoration: "none", padding: "4px 6px" }}>←</a>}
           <div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#fff", letterSpacing: "-0.02em", lineHeight: 1.1 }}>
+            <div style={{ fontFamily: FONT.display, fontSize: FS.lg, fontWeight: FW.bold, color: "#fff", letterSpacing: LS.tight, lineHeight: 1.1 }}>
               {program.name}
             </div>
             {coachName && (
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,.55)", lineHeight: 1 }}>par {coachName}</div>
+              <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.55)", lineHeight: 1 }}>par {coachName}</div>
             )}
           </div>
         </div>
@@ -298,27 +299,27 @@ export default function PublicProgramView({ program, coachName }: Props) {
             onClick={handleCopyLink}
             style={{
               display: "flex", alignItems: "center", gap: 6, flexShrink: 0,
-              padding: "7px 12px", borderRadius: 12, cursor: "pointer",
-              border: `1.5px solid ${linkCopied ? "#f04a08" : "rgba(255,255,255,.16)"}`,
-              background: linkCopied ? "rgba(212,64,0,0.16)" : "rgba(255,255,255,.06)",
-              color: linkCopied ? "#ff8a55" : "rgba(255,255,255,.8)", fontSize: 13, fontWeight: 700,
+              padding: "7px 12px", borderRadius: RADIUS.control, cursor: "pointer",
+              border: `1.5px solid ${linkCopied ? CLR.accentStrong : "rgba(255,255,255,.16)"}`,
+              background: linkCopied ? alpha(CLR.accent, 0.16) : "rgba(255,255,255,.06)",
+              color: linkCopied ? CLR.accentLight : "rgba(255,255,255,.8)", fontSize: FS.base, fontWeight: FW.bold,
             }}
           >
             {linkCopied ? "✓ Copié" : "🔗 Partager"}
           </button>
           {linkCopyFallback && (
-            <div style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, zIndex: 20, background: "#fff", borderRadius: 12, boxShadow: "0 12px 32px rgba(0,0,0,.18)", padding: 12, width: 260 }}>
-              <div style={{ fontSize: 11, color: "#8a8f94", marginBottom: 6 }}>Copie manuelle (Ctrl/Cmd+C) :</div>
+            <div style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, zIndex: 20, background: "#fff", borderRadius: RADIUS.control, boxShadow: "0 12px 32px rgba(0,0,0,.18)", padding: 12, width: 260 }}>
+              <div style={{ fontSize: FS.xs, color: CLR.muted, marginBottom: 6 }}>Copie manuelle (Ctrl/Cmd+C) :</div>
               <input
                 readOnly
                 value={typeof window !== "undefined" ? window.location.href : ""}
                 onFocus={e => e.currentTarget.select()}
                 autoFocus
-                style={{ width: "100%", boxSizing: "border-box", border: "1.5px solid rgba(0,0,0,.10)", borderRadius: 8, padding: "6px 8px", fontSize: 12, color: "#171b1f" }}
+                style={{ width: "100%", boxSizing: "border-box", border: "1.5px solid rgba(0,0,0,.10)", borderRadius: RADIUS.chip, padding: "6px 8px", fontSize: FS.sm, color: CLR.ink }}
               />
               <button
                 onClick={() => setLinkCopyFallback(false)}
-                style={{ marginTop: 8, background: "none", border: "none", color: "#8a8f94", fontSize: 11, cursor: "pointer", padding: 0 }}
+                style={{ marginTop: 8, background: "none", border: "none", color: CLR.muted, fontSize: FS.xs, cursor: "pointer", padding: 0 }}
               >
                 Fermer
               </button>
@@ -337,10 +338,10 @@ export default function PublicProgramView({ program, coachName }: Props) {
             <div
               key={i}
               onClick={() => setWeekIdx(i)}
-              style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 3, padding: "0 4px 8px", borderBottom: isActive ? "2.5px solid #d44000" : "2.5px solid transparent", flexShrink: 0, cursor: "pointer" }}
+              style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 3, padding: "0 4px 8px", borderBottom: isActive ? `2.5px solid ${CLR.accent}` : "2.5px solid transparent", flexShrink: 0, cursor: "pointer" }}
             >
               <div style={{ width: 18, height: barH, borderRadius: "2px 2px 0 0", background: weekLoadColor(avg, maxAvgLoad), opacity: isActive ? 1 : 0.55 }} />
-              <span style={{ fontSize: 11, fontWeight: isActive ? 800 : 500, color: isActive ? "#fff" : "rgba(255,255,255,.5)", padding: "0 4px" }}>S{i + 1}</span>
+              <span style={{ fontSize: FS.xs, fontWeight: isActive ? FW.heavy : FW.semibold, color: isActive ? "#fff" : "rgba(255,255,255,.5)", padding: "0 4px" }}>S{i + 1}</span>
             </div>
           );
         })}
@@ -353,12 +354,12 @@ export default function PublicProgramView({ program, coachName }: Props) {
       <div ref={scrollAreaRef} style={{ height: "100%", overflowY: "auto", scrollbarWidth: "thin" }}>
       {autoregBanner}
       {isLocked && (
-        <div style={{ margin: "0 16px 12px", padding: "12px 14px", borderRadius: 16, background: "#fff", border: "1px solid rgba(0,0,0,.08)", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: 180, fontSize: 13, color: "#4a5057", lineHeight: 1.45 }}>
-            <b style={{ display: "block", color: "#171b1f" }}>🔒 Les exercices se dévoilent semaine après semaine</b>
+        <div style={{ margin: "0 16px 12px", padding: "12px 14px", borderRadius: RADIUS.block, background: "#fff", border: "1px solid rgba(0,0,0,.08)", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ flex: 1, minWidth: 180, fontSize: FS.base, color: CLR.graphite, lineHeight: 1.45 }}>
+            <b style={{ display: "block", color: CLR.ink }}>🔒 Les exercices se dévoilent semaine après semaine</b>
             {inApp ? "Démarre ce programme pour découvrir chaque séance au fil des semaines." : "Personnalise ce programme pour le démarrer et découvrir chaque séance."}
           </div>
-          {!inApp && <button onClick={() => handleClaimGuest()} style={{ padding: "11px 16px", borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+          {!inApp && <button onClick={() => handleClaimGuest()} style={buttonStyle("primary", "md")}>
             Personnaliser ce programme →
           </button>}
         </div>
@@ -433,28 +434,28 @@ export default function PublicProgramView({ program, coachName }: Props) {
       </div>
 
       {/* Bottom CTA */}
-      {!inApp && <div style={{ background: "rgba(10,12,14,.96)", borderTop: "1px solid rgba(255,255,255,.08)", padding: "12px 18px 20px", display: "flex", justifyContent: "center", gap: 10, flexShrink: 0 }}>
+      {!inApp && <div style={{ background: alpha(CLR.night, 0.96), borderTop: "1px solid rgba(255,255,255,.08)", padding: "12px 18px 20px", display: "flex", justifyContent: "center", gap: 10, flexShrink: 0 }}>
         {claimed ? (
-          <div style={{ fontFamily: "var(--font-display)", flex: 1, textAlign: "center", padding: "14px 0", fontSize: 15, fontWeight: 700, color: "#2f9e44" }}>
+          <div style={{ fontFamily: FONT.display, flex: 1, textAlign: "center", padding: "14px 0", fontSize: FS.lg, fontWeight: FW.bold, color: CLR.success }}>
             ✓ Programme ajouté à ta bibliothèque !
           </div>
         ) : userMode !== null ? (
           <button
             onClick={handleClaimConnected}
             disabled={claiming}
-            style={{ flex: 1, padding: "13px", borderRadius: 12, border: "none", background: claiming ? "#e8e4df" : "linear-gradient(180deg,#f04a08,#d44000)", color: claiming ? "#aaa" : "#fff", fontWeight: 700, fontSize: 13, cursor: claiming ? "not-allowed" : "pointer", boxShadow: claiming ? "none" : "0 4px 12px rgba(212,64,0,.20)" }}
+            style={{ flex: 1, padding: "13px", borderRadius: RADIUS.control, border: "none", background: claiming ? CLR.line : GRAD.cta, color: claiming ? CLR.subtle : "#fff", fontWeight: FW.bold, fontSize: FS.base, cursor: claiming ? "not-allowed" : "pointer", boxShadow: claiming ? "none" : SHADOW.ctaSm }}
           >
             {claiming ? "Ajout en cours…" : "📚 Ajouter à ma bibliothèque →"}
           </button>
         ) : (
           <div style={{ width: isMd ? undefined : "100%", display: "flex", flexDirection: isMd ? "row" : "column", alignItems: "center", justifyContent: "center", gap: isMd ? 16 : 10 }}>
-            <div style={{ maxWidth: isMd ? 380 : undefined, fontSize: 12.5, color: "rgba(255,255,255,.6)", lineHeight: 1.4, textAlign: isMd ? "left" : "center" }}>
+            <div style={{ maxWidth: isMd ? 380 : undefined, fontSize: FS.base, color: "rgba(255,255,255,.6)", lineHeight: 1.4, textAlign: isMd ? "left" : "center" }}>
               <b style={{ display: "block", color: "#fff", marginBottom: 1 }}>Progresse mieux, loin des blessures.</b>
               Personnalise ce programme et active l&apos;autorégulation.
             </div>
             <button
               onClick={() => handleClaimGuest()}
-              style={{ width: isMd ? undefined : "100%", flexShrink: 0, padding: "13px 20px", borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", boxShadow: "0 4px 12px rgba(212,64,0,.20)", whiteSpace: "nowrap" }}
+              style={{ ...buttonStyle("primary", "md"), width: isMd ? undefined : "100%", flexShrink: 0 }}
             >
               Personnaliser ce programme →
             </button>

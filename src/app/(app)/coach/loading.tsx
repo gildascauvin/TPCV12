@@ -1,5 +1,5 @@
 import { Skel } from "@/components/ui/Skeleton";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, RADIUS, GRAD, alpha } from "@/lib/theme";
 
 /* Squelette de Coach Control (2026-10-27, qualité perçue) : calqué sur le 1er rendu de CoachClient
    (vue Groupe, onglet Aujourd'hui). Barre des sportifs en puces (AthleteFilterBar, padding 12/16),
@@ -12,7 +12,7 @@ const CSS = `
 .skc-tabwrap{max-width:600px;margin:0 auto;padding:0 16px}
 .skc-tabs{display:flex;gap:4px;justify-content:center;margin-bottom:16px}
 .skc-tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px 9px;border-bottom:2px solid transparent;margin-bottom:-1px}
-.skc-tab.on{border-bottom-color:#d44000}
+.skc-tab.on{border-bottom-color:${CLR.accent}}
 .skc-tab-txt{display:flex;flex-direction:column;align-items:center;gap:4px}
 .skc-mini-d{display:none}
 .skc-body{padding:16px 16px 100px}
@@ -39,7 +39,7 @@ const CSS = `
 `;
 
 const MINI_R = "999px 999px 8px 8px";
-const PILL = { borderRadius: 999, border: "1.5px solid rgba(255,255,255,.12)", background: "rgba(255,255,255,.07)", boxSizing: "border-box" as const, flexShrink: 0, display: "flex", alignItems: "center", gap: 7 };
+const PILL = { borderRadius: RADIUS.pill, border: "1.5px solid rgba(255,255,255,.12)", background: "rgba(255,255,255,.07)", boxSizing: "border-box" as const, flexShrink: 0, display: "flex", alignItems: "center", gap: 7 };
 
 function Row({ first }: { first?: boolean }) {
   return (
@@ -67,10 +67,10 @@ export default function Loading() {
       <style>{CSS}</style>
 
       {/* Barre des sportifs (vue Groupe). */}
-      <div style={{ background: "rgba(10,14,18,.72)", borderBottom: "1px solid rgba(255,255,255,.08)", padding: "12px 16px" }}>
+      <div style={{ background: alpha(CLR.night, 0.72), borderBottom: "1px solid rgba(255,255,255,.08)", padding: "12px 16px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ display: "flex", gap: 8, overflow: "hidden", flex: 1, minWidth: 0 }}>
-            <div style={{ ...PILL, height: 36, width: 98, border: "1.5px solid transparent", background: "linear-gradient(180deg,#f04a08,#d44000)" }} />
+            <div style={{ ...PILL, height: 36, width: 98, border: "1.5px solid transparent", background: GRAD.cta }} />
             {[0, 1, 2, 3].map(i => (
               <div key={i} style={{ ...PILL, height: 39, padding: "0 14px 0 7px" }}>
                 <Skel dark w={22} h={22} r="50%" />
@@ -78,13 +78,13 @@ export default function Loading() {
               </div>
             ))}
           </div>
-          <div style={{ ...PILL, height: 36, width: 86, background: "transparent", border: "1.5px dashed rgba(255,138,85,.6)" }} />
+          <div style={{ ...PILL, height: 36, width: 86, background: "transparent", border: `1.5px dashed ${alpha(CLR.accentLight, 0.6)}` }} />
         </div>
       </div>
 
       {/* Rangée de date (sans bandeau d'activité côté coach). */}
       <div style={{ position: "relative", display: "flex", alignItems: "center", padding: "14px 16px 12px" }}>
-        <div className="skc-date" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", height: 36, borderRadius: 999, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className="skc-date" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", height: 36, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Skel dark w="55%" h={12} />
         </div>
         <div style={{ display: "flex", alignItems: "center", width: "100%", minHeight: 40 }}>
@@ -128,7 +128,7 @@ export default function Loading() {
           <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
             <div>
               <Skel dark w={200} h={18} style={{ marginBottom: 9 }} />
-              <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 24, padding: "4px 0" }}>
+              <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: "4px 0" }}>
                 <Row first />
                 <Row />
                 <Row />

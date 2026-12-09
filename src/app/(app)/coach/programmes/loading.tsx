@@ -1,5 +1,5 @@
 import { Skel } from "@/components/ui/Skeleton";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, RADIUS } from "@/lib/theme";
 
 /* Squelette de la bibliothèque de programmes (2026-10-27, qualité perçue) : reprend exactement le
    1er rendu de ProgramLibraryPage (standalone) pendant son propre chargement. En-tête sombre (titre
@@ -17,7 +17,7 @@ const CSS = `
 
 export default function Loading() {
   return (
-    <div aria-busy="true" aria-label="Chargement" style={{ background: "#f1f0ee", minHeight: "100vh", marginBottom: -132, paddingBottom: 132 }}>
+    <div aria-busy="true" aria-label="Chargement" style={{ background: CLR.page, minHeight: "100vh", marginBottom: -132, paddingBottom: 132 }}>
       <style>{CSS}</style>
       <div style={{ background: DARK_CARD_BG }}>
         <div style={{ maxWidth: 1100, margin: "0 auto", padding: "22px 20px 26px" }}>
@@ -27,7 +27,7 @@ export default function Loading() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10 }}>
             {[0, 1, 2].map(i => (
-              <div key={i} style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 16, padding: "14px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+              <div key={i} style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block, padding: "14px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
                 <Skel dark w={42} h={42} r={12} style={{ marginBottom: 8 }} />
                 <Skel dark w="60%" h={13} style={{ marginBottom: 5 }} />
                 <Skel dark w="80%" h={10} />

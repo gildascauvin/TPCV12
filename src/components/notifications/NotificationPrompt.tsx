@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import posthog from "@/lib/ph";
 import { notificationSupport, notificationsEnabled, enableNotifications } from "@/lib/notifications";
 import { HourSelect } from "@/components/profile/NotificationToggle";
+import { CLR, FS, FW, RADIUS } from "@/lib/theme";
 
 /* Demande d'activation des notifications avec une promesse concrète (2026-10-14). Sportif : affichée
    une fois le point forme du jour fait (« demain à 8h, ta séance ajustée »). Coach : dès qu'il a au moins
@@ -56,20 +57,20 @@ export default function NotificationPrompt({ userId, role, show = true }: { user
     : "Un rappel chaque jour pour ton point forme : ta séance s'ajuste à ta réponse.";
 
   return (
-    <div style={{ borderRadius: 16, padding: "14px 15px", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", margin: "0 0 16px" }}>
-      <div style={{ fontSize: 14.5, fontWeight: 800, color: "#fff", lineHeight: 1.35 }}>🔔 {title}</div>
-      <div style={{ fontSize: 13, color: "rgba(255,255,255,.65)", marginTop: 4, lineHeight: 1.45 }}>{body}</div>
+    <div style={{ borderRadius: RADIUS.block, padding: "14px 15px", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", margin: "0 0 16px" }}>
+      <div style={{ fontSize: FS.lg, fontWeight: FW.heavy, color: "#fff", lineHeight: 1.35 }}>🔔 {title}</div>
+      <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.65)", marginTop: 4, lineHeight: 1.45 }}>{body}</div>
       {denied ? (
-        <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.65)", marginTop: 10 }}>
+        <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.65)", marginTop: 10 }}>
           Notifications refusées. Tu peux les autoriser dans les réglages de ton téléphone, puis dans ton profil.
         </div>
       ) : (
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
           <HourSelect value={hour} onChange={setHour} dark />
-          <button onClick={enable} disabled={busy} style={{ flex: 1, minWidth: 120, height: 40, borderRadius: 12, border: "none", background: "#d44000", color: "#fff", fontSize: 14, fontWeight: 800, cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}>
+          <button onClick={enable} disabled={busy} style={{ flex: 1, minWidth: 120, height: 40, borderRadius: RADIUS.control, border: "none", background: CLR.accent, color: "#fff", fontSize: FS.md, fontWeight: FW.heavy, cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}>
             {busy ? "..." : "Me prévenir"}
           </button>
-          <button onClick={snooze} style={{ height: 40, padding: "0 12px", borderRadius: 12, border: "none", background: "transparent", color: "rgba(255,255,255,.6)", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+          <button onClick={snooze} style={{ height: 40, padding: "0 12px", borderRadius: RADIUS.control, border: "none", background: "transparent", color: "rgba(255,255,255,.6)", fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer" }}>
             Plus tard
           </button>
         </div>

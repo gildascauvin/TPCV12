@@ -21,6 +21,7 @@ import type { ConseilsData } from "@/lib/conseilsData";
 import type { DeviceDay } from "@/lib/deviceWellness";
 import { DIMENSION_LABELS, Z_SWC } from "@/lib/wellnessBaseline";
 import type { DimensionKey, Perspective, WellnessBaselineResult } from "@/lib/wellnessBaseline";
+import { CLR } from "@/lib/theme";
 
 export type MetricKey = "load" | "acwr" | "strain" | "monotony" | "recovery" | "form" | "fitness" | "fatigue";
 export type MetricGroup = "charge" | "recup";
@@ -351,9 +352,9 @@ export function statusDisplayColor(metric: MetricKey, infoColor: string | undefi
      où le score le plus haut est le plus foncé (t = score/100 dans wellnessColor). Le gris #8a8f94
      est le neutre de l'app ("ÉQUILIBRÉ", "→ STABLE") : le traiter comme "bon" lui donnait la même
      nuance que "FRAIS", donc deux états distincts indiscernables. */
-  if (infoColor === "#d10000") return WELLNESS_RAMP[0].hex;
-  if (infoColor === "#f28a00") return WELLNESS_RAMP[1].hex;
-  if (infoColor === "#8a8f94") return WELLNESS_RAMP[2].hex;
+  if (infoColor === CLR.alert) return WELLNESS_RAMP[0].hex;
+  if (infoColor === CLR.warn) return WELLNESS_RAMP[1].hex;
+  if (infoColor === CLR.muted) return WELLNESS_RAMP[2].hex;
   return WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex;
 }
 
@@ -442,7 +443,7 @@ export function chartSpecFor(
        sur la donnée couperait leur pied et exagérerait les écarts. */
     autoScale: !meta.zones && meta.kind !== "bars",
     minSpan: undefined,
-    colorAt: v => zoneColorOf(meta.zones, v, "#8fbdf0"),
+    colorAt: v => zoneColorOf(meta.zones, v, CLR.infoLight),
   };
 
   switch (metric) {
@@ -457,7 +458,7 @@ export function chartSpecFor(
         ...base,
         colorAt: v => {
           const q = sessionQualifier(v, opts.sessionRef);
-          return q.label === "Dure" ? "#a8500f" : q.label === "Légère" ? "#ffd2b0" : "#ef8544";
+          return q.label === "Dure" ? CLR.accentDeep : q.label === "Légère" ? "#ffd2b0" : CLR.accentLight;
         },
         refLine: opts.sessionRef ? { value: opts.sessionRef, label: `séance moyenne 4 sem. · ${Math.round(opts.sessionRef)} UA` } : undefined,
         tooltipExtra: i => {
@@ -466,9 +467,9 @@ export function chartSpecFor(
         },
       };
     case "fitness":
-      return { ...base, colorAt: () => "#8fbdf0" };
+      return { ...base, colorAt: () => CLR.infoLight };
     case "fatigue":
-      return { ...base, colorAt: () => "#d10000" };
+      return { ...base, colorAt: () => CLR.alert };
     default:
       return base;
   }

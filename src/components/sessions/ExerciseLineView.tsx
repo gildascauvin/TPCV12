@@ -21,16 +21,17 @@ import { findNameSpans } from "@/lib/exerciseAutocomplete";
 import { adjustNotes, describeChange } from "@/lib/sessionLevers";
 import { resolveLineMedia, useDemoPrefs } from "@/lib/demoPrefs";
 import { DemoThumb, THUMB_FILTER, ThumbTint, FAMILY_IMG } from "@/components/sessions/ExerciseDemo";
+import { CLR, FS, FW, LS, RADIUS, alpha } from "@/lib/theme";
 
 
 const C = {
   /* Variables : la séance en direct (fond sombre, 07/12/2026) les redéfinit sur son conteneur. */
-  text: "var(--exl-text, #1f2428)", muted: "var(--exl-muted, #7b7f82)", line: "var(--exl-line, rgba(0,0,0,.09))", ghost: "var(--exl-ghost, #f4f4f2)",
-  accent: "#d44000", accentDim: "rgba(212,64,0,.10)", name: "#2980b9", nameDim: "#ebf5fb",
-  ok: "#1f9d55", warn: "#f28a00", danger: "#c81e1e",
+  text: `var(--exl-text, ${CLR.ink})`, muted: `var(--exl-muted, ${CLR.muted})`, line: "var(--exl-line, rgba(0,0,0,.09))", ghost: `var(--exl-ghost, ${CLR.surfaceAlt})`,
+  accent: CLR.accent, accentDim: alpha(CLR.accent, 0.10), name: "#2980b9", nameDim: CLR.infoTint,
+  ok: CLR.success, warn: CLR.warn, danger: CLR.danger,
   // points et barres de séries : orange de la charte, transparent pour rester discret ; une série
   // modifiée pendant un aperçu passe en orange plein (C.accent)
-  set: "rgba(212,64,0,.32)", setOff: "rgba(212,64,0,.18)",
+  set: alpha(CLR.accent, 0.32), setOff: alpha(CLR.accent, 0.18),
 };
 const MONO = "var(--font-mono), ui-monospace, monospace";
 
@@ -47,7 +48,7 @@ const ICON: Record<ExerciseCategory, string> = {
   test: "M12 5a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 13V9M9 2h6M19 6l-1.5 1.5",
   warm: "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
 };
-const FAMILY_STYLE = { f: { bg: C.accentDim, fg: C.accent }, e: { bg: C.nameDim, fg: C.name }, o: { bg: "rgba(31,157,85,.12)", fg: C.ok } };
+const FAMILY_STYLE = { f: { bg: C.accentDim, fg: C.accent }, e: { bg: C.nameDim, fg: C.name }, o: { bg: alpha(CLR.success, 0.12), fg: C.ok } };
 const FORMAT_RE = /^(?:[A-H]\d?\s*[-–:.)]\s*)?(AMRAP|E\d?MOM|For time|Tabata|Circuit|Superset|Drop set|Rest-pause|Cluster|Pyramide|WOD|Metcon|HIIT)\b/i;
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
@@ -162,7 +163,7 @@ const SIZES = {
 
 function chipStyle(c: Chip, z: typeof SIZES.normal, changed: boolean, active: boolean, clickable: boolean, gone = false): React.CSSProperties {
   const base: React.CSSProperties = {
-    fontFamily: MONO, fontSize: z.chip, fontWeight: 700, borderRadius: 7, padding: z.chip > 12 ? "2px 9px" : "1px 7px",
+    fontFamily: MONO, fontSize: z.chip, fontWeight: FW.bold, borderRadius: RADIUS.chip, padding: z.chip > 12 ? "2px 9px" : "1px 7px",
     background: C.ghost, color: C.text, whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: "100%", lineHeight: 1.35,
     cursor: clickable ? "pointer" : undefined,
     ...(clickable ? { outline: "var(--exl-tap, none)", outlineOffset: -1 } : null),
@@ -172,9 +173,9 @@ function chipStyle(c: Chip, z: typeof SIZES.normal, changed: boolean, active: bo
   if (gone) return { ...base, opacity: 0.5, textDecoration: "line-through" };
   switch (c.cls) {
     // volume (« 5×5 ») : repère principal par la graisse, pas par un fond noir (trop de bruit)
-    case "vol": return { ...base, fontWeight: 800, fontSize: z.vol };
+    case "vol": return { ...base, fontWeight: FW.heavy, fontSize: z.vol };
     case "ld": return { ...base, background: "transparent", border: `1px solid ${C.line}` };
-    case "soft": return { ...base, background: "transparent", color: C.muted, padding: "0 2px", fontWeight: 600 };
+    case "soft": return { ...base, background: "transparent", color: C.muted, padding: "0 2px", fontWeight: FW.semibold };
     case "zone": return { ...base, color: C.name };
     case "rpe-lo": return { ...base, color: C.ok };
     case "rpe-mid": return { ...base, color: C.warn };
@@ -197,18 +198,18 @@ function NameText({ name, raw, z, onTokenClick, activeSpan }: { name: string; ra
   const spanFor = (x: string) => nameSpans.find(s => raw.slice(s.start, s.end).trim() === x.trim()) ?? null;
   return (
     <>
-      {pre && <span style={{ color: C.muted, fontWeight: 800, marginRight: 4 }}>{pre[1]}</span>}
-      {fm && <span style={{ fontFamily: MONO, fontSize: z.chip - 1.5, fontWeight: 800, letterSpacing: ".05em", textTransform: "uppercase", border: `1px solid ${C.line}`, color: C.muted, borderRadius: 5, padding: "0 5px", marginRight: 4, verticalAlign: 1 }}>{fm[1]}</span>}
+      {pre && <span style={{ color: C.muted, fontWeight: FW.heavy, marginRight: 4 }}>{pre[1]}</span>}
+      {fm && <span style={{ fontFamily: MONO, fontSize: z.chip - 1.5, fontWeight: FW.heavy, letterSpacing: LS.wide, textTransform: "uppercase", border: `1px solid ${C.line}`, color: C.muted, borderRadius: RADIUS.chip, padding: "0 5px", marginRight: 4, verticalAlign: 1 }}>{fm[1]}</span>}
       {parts.map((x, i) => {
-        if (/^\(.*\)$/.test(x)) return <span key={i} style={{ fontWeight: 500, color: C.muted, fontStyle: "italic", marginLeft: 4 }}>{x}</span>;
-        if (/^\s\+\s$/.test(x)) return <span key={i} style={{ color: C.accent, fontWeight: 800, padding: "0 3px" }}>+</span>;
+        if (/^\(.*\)$/.test(x)) return <span key={i} style={{ fontWeight: FW.semibold, color: C.muted, fontStyle: "italic", marginLeft: 4 }}>{x}</span>;
+        if (/^\s\+\s$/.test(x)) return <span key={i} style={{ color: C.accent, fontWeight: FW.heavy, padding: "0 3px" }}>+</span>;
         const sp = spanFor(x);
         if (!sp || !onTokenClick) return <span key={i}>{x}</span>;
         const active = !!activeSpan && activeSpan.start === sp.start;
         return (
           <span key={i}
             onClick={e => { e.stopPropagation(); onTokenClick(sp.start, sp.end, e.currentTarget.getBoundingClientRect()); }}
-            style={{ cursor: "pointer", borderRadius: 6, padding: "0 3px", margin: "0 -3px", background: active ? C.name : undefined, color: active ? "#fff" : undefined, textDecoration: active ? undefined : `underline dotted ${C.name}`, textUnderlineOffset: 3 }}
+            style={{ cursor: "pointer", borderRadius: RADIUS.chip, padding: "0 3px", margin: "0 -3px", background: active ? C.name : undefined, color: active ? "#fff" : undefined, textDecoration: active ? undefined : `underline dotted ${C.name}`, textUnderlineOffset: 3 }}
           >{x}</span>
         );
       })}
@@ -223,8 +224,8 @@ function Ramp({ loads, prevLoads, z }: { loads: number[]; prevLoads: number[] | 
   return (
     <span aria-label={`${loads.length} séries de ${fmt(Math.min(...loads))} à ${fmt(Math.max(...loads))} kg`} style={{ display: "inline-flex", alignItems: "flex-end", gap: 2, height: H, flexShrink: 0 }}>
       {all.map((v, i) => i >= loads.length
-        ? <i key={i} style={{ display: "block", width: z.bar, height: h(v), borderRadius: 2, border: `1.5px solid ${C.setOff}`, boxSizing: "border-box" }} />
-        : <i key={i} title={`${fmt(loads[i])} kg`} style={{ display: "block", width: z.bar, height: h(loads[i]), borderRadius: 2, background: prevLoads && prevLoads[i] !== loads[i] ? C.accent : C.set }} />)}
+        ? <i key={i} style={{ display: "block", width: z.bar, height: h(v), borderRadius: RADIUS.chip, border: `1.5px solid ${C.setOff}`, boxSizing: "border-box" }} />
+        : <i key={i} title={`${fmt(loads[i])} kg`} style={{ display: "block", width: z.bar, height: h(loads[i]), borderRadius: RADIUS.chip, background: prevLoads && prevLoads[i] !== loads[i] ? C.accent : C.set }} />)}
     </span>
   );
 }
@@ -278,7 +279,7 @@ export function ExerciseLineView({ text, original, ctx, compact = false, size, a
     if (media) return <DemoThumb media={media} text={text} size={thumbSize} editable={!!onTokenClick} />;
     const fam = c && !noMedia && role !== "header" ? FAMILY_IMG[c] : undefined;
     if (fam && sizeKey !== "large") return (
-      <span aria-hidden style={{ position: "relative", width: thumbSize, height: thumbSize, borderRadius: thumbSize / 4, overflow: "hidden", flexShrink: 0, display: "block", background: "#2a2f34" }}>
+      <span aria-hidden style={{ position: "relative", width: thumbSize, height: thumbSize, borderRadius: thumbSize / 4, overflow: "hidden", flexShrink: 0, display: "block", background: CLR.slate }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/illustrations/${fam}.jpg`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", filter: THUMB_FILTER }} />
         <ThumbTint />
@@ -301,7 +302,7 @@ export function ExerciseLineView({ text, original, ctx, compact = false, size, a
     return (
       <div style={{ display: "flex", gap: z.gap, alignItems: "flex-start", ...indent }}>
         {icon(null)}
-        <div style={{ fontSize: z.note, fontWeight: 500, fontStyle: "italic", color: C.muted, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}>{text}</div>
+        <div style={{ fontSize: z.note, fontWeight: FW.semibold, fontStyle: "italic", color: C.muted, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}>{text}</div>
       </div>
     );
   }
@@ -309,10 +310,10 @@ export function ExerciseLineView({ text, original, ctx, compact = false, size, a
     return (
       <div style={{ display: "flex", gap: z.gap, alignItems: "flex-start", ...indent }}>
         {icon(cat)}
-        <div style={{ fontSize: z.name, fontWeight: 600, color: C.muted, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}>
+        <div style={{ fontSize: z.name, fontWeight: FW.semibold, color: C.muted, lineHeight: 1.35, minWidth: 0, overflowWrap: "anywhere" }}>
           {prev && <div style={{ fontSize: z.name - 2, textDecoration: "line-through", color: "#b8bfc4" }}>{original}</div>}
           {text}
-          <span style={{ fontSize: 10.5, fontWeight: 700, color: C.muted, border: `1px solid ${C.line}`, borderRadius: 999, padding: "0 6px", marginLeft: 6, fontStyle: "normal", whiteSpace: "nowrap" }}>texte brut</span>
+          <span style={{ fontSize: FS.xs, fontWeight: FW.bold, color: C.muted, border: `1px solid ${C.line}`, borderRadius: RADIUS.pill, padding: "0 6px", marginLeft: 6, fontStyle: "normal", whiteSpace: "nowrap" }}>texte brut</span>
         </div>
       </div>
     );
@@ -331,7 +332,7 @@ export function ExerciseLineView({ text, original, ctx, compact = false, size, a
       return (
         <span key={x.k} style={chipStyle(x, z, changed, active, clickable)}
           onClick={clickable ? e => { e.stopPropagation(); onTokenClick!(x.span!.start, x.span!.end, e.currentTarget.getBoundingClientRect()); } : undefined}>
-          {changed && old && old.t.length <= 22 && <><s style={{ opacity: 0.55, fontWeight: 500 }}>{old.t}</s>{" → "}</>}
+          {changed && old && old.t.length <= 22 && <><s style={{ opacity: 0.55, fontWeight: FW.semibold }}>{old.t}</s>{" → "}</>}
           {x.t}
         </span>
       );
@@ -345,7 +346,7 @@ export function ExerciseLineView({ text, original, ctx, compact = false, size, a
       {icon(role === "header" ? null : cat)}
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: z.gap / 2.5 }}>
         {p.name && (
-          <div style={{ fontSize: z.name, fontWeight: role === "header" ? 800 : 700, color: C.text, lineHeight: 1.3, overflowWrap: "anywhere" }}>
+          <div style={{ fontSize: z.name, fontWeight: role === "header" ? FW.heavy : FW.bold, color: C.text, lineHeight: 1.3, overflowWrap: "anywhere" }}>
             <NameText name={p.name} raw={text} z={z} onTokenClick={onTokenClick} activeSpan={activeSpan} />
           </div>
         )}
@@ -354,7 +355,7 @@ export function ExerciseLineView({ text, original, ctx, compact = false, size, a
             {chipEls}
           </div>
         )}
-        {skipped && <div style={{ fontSize: 11, fontWeight: 700, color: C.warn }}>Non ajustée : lecture incertaine</div>}
+        {skipped && <div style={{ fontSize: FS.xs, fontWeight: FW.bold, color: C.warn }}>Non ajustée : lecture incertaine</div>}
       </div>
       {/* Points (1 par série) ou barres de montée, calés à droite de la ligne. */}
       {!hideSide && side && <div style={{ flexShrink: 0, alignSelf: "center", display: "flex", justifyContent: "flex-end", maxWidth: z.ramp * 4 }}>{side}</div>}
@@ -381,7 +382,7 @@ export function SessionSynthesis({ notes, adjustPct, originalNotes, compact = fa
   const t = sessionSynthesisText(notes, adjustPct, originalNotes);
   if (!t) return null;
   return (
-    <div style={{ fontSize: compact ? 10.5 : 12.5, fontWeight: 600, color: "#62686e", lineHeight: 1.45, background: "rgba(212,64,0,.06)", borderRadius: compact ? 8 : 12, padding: compact ? "6px 8px" : "8px 11px", ...style }}>
+    <div style={{ fontSize: compact ? FS.xs : FS.base, fontWeight: FW.semibold, color: CLR.text2, lineHeight: 1.45, background: alpha(CLR.accent, 0.06), borderRadius: compact ? RADIUS.chip : RADIUS.control, padding: compact ? "6px 8px" : "8px 11px", ...style }}>
       {t}
     </div>
   );
@@ -397,13 +398,13 @@ export function ExerciseLinesBox({ lines, adjustPct, compact = true, max, style 
   const more = views.length - shown.length;
   if (!shown.length) return null;
   return (
-    <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid rgba(0,0,0,.07)", background: "#fff", ...style }}>
+    <div style={{ borderRadius: RADIUS.control, overflow: "hidden", border: "1px solid rgba(0,0,0,.07)", background: "#fff", ...style }}>
       {shown.map((v, i) => (
         <div key={i} style={{ padding: compact ? "6px 9px" : "9px 12px", borderTop: i > 0 ? "1px solid rgba(0,0,0,.07)" : "none" }}>
           <ExerciseLineView text={v.text} original={v.original} ctx={v.ctx} adjusting={v.adjusting} compact={compact} />
         </div>
       ))}
-      {more > 0 && <div style={{ padding: "5px 9px", fontSize: 11, fontWeight: 700, color: "#8a8f94", borderTop: "1px solid rgba(0,0,0,.07)" }}>+{more} autre{more > 1 ? "s" : ""}</div>}
+      {more > 0 && <div style={{ padding: "5px 9px", fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted, borderTop: "1px solid rgba(0,0,0,.07)" }}>+{more} autre{more > 1 ? "s" : ""}</div>}
     </div>
   );
 }

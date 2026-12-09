@@ -6,7 +6,7 @@ import type { CoachAthlete } from "@/types";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { WIZARD_BANNER_H } from "@/components/paywall/UnsavedBanner";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, FONT } from "@/lib/theme";
 import { WellnessCardPreview, CoachSelectedAthletesPreview } from "@/components/paywall/FrisePreviews";
 
 interface Props {
@@ -190,32 +190,32 @@ export default function ProgramAssignModal({ programId, programName, athletes, s
           {wizardHero && !isMd && <div style={{ margin: "-28px -28px 20px" }}>{wizardHero}</div>}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              {onBack && <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: "#8a8f94", fontSize: 20, padding: "4px 6px", borderRadius: 8, flexShrink: 0, marginLeft: -6 }}>←</button>}
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em" }}>Assigner le programme</div>
+              {onBack && <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: CLR.muted, fontSize: FS["3xl"], padding: "4px 6px", borderRadius: RADIUS.chip, flexShrink: 0, marginLeft: -6 }}>←</button>}
+              <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: CLR.ink, letterSpacing: LS.tight }}>Assigner le programme</div>
             </div>
-            {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "#999" }}>✕</button>}
+            {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", fontSize: FS["2xl"], color: "#999" }}>✕</button>}
           </div>
-          <div style={{ fontSize: 12.5, color: "#8a8f94", marginBottom: 22 }}>{programName}</div>
+          <div style={{ fontSize: FS.base, color: CLR.muted, marginBottom: 22 }}>{programName}</div>
 
           {success ? (
             <div style={{ textAlign: "center", padding: "30px 0 40px" }}>
-              <div style={{ fontSize: 36 }}>✅</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#2f9e44", marginTop: 10 }}>
+              <div style={{ fontSize: FS["7xl"] }}>✅</div>
+              <div style={{ fontSize: FS.lg, fontWeight: FW.bold, color: CLR.success, marginTop: 10 }}>
                 {isSelfMode || selectedAthleteIds.length <= 1 ? "Programme assigné !" : `Programme assigné à ${selectedAthleteIds.length} sportifs !`}
               </div>
-              <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 6 }}>Les séances ont été générées dans le planning.</div>
+              <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 6 }}>Les séances ont été générées dans le planning.</div>
             </div>
           ) : (
             <>
               {/* Athletes — or self-mode */}
               {isSelfMode ? (
-                <div style={{ padding: "11px 14px", borderRadius: 12, border: "2px solid #d44000", background: "#fff4f0", marginBottom: 20 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#171b1f" }}>Démarrer pour moi ✓</div>
-                  <div style={{ fontSize: 11, color: "#8a8f94" }}>Le programme sera ajouté à votre planning</div>
+                <div style={{ padding: "11px 14px", borderRadius: RADIUS.control, border: `2px solid ${CLR.accent}`, background: CLR.accentTint, marginBottom: 20 }}>
+                  <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink }}>Démarrer pour moi ✓</div>
+                  <div style={{ fontSize: FS.xs, color: CLR.muted }}>Le programme sera ajouté à votre planning</div>
                 </div>
               ) : (
                 <div style={{ marginBottom: 20 }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 10 }}>
+                  <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.muted, fontFamily: FONT.mono, textTransform: "uppercase", letterSpacing: LS.wide, marginBottom: 10 }}>
                     Sportif{selectedAthleteIds.length > 1 ? "s" : ""} {selectedAthleteIds.length > 0 && `(${selectedAthleteIds.length})`}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -227,23 +227,23 @@ export default function ProgramAssignModal({ programId, programName, athletes, s
                           onClick={() => toggleAthlete(a.id)}
                           style={{
                             display: "flex", alignItems: "center", justifyContent: "space-between",
-                            padding: "11px 14px", borderRadius: 12, cursor: "pointer",
-                            border: checked ? "2px solid #d44000" : "2px solid #e8e4df",
-                            background: checked ? "#fff4f0" : "#faf9f7",
+                            padding: "11px 14px", borderRadius: RADIUS.control, cursor: "pointer",
+                            border: checked ? `2px solid ${CLR.accent}` : `2px solid ${CLR.line}`,
+                            background: checked ? CLR.accentTint : CLR.surfaceAlt,
                             textAlign: "left",
                           }}
                         >
                           <div>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: "#171b1f" }}>{a.name}</div>
-                            {a.sport && <div style={{ fontSize: 11, color: "#8a8f94" }}>{a.sport}</div>}
+                            <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink }}>{a.name}</div>
+                            {a.sport && <div style={{ fontSize: FS.xs, color: CLR.muted }}>{a.sport}</div>}
                           </div>
                           <div style={{
-                            width: 20, height: 20, borderRadius: 8, flexShrink: 0,
-                            border: checked ? "none" : "2px solid #d8d3cc",
-                            background: checked ? "#d44000" : "transparent",
+                            width: 20, height: 20, borderRadius: RADIUS.chip, flexShrink: 0,
+                            border: checked ? "none" : `2px solid ${CLR.lineStrong}`,
+                            background: checked ? CLR.accent : "transparent",
                             display: "flex", alignItems: "center", justifyContent: "center",
                           }}>
-                            {checked && <span style={{ color: "#fff", fontSize: 12, fontWeight: 900 }}>✓</span>}
+                            {checked && <span style={{ color: "#fff", fontSize: FS.sm, fontWeight: FW.black }}>✓</span>}
                           </div>
                         </button>
                       );
@@ -254,7 +254,7 @@ export default function ProgramAssignModal({ programId, programName, athletes, s
 
               {/* Date */}
               <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 10 }}>
+                <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.muted, fontFamily: FONT.mono, textTransform: "uppercase", letterSpacing: LS.wide, marginBottom: 10 }}>
                   Début du programme
                 </div>
                 {/* "Aujourd'hui" ajouté (2026-09-02, retour de Gildas : "c'est pas évident que le
@@ -273,10 +273,10 @@ export default function ProgramAssignModal({ programId, programName, athletes, s
                       key={opt.value}
                       onClick={() => setStartDate(opt.value)}
                       style={{
-                        flex: "1 1 auto", minWidth: 90, padding: "7px 6px", borderRadius: 12, cursor: "pointer", fontSize: 10.5, fontWeight: 600,
-                        border: startDate === opt.value ? "2px solid #d44000" : "2px solid #e8e4df",
-                        background: startDate === opt.value ? "#fff4f0" : "#faf9f7",
-                        color: startDate === opt.value ? "#d44000" : "#555",
+                        flex: "1 1 auto", minWidth: 90, padding: "7px 6px", borderRadius: RADIUS.control, cursor: "pointer", fontSize: FS.xs, fontWeight: FW.semibold,
+                        border: startDate === opt.value ? `2px solid ${CLR.accent}` : `2px solid ${CLR.line}`,
+                        background: startDate === opt.value ? CLR.accentTint : CLR.surfaceAlt,
+                        color: startDate === opt.value ? CLR.accent : CLR.text2,
                       }}
                     >
                       {opt.label}
@@ -288,13 +288,13 @@ export default function ProgramAssignModal({ programId, programName, athletes, s
                   value={startDate}
                   onChange={e => setStartDate(e.target.value)}
                   style={{
-                    width: "100%", padding: "10px 14px", borderRadius: 12,
-                    border: "2px solid #e8e4df", fontSize: 13, outline: "none", boxSizing: "border-box",
+                    width: "100%", padding: "10px 14px", borderRadius: RADIUS.control,
+                    border: `2px solid ${CLR.line}`, fontSize: FS.base, outline: "none", boxSizing: "border-box",
                   }}
                 />
               </div>
 
-              {error && <div style={{ color: "#d44000", fontSize: 12.5, marginBottom: 10 }}>{error}</div>}
+              {error && <div style={{ color: CLR.accent, fontSize: FS.base, marginBottom: 10 }}>{error}</div>}
             </>
           )}
         </div>
@@ -308,11 +308,11 @@ export default function ProgramAssignModal({ programId, programName, athletes, s
               onClick={handleAssign}
               disabled={(!isSelfMode && selectedAthleteIds.length === 0) || !startDate || loading}
               style={{
-                width: "100%", padding: "14px", borderRadius: 24, border: "none",
+                width: "100%", padding: "14px", borderRadius: RADIUS.card, border: "none",
                 cursor: (isSelfMode || selectedAthleteIds.length > 0) && !loading ? "pointer" : "not-allowed",
-                background: (isSelfMode || selectedAthleteIds.length > 0) && !loading ? "linear-gradient(180deg,#f04a08,#d44000)" : "#e8e4df",
-                color: (isSelfMode || selectedAthleteIds.length > 0) && !loading ? "#fff" : "#aaa",
-                fontWeight: 700, fontSize: 14,
+                background: (isSelfMode || selectedAthleteIds.length > 0) && !loading ? GRAD.cta : CLR.line,
+                color: (isSelfMode || selectedAthleteIds.length > 0) && !loading ? "#fff" : CLR.subtle,
+                fontWeight: FW.bold, fontSize: FS.md,
               }}
             >
               {loading
@@ -326,7 +326,7 @@ export default function ProgramAssignModal({ programId, programName, athletes, s
             {onSkip && (
               <button
                 onClick={onSkip}
-                style={{ width: "100%", padding: "10px", marginTop: 4, background: "none", border: "none", color: "#8a8f94", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+                style={{ width: "100%", padding: "10px", marginTop: 4, background: "none", border: "none", color: CLR.muted, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer" }}
               >
                 {skipLabel ?? "Plus tard"}
               </button>

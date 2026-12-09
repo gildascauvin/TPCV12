@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { haptic } from "@/lib/native";
+import { CLR, FS, FW, LS, alpha, FONT } from "@/lib/theme";
 
 /* Flamme de la série (24/11/2026) : dessinée maison (même rendu iPhone, Android, web), éteinte tant que
    la journée n'est pas validée, allumée avec un halo ensuite. Une seule animation continue, très douce
@@ -38,16 +39,16 @@ export function Flame({ lit, size = 24, className, glow = false }: { lit: boolea
   const id = `fl${size}${lit ? 1 : 0}`;
   return (
     <span style={{ position: "relative", display: "inline-grid", placeItems: "center", width: size, height: size, flexShrink: 0 }}>
-      {lit && glow && <span className="tpc-glow" style={{ position: "absolute", inset: "-45%", borderRadius: "50%", background: "radial-gradient(closest-side, rgba(255,122,40,.55), rgba(255,122,40,0))" }} />}
+      {lit && glow && <span className="tpc-glow" style={{ position: "absolute", inset: "-45%", borderRadius: "50%", background: `radial-gradient(closest-side, ${alpha(CLR.accentBright, 0.55)}, ${alpha(CLR.accentBright, 0)})` }} />}
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className={className ?? (lit ? "tpc-flame-lit" : undefined)} style={{ position: "relative", overflow: "visible" }}>
         <defs>
           <linearGradient id={`${id}o`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={lit ? "#ffb5a7" : "rgba(255,255,255,.35)"} />
-            <stop offset="1" stopColor={lit ? "#d44000" : "rgba(255,255,255,.18)"} />
+            <stop offset="0" stopColor={lit ? CLR.dangerPale : "rgba(255,255,255,.35)"} />
+            <stop offset="1" stopColor={lit ? CLR.accent : "rgba(255,255,255,.18)"} />
           </linearGradient>
           <linearGradient id={`${id}i`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={lit ? "#fff" : "rgba(255,255,255,.25)"} />
-            <stop offset="1" stopColor={lit ? "#ffb5a7" : "rgba(255,255,255,.12)"} />
+            <stop offset="1" stopColor={lit ? CLR.dangerPale : "rgba(255,255,255,.12)"} />
           </linearGradient>
         </defs>
         <path d="M12 1.6c.6 3.1 2.4 4.9 4.1 6.8 1.9 2.1 3.4 4.2 3.4 7.2A7.5 7.5 0 0 1 12 23a7.5 7.5 0 0 1-7.5-7.4c0-2.6 1.1-4.6 2.7-6.2.3 1.7 1.2 2.9 2.4 3.6-.4-4.5 1-8.2 2.4-11.4z" fill={`url(#${id}o)`} />
@@ -70,10 +71,10 @@ export function StreakIgnite({ to, size = 96 }: { to: number; size?: number }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
       <Flame lit={lit} size={size} glow className={lit ? "tpc-flame-ignite" : undefined} />
-      <div aria-live="polite" style={{ position: "relative", height: 64, overflow: "hidden", fontFamily: "var(--font-display)", fontSize: 58, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: "64px", fontVariantNumeric: "tabular-nums", color: "#fff", minWidth: 80, textAlign: "center" }}>
+      <div aria-live="polite" style={{ position: "relative", height: 64, overflow: "hidden", fontFamily: FONT.display, fontSize: FS.d3, fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: "64px", fontVariantNumeric: "tabular-nums", color: "#fff", minWidth: 80, textAlign: "center" }}>
         {lit ? <span key="to" className="tpc-count-in" style={{ display: "block" }}>{to}</span> : <span key="from" style={{ display: "block", color: "rgba(255,255,255,.5)" }}>{from}</span>}
       </div>
-      <div style={{ fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,.75)", marginTop: -4 }}>{to > 1 ? "jours d'affilée" : "jour, ta série commence"}</div>
+      <div style={{ fontSize: FS.lg, fontWeight: FW.bold, color: "rgba(255,255,255,.75)", marginTop: -4 }}>{to > 1 ? "jours d'affilée" : "jour, ta série commence"}</div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { ExerciseAttachments } from "@/types";
+import { CLR } from "@/lib/theme";
 
 /* Point de notification sur une ligne d'exercice (planning, aujourd'hui, Coach Control) — visible
    tant que le contenu (vidéo/photo/commentaire) le plus récent a été ajouté par l'autre rôle et
@@ -21,7 +22,7 @@ export default function UnseenDot() {
       aria-hidden
       style={{
         position: "relative", display: "inline-flex", flexShrink: 0,
-        marginLeft: 5, verticalAlign: "middle", color: "#d44000",
+        marginLeft: 5, verticalAlign: "middle", color: CLR.accent,
       }}
     >
       <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
@@ -31,7 +32,7 @@ export default function UnseenDot() {
         style={{
           position: "absolute", top: -2, right: -2,
           width: 7, height: 7, borderRadius: "50%",
-          background: "#d44000", boxShadow: "0 0 0 2px #fff",
+          background: CLR.accent, boxShadow: "0 0 0 2px #fff",
         }}
       />
     </span>

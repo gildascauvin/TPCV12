@@ -18,6 +18,7 @@ import { ScoreRing } from "@/components/wellness/PointFormeRing";
 import { decisionRingCenterY } from "@/components/sessions/DecisionRing";
 import type { ConseilsData } from "@/lib/conseilsData";
 import { watchPairs, type WatchPair } from "@/lib/watchCompare";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* Cartes d'indice de l'Accueil (2026-09-28) — variante E1 du POC `charge-variantes.html`, retenue
    par Gildas. Une carte par indice : à gauche titre, tendance chiffrée et impact de cette tendance ;
@@ -34,7 +35,7 @@ function statusOf(metric: MetricKey, data: ConseilsData, series: DayPoint[], per
     case "load": {
       const v = lastOf("load", series);
       const q = sessionQualifier(v, sessionReference(data.timeSeries));
-      const color = q.label === "Dure" ? "#a8500f" : q.label === "Légère" ? "#ffd2b0" : q.label === "Repos" ? "rgba(255,255,255,.35)" : "#ef8544";
+      const color = q.label === "Dure" ? CLR.accentDeep : q.label === "Légère" ? "#ffd2b0" : q.label === "Repos" ? "rgba(255,255,255,.35)" : CLR.accentLight;
       const pct = q.pct;
       return {
         label: q.label, color,
@@ -211,33 +212,33 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
             background: "rgba(255,255,255,.055)",
             border: "1px solid rgba(255,255,255,.10)",
             borderLeft: c.accent ? `3px solid ${c.accent}` : "1px solid rgba(255,255,255,.10)",
-            borderRadius: 12, borderBottomLeftRadius: isOpen ? 0 : 13, borderBottomRightRadius: isOpen ? 0 : 13,
+            borderRadius: RADIUS.control, borderBottomLeftRadius: isOpen ? 0 : RADIUS.block, borderBottomRightRadius: isOpen ? 0 : RADIUS.block,
             padding: "13px 15px", color: "#fff", font: "inherit",
           }}
         >
           <span style={{ display: "flex", flexDirection: "column" as const, gap: 2, minWidth: 0 }}>
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#fff" }}>
+            <span style={{ ...TYPE.eyebrow, color: "#fff" }}>
               {c.label}
             </span>
-            <span style={{ fontSize: 17.5, fontWeight: 800, color: c.statusColor, letterSpacing: "-.01em", lineHeight: 1.25, ...statusBlur }}>
+            <span style={{ fontSize: FS["2xl"], fontWeight: FW.heavy, color: c.statusColor, letterSpacing: LS.snug, lineHeight: 1.25, ...statusBlur }}>
               {c.status}
               {c.value && (
-                <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: "rgba(255,255,255,.55)" }}>{` · ${c.value}`}</span>
+                <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: "rgba(255,255,255,.55)" }}>{` · ${c.value}`}</span>
               )}
             </span>
-            {isMd && <span style={{ fontSize: 12, color: "rgba(255,255,255,.7)", lineHeight: 1.4, marginTop: 4, ...blur }}>{c.impact}</span>}
+            {isMd && <span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.4, marginTop: 4, ...blur }}>{c.impact}</span>}
           </span>
 
           <span style={{ position: "relative", display: "flex", flexDirection: "column" as const, alignItems: "flex-end", gap: 5, flex: "0 0 auto", ...previewBlur }}>
             {example && !locked && <ExampleNote compact top="40%" />}
             <span style={{ width: 118 }}>{c.preview}</span>
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,.55)", textAlign: "right" as const, letterSpacing: "0.01em" }}>
+            <span style={{ fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)", textAlign: "right" as const, letterSpacing: LS.wide }}>
               {c.trend}
             </span>
           </span>
 
-          <span style={{ color: "rgba(255,255,255,.35)", fontSize: 17, textAlign: "right" as const }}>{isOpen ? "⌄" : "›"}</span>
-          {!isMd && <span style={{ gridColumn: "1 / -1", fontSize: 12, color: "rgba(255,255,255,.7)", lineHeight: 1.4, marginTop: 8, ...blur }}>{c.impact}</span>}
+          <span style={{ color: "rgba(255,255,255,.35)", fontSize: FS["2xl"], textAlign: "right" as const }}>{isOpen ? "⌄" : "›"}</span>
+          {!isMd && <span style={{ gridColumn: "1 / -1", fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.4, marginTop: 8, ...blur }}>{c.impact}</span>}
         </button>
 
         {isOpen && (
@@ -270,7 +271,7 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
           {ringAction && (
             <div style={{ display: "flex", justifyContent: "center", marginTop: 4 }}>
               <button type="button" onClick={ringAction.onClick}
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.75)" }}>
+                style={{ ...TYPE.eyebrowSm, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.75)" }}>
                 {ringAction.label}
               </button>
             </div>
@@ -278,7 +279,7 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
         </div>}
         {/* Plus de mentions « Norme provisoire », « Avant ton inscription » ni « entraînements de ta montre » (08/11, Gildas). */}
         {!example && group === "charge" && data.loadInfo.label === "HISTORIQUE INSUFFISANT" && (
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "#7dd3fc" }}>
+          <div style={{ ...TYPE.eyebrow, color: "#7dd3fc" }}>
             Charge habituelle disponible après 14 jours
           </div>
         )}
@@ -289,15 +290,15 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
             les flous suivants (cartes, charts) n'ont plus aucun bouton. */}
         {locked && (
           <div style={{ position: "absolute", inset: "-6px 0", zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center", padding: "0 8px" }}>
-            <div style={{ fontSize: 15, fontWeight: 800, color: "#fff", lineHeight: 1.25, textShadow: "0 2px 12px rgba(0,0,0,.6)" }}>{lockedCopy.title}</div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: "rgba(255,255,255,.75)", lineHeight: 1.4, maxWidth: 300 }}>{lockedCopy.sub}</div>
-            <button onClick={() => { markPrimingSource("insight", { ifEmpty: true }); lockedHistory?.onUnlock(); }} style={{ marginTop: 2, border: "none", cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 800, borderRadius: 999, padding: "9px 16px", background: "#D44000" }}>
+            <div style={{ fontSize: FS.lg, fontWeight: FW.heavy, color: "#fff", lineHeight: 1.25, textShadow: "0 2px 12px rgba(0,0,0,.6)" }}>{lockedCopy.title}</div>
+            <div style={{ fontSize: FS.base, fontWeight: FW.semibold, color: "rgba(255,255,255,.75)", lineHeight: 1.4, maxWidth: 300 }}>{lockedCopy.sub}</div>
+            <button onClick={() => { markPrimingSource("insight", { ifEmpty: true }); lockedHistory?.onUnlock(); }} style={{ marginTop: 2, border: "none", cursor: "pointer", color: "#fff", fontSize: FS.base, fontWeight: FW.heavy, borderRadius: RADIUS.pill, padding: "9px 16px", background: CLR.accent }}>
               Activer l'ajustement
             </button>
           </div>
         )}
 
-          <div style={{ fontSize: 14, fontWeight: 600, color: "rgba(255,255,255,.92)", lineHeight: 1.5, ...blur }}>
+          <div style={{ fontSize: FS.md, fontWeight: FW.semibold, color: "rgba(255,255,255,.92)", lineHeight: 1.5, ...blur }}>
             {insight}
           </div>
           {/* Données d'exemple : la mention couvre l'insight, jamais la jauge et son score. */}
@@ -338,8 +339,8 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                       donnerait une liste plate sans hiérarchie. La flèche du badge est celle déjà
                       calculée par dimensionBadgesSeries(), pas un second calcul. */}
                   {metric === "recovery" && deviceToday && (
-                    <div style={{ fontSize: 12, color: "rgba(255,255,255,.7)", lineHeight: 1.45, marginBottom: 10 }}>
-                      <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", color: "#fff", marginRight: 6 }}>MONTRE</span>
+                    <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.45, marginBottom: 10 }}>
+                      <span style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "#fff", marginRight: 6 }}>MONTRE</span>
                       {deviceToday}
                     </div>
                   )}
@@ -357,8 +358,8 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); setSubDim(dim); setCompareOpen(false); } }}
                             style={{
                               cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5,
-                              fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 600,
-                              padding: "4px 9px", borderRadius: 999, flex: "0 0 auto", whiteSpace: "nowrap" as const,
+                              fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.semibold,
+                              padding: "4px 9px", borderRadius: RADIUS.pill, flex: "0 0 auto", whiteSpace: "nowrap" as const,
                               background: active ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.04)",
                               border: `1px solid ${active ? "rgba(255,255,255,.30)" : "rgba(255,255,255,.10)"}`,
                               color: active ? "#fff" : "rgba(255,255,255,.55)",
@@ -382,9 +383,9 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                   </div>
                   {metric === "recovery" && subDim === null && scoreVerdict && !pairFor(null) && (
                     <div style={{ marginBottom: 10, ...blurChart }}>
-                      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.08em", color: "rgba(255,255,255,.55)" }}>RESSENTI VS PHYSIOLOGIE</div>
-                      <div style={{ fontSize: 13.5, fontWeight: 800, color: scoreVerdict.color, marginTop: 2 }}>{scoreVerdict.status}</div>
-                      <div style={{ fontSize: 12.5, lineHeight: 1.45, color: "rgba(255,255,255,.75)", marginTop: 2 }}>{scoreVerdict.text}</div>
+                      <div style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "rgba(255,255,255,.55)" }}>RESSENTI VS PHYSIOLOGIE</div>
+                      <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: scoreVerdict.color, marginTop: 2 }}>{scoreVerdict.status}</div>
+                      <div style={{ fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.75)", marginTop: 2 }}>{scoreVerdict.text}</div>
                     </div>
                   )}
                   {compareOpen && compare?.metric === metric ? (
@@ -467,7 +468,7 @@ function MiniRing({ metric, series }: { metric: MetricKey; series: DayPoint[] })
         /* Plus de valeur au centre de l'anneau : la ligne principale de la carte la porte
            désormais, et c'est exactement le doublon qu'on retire partout ailleurs. L'anneau ne
            sert plus qu'à situer la valeur dans ses zones. */
-        return <circle key="marker" cx={mx} cy={my} r={5.5} fill={zone?.color ?? "#fff"} stroke="#12161a" strokeWidth={2.5} />;
+        return <circle key="marker" cx={mx} cy={my} r={5.5} fill={zone?.color ?? "#fff"} stroke={CLR.ink} strokeWidth={2.5} />;
       })()}
     </svg>
   );
@@ -507,9 +508,9 @@ function MiniLine({ metric, series, sessionRef, override }: { metric: MetricKey;
   const X = (i: number) => (n <= 1 ? 60 : (i / (n - 1)) * 116 + 2);
   const colorAt = (v: number) =>
     metric === "load"
-      ? (sessionQualifier(v, sessionRef).label === "Dure" ? "#a8500f" : sessionQualifier(v, sessionRef).label === "Légère" ? "#ffd2b0" : "#ef8544")
+      ? (sessionQualifier(v, sessionRef).label === "Dure" ? CLR.accentDeep : sessionQualifier(v, sessionRef).label === "Légère" ? "#ffd2b0" : CLR.accentLight)
       : metric === "recovery" ? wellnessColor(v)
-      : metric === "fitness" ? "#8fbdf0" : metric === "fatigue" ? "#d10000" : "#8fbdf0";
+      : metric === "fitness" ? CLR.infoLight : metric === "fatigue" ? CLR.alert : CLR.infoLight;
 
   const known = vals.map((v, i) => (v !== null ? { i, v } : null)).filter((p): p is { i: number; v: number } => p !== null);
   const segs: { i: number; v: number }[][] = [];
@@ -545,10 +546,10 @@ function ChipBtn({ active, onPick, children, accent = false }: { active: boolean
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); onPick(); } }}
       style={{
         cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5,
-        fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 600,
-        padding: "4px 9px", borderRadius: 999, flex: "0 0 auto", whiteSpace: "nowrap" as const,
-        background: active ? (accent ? "rgba(240,74,8,.22)" : "rgba(255,255,255,.12)") : "rgba(255,255,255,.04)",
-        border: `1px solid ${active ? (accent ? "rgba(240,74,8,.55)" : "rgba(255,255,255,.30)") : "rgba(255,255,255,.10)"}`,
+        fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.semibold,
+        padding: "4px 9px", borderRadius: RADIUS.pill, flex: "0 0 auto", whiteSpace: "nowrap" as const,
+        background: active ? (accent ? alpha(CLR.accentStrong, 0.22) : "rgba(255,255,255,.12)") : "rgba(255,255,255,.04)",
+        border: `1px solid ${active ? (accent ? alpha(CLR.accentStrong, 0.55) : "rgba(255,255,255,.30)") : "rgba(255,255,255,.10)"}`,
         color: active ? "#fff" : "rgba(255,255,255,.55)",
       }}
     >
@@ -566,32 +567,32 @@ function CompareChip({ active, onPick }: { active: boolean; onPick: () => void }
 /* Ressenti vs montre (2026-10-23) : le chart (deux courbes en écart à la norme), sa légende, la phrase
    d'accord calculée (watchCompare.ts) et les valeurs réelles du jour. */
 function WatchPairChart({ pair, days, locked, blurStyle, exampleNote }: { pair: WatchPair; days: number; locked: boolean; blurStyle: React.CSSProperties; exampleNote?: string }) {
-  const tag = pair.verdict === "agree" ? { t: "D'ACCORD", bg: "rgba(147,197,253,.16)", fg: "#bfdbfe" }
-    : pair.verdict === "disagree" ? { t: "EN DÉSACCORD", bg: "rgba(251,146,60,.18)", fg: "#fdba74" }
+  const tag = pair.verdict === "agree" ? { t: "D'ACCORD", bg: alpha(CLR.infoLight, 0.16), fg: "#bfdbfe" }
+    : pair.verdict === "disagree" ? { t: "EN DÉSACCORD", bg: alpha(CLR.warn, 0.18), fg: "#fdba74" }
     : pair.verdict === "partial" ? { t: "EN PARTIE", bg: "rgba(255,255,255,.08)", fg: "rgba(255,255,255,.75)" } : null;
-  const mono: React.CSSProperties = { fontFamily: "var(--font-mono), monospace" };
+  const mono: React.CSSProperties = { fontFamily: FONT.mono };
   return (
     <div>
       {pair.sentence && (
         <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 10, ...blurStyle }}>
-          {tag && <span style={{ ...mono, flex: "0 0 auto", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.08em", padding: "3px 8px", borderRadius: 999, background: tag.bg, color: tag.fg }}>{tag.t}</span>}
-          <span style={{ fontSize: 12.5, lineHeight: 1.45, color: "rgba(255,255,255,.8)" }}>{pair.sentence}</span>
+          {tag && <span style={{ ...mono, flex: "0 0 auto", fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, padding: "3px 8px", borderRadius: RADIUS.pill, background: tag.bg, color: tag.fg }}>{tag.t}</span>}
+          <span style={{ fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.8)" }}>{pair.sentence}</span>
         </div>
       )}
-      <div style={{ display: "flex", gap: 14, alignItems: "center", ...mono, fontSize: 10, fontWeight: 600, color: "rgba(255,255,255,.75)", marginBottom: 6 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke="#93c5fd" strokeWidth="2.5" strokeLinecap="round" /></svg>Ressenti</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke="#fb923c" strokeWidth="2.5" strokeDasharray="4 3" strokeLinecap="round" /></svg>{pair.deviceLabel}</span>
+      <div style={{ display: "flex", gap: 14, alignItems: "center", ...mono, fontSize: FS["2xs"], fontWeight: FW.semibold, color: "rgba(255,255,255,.75)", marginBottom: 6 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke={CLR.infoLight} strokeWidth="2.5" strokeLinecap="round" /></svg>Ressenti</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke={CLR.warn} strokeWidth="2.5" strokeDasharray="4 3" strokeLinecap="round" /></svg>{pair.deviceLabel}</span>
       </div>
       <MetricChart spec={pair.spec} weekLabels={days > 7} locked={locked} height={200} exampleNote={exampleNote} />
       {(pair.feltToday || pair.deviceToday) && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 10 }}>
-          <div style={{ background: "rgba(147,197,253,.10)", borderRadius: 12, padding: "8px 10px" }}>
-            <div style={{ ...mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", color: "#93c5fd" }}>RESSENTI</div>
-            <div style={{ fontSize: 14, fontWeight: 800, marginTop: 2, color: "#fff" }}>{pair.feltToday ?? "—"}</div>
+          <div style={{ background: alpha(CLR.infoLight, 0.10), borderRadius: RADIUS.control, padding: "8px 10px" }}>
+            <div style={{ ...mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: CLR.infoLight }}>RESSENTI</div>
+            <div style={{ fontSize: FS.md, fontWeight: FW.heavy, marginTop: 2, color: "#fff" }}>{pair.feltToday ?? "—"}</div>
           </div>
-          <div style={{ background: "rgba(251,146,60,.10)", borderRadius: 12, padding: "8px 10px" }}>
-            <div style={{ ...mono, fontSize: 9, fontWeight: 700, letterSpacing: "0.08em", color: "#fb923c" }}>{pair.deviceLabel.toUpperCase()}</div>
-            <div style={{ fontSize: 14, fontWeight: 800, marginTop: 2, color: "#fff" }}>{pair.deviceToday ?? "—"}</div>
+          <div style={{ background: alpha(CLR.warn, 0.10), borderRadius: RADIUS.control, padding: "8px 10px" }}>
+            <div style={{ ...mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: CLR.warn }}>{pair.deviceLabel.toUpperCase()}</div>
+            <div style={{ fontSize: FS.md, fontWeight: FW.heavy, marginTop: 2, color: "#fff" }}>{pair.deviceToday ?? "—"}</div>
           </div>
         </div>
       )}

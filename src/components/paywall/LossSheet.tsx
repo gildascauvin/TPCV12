@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useSheetDismiss } from "@/hooks/useSheetDismiss";
 import { SheetGrip, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
+import { CLR, FS, FW, LS, RADIUS, FONT } from "@/lib/theme";
 
 /* Une fois par jour au plus : le paywall de l'app revient à chaque fonction payante touchée. Mode test (?dbgstep) :
    à chaque fermeture. */
@@ -47,18 +48,18 @@ export default function LossSheet({ mode, onStay, onLeave, stake }: { mode: "ath
   }, [onStay]);
   return createPortal(
     <div onClick={e => { if (e.target === e.currentTarget) onStay(); }} style={{ position: "fixed", inset: 0, zIndex: 2147483600, background: SHEET_BACKDROP, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div style={{ width: SHEET_NARROW, background: "#12161b", color: "#fff", borderRadius: SHEET_RADIUS, boxShadow: SHEET_SHADOW, padding: "0 20px max(20px, env(safe-area-inset-bottom))", animation: SHEET_IN, ...drag.style }} ref={drag.contentRef}>
+      <div style={{ width: SHEET_NARROW, background: CLR.ink, color: "#fff", borderRadius: SHEET_RADIUS, boxShadow: SHEET_SHADOW, padding: "0 20px max(20px, env(safe-area-inset-bottom))", animation: SHEET_IN, ...drag.style }} ref={drag.contentRef}>
         <SheetGrip dark handle={drag.handle} />
         <div style={{ height: 8 }} />
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+        <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.2 }}>
           {title}
         </div>
-        <div style={{ fontSize: 14, lineHeight: 1.5, color: "rgba(255,255,255,.62)", marginTop: 8 }}>
+        <div style={{ fontSize: FS.md, lineHeight: 1.5, color: "rgba(255,255,255,.62)", marginTop: 8 }}>
           {lead}{keeps}
         </div>
         <div style={{ display: "grid", gap: 8, marginTop: 20 }}>
-          <button onClick={onStay} style={{ height: 52, borderRadius: 999, border: 0, background: "#d44000", color: "#fff", fontSize: 15.5, fontWeight: 800, cursor: "pointer" }}>Garder mes 14 jours offerts</button>
-          <button onClick={onLeave} style={{ height: 44, border: 0, background: "none", color: "rgba(255,255,255,.45)", fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>Quitter quand même</button>
+          <button onClick={onStay} style={{ height: 52, borderRadius: RADIUS.pill, border: 0, background: CLR.accent, color: "#fff", fontSize: FS.xl, fontWeight: FW.heavy, cursor: "pointer" }}>Garder mes 14 jours offerts</button>
+          <button onClick={onLeave} style={{ height: 44, border: 0, background: "none", color: "rgba(255,255,255,.45)", fontSize: FS.md, fontWeight: FW.semibold, cursor: "pointer" }}>Quitter quand même</button>
         </div>
       </div>
     </div>,

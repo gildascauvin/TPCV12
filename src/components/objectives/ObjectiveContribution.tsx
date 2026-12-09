@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { defById, servesObjective, addDays, servedSessionsText } from "@/lib/objectives";
 import { plannedTestDates, type PlanSession } from "@/lib/objectivePlan";
 import { miniCard } from "@/components/physio/MiniBilan";
+import { CLR, FS, FW, alpha } from "@/lib/theme";
 
 type Row = { label: string; when: string; text: string };
 const fmt = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -47,15 +48,15 @@ export default function ObjectiveContribution({ session, sport = null }: { sessi
 
   if (!rows?.length) return null;
   return (
-    <div style={{ ...miniCard, gap: 10, border: "1px solid rgba(255,138,85,.35)" }}>
-      <div style={{ fontSize: 13, fontWeight: 800, color: "#ff8a55" }}>🏆 Elle prépare {rows.length > 1 ? "tes tests" : "ton test"}</div>
+    <div style={{ ...miniCard, gap: 10, border: `1px solid ${alpha(CLR.accentLight, 0.35)}` }}>
+      <div style={{ fontSize: FS.base, fontWeight: FW.heavy, color: CLR.accentLight }}>🏆 Elle prépare {rows.length > 1 ? "tes tests" : "ton test"}</div>
       {rows.map(r => (
         <div key={r.label} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, fontSize: 14 }}>
-            <span style={{ fontWeight: 700, color: "#fff" }}>{r.label}</span>
-            <span style={{ color: "rgba(255,255,255,.7)", fontSize: 13 }}>{r.when}</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, fontSize: FS.md }}>
+            <span style={{ fontWeight: FW.bold, color: "#fff" }}>{r.label}</span>
+            <span style={{ color: "rgba(255,255,255,.7)", fontSize: FS.base }}>{r.when}</span>
           </div>
-          <span style={{ fontSize: 13, color: "rgba(255,255,255,.8)" }}>{r.text} ces 4 dernières semaines</span>
+          <span style={{ fontSize: FS.base, color: "rgba(255,255,255,.8)" }}>{r.text} ces 4 dernières semaines</span>
         </div>
       ))}
     </div>

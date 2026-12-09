@@ -24,7 +24,7 @@ import { SCALE_WORDS, type ScaleKey } from "@/lib/wellnessWords";
 import { computeAutoregSuggestion, pctToPoints, zoneRange, applyAutoregDifficulty, autoregBand } from "@/lib/autoregulation";
 import { syntheticBaselineFor } from "@/lib/sandboxFixtures";
 import { recupColor, chargeColor } from "@/lib/ringColors";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
 import { INTERVIEWS } from "@/components/paywall/interviews";
 import { PRICING } from "@/components/paywall/PaywallModal";
 import { OfferRows } from "@/components/paywall/PricingPriming";
@@ -32,10 +32,11 @@ import {
   VECU_BEHAVIORS, behaviorPhrase, demoAdjust, demoAdjustLines, loadDelta, loadOf, habitsScore, oneIn, soreShare, effortHours, stagPeriod, dayLabel, dayPlan,
   type VecuFamily, type VecuHabits,
 } from "@/lib/vecuModel";
+import { buttonStyle } from "@/components/ui/Button";
 
-const ACCENT = "#d44000";
-const INK = "#171b1f";
-const MUTED = "#6b7177";
+const ACCENT = CLR.accent;
+const INK = CLR.ink;
+const MUTED = CLR.text2;
 const LINE = "rgba(0,0,0,.10)";
 const EASE = "cubic-bezier(.23,1,.32,1)";
 /* Une phrase par ligne (18/11, Gildas) : après un point suivi d'une nouvelle phrase, on va à la ligne plutôt que de
@@ -50,8 +51,8 @@ function sent(text: string | null | undefined): React.ReactNode {
   parts.push(text.slice(start));
   return parts.length < 2 ? text : parts.map((p, i) => <span key={i}>{i > 0 && <br />}{p}</span>);
 }
-const MONO = "var(--font-mono), monospace";
-const DISPLAY = "var(--font-display)";
+const MONO = FONT.mono;
+const DISPLAY = FONT.display;
 
 /* Animations partagées des écrans (coupées si l'appareil demande moins d'animations). */
 const VECU_CSS = `
@@ -114,10 +115,10 @@ export function VecuFrame({ photo, onBack, progress, right, children, sheet, foo
               de l'orange ; seul le bas se fond dans le fond de page. */}
           <div style={{ position: "absolute", inset: 0, background: "#0b3d55", mixBlendMode: "multiply", opacity: 0.55 }} />
           <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 105% 65% at 50% -10%, rgba(56,189,248,0.32) 0%, rgba(125,211,252,0.12) 40%, transparent 65%), radial-gradient(ellipse 55% 35% at 15% 25%, rgba(14,165,233,0.1) 0%, transparent 55%)" }} />
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(7,10,13,.3) 0%,rgba(7,10,13,0) 40%,rgba(7,10,13,.6) 82%,#070a0d 100%)" }} />
+          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,${alpha(CLR.night, 0.3)} 0%,${alpha(CLR.night, 0)} 40%,${alpha(CLR.night, 0.6)} 82%,${CLR.night} 100%)` }} />
         </div>
       )}
-      {glow && <div aria-hidden style={{ position: "absolute", inset: "0 0 auto", height: "55%", background: "radial-gradient(80% 70% at 50% 0%,rgba(255,106,40,.28),transparent 70%)", pointerEvents: "none" }} />}
+      {glow && <div aria-hidden style={{ position: "absolute", inset: "0 0 auto", height: "55%", background: `radial-gradient(80% 70% at 50% 0%,${alpha(CLR.accentBright, 0.28)},transparent 70%)`, pointerEvents: "none" }} />}
       <div style={{ position: "relative", zIndex: 5, display: "flex", alignItems: "center", gap: 10, padding: "calc(14px + env(safe-area-inset-top, 0px)) 18px 6px", maxWidth: 560, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
         {onBack ? (
           <button type="button" onClick={onBack} aria-label="Retour" className="vc-press" style={roundBtn}>←</button>
@@ -125,8 +126,8 @@ export function VecuFrame({ photo, onBack, progress, right, children, sheet, foo
         {progress ? (
           <div style={{ flex: 1, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
             {progress.map((p, i) => (
-              <i key={i} style={{ height: 4, borderRadius: 999, overflow: "hidden", background: "rgba(255,255,255,.18)", display: "block" }}>
-                <b style={{ display: "block", height: "100%", borderRadius: 999, background: ACCENT, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, p))})`, transition: `transform .35s ${EASE}` }} />
+              <i key={i} style={{ height: 4, borderRadius: RADIUS.pill, overflow: "hidden", background: "rgba(255,255,255,.18)", display: "block" }}>
+                <b style={{ display: "block", height: "100%", borderRadius: RADIUS.pill, background: ACCENT, transformOrigin: "left", transform: `scaleX(${Math.max(0, Math.min(1, p))})`, transition: `transform .35s ${EASE}` }} />
               </i>
             ))}
           </div>
@@ -146,7 +147,7 @@ export function VecuFrame({ photo, onBack, progress, right, children, sheet, foo
 
 const roundBtn: React.CSSProperties = {
   width: 34, height: 34, borderRadius: "50%", border: "1px solid rgba(255,255,255,.16)", background: "rgba(255,255,255,.06)",
-  color: "#fff", fontSize: 16, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0, padding: 0,
+  color: "#fff", fontSize: FS.xl, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0, padding: 0,
 };
 
 export function Sheet({ title, sub, children, subInline }: { title?: string; sub?: string; children: React.ReactNode; subInline?: boolean }) {
@@ -154,8 +155,8 @@ export function Sheet({ title, sub, children, subInline }: { title?: string; sub
     /* 20/11 (Gildas : la feuille blanche pesait) : plus de feuille, le bas de l'écran est posé sur le fond sombre. */
     <div style={{ position: "relative", zIndex: 6, flexShrink: 0, color: "#fff", animation: `vcRise .42s cubic-bezier(.32,.72,0,1) both`, maxHeight: "72%", display: "flex", flexDirection: "column" }}>
       <div style={{ maxWidth: 560, width: "100%", margin: "0 auto", boxSizing: "border-box", padding: "8px 20px calc(22px + env(safe-area-inset-bottom, 0px))", overflowY: "auto" }}>
-        {title && <div style={{ fontFamily: DISPLAY, fontSize: 25, fontWeight: 800, lineHeight: 1.12, letterSpacing: "-0.02em", textWrap: "balance" }}>{title}</div>}
-        {sub && <div style={{ fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.7)", marginTop: 4 }}>{subInline ? sub : sent(sub)}</div>}
+        {title && <div style={{ fontFamily: DISPLAY, fontSize: FS["5xl"], fontWeight: FW.heavy, lineHeight: 1.12, letterSpacing: LS.tight, textWrap: "balance" }}>{title}</div>}
+        {sub && <div style={{ fontSize: FS.lg, lineHeight: 1.4, color: "rgba(255,255,255,.7)", marginTop: 4 }}>{subInline ? sub : sent(sub)}</div>}
         {children}
       </div>
     </div>
@@ -165,8 +166,8 @@ export function Sheet({ title, sub, children, subInline }: { title?: string; sub
 export function Pill({ children, onClick, disabled, light }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; light?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} className="vc-press"
-      style={{ display: "block", width: "100%", padding: 16, borderRadius: 999, border: 0, cursor: disabled ? "default" : "pointer", fontWeight: 800, fontSize: 16, fontFamily: "inherit",
-        background: disabled ? (light ? "#e8e4df" : "rgba(255,255,255,.12)") : "linear-gradient(180deg,#f04a08,#d44000)", color: disabled ? (light ? "#a3a8ad" : "rgba(255,255,255,.4)") : "#fff" }}>
+      style={{ display: "block", width: "100%", padding: 16, borderRadius: RADIUS.pill, border: 0, cursor: disabled ? "default" : "pointer", fontWeight: FW.heavy, fontSize: FS.xl, fontFamily: "inherit",
+        background: disabled ? (light ? CLR.line : "rgba(255,255,255,.12)") : GRAD.cta, color: disabled ? (light ? CLR.subtle : "rgba(255,255,255,.4)") : "#fff" }}>
       {children}
     </button>
   );
@@ -175,8 +176,8 @@ export function Pill({ children, onClick, disabled, light }: { children: React.R
 function Chip({ children, on, onClick }: { children: React.ReactNode; on?: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} className="vc-press"
-      style={{ padding: "11px 15px", borderRadius: 999, cursor: "pointer", fontWeight: 700, fontSize: 14.5, fontFamily: "inherit",
-        color: on ? ACCENT : INK, border: on ? `2px solid ${ACCENT}` : `1px solid ${LINE}`, background: on ? "rgba(212,64,0,.06)" : "#fff" }}>
+      style={{ padding: "11px 15px", borderRadius: RADIUS.pill, cursor: "pointer", fontWeight: FW.bold, fontSize: FS.lg, fontFamily: "inherit",
+        color: on ? ACCENT : INK, border: on ? `2px solid ${ACCENT}` : `1px solid ${LINE}`, background: on ? alpha(CLR.accent, 0.06) : "#fff" }}>
       {on && <span aria-hidden>✓ </span>}{children}
     </button>
   );
@@ -189,8 +190,8 @@ function Reaction({ text, node, onTap }: { text: string | null; node?: React.Rea
   return (
     <button type="button" onClick={onTap} aria-label="Continuer"
       style={{ flex: 1, width: "100%", border: 0, background: "none", padding: "0 8px calc(24px + env(safe-area-inset-bottom, 0px))", cursor: "pointer", fontFamily: "inherit", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, textShadow: "0 2px 18px rgba(0,0,0,.55)" }}>
-      {node ?? <span role="status" className="vc-rise" style={{ maxWidth: 440, textAlign: "center", fontFamily: DISPLAY, fontSize: 23, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.3, textWrap: "balance" }}>{sent(text)}</span>}
-      <span className="vc-rise" style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.6)", animationDelay: "1.2s" }}>Touche pour continuer</span>
+      {node ?? <span role="status" className="vc-rise" style={{ maxWidth: 440, textAlign: "center", fontFamily: DISPLAY, fontSize: FS["4xl"], fontWeight: FW.heavy, letterSpacing: LS.tight, lineHeight: 1.3, textWrap: "balance" }}>{sent(text)}</span>}
+      <span className="vc-rise" style={{ fontFamily: MONO, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", color: "rgba(255,255,255,.6)", animationDelay: "1.2s" }}>Touche pour continuer</span>
     </button>
   );
 }
@@ -208,25 +209,25 @@ export function EffortScreen({ hours, stagMonths, sport, insight, onBack, onNext
   if (calc) return (
     <VecuFrame glow center progress={progress}>
       <div style={{ width: "100%", maxWidth: 300, margin: "0 auto", textAlign: "center" }}>
-        <div style={{ fontSize: 17, fontWeight: 700 }}>Je calcule ton effort…</div>
-        <div style={{ height: 4, borderRadius: 99, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
-          <i style={{ display: "block", height: "100%", width: "100%", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", transformOrigin: "left", animation: `vcBar 1.7s ${EASE} both` }} />
+        <div style={{ fontSize: FS["2xl"], fontWeight: FW.bold }}>Je calcule ton effort…</div>
+        <div style={{ height: 4, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
+          <i style={{ display: "block", height: "100%", width: "100%", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, transformOrigin: "left", animation: `vcBar 1.7s ${EASE} both` }} />
         </div>
-        <div className="vc-rise" style={{ fontSize: 14.5, color: "rgba(255,255,255,.7)", animationDelay: ".3s" }}>Tes séances, leur durée, tes semaines</div>
-        {stagMonths ? <div className="vc-rise" style={{ fontSize: 14.5, color: "rgba(255,255,255,.7)", marginTop: 8, animationDelay: ".75s" }}>Depuis {stagPeriod(stagMonths)}</div> : null}
+        <div className="vc-rise" style={{ fontSize: FS.lg, color: "rgba(255,255,255,.7)", animationDelay: ".3s" }}>Tes séances, leur durée, tes semaines</div>
+        {stagMonths ? <div className="vc-rise" style={{ fontSize: FS.lg, color: "rgba(255,255,255,.7)", marginTop: 8, animationDelay: ".75s" }}>Depuis {stagPeriod(stagMonths)}</div> : null}
       </div>
     </VecuFrame>
   );
   return (
     <VecuFrame glow center onBack={onBack} progress={progress} foot={<Pill onClick={onNext}>Changer ça</Pill>}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-        <span className="vc-rise" style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: ".12em", textTransform: "uppercase", color: "#ffb08a" }}>Ton effort en {sport.toLowerCase()}</span>
-        <span style={{ fontSize: 80, fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 1, margin: "14px 0 10px", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}><CountUp to={hours} /> h</span>
-        <span className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: 21, fontWeight: 700, lineHeight: 1.35, animationDelay: ".3s" }}>
+        <span className="vc-rise" style={{ fontFamily: MONO, fontSize: FS.xs, letterSpacing: LS.capsWide, textTransform: "uppercase", color: CLR.accentPale }}>Ton effort en {sport.toLowerCase()}</span>
+        <span style={{ fontSize: FS.d5, fontWeight: FW.black, letterSpacing: "-0.05em", lineHeight: 1, margin: "14px 0 10px", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}><CountUp to={hours} /> h</span>
+        <span className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["4xl"], fontWeight: FW.bold, lineHeight: 1.35, animationDelay: ".3s" }}>
           {stagMonths ? `d'entraînement depuis ${stagPeriod(stagMonths)}. Toujours le même niveau.` : "investies ces 3 derniers mois."}
         </span>
         <span className="vc-rise" style={{ width: "100%", marginTop: 22, animationDelay: ".5s" }}><PlateauIllus months={stagMonths} /></span>
-        <span className="vc-rise" style={{ marginTop: 18, maxWidth: 400, fontSize: 16, lineHeight: 1.5, color: "rgba(255,255,255,.75)", textWrap: "balance", animationDelay: ".7s" }}>{sent(insight)}</span>
+        <span className="vc-rise" style={{ marginTop: 18, maxWidth: 400, fontSize: FS.xl, lineHeight: 1.5, color: "rgba(255,255,255,.75)", textWrap: "balance", animationDelay: ".7s" }}>{sent(insight)}</span>
         {/* Note App Store (17/11, Gildas) ; l'écran de transition du 20/11 est retiré, le calcul des heures se voit à la place. */}
         <Proof />
       </div>
@@ -239,12 +240,12 @@ export function IllusReaction({ text, children }: { text: string; children: Reac
   return (
     <span role="status" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20, width: "100%", maxWidth: 400 }}>
       <span className="vc-rise" style={{ width: "100%" }}>{children}</span>
-      <span className="vc-rise" style={{ textAlign: "center", fontFamily: DISPLAY, fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.3, textWrap: "balance", animationDelay: ".35s" }}>{sent(text)}</span>
+      <span className="vc-rise" style={{ textAlign: "center", fontFamily: DISPLAY, fontSize: FS["4xl"], fontWeight: FW.heavy, letterSpacing: LS.tight, lineHeight: 1.3, textWrap: "balance", animationDelay: ".35s" }}>{sent(text)}</span>
     </span>
   );
 }
 
-const ILL_KICK: React.CSSProperties = { fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.6)", textAlign: "center", marginBottom: 10 };
+const ILL_KICK: React.CSSProperties = { fontFamily: MONO, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", color: "rgba(255,255,255,.6)", textAlign: "center", marginBottom: 10 };
 
 /* Périodisation type selon l'objectif : 12 semaines de charge. */
 export function GoalIllus({ goal }: { goal: string | null }) {
@@ -261,8 +262,8 @@ export function GoalIllus({ goal }: { goal: string | null }) {
       <span style={{ display: "flex", alignItems: "flex-end", gap: 5, height: 96 }}>
         {g.v.map((h, i) => (
           <span key={i} style={{ position: "relative", flex: 1, height: `${h}%`, borderRadius: "5px 5px 2px 2px", transformOrigin: "bottom", animation: `vcGrow .6s ${EASE} ${i * 50}ms both`,
-            background: i === g.peak ? "#fff" : `linear-gradient(180deg,#ff8a4c,#d44000)`, opacity: i === g.peak ? 1 : 0.55 + h / 250 }}>
-            {i === g.peak && <b style={{ position: "absolute", top: -18, left: "50%", transform: "translateX(-50%)", fontFamily: MONO, fontSize: 9, whiteSpace: "nowrap" }}>{goal === "competition" ? "Échéance" : "Pic"}</b>}
+            background: i === g.peak ? "#fff" : `linear-gradient(180deg,${CLR.accentLight},${CLR.accent})`, opacity: i === g.peak ? 1 : 0.55 + h / 250 }}>
+            {i === g.peak && <b style={{ position: "absolute", top: -18, left: "50%", transform: "translateX(-50%)", fontFamily: MONO, fontSize: FS["3xs"], whiteSpace: "nowrap" }}>{goal === "competition" ? "Échéance" : "Pic"}</b>}
           </span>
         ))}
       </span>
@@ -284,11 +285,11 @@ export function DaysIllus({ days }: { days: number[] }) {
           return (
             <span key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
               <span style={{ width: "100%", height: 80, display: "flex", alignItems: "flex-end" }}>
-                <span style={{ width: "100%", height: p === "dure" ? "100%" : p === "legere" ? "48%" : "8%", borderRadius: 6, transformOrigin: "bottom", animation: `vcGrow .6s ${EASE} ${i * 60}ms both`,
-                  background: p === "dure" ? "linear-gradient(180deg,#ffb5a7,#d44000)" : p === "legere" ? "linear-gradient(180deg,#bfeec8,#2f9e44)" : "rgba(255,255,255,.14)" }} />
+                <span style={{ width: "100%", height: p === "dure" ? "100%" : p === "legere" ? "48%" : "8%", borderRadius: RADIUS.chip, transformOrigin: "bottom", animation: `vcGrow .6s ${EASE} ${i * 60}ms both`,
+                  background: p === "dure" ? `linear-gradient(180deg,${CLR.dangerPale},${CLR.accent})` : p === "legere" ? `linear-gradient(180deg,${CLR.successPale},${CLR.success})` : "rgba(255,255,255,.14)" }} />
               </span>
-              <b style={{ fontFamily: MONO, fontSize: 11 }}>{d}</b>
-              <small style={{ fontSize: 10, color: "rgba(255,255,255,.65)", whiteSpace: "nowrap" }}>{p === "dure" ? "Dure" : p === "legere" ? "Légère" : "Repos"}</small>
+              <b style={{ fontFamily: MONO, fontSize: FS.xs }}>{d}</b>
+              <small style={{ fontSize: FS["2xs"], color: "rgba(255,255,255,.65)", whiteSpace: "nowrap" }}>{p === "dure" ? "Dure" : p === "legere" ? "Légère" : "Repos"}</small>
             </span>
           );
         })}
@@ -305,13 +306,13 @@ export function PlateauIllus({ months }: { months: number | null }) {
   return (
     <svg viewBox="0 0 300 120" width="100%" aria-hidden style={{ display: "block", maxWidth: 320, margin: "0 auto", overflow: "visible" }}>
       <line x1="18" y1="108" x2="282" y2="108" stroke="rgba(255,255,255,.18)" />
-      <path d={d} fill="none" stroke="#ff8a4c" strokeWidth="3.5" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `vcDraw 1.2s ${EASE} .2s forwards` }} />
+      <path d={d} fill="none" stroke={CLR.accentLight} strokeWidth="3.5" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: `vcDraw 1.2s ${EASE} .2s forwards` }} />
       {flat > 0 && <>
         <rect x={x0} y="30" width={282 - x0} height="20" rx="6" fill="rgba(255,255,255,.08)" />
         <text x={(x0 + 282) / 2} y="25" textAnchor="middle" fill="rgba(255,255,255,.7)" style={{ fontFamily: "ui-monospace,monospace", fontSize: 10 }}>Plateau</text>
       </>}
       <circle cx="282" cy={flat ? 40 : 20} r="6" fill="#fff" />
-      <text x="282" y={flat ? 64 : 44} textAnchor="end" fill="#fff" style={{ fontFamily: "ui-monospace,monospace", fontSize: 10, fontWeight: 700 }}>Aujourd&apos;hui</text>
+      <text x="282" y={flat ? 64 : 44} textAnchor="end" fill="#fff" style={{ fontFamily: "ui-monospace,monospace", fontSize: 10, fontWeight: FW.bold }}>Aujourd&apos;hui</text>
     </svg>
   );
 }
@@ -359,17 +360,17 @@ export function QuestionScreen({ photo, onBack, progress, title, sub, options = 
         <div style={{ flex: 1, minHeight: 24, display: "flex", flexDirection: "column", justifyContent: live ? "center" : "flex-end", textShadow: "0 2px 18px rgba(0,0,0,.5)" }}>
           {live ? (
             <div key={reaction} role="status" style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "0 8px" }}>
-              {reactionNode ?? <span className="vc-rise" style={{ maxWidth: 440, textAlign: "center", fontFamily: DISPLAY, fontSize: 23, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.3, textWrap: "balance" }}>{sent(reaction)}</span>}
+              {reactionNode ?? <span className="vc-rise" style={{ maxWidth: 440, textAlign: "center", fontFamily: DISPLAY, fontSize: FS["4xl"], fontWeight: FW.heavy, letterSpacing: LS.tight, lineHeight: 1.3, textWrap: "balance" }}>{sent(reaction)}</span>}
             </div>
           ) : (
             <>
-              <h2 key={title} className="vc-rise" style={{ margin: 0, fontFamily: DISPLAY, fontSize: 30, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.03em", textWrap: "balance" }}>{title}</h2>
-              {sub && <div className="vc-rise" style={{ fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.75)", marginTop: 6, animationDelay: ".1s" }}>{sent(sub)}</div>}
+              <h2 key={title} className="vc-rise" style={{ margin: 0, fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, lineHeight: 1.1, letterSpacing: LS.tighter, textWrap: "balance" }}>{title}</h2>
+              {sub && <div className="vc-rise" style={{ fontSize: FS.lg, lineHeight: 1.4, color: "rgba(255,255,255,.75)", marginTop: 6, animationDelay: ".1s" }}>{sent(sub)}</div>}
               {extra}
             </>
           )}
         </div>
-        {live && <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.6)", marginTop: 14 }}>{title}</div>}
+        {live && <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.6)", marginTop: 14 }}>{title}</div>}
         <div style={{ flexShrink: 0, paddingTop: live ? 8 : 16 }}>
           {body ? body : chips ? (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -391,19 +392,19 @@ export function QuestionScreen({ photo, onBack, progress, title, sub, options = 
 function DarkOption({ children, onClick, on, icon, hint }: { children: React.ReactNode; onClick: () => void; on?: boolean; icon?: string; hint?: string }) {
   return (
     <button type="button" onClick={onClick} className="vc-press" aria-pressed={on}
-      style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "14px 16px", borderRadius: 16, cursor: "pointer", color: "#fff", fontFamily: "inherit", fontSize: 16, fontWeight: 800,
-        background: on ? "rgba(240,74,8,.22)" : "rgba(255,255,255,.06)", border: on ? "2px solid #ffb08a" : "1.5px solid rgba(255,255,255,.12)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
-      {icon && <span aria-hidden style={{ fontSize: 22, width: 28, textAlign: "center" }}>{icon}</span>}
-      <span style={{ flex: 1 }}>{children}{hint && <small style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: "rgba(255,255,255,.6)", marginTop: 2 }}>{hint}</small>}</span>
-      {on && <span aria-hidden style={{ fontSize: 16, color: "#ffb08a" }}>✓</span>}
+      style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "14px 16px", borderRadius: RADIUS.block, cursor: "pointer", color: "#fff", fontFamily: "inherit", fontSize: FS.xl, fontWeight: FW.heavy,
+        background: on ? alpha(CLR.accentStrong, 0.22) : "rgba(255,255,255,.06)", border: on ? `2px solid ${CLR.accentPale}` : "1.5px solid rgba(255,255,255,.12)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
+      {icon && <span aria-hidden style={{ fontSize: FS["4xl"], width: 28, textAlign: "center" }}>{icon}</span>}
+      <span style={{ flex: 1 }}>{children}{hint && <small style={{ display: "block", fontSize: FS.base, fontWeight: FW.semibold, color: "rgba(255,255,255,.6)", marginTop: 2 }}>{hint}</small>}</span>
+      {on && <span aria-hidden style={{ fontSize: FS.xl, color: CLR.accentPale }}>✓</span>}
     </button>
   );
 }
 function DarkChip({ children, on, noCheck, onClick }: { children: React.ReactNode; on?: boolean; noCheck?: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} className="vc-press"
-      style={{ padding: "11px 15px", borderRadius: 999, cursor: "pointer", fontWeight: 700, fontSize: 14.5, fontFamily: "inherit", color: "#fff",
-        background: on ? "rgba(240,74,8,.32)" : "rgba(255,255,255,.06)", border: on ? "2px solid #ffb08a" : "1.5px solid rgba(255,255,255,.12)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
+      style={{ padding: "11px 15px", borderRadius: RADIUS.pill, cursor: "pointer", fontWeight: FW.bold, fontSize: FS.lg, fontFamily: "inherit", color: "#fff",
+        background: on ? alpha(CLR.accentStrong, 0.32) : "rgba(255,255,255,.06)", border: on ? `2px solid ${CLR.accentPale}` : "1.5px solid rgba(255,255,255,.12)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
       {on && !noCheck && <span aria-hidden>✓ </span>}{children}
     </button>
   );
@@ -425,19 +426,19 @@ export function MemberCard({ name, sport, typing }: { name: string; sport?: stri
   useEffect(() => { setNo(memberNumber()); }, []);
   const [date] = useState(() => new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }).toUpperCase());
   return (
-    <div className="vc-pop" style={{ position: "relative", width: 296, maxWidth: "100%", aspectRatio: "1.586", borderRadius: 22, padding: "18px 20px", overflow: "hidden", color: "#fff", boxSizing: "border-box",
-      background: "radial-gradient(120% 140% at 0% 0%,#2a2f34 0%,#111417 55%,#0a0c0e 100%)", boxShadow: "0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.12)",
+    <div className="vc-pop" style={{ position: "relative", width: 296, maxWidth: "100%", aspectRatio: "1.586", borderRadius: RADIUS.card, padding: "18px 20px", overflow: "hidden", color: "#fff", boxSizing: "border-box",
+      background: `radial-gradient(120% 140% at 0% 0%,${CLR.slate} 0%,${CLR.ink} 55%,${CLR.night} 100%)`, boxShadow: "0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.12)",
       display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: ".2em", textTransform: "uppercase" }}>ThePerfClub</span>
-        <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", padding: "3px 8px", borderRadius: 7, background: "rgba(255,255,255,.12)" }}>Membre</span>
+        <span style={{ fontFamily: MONO, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: ".2em", textTransform: "uppercase" }}>ThePerfClub</span>
+        <span style={{ fontFamily: MONO, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", padding: "3px 8px", borderRadius: RADIUS.chip, background: "rgba(255,255,255,.12)" }}>Membre</span>
       </div>
       <div>
-        <div style={{ fontFamily: DISPLAY, fontSize: 26, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1, minHeight: 26 }}>
+        <div style={{ fontFamily: DISPLAY, fontSize: FS["5xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1, minHeight: 26 }}>
           {name.trim() || <span style={{ color: "rgba(255,255,255,.3)" }}>Ton prénom</span>}
-          {typing && <span aria-hidden style={{ display: "inline-block", width: 2, height: 22, background: "#ff8a55", marginLeft: 3, verticalAlign: -3, animation: "vcCaret 1s steps(1) infinite" }} />}
+          {typing && <span aria-hidden style={{ display: "inline-block", width: 2, height: 22, background: CLR.accentLight, marginLeft: 3, verticalAlign: -3, animation: "vcCaret 1s steps(1) infinite" }} />}
         </div>
-        <div style={{ fontFamily: MONO, fontSize: 10.5, color: "rgba(255,255,255,.62)", marginTop: 6, letterSpacing: ".04em" }}>
+        <div style={{ fontFamily: MONO, fontSize: FS.xs, color: "rgba(255,255,255,.62)", marginTop: 6, letterSpacing: LS.wide }}>
           {no ? <>N° <b style={{ color: "#fff" }}>{no.toLocaleString("fr-FR")}</b> · </> : null}{sport ? `${sport.toUpperCase()} · ` : ""}{date}
         </div>
       </div>
@@ -460,13 +461,13 @@ type TagAt = React.CSSProperties;
 const TAG_POS: TagAt[] = [{ top: 0, left: "4%" }, { top: 20, right: "4%" }, { bottom: 0, left: "50%", transform: "translateX(-50%)" }];
 const TRAME: { ring: RingState; title: React.ReactNode; tags: TrameTag[]; then?: { ring: RingState; after: number; tags: TrameTag[] } }[] = [
   { ring: { v: 7, lo: 2, hi: 4 },
-    title: <>Ton programme te fait forcer <em style={{ fontStyle: "normal", color: "#ffb08a" }}>les jours où tu devrais lever le pied.</em></>,
+    title: <>Ton programme te fait forcer <em style={{ fontStyle: "normal", color: CLR.accentPale }}>les jours où tu devrais lever le pied.</em></>,
     tags: [{ e: "😴", l: "Nuit courte", at: TAG_POS[0], delay: 0.35 }, { e: "💼", l: "Journée chargée", at: TAG_POS[1], delay: 0.55 }, { e: "🦵", l: "Courbatures", at: TAG_POS[2], delay: 0.75 }] },
   { ring: { v: 4, lo: 7, hi: 9 },
     title: <>Et il te retient <em style={{ fontStyle: "normal", color: "#9fd0e0" }}>les jours où tu pourrais pousser plus.</em></>,
     tags: [{ e: "🌙", l: "Grosse nuit", at: TAG_POS[0], delay: 0.35 }, { e: "🧘", l: "Stretching", at: TAG_POS[1], delay: 0.55 }, { e: "🔥", l: "Motivation", at: TAG_POS[2], delay: 0.75 }] },
   { ring: { v: 7, lo: 3, hi: 5 },
-    title: <>Parfois, l&apos;échauffement <em style={{ fontStyle: "normal", color: "#ffb08a" }}>donne le ton de la séance.</em></>,
+    title: <>Parfois, l&apos;échauffement <em style={{ fontStyle: "normal", color: CLR.accentPale }}>donne le ton de la séance.</em></>,
     tags: [{ e: "😮‍💨", l: "Arrivé fatigué", at: TAG_POS[0], delay: 0.3 }],
     then: { ring: { v: 7, lo: 6, hi: 8 }, after: 1500, tags: [{ e: "✓", l: "Une fois chaud", hot: true, at: TAG_POS[1], delay: 0 }] } },
 ];
@@ -474,13 +475,13 @@ const TRAME: { ring: RingState; title: React.ReactNode; tags: TrameTag[]; then?:
    « Espace coach » = ?role=coach). Douleur du coach : l'impuissance, l'info qui arrive trop tard. */
 const TRAME_COACH: typeof TRAME = [
   { ring: { v: 7, lo: 2, hi: 4 },
-    title: <>Le programme de Léa la fait forcer <em style={{ fontStyle: "normal", color: "#ffb08a" }}>le jour où elle devrait lever le pied.</em></>,
+    title: <>Le programme de Léa la fait forcer <em style={{ fontStyle: "normal", color: CLR.accentPale }}>le jour où elle devrait lever le pied.</em></>,
     tags: [{ e: "😴", l: "Nuit courte", at: TAG_POS[0], delay: 0.35 }, { e: "📚", l: "Partiels", at: TAG_POS[1], delay: 0.55 }, { e: "🤐", l: "Elle ne dit rien", at: TAG_POS[2], delay: 0.75 }] },
   { ring: { v: 4, lo: 7, hi: 9 },
     title: <>Et retient Hugo <em style={{ fontStyle: "normal", color: "#9fd0e0" }}>le jour où il pourrait pousser plus.</em></>,
     tags: [{ e: "🌙", l: "Grosse nuit", at: TAG_POS[0], delay: 0.35 }, { e: "🔥", l: "Motivé", at: TAG_POS[1], delay: 0.55 }] },
   { ring: { v: 8, lo: 3, hi: 5 },
-    title: <>Et la fatigue de Thomas, <em style={{ fontStyle: "normal", color: "#ffb08a" }}>tu l&apos;apprends le jour de la blessure.</em></>,
+    title: <>Et la fatigue de Thomas, <em style={{ fontStyle: "normal", color: CLR.accentPale }}>tu l&apos;apprends le jour de la blessure.</em></>,
     tags: [{ e: "🦵", l: "Courbatures depuis lundi", at: TAG_POS[0], delay: 0.3 }, { e: "🤐", l: "Rien dit", at: TAG_POS[1], delay: 0.6 }] },
 ];
 /* Écran du compte : part d'un jour à lever le pied, puis l'anneau glisse dans la zone. */
@@ -492,7 +493,7 @@ const ACCT_FROM: RingState = { v: 7, lo: 2, hi: 4 }, ACCT_TO: RingState = { v: 3
 const TRAME_SESSION = { name: "Force · Séance A", lines: ["Squat 4x6 @ 75%", "Développé couché 4x8 @ 70%", "Rowing barre 4x10 @ 70%"] };
 const TRAME_PCT = -10;
 const kgOf = (l: string) => { const m = l.match(/(\d+(?:[.,]\d+)?)\s*kg/i); return m ? parseFloat(m[1].replace(",", ".")) : null; };
-const ringGlowFor = (s: RingState) => (Math.round(s.v) > s.hi ? "#d44000" : Math.round(s.v) < s.lo ? "#3f7f9a" : "#2a8045");
+const ringGlowFor = (s: RingState) => (Math.round(s.v) > s.hi ? CLR.accent : Math.round(s.v) < s.lo ? "#3f7f9a" : CLR.successDeep);
 const ringDirFor = (s: RingState) => (Math.round(s.v) > s.hi ? "low" as const : Math.round(s.v) < s.lo ? "high" as const : undefined);
 
 /* Valeur et zone de l'anneau qui glissent vers leur cible (le DecisionRing change d'état sans transition après
@@ -521,8 +522,8 @@ function useRingTween(target: RingState, ms: number, reduced: boolean) {
 function GChip({ children, at, hot, delay = 0, emoji }: { children: React.ReactNode; at: TagAt; hot?: boolean; delay?: number; emoji: string }) {
   return (
     <span style={{ position: "absolute", zIndex: 4, ...at }}>
-      <span className="vc-pop" style={{ display: "flex", alignItems: "center", gap: 7, padding: "8px 12px", borderRadius: 14, fontSize: 13, fontWeight: 700, color: "#fff", whiteSpace: "nowrap",
-        background: hot ? "rgba(42,128,69,.85)" : "rgba(255,255,255,.1)", border: `1px solid ${hot ? "rgba(160,230,180,.5)" : "rgba(255,255,255,.16)"}`,
+      <span className="vc-pop" style={{ display: "flex", alignItems: "center", gap: 7, padding: "8px 12px", borderRadius: RADIUS.block, fontSize: FS.base, fontWeight: FW.bold, color: "#fff", whiteSpace: "nowrap",
+        background: hot ? alpha(CLR.successDeep, 0.85) : "rgba(255,255,255,.1)", border: `1px solid ${hot ? "rgba(160,230,180,.5)" : "rgba(255,255,255,.16)"}`,
         backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", boxShadow: "0 10px 26px rgba(0,0,0,.3)", animationDelay: `${delay}s` }}>
         <span aria-hidden>{emoji}</span>{children}
       </span>
@@ -597,34 +598,34 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
       lines.forEach((el, n) => {
         const k = Number((el as HTMLElement).dataset.exIdx ?? n), d = loadDelta(TS.lines[k] ?? "", adjLines[k] ?? "");
         if (!d) return;
-        ts.push(window.setTimeout(() => flyToken(knob, el, d, d.startsWith("−") ? "#d44000" : "#2f9e44"), n * 380));
+        ts.push(window.setTimeout(() => flyToken(knob, el, d, d.startsWith("−") ? CLR.accent : CLR.success), n * 380));
       });
     }, 1100));
     return () => ts.forEach(clearTimeout);
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [adjusted, reduced, original]);
   const go = (d: number) => setI(x => Math.max(0, Math.min(TRAME.length, x + d)));
-  const btn: React.CSSProperties = { height: 52, borderRadius: 16, border: 0, fontSize: 15, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, cursor: busy ? "default" : "pointer", fontFamily: "inherit", width: "100%", opacity: busy ? 0.7 : 1 };
+  const btn: React.CSSProperties = { height: 52, borderRadius: RADIUS.block, border: 0, fontSize: FS.lg, fontWeight: FW.heavy, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, cursor: busy ? "default" : "pointer", fontFamily: "inherit", width: "100%", opacity: busy ? 0.7 : 1 };
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 10, background: DARK_CARD_BG /* même fond que /today */, color: "#fff", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <style dangerouslySetInnerHTML={{ __html: VECU_CSS }} />
       <div style={{ position: "relative", zIndex: 6, display: "flex", justifyContent: "flex-end", padding: "calc(14px + env(safe-area-inset-top, 0px)) 20px 0", maxWidth: 560, width: "100%", margin: "0 auto", boxSizing: "border-box", minHeight: 44 }}>
         {/* La plupart sont des sportifs (17/11, Gildas) : le compte part en sportif, le coach passe par ce lien. */}
         <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-          <Link href="/login" style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.6)", textDecoration: "none", padding: "6px 2px" }}>Connexion</Link>
-          {!lockRole && <button type="button" onClick={() => { if (!busy) onPick(coach ? "athlete" : "coach"); }} style={{ border: "1px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.06)", color: "#fff", fontSize: 13, fontWeight: 800, padding: "7px 12px", borderRadius: 999, cursor: "pointer", fontFamily: "inherit" }}>{coach ? "Espace sportif" : "Espace coach"}</button>}
+          <Link href="/login" style={{ fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.6)", textDecoration: "none", padding: "6px 2px" }}>Connexion</Link>
+          {!lockRole && <button type="button" onClick={() => { if (!busy) onPick(coach ? "athlete" : "coach"); }} style={{ border: "1px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.06)", color: "#fff", fontSize: FS.base, fontWeight: FW.heavy, padding: "7px 12px", borderRadius: RADIUS.pill, cursor: "pointer", fontFamily: "inherit" }}>{coach ? "Espace sportif" : "Espace coach"}</button>}
         </div>
       </div>
       {kicker && (
         <div style={{ position: "relative", zIndex: 4, display: "flex", justifyContent: "center", marginTop: 10, padding: "0 24px", pointerEvents: "none" }}>
-          <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.78)", padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)" }}>{kicker}</span>
+          <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.78)", padding: "6px 12px", borderRadius: RADIUS.pill, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)" }}>{kicker}</span>
         </div>
       )}
       {/* Hauteur fixe (3 lignes) : l'anneau ne bouge pas quand le titre passe de 3 à 2 lignes (17/11, Gildas). */}
       <div style={{ position: "relative", zIndex: 4, height: 96, marginTop: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-        <h1 key={`t${i}`} className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, margin: 0, padding: "0 24px", maxWidth: 460, boxSizing: "border-box", textAlign: "center", textWrap: "balance" }}>
-          {acct ? (coach ? <>Chaque séance, réglée <em style={{ fontStyle: "normal", color: "#ffb08a" }}>sur la forme de tes sportifs.</em></>
-            : <>Chaque séance dans ta zone.<br /><em style={{ fontStyle: "normal", color: "#ffb08a" }}>Même les mauvais jours.</em></>) : sc.title}
+        <h1 key={`t${i}`} className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.1, margin: 0, padding: "0 24px", maxWidth: 460, boxSizing: "border-box", textAlign: "center", textWrap: "balance" }}>
+          {acct ? (coach ? <>Chaque séance, réglée <em style={{ fontStyle: "normal", color: CLR.accentPale }}>sur la forme de tes sportifs.</em></>
+            : <>Chaque séance dans ta zone.<br /><em style={{ fontStyle: "normal", color: CLR.accentPale }}>Même les mauvais jours.</em></>) : sc.title}
         </h1>
       </div>
       {/* Anneau centré dans la place libre entre le titre et le bas d'écran réservé (carte + invite), toujours le même
@@ -659,7 +660,7 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
         {/* Voile opaque (18/11, Gildas : l'essaim ne doit jamais passer sur la séance) : la carte reste pleine, assombrie
             en retrait, et son bas se fond dans la couleur du fond au lieu de devenir transparent. */}
         <div aria-hidden style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", transition: `background .5s ${EASE}`,
-          background: `linear-gradient(180deg, rgba(7,10,13,${acct ? 0 : 0.5}) 0%, rgba(7,10,13,${acct ? 0 : 0.5}) ${acct ? 82 : 42}%, #070a0d 100%)` }} />
+          background: `linear-gradient(180deg, rgba(7,10,13,${acct ? 0 : 0.5}) 0%, rgba(7,10,13,${acct ? 0 : 0.5}) ${acct ? 82 : 42}%, ${CLR.night} 100%)` }} />
         <TodaySessionCard hideGauge hideShare statusLabel="Séance prévue" authorName="Toi" onEdit={() => {}}
           session={{ id: "vc-trame", user_id: "", date: "", name: TS.name, notes: adjusted ? adjLines.join("\n") : original, target_difficulty: adjusted ? applyAutoregDifficulty(7, TRAME_PCT) : 7, duration: null, rpe: null, done: false, created_at: "" } as unknown as Session}
           flashOriginal={adjusted ? original : null} />
@@ -669,7 +670,7 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
              boutons du compte. Toute la surface reste touchable. */
           <div key={`h${i}`} className="vc-rise" style={{ padding: "0 20px calc(22px + env(safe-area-inset-bottom, 0px))", maxWidth: 560, width: "100%", margin: "0 auto", boxSizing: "border-box", animationDelay: reduced ? undefined : ".6s" }}>
             <button type="button" className="vc-press" onClick={() => go(1)}
-              style={{ pointerEvents: "auto", display: "block", width: "100%", height: 52, borderRadius: 999, border: "1.5px solid rgba(255,255,255,.22)", background: "rgba(255,255,255,.1)", color: "#fff", fontSize: 16, fontWeight: 800, fontFamily: "inherit", cursor: "pointer", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
+              style={{ pointerEvents: "auto", display: "block", width: "100%", height: 52, borderRadius: RADIUS.pill, border: "1.5px solid rgba(255,255,255,.22)", background: "rgba(255,255,255,.1)", color: "#fff", fontSize: FS.xl, fontWeight: FW.heavy, fontFamily: "inherit", cursor: "pointer", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
               Continuer
             </button>
           </div>
@@ -678,12 +679,12 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
         <div style={{ display: "grid", gap: 8, padding: "0 20px", maxWidth: 560, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
           {phase >= 2 && (
             <>
-              {error && <div style={{ fontSize: 13, color: "#ffb3a7", textAlign: "center" }}>{error}</div>}
+              {error && <div style={{ fontSize: FS.base, color: CLR.dangerPale, textAlign: "center" }}>{error}</div>}
               <>
-                  <button type="button" className="vc-press vc-rise" onClick={() => { if (!busy) onGoogle(); }} style={{ ...btn, background: "#fff", color: "#111" }}><GoogleG />Continuer avec Google</button>
+                  <button type="button" className="vc-press vc-rise" onClick={() => { if (!busy) onGoogle(); }} style={{ ...btn, background: "#fff", color: CLR.ink }}><GoogleG />Continuer avec Google</button>
                   {onApple && <button type="button" className="vc-press vc-rise" onClick={() => { if (!busy) onApple(); }} style={{ ...btn, background: "#000", color: "#fff" }}><AppleA />Continuer avec Apple</button>}
-                  <button type="button" onClick={onEmail} style={{ border: 0, background: "none", color: "rgba(255,255,255,.8)", fontSize: 14, fontWeight: 700, padding: 8, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 4, textDecorationColor: "rgba(255,255,255,.35)", fontFamily: "inherit" }}>Continuer avec mon email</button>
-                  <div style={{ textAlign: "center", fontSize: 11, color: "rgba(255,255,255,.42)", lineHeight: 1.4 }}>
+                  <button type="button" onClick={onEmail} style={{ border: 0, background: "none", color: "rgba(255,255,255,.8)", fontSize: FS.md, fontWeight: FW.bold, padding: 8, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 4, textDecorationColor: "rgba(255,255,255,.35)", fontFamily: "inherit" }}>Continuer avec mon email</button>
+                  <div style={{ textAlign: "center", fontSize: FS.xs, color: "rgba(255,255,255,.42)", lineHeight: 1.4 }}>
                     En continuant, tu acceptes les <a href="https://www.theperfclub.com/conditions-generales/" target="_blank" rel="noreferrer" style={{ color: "inherit" }}>conditions</a> et la <a href="https://www.theperfclub.com/politique-de-confidentialite/" target="_blank" rel="noreferrer" style={{ color: "inherit" }}>politique de confidentialité</a>.
                   </div>
               </>
@@ -710,7 +711,7 @@ export function VecuAccount({ name, email, setName, setEmail, onSubmit, onBack, 
   name: string; email: string; setName: (v: string) => void; setEmail: (v: string) => void;
   onSubmit: () => void; onBack?: () => void; saving: boolean; error: string | null; valid: boolean; sub?: string;
 }) {
-  const field: React.CSSProperties = { fontSize: 16, height: 50, borderRadius: 12, border: "1.5px solid rgba(255,255,255,.16)", padding: "0 13px", background: "rgba(255,255,255,.07)", color: "#fff", width: "100%", boxSizing: "border-box", fontFamily: "inherit", outline: "none" };
+  const field: React.CSSProperties = { fontSize: FS.xl, height: 50, borderRadius: RADIUS.control, border: "1.5px solid rgba(255,255,255,.16)", padding: "0 13px", background: "rgba(255,255,255,.07)", color: "#fff", width: "100%", boxSizing: "border-box", fontFamily: "inherit", outline: "none" };
   const emailRef = useRef<HTMLInputElement>(null);
   /* 20/11 : le bouton grisé dit pourquoi (email à vérifier une fois quitté, prénom manquant). */
   const [emailLeft, setEmailLeft] = useState(false);
@@ -722,27 +723,27 @@ export function VecuAccount({ name, email, setName, setEmail, onSubmit, onBack, 
         <Sheet title="Bienvenue au club" sub={sub} subInline>
           <form noValidate onSubmit={e => { e.preventDefault(); if (valid && !saving) onSubmit(); }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 10, marginTop: 14 }}>
-              <label style={{ display: "grid", gap: 5, fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,.65)" }}>Prénom
+              <label style={{ display: "grid", gap: 5, fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,.65)" }}>Prénom
                 <input className="vc-in" value={name} onChange={e => setName(e.target.value)} placeholder="Théo" autoComplete="given-name" autoCapitalize="words" maxLength={40} enterKeyHint="next"
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); emailRef.current?.focus(); } }}
                   style={{ ...field, borderColor: name.trim().length > 1 ? "#2fbf71" : "rgba(255,255,255,.16)" }} />
               </label>
-              <label style={{ display: "grid", gap: 5, fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,.65)" }}>Email
+              <label style={{ display: "grid", gap: 5, fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,.65)" }}>Email
                 <input ref={emailRef} className="vc-in" onBlur={() => setEmailLeft(true)} type="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="theo@mail.com" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={254} enterKeyHint="go"
                   style={{ ...field, borderColor: valid ? "#2fbf71" : "rgba(255,255,255,.16)" }} />
               </label>
             </div>
-            {hint && !error && <div role="status" style={{ fontSize: 13, color: "rgba(255,255,255,.75)", marginTop: 10 }}>{hint}</div>}
+            {hint && !error && <div role="status" style={{ fontSize: FS.base, color: "rgba(255,255,255,.75)", marginTop: 10 }}>{hint}</div>}
             {error && (
-              <div style={{ fontSize: 13, color: "#ffb3a7", marginTop: 10 }}>
+              <div style={{ fontSize: FS.base, color: CLR.dangerPale, marginTop: 10 }}>
                 {error}{" "}
-                {/déjà|already|registered/i.test(error) && <Link href="/login" style={{ color: "#fff", fontWeight: 700, textDecoration: "underline" }}>Me connecter</Link>}
+                {/déjà|already|registered/i.test(error) && <Link href="/login" style={{ color: "#fff", fontWeight: FW.bold, textDecoration: "underline" }}>Me connecter</Link>}
               </div>
             )}
             <div style={{ marginTop: 12 }}>
               <button type="submit" disabled={!valid || saving} className="vc-press"
-                style={{ display: "block", width: "100%", padding: 16, borderRadius: 999, border: 0, fontWeight: 800, fontSize: 16, fontFamily: "inherit", cursor: !valid || saving ? "default" : "pointer",
-                  background: !valid || saving ? "rgba(255,255,255,.12)" : "linear-gradient(180deg,#f04a08,#d44000)", color: !valid || saving ? "rgba(255,255,255,.4)" : "#fff" }}>
+                style={{ display: "block", width: "100%", padding: 16, borderRadius: RADIUS.pill, border: 0, fontWeight: FW.heavy, fontSize: FS.xl, fontFamily: "inherit", cursor: !valid || saving ? "default" : "pointer",
+                  background: !valid || saving ? "rgba(255,255,255,.12)" : GRAD.cta, color: !valid || saving ? "rgba(255,255,255,.4)" : "#fff" }}>
                 {saving ? "Création…" : "Entrer au club"}
               </button>
             </div>
@@ -766,11 +767,11 @@ export type FactInput = { freq: number; stagMonths: number | null; habits: VecuH
 export function Proof({ left }: { left?: boolean } = {}) {
   const faces = INTERVIEWS.filter(x => x.personas.includes("athlete")).slice(0, 3);
   return (
-    <div className="vc-rise" style={{ display: "flex", alignItems: "center", justifyContent: left ? "flex-start" : "center", gap: 10, marginTop: 14, fontSize: 13, color: "rgba(255,255,255,.75)", lineHeight: 1.35, animationDelay: ".3s" }}>
+    <div className="vc-rise" style={{ display: "flex", alignItems: "center", justifyContent: left ? "flex-start" : "center", gap: 10, marginTop: 14, fontSize: FS.base, color: "rgba(255,255,255,.75)", lineHeight: 1.35, animationDelay: ".3s" }}>
       <span style={{ display: "flex" }}>
-        {faces.map((x, i) => <img key={x.slug} src={`/testimonials/${x.slug}.jpg`} alt="" style={{ width: 30, height: 30, borderRadius: "50%", objectFit: "cover", border: "2px solid #0e1114", marginLeft: i ? -8 : 0, position: "relative", zIndex: 9 - i }} />)}
+        {faces.map((x, i) => <img key={x.slug} src={`/testimonials/${x.slug}.jpg`} alt="" style={{ width: 30, height: 30, borderRadius: "50%", objectFit: "cover", border: `2px solid ${CLR.night}`, marginLeft: i ? -8 : 0, position: "relative", zIndex: 9 - i }} />)}
       </span>
-      <span><b style={{ color: "#ffc83d" }}>★ 5,0</b> sur l&apos;App Store<br /><small style={{ fontSize: 11.5, color: "rgba(255,255,255,.5)" }}>Plus de 5 000 points forme déjà faits</small></span>
+      <span><b style={{ color: "#ffc83d" }}>★ 5,0</b> sur l&apos;App Store<br /><small style={{ fontSize: FS.sm, color: "rgba(255,255,255,.5)" }}>Plus de 5 000 points forme déjà faits</small></span>
     </div>
   );
 }
@@ -785,9 +786,9 @@ export function ProofScreen({ onNext, progress }: { onNext: () => void; progress
       <button type="button" onClick={onNext} aria-label="Continuer"
         style={{ border: 0, background: "none", color: "#fff", fontFamily: "inherit", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", width: "100%" }}>
         {/* Pas de visages (20/11) : les miniatures d'interviews ne rendent pas en grand. */}
-        <span className="vc-rise" style={{ fontSize: 34, letterSpacing: 4, color: "#ffc83d", animationDelay: ".15s" }} aria-hidden>★★★★★</span>
-        <span className="vc-rise" style={{ marginTop: 8, fontFamily: DISPLAY, fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em", animationDelay: ".25s" }}>5,0 sur l&apos;App Store</span>
-        <span className="vc-rise" style={{ marginTop: 8, fontSize: 16, color: "rgba(255,255,255,.65)", animationDelay: ".4s" }}>Plus de 5 000 points forme déjà faits</span>
+        <span className="vc-rise" style={{ fontSize: FS["7xl"], letterSpacing: 4, color: "#ffc83d", animationDelay: ".15s" }} aria-hidden>★★★★★</span>
+        <span className="vc-rise" style={{ marginTop: 8, fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, animationDelay: ".25s" }}>5,0 sur l&apos;App Store</span>
+        <span className="vc-rise" style={{ marginTop: 8, fontSize: FS.xl, color: "rgba(255,255,255,.65)", animationDelay: ".4s" }}>Plus de 5 000 points forme déjà faits</span>
       </button>
     </VecuFrame>
   );
@@ -797,15 +798,15 @@ function Experts({ role = "athlete" }: { role?: "athlete" | "coach" }) {
   const xs = INTERVIEWS.filter(x => x.personas.includes(role)).slice(0, 6);
   return (
     <div className="vc-rise" style={{ marginTop: 28, animationDelay: "1.2s", width: "100vw", position: "relative", left: "50%", marginLeft: "-50vw" }}>
-      <div style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "rgba(255,255,255,.5)", marginBottom: 10 }}>Les experts en parlent</div>
+      <div style={{ fontFamily: MONO, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", color: "rgba(255,255,255,.5)", marginBottom: 10 }}>Les experts en parlent</div>
       <div aria-hidden style={{ overflow: "hidden", maskImage: "linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)", WebkitMaskImage: "linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)" }}>
         <div style={{ display: "flex", gap: 10, width: "max-content", animation: "vcMarquee 18s linear infinite" }}>
           {[...xs, ...xs].map((v, i) => (
-            <div key={i} style={{ width: 230, flexShrink: 0, textAlign: "left", background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 14, overflow: "hidden" }}>
+            <div key={i} style={{ width: 230, flexShrink: 0, textAlign: "left", background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block, overflow: "hidden" }}>
               <img src={`/testimonials/${v.slug}.jpg`} alt="" style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />
               <div style={{ padding: "9px 11px 11px" }}>
-                <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 700, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.name}</div>
-                <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.55)", marginTop: 2, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.role}</div>
+                <div style={{ fontFamily: MONO, fontSize: FS.base, fontWeight: FW.bold, color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.name}</div>
+                <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.55)", marginTop: 2, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.role}</div>
               </div>
             </div>
           ))}
@@ -832,25 +833,25 @@ function CountUp({ to }: { to: number }) {
    écran que le bilan de l'app et la section bilan de la landing (photo du thème, grand chiffre, phrase, encadré),
    choisies selon SES réponses. Chiffres d'un sportif ThePerfClub : toujours marquées « Exemple ». ── */
 type InsightCard = { key: string; photo: string; color: string; kicker: string; big: string; unit?: string; cap: string; box: React.ReactNode };
-const boxRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, color: "rgba(255,255,255,.8)" };
+const boxRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", gap: 8, fontSize: FS.sm, color: "rgba(255,255,255,.8)" };
 function InsBar({ label, value, pct, color }: { label: string; value: string; pct: number; color: string }) {
   return (
     <>
       <div style={boxRow}><span>{label}</span><b style={{ color: "#fff", whiteSpace: "nowrap" }}>{value}</b></div>
-      <div style={{ height: 8, borderRadius: 4, background: "rgba(255,255,255,.12)", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${pct}%`, borderRadius: 4, background: color, transformOrigin: "left", animation: `vcBar .9s ${EASE} .3s both` }} /></div>
+      <div style={{ height: 8, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.12)", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${pct}%`, borderRadius: RADIUS.chip, background: color, transformOrigin: "left", animation: `vcBar .9s ${EASE} .3s both` }} /></div>
     </>
   );
 }
 function InsLever({ emoji, label, pill, pos, w, color }: { emoji: string; label: string; pill: string; pos: boolean; w: number; color: string }) {
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 12.5, fontWeight: 800 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: FS.base, fontWeight: FW.heavy }}>
         <span>{emoji} {label}</span>
-        <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 20, whiteSpace: "nowrap", color: pos ? "#2f9e44" : "rgba(255,255,255,.55)", background: pos ? "rgba(47,158,68,.16)" : "rgba(255,255,255,.1)" }}>{pill}</span>
+        <span style={{ fontFamily: MONO, fontSize: FS["2xs"], fontWeight: FW.bold, padding: "3px 8px", borderRadius: RADIUS.card, whiteSpace: "nowrap", color: pos ? CLR.success : "rgba(255,255,255,.55)", background: pos ? alpha(CLR.success, 0.16) : "rgba(255,255,255,.1)" }}>{pill}</span>
       </div>
-      <div style={{ position: "relative", height: 10, borderRadius: 6, background: "rgba(255,255,255,.1)" }}>
+      <div style={{ position: "relative", height: 10, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.1)" }}>
         <span style={{ position: "absolute", left: "50%", top: -3, bottom: -3, width: 2, background: "rgba(255,255,255,.4)", transform: "translateX(-1px)" }} />
-        <i style={{ position: "absolute", top: 0, height: "100%", borderRadius: 6, [pos ? "left" : "right"]: "50%", width: `${w}%`, background: color }} />
+        <i style={{ position: "absolute", top: 0, height: "100%", borderRadius: RADIUS.chip, [pos ? "left" : "right"]: "50%", width: `${w}%`, background: color }} />
       </div>
     </>
   );
@@ -883,41 +884,41 @@ function insightCardsFor(input: FactInput): InsightCard[] {
   /* Stress : jours stressés sur un mois, dont 2 sur 3 avec une séance plus dure que prévu (1 sur 3 les jours calmes). */
   const stressDays = Math.max(3, Math.round(30 * pStress)), stressHard = Math.max(2, Math.round(stressDays * 0.65));
   const calmDays = 30 - stressDays, calmHard = Math.round(calmDays * 0.3);
-  if (pStress >= 0.35) C.push({ w: pStress, key: "stress", photo: "stress", color: "#ffb08a", kicker: "Ce qui durcit tes séances", big: String(stressHard), unit: `sur ${stressDays}`,
+  if (pStress >= 0.35) C.push({ w: pStress, key: "stress", photo: "stress", color: CLR.accentPale, kicker: "Ce qui durcit tes séances", big: String(stressHard), unit: `sur ${stressDays}`,
     cap: `jours stressés par mois où ta ${ses} sera plus dure que prévu.`,
-    box: <><InsBar label="Jours stressés" value={`${stressHard} sur ${stressDays}`} pct={Math.round(stressHard / stressDays * 100)} color="#ff8a5c" /><InsBar label="Jours calmes" value={`${calmHard} sur ${calmDays}`} pct={Math.round(calmHard / Math.max(1, calmDays) * 100)} color="rgba(255,255,255,.45)" /></> });
+    box: <><InsBar label="Jours stressés" value={`${stressHard} sur ${stressDays}`} pct={Math.round(stressHard / stressDays * 100)} color={CLR.accentLight} /><InsBar label="Jours calmes" value={`${calmHard} sur ${calmDays}`} pct={Math.round(calmHard / Math.max(1, calmDays) * 100)} color="rgba(255,255,255,.45)" /></> });
 
   /* Sommeil : ses nuits courtes sur un mois. */
   const shortNights = Math.max(2, Math.round(30 * pSleep));
-  if (pSleep >= 0.35 || behaviors.includes("late_sleep")) C.push({ w: pSleep + (behaviors.includes("late_sleep") ? 0.4 : 0), key: "sommeil", photo: "sommeil", color: "#b3c6ff", kicker: "Ton sommeil", big: String(shortNights), unit: "nuits courtes",
+  if (pSleep >= 0.35 || behaviors.includes("late_sleep")) C.push({ w: pSleep + (behaviors.includes("late_sleep") ? 0.4 : 0), key: "sommeil", photo: "sommeil", color: CLR.infoLight, kicker: "Ton sommeil", big: String(shortNights), unit: "nuits courtes",
     cap: "par mois. Le lendemain, ta séance est plus dure que prévu 2 fois sur 3.",
     box: <><InsBar label="Après une nuit courte" value="2 fois sur 3" pct={67} color="#38bdf8" /><InsBar label="Après une bonne nuit" value="1 fois sur 4" pct={25} color="rgba(255,255,255,.45)" /></> });
 
   /* Soirée : sa forme habituelle, puis le lendemain. */
   if (behaviors.includes("social_out") || behaviors.includes("alcohol")) C.push({ w: 0.6, key: "soiree", photo: "soiree", color: "#d8b4ff", kicker: "Ce qui te fatigue", big: "−9",
     cap: `de forme le lendemain d'une soirée, sur ta forme habituelle de ${form}.`,
-    box: <DayCurve norm={form} next={form - 9} after={form} color="#a855f7" normLabel="ta forme habituelle" /> });
+    box: <DayCurve norm={form} next={form - 9} after={form} color={CLR.violet} normLabel="ta forme habituelle" /> });
 
   /* Courbatures qui traînent : les jours pour revenir après une grosse séance, selon son rythme. */
   if (pSore >= 0.3 && headlineKind(input) !== "load") C.push({ w: pSore, key: "recup", photo: "recup", color: "#9be8f0", kicker: "Ta récupération", big: pSore >= 0.45 ? "2" : "1", unit: pSore >= 0.45 ? "jours" : "nuit",
     cap: `pour récupérer d'une grosse séance. À ${freq} séances par semaine, ça se planifie.`,
     box: <DayFrise steps={pSore >= 0.45 ? [{ back: false }, { back: true }] : [{ back: true }]} color="#7fd6e0" /> });
 
-  if (behaviors.includes("screen_late")) C.push({ w: 0.45, key: "ecran", photo: "ecran", color: "#9fd0ff", kicker: "Ce qui te coûte", big: "−35", unit: "min",
+  if (behaviors.includes("screen_late")) C.push({ w: 0.45, key: "ecran", photo: "ecran", color: CLR.infoLight, kicker: "Ce qui te coûte", big: "−35", unit: "min",
     cap: "de sommeil les soirs d'écran tard.",
-    box: <><InsBar label="Soirs sans écran" value="7 h 25" pct={74} color="#9fd0ff" /><InsBar label="Soirs d'écran tard" value="6 h 50" pct={60} color="rgba(255,255,255,.45)" /></> });
+    box: <><InsBar label="Soirs sans écran" value="7 h 25" pct={74} color={CLR.infoLight} /><InsBar label="Soirs d'écran tard" value="6 h 50" pct={60} color="rgba(255,255,255,.45)" /></> });
 
   /* Une carte par comportement coché (ses mots d'abord) : écart de forme sur sa forme habituelle. */
   const formBox = (label: string, delta: number, color: string) => <><InsBar label="Ta forme habituelle" value={String(form)} pct={form} color="rgba(255,255,255,.45)" /><InsBar label={label} value={String(form - delta)} pct={form - delta} color={color} /></>;
-  if (behaviors.includes("travel")) C.push({ w: 0.7, key: "voyage", photo: "voyage", color: "#d2d2d7", kicker: "Ce qui te décale", big: "−6",
-    cap: "de forme les 2 jours qui suivent un voyage.", box: formBox("Après un voyage", 6, "#d2d2d7") });
-  if (behaviors.includes("heavy_meal")) C.push({ w: 0.65, key: "repas", photo: "repas", color: "#9fd0ff", kicker: "Ce qui te pèse", big: "−4",
+  if (behaviors.includes("travel")) C.push({ w: 0.7, key: "voyage", photo: "voyage", color: CLR.lineStrong, kicker: "Ce qui te décale", big: "−6",
+    cap: "de forme les 2 jours qui suivent un voyage.", box: formBox("Après un voyage", 6, CLR.lineStrong) });
+  if (behaviors.includes("heavy_meal")) C.push({ w: 0.65, key: "repas", photo: "repas", color: CLR.infoLight, kicker: "Ce qui te pèse", big: "−4",
     cap: "de forme le lendemain d'un repas lourd.", box: formBox("Lendemain d'un repas lourd", 4, "#38bdf8") });
-  if (behaviors.includes("caffeine_late")) C.push({ w: 0.6, key: "cafeine", photo: "cafeine", color: "#9fd0ff", kicker: "Ce qui te coûte", big: "−20", unit: "min",
+  if (behaviors.includes("caffeine_late")) C.push({ w: 0.6, key: "cafeine", photo: "cafeine", color: CLR.infoLight, kicker: "Ce qui te coûte", big: "−20", unit: "min",
     cap: "de sommeil les soirs de caféine tardive.",
-    box: <><InsBar label="Soirs sans caféine" value="7 h 30" pct={75} color="#9fd0ff" /><InsBar label="Soirs de caféine tard" value="7 h 10" pct={66} color="rgba(255,255,255,.45)" /></> });
-  if (behaviors.includes("tobacco")) C.push({ w: 0.55, key: "tabac", photo: "tabac", color: "#d2d2d7", kicker: "Ce qui te coûte", big: "−5",
-    cap: "de forme les semaines où tu fumes plus.", box: formBox("Semaines où tu fumes plus", 5, "#d2d2d7") });
+    box: <><InsBar label="Soirs sans caféine" value="7 h 30" pct={75} color={CLR.infoLight} /><InsBar label="Soirs de caféine tard" value="7 h 10" pct={66} color="rgba(255,255,255,.45)" /></> });
+  if (behaviors.includes("tobacco")) C.push({ w: 0.55, key: "tabac", photo: "tabac", color: CLR.lineStrong, kicker: "Ce qui te coûte", big: "−5",
+    cap: "de forme les semaines où tu fumes plus.", box: formBox("Semaines où tu fumes plus", 5, CLR.lineStrong) });
 
   /* Son levier, selon ce qui pèse le plus chez lui. */
   const lever = pStress >= pSleep && pStress >= pSore ? { photo: "meditation", emoji: "🧘‍♂️", label: "Méditation", gain: 18, other: ["📖", "Lecture", 9] as const }
@@ -938,25 +939,25 @@ function insightCardsFor(input: FactInput): InsightCard[] {
   const out: InsightCard[] = C.slice(0, 4);
   out.push({ key: "leviers", photo: lever.photo, color: "#9ff0ad", kicker: "Tes leviers", big: `+${lever.gain}`, unit: "min",
     cap: `de sommeil les soirs de ${lever.label.toLowerCase()}.`,
-    box: <><InsLever emoji={lever.emoji} label={lever.label} pill={`Aide +${lever.gain} min`} pos w={Math.round(lever.gain * 1.9)} color="#2f9e44" /><InsLever emoji={lever.other[0]} label={lever.other[1]} pill={`Aide +${lever.other[2]} min`} pos w={Math.round(lever.other[2] * 1.9)} color="#2f9e44" /></> });
+    box: <><InsLever emoji={lever.emoji} label={lever.label} pill={`Aide +${lever.gain} min`} pos w={Math.round(lever.gain * 1.9)} color={CLR.success} /><InsLever emoji={lever.other[0]} label={lever.other[1]} pill={`Aide +${lever.other[2]} min`} pos w={Math.round(lever.other[2] * 1.9)} color={CLR.success} /></> });
   return out;
 }
 function InsightCardView({ c }: { c: InsightCard }) {
   return (
-    <div style={{ position: "relative", borderRadius: 22, overflow: "hidden", background: "#070a0d", color: "#fff", display: "flex", flexDirection: "column", height: "100%", isolation: "isolate", boxShadow: "0 18px 44px rgba(0,0,0,.45)" }}>
+    <div style={{ position: "relative", borderRadius: RADIUS.card, overflow: "hidden", background: CLR.night, color: "#fff", display: "flex", flexDirection: "column", height: "100%", isolation: "isolate", boxShadow: "0 18px 44px rgba(0,0,0,.45)" }}>
       <PhotoBanner photo={c.photo} height="58%" />
       <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 9, padding: "16px 18px 18px", flex: 1, minHeight: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "rgba(255,255,255,.88)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>{c.kicker}</span>
-          <span style={{ fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", padding: "3px 7px", borderRadius: 999, background: "rgba(0,0,0,.35)", color: "rgba(255,255,255,.8)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}>Aperçu</span>
+          <span style={{ fontFamily: MONO, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", color: "rgba(255,255,255,.88)", textShadow: "0 1px 6px rgba(0,0,0,.6)" }}>{c.kicker}</span>
+          <span style={{ fontFamily: MONO, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", padding: "3px 7px", borderRadius: RADIUS.pill, background: "rgba(0,0,0,.35)", color: "rgba(255,255,255,.8)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }}>Aperçu</span>
         </div>
         <div className="vc-ins-gap" style={{ flex: "1 1 60px", minHeight: 20, maxHeight: 96 }} />
-        <div className="vc-ins-big" style={{ fontFamily: DISPLAY, fontWeight: 800, lineHeight: 0.92, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", color: c.color, textShadow: "0 2px 18px rgba(0,0,0,.45)" }}>
-          {c.big}{c.unit && <small style={{ fontSize: 24, fontWeight: 700, letterSpacing: 0, opacity: 0.85 }}> {c.unit}</small>}
+        <div className="vc-ins-big" style={{ fontFamily: DISPLAY, fontWeight: FW.heavy, lineHeight: 0.92, letterSpacing: LS.tighter, fontVariantNumeric: "tabular-nums", color: c.color, textShadow: "0 2px 18px rgba(0,0,0,.45)" }}>
+          {c.big}{c.unit && <small style={{ fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: 0, opacity: 0.85 }}> {c.unit}</small>}
         </div>
-        <div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 16, lineHeight: 1.28, textWrap: "balance" } as React.CSSProperties}>{sent(c.cap)}</div>
+        <div style={{ fontFamily: DISPLAY, fontWeight: FW.bold, fontSize: FS.xl, lineHeight: 1.28, textWrap: "balance" } as React.CSSProperties}>{sent(c.cap)}</div>
         {/* Petits écrans (iPhone SE, 20/11) : le détail chiffré est masqué, le chiffre et la phrase suffisent. */}
-        <div className="vc-ins-box" style={{ marginTop: "auto", background: "rgba(255,255,255,.06)", borderRadius: 14, padding: "11px 12px", flexDirection: "column", gap: 7 }}>{c.box}</div>
+        <div className="vc-ins-box" style={{ marginTop: "auto", background: "rgba(255,255,255,.06)", borderRadius: RADIUS.block, padding: "11px 12px", flexDirection: "column", gap: 7 }}>{c.box}</div>
       </div>
     </div>
   );
@@ -972,7 +973,7 @@ function InsightCarousel({ input, cards: given }: { input?: FactInput; cards?: I
         {cards.map(c => <div key={c.key} style={{ width: "84%", maxWidth: 360, height: "clamp(330px, 44dvh, 440px)", scrollSnapAlign: "start" }}><InsightCardView c={c} /></div>)}
       </div>
       <div aria-hidden style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 10 }}>
-        {cards.map((_, i) => <i key={i} style={{ width: i === k ? 18 : 6, height: 6, borderRadius: 99, background: i === k ? "#fff" : "rgba(255,255,255,.25)", transition: `width .2s ${EASE}` }} />)}
+        {cards.map((_, i) => <i key={i} style={{ width: i === k ? 18 : 6, height: 6, borderRadius: RADIUS.pill, background: i === k ? "#fff" : "rgba(255,255,255,.25)", transition: `width .2s ${EASE}` }} />)}
       </div>
     </>
   );
@@ -991,11 +992,11 @@ export function FactLoader({ input, onDone, ms = 3600 }: { input: FactInput; onD
     return (
       <VecuFrame glow center>
         <div style={{ width: "100%", maxWidth: 300, margin: "0 auto", textAlign: "center" }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>J&apos;analyse tes réponses…</div>
-          <div style={{ height: 4, borderRadius: 99, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
-            <i style={{ display: "block", height: "100%", width: "100%", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", transformOrigin: "left", animation: `vcBar 2.4s ${EASE} both` }} />
+          <div style={{ fontSize: FS["2xl"], fontWeight: FW.bold }}>J&apos;analyse tes réponses…</div>
+          <div style={{ height: 4, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
+            <i style={{ display: "block", height: "100%", width: "100%", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, transformOrigin: "left", animation: `vcBar 2.4s ${EASE} both` }} />
           </div>
-          {lines.map((x, k) => <div key={k} className="vc-rise" style={{ fontSize: 14.5, color: "rgba(255,255,255,.7)", marginTop: 8, animationDelay: `${0.3 + k * 0.45}s` }}>{x}</div>)}
+          {lines.map((x, k) => <div key={k} className="vc-rise" style={{ fontSize: FS.lg, color: "rgba(255,255,255,.7)", marginTop: 8, animationDelay: `${0.3 + k * 0.45}s` }}>{x}</div>)}
           {/* « Les experts en parlent » pendant le chargement (17/11, Gildas) : les vignettes des interviews ThePerfCast. */}
           <Experts />
         </div>
@@ -1015,14 +1016,14 @@ export function FactScreen({ input, onBack, onNext, progress, cta = "Voir commen
   const verb = /^(tes|leurs) /.test(goal) ? "se jouent" : "se joue";
 
   if (analysing && !noLoader) return <FactLoader input={input} />;
-  const kick: React.CSSProperties = { fontFamily: MONO, fontSize: 10.5, letterSpacing: ".1em", textTransform: "uppercase", color: "rgba(255,255,255,.5)" };
-  const fl: React.CSSProperties = { fontSize: 19, fontWeight: 700, lineHeight: 1.35, letterSpacing: "-0.01em", textAlign: "center", textWrap: "balance" };
-  const big: React.CSSProperties = { fontSize: 52, fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 1, margin: "10px 0 8px", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", textAlign: "center" };
+  const kick: React.CSSProperties = { fontFamily: MONO, fontSize: FS.xs, letterSpacing: LS.capsWide, textTransform: "uppercase", color: "rgba(255,255,255,.5)" };
+  const fl: React.CSSProperties = { fontSize: FS["3xl"], fontWeight: FW.bold, lineHeight: 1.35, letterSpacing: LS.snug, textAlign: "center", textWrap: "balance" };
+  const big: React.CSSProperties = { fontSize: FS.d3, fontWeight: FW.black, letterSpacing: "-0.05em", lineHeight: 1, margin: "10px 0 8px", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", textAlign: "center" };
   void H;
   const gd = goodDays(input);
   return (
     <VecuFrame glow onBack={onBack} progress={progress} center foot={<Pill onClick={onNext}>{cta}</Pill>}>
-      <p className="vc-rise" style={{ textAlign: "center", fontFamily: MONO, fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: "#ffb08a", margin: "0 0 10px" }}>Ce que tes réponses disent</p>
+      <p className="vc-rise" style={{ textAlign: "center", fontFamily: MONO, fontSize: FS.xs, letterSpacing: LS.capsWide, textTransform: "uppercase", color: CLR.accentPale, margin: "0 0 10px" }}>Ce que tes réponses disent</p>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
         {gd.fit ? (
           <div className="vc-rise" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -1040,7 +1041,7 @@ export function FactScreen({ input, onBack, onNext, progress, cta = "Voir commen
             <div style={fl}>tombe un jour de forme basse.<br />{cap} {verb} sur celles-là.</div>
           </div>
         )}
-        <div className="vc-rise" style={{ ...kick, color: "#ffb08a", marginTop: 26, marginBottom: 12, animationDelay: ".3s" }}>Ce que ton bilan t&apos;apprendra</div>
+        <div className="vc-rise" style={{ ...kick, color: CLR.accentPale, marginTop: 26, marginBottom: 12, animationDelay: ".3s" }}>Ce que ton bilan t&apos;apprendra</div>
       </div>
       <InsightCarousel input={input} />
     </VecuFrame>
@@ -1138,12 +1139,12 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12, maxHeight: "52dvh", overflowY: "auto" }}>
         {sessions.map((x, i) => (
           <button key={i} type="button" className="vc-press" onClick={() => setPick(i)}
-            style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%", textAlign: "left", padding: "12px 14px", borderRadius: 16, border: `1px solid ${LINE}`, background: "#fff", color: INK, cursor: "pointer", fontFamily: "inherit" }}>
+            style={{ display: "flex", flexDirection: "column", gap: 4, width: "100%", textAlign: "left", padding: "12px 14px", borderRadius: RADIUS.block, border: `1px solid ${LINE}`, background: "#fff", color: INK, cursor: "pointer", fontFamily: "inherit" }}>
             <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <b style={{ fontSize: 15.5, fontWeight: 800 }}>{x.name}</b>
-              <span style={{ flexShrink: 0, fontSize: 11.5, fontWeight: 800, color: chargeColor(0.25 + 0.75 * x.planned / 10) }}>{DIFF(x.planned)}</span>
+              <b style={{ fontSize: FS.xl, fontWeight: FW.heavy }}>{x.name}</b>
+              <span style={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.heavy, color: chargeColor(0.25 + 0.75 * x.planned / 10) }}>{DIFF(x.planned)}</span>
             </span>
-            {x.tag && <span style={{ alignSelf: "flex-start", fontSize: 11, fontWeight: 800, padding: "3px 8px", borderRadius: 999, background: "rgba(212,64,0,.08)", color: ACCENT }}>{x.tag}</span>}
+            {x.tag && <span style={{ alignSelf: "flex-start", fontSize: FS.xs, fontWeight: FW.heavy, padding: "3px 8px", borderRadius: RADIUS.pill, background: alpha(CLR.accent, 0.08), color: ACCENT }}>{x.tag}</span>}
           </button>
         ))}
       </div>
@@ -1160,7 +1161,7 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
       Array.from(card.querySelectorAll("[data-ex-line='changed']")).filter(el => el.getBoundingClientRect().top < box.bottom - 30).slice(0, 4).forEach((el, n) => {
         const i = Number((el as HTMLElement).dataset.exIdx ?? n), src = s.lines[i] ?? "";
         const txt = loadDelta(src, demoAdjustLines(s.lines, pct)[i] ?? src) ?? `${pct < 0 ? "−" : "+"}${Math.abs(Math.round(pct))} %`;
-        window.setTimeout(() => flyToken(knob, el, txt, pct < 0 ? "#d44000" : "#2f9e44"), n * 380);
+        window.setTimeout(() => flyToken(knob, el, txt, pct < 0 ? CLR.accent : CLR.success), n * 380);
       });
     }, 1500);
     /* Plus de passage automatique aux séries (18/11, Gildas : pas le temps de lire les ajustements) : le bouton
@@ -1172,19 +1173,19 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
       foot={chooser ? undefined : live ? <Pill onClick={onNext} disabled={!liveDone}>{coachFor ? "Voir ce que ton groupe y gagne" : honest ? "Continuer" : "Voir ce que tu y gagnes"}</Pill>
         : <>
           {/* 20/11, Gildas : dire qu'il garde la main sur son programme et ses séances. */}
-          {!coachFor && !open && <div style={{ textAlign: "center", fontSize: 12.5, lineHeight: 1.4, color: "rgba(255,255,255,.6)", margin: "0 0 10px" }}>Personnalise ton programme et tes séances dans l&apos;app.</div>}
+          {!coachFor && !open && <div style={{ textAlign: "center", fontSize: FS.base, lineHeight: 1.4, color: "rgba(255,255,255,.6)", margin: "0 0 10px" }}>Personnalise ton programme et tes séances dans l&apos;app.</div>}
           {/* « Et après une nuit courte ? » retiré (20/11, Gildas : trop de complexité). Dans sa zone, on le dit, c'est tout. */}
           {inZone ? <Pill onClick={() => setLive(true)}>Lancer la séance</Pill>
             : applied ? (coachFor ? <Pill onClick={() => setLive(true)} disabled={!readable}>Voir tout ton groupe</Pill> : <Pill onClick={() => setLive(true)} disabled={!readable}>Voir la suite</Pill>)
             : <Pill onClick={go}>{coachFor ? `Valider la décision pour ${coachFor}` : "Lancer la séance"}</Pill>}
         </>}>
-      <h2 key={live ? "l" : "a"} className="vc-rise" style={{ position: "relative", zIndex: 4, fontFamily: DISPLAY, fontSize: live ? 30 : 26, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.12, margin: live ? "0 0 20px" : "6px 0 0", textAlign: "center", textWrap: "balance" }}>
-        {live ? (coachFor ? <>Et chaque sportif,<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>dans sa zone.</em></>
-          : <>Ta séance suit ta forme,<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>jusqu&apos;à la dernière série.</em></>)
-          : coachFor ? <>Une décision prête par sportif,<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>avant l&apos;échauffement.</em></>
-          : inZone ? (contrast ? <>Après une nuit courte,<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>elle s&apos;allégerait.</em></>
-            : <>Ta séance est bonne<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>telle quelle aujourd&apos;hui.</em></>)
-          : <>Ta séance se règle sur ta forme,<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>avant l&apos;échauffement.</em></>}
+      <h2 key={live ? "l" : "a"} className="vc-rise" style={{ position: "relative", zIndex: 4, fontFamily: DISPLAY, fontSize: live ? FS["6xl"] : FS["5xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.12, margin: live ? "0 0 20px" : "6px 0 0", textAlign: "center", textWrap: "balance" }}>
+        {live ? (coachFor ? <>Et chaque sportif,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>dans sa zone.</em></>
+          : <>Ta séance suit ta forme,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>jusqu&apos;à la dernière série.</em></>)
+          : coachFor ? <>Une décision prête par sportif,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>avant l&apos;échauffement.</em></>
+          : inZone ? (contrast ? <>Après une nuit courte,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>elle s&apos;allégerait.</em></>
+            : <>Ta séance est bonne<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>telle quelle aujourd&apos;hui.</em></>)
+          : <>Ta séance se règle sur ta forme,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>avant l&apos;échauffement.</em></>}
       </h2>
       {live ? (coachFor
         /* Coach, 2e temps (18/11, Gildas : l'équivalent des séries du sportif) : le radar de son groupe, toutes les
@@ -1210,16 +1211,16 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
           onClick={() => setOpen(o => !o)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(o => !o); } }}
           style={{ position: open ? "absolute" : "relative", left: open ? 20 : undefined, right: open ? 20 : undefined, bottom: open ? 0 : undefined, zIndex: open ? 6 : 4, flexShrink: 0,
             width: open ? undefined : "min(360px, 100%)", maxWidth: 360, margin: "0 auto", height: open ? "auto" : "min(210px, 25dvh)", maxHeight: open ? "min(62dvh, 560px)" : undefined, overflow: open ? "auto" : "hidden", cursor: "pointer",
-            borderRadius: 18, transition: `height .45s ${EASE}`, boxShadow: open ? "0 -18px 44px rgba(0,0,0,.5)" : undefined }}>
+            borderRadius: RADIUS.card, transition: `height .45s ${EASE}`, boxShadow: open ? "0 -18px 44px rgba(0,0,0,.5)" : undefined }}>
           {/* Voile opaque au lieu de la transparence : l'essaim ne passe jamais sur la séance. */}
           {!open && <div aria-hidden style={{ position: "absolute", inset: 0, zIndex: 3, pointerEvents: "none", transition: `background .5s ${EASE}`,
-            background: `linear-gradient(180deg, rgba(7,10,13,${applied ? 0 : 0.45}) 0%, rgba(7,10,13,${applied ? 0 : 0.45}) 50%, #070a0d 100%)` }} />}
+            background: `linear-gradient(180deg, rgba(7,10,13,${applied ? 0 : 0.45}) 0%, rgba(7,10,13,${applied ? 0 : 0.45}) 50%, ${CLR.night} 100%)` }} />}
           <TodaySessionCard hideGauge hideShare statusLabel={coachFor ? `Pour ${coachFor}` : s.tag ? "Ton point faible" : fromProgram ? fromProgram : "Ta séance"} authorName="Toi" onEdit={() => {}}
             session={{ id: "vc-sess", user_id: "", date: "", name: s.name, notes: contrastNotes ?? (applied && pct ? demoAdjustLines(s.lines, pct).join("\n") : original), target_difficulty: contrastNotes ? applyAutoregDifficulty(s.planned, -10) : applied ? to.v : s.planned, duration: null, rpe: null, done: false, created_at: "" } as unknown as Session}
             flashOriginal={contrastNotes || (applied && pct) ? original : null} />
           {coachFor && applied && message && (
-            <div className="vc-rise" style={{ marginTop: 10, borderRadius: "18px 18px 18px 5px", padding: "11px 13px", background: "#fff", color: INK, fontSize: 13.5, lineHeight: 1.45, animationDelay: "1.4s" }}>
-              <b style={{ display: "block", fontFamily: MONO, fontSize: 9.5, letterSpacing: ".08em", textTransform: "uppercase", color: "#2a8045", marginBottom: 3 }}>Message prêt pour {coachFor}</b>{message}
+            <div className="vc-rise" style={{ marginTop: 10, borderRadius: "18px 18px 18px 5px", padding: "11px 13px", background: "#fff", color: INK, fontSize: FS.md, lineHeight: 1.45, animationDelay: "1.4s" }}>
+              <b style={{ display: "block", fontFamily: MONO, fontSize: FS["2xs"], letterSpacing: LS.caps, textTransform: "uppercase", color: CLR.successDeep, marginBottom: 3 }}>Message prêt pour {coachFor}</b>{message}
             </div>
           )}
         </div>}
@@ -1233,15 +1234,15 @@ export const FOUNDER_STORY: string | null = null;
 export function NoteScreen({ first, onBack, onNext, progress }: { first: string; onBack: () => void; onNext: () => void; progress: [number, number, number] }) {
   return (
     <VecuFrame glow onBack={onBack} progress={progress} center foot={<Pill onClick={onNext}>Voir la différence</Pill>}>
-      <div className="vc-rise" style={{ background: "#fbf7f1", color: "#1d2226", borderRadius: 20, padding: "20px 20px 16px", boxShadow: "0 18px 50px rgba(0,0,0,.35)", transform: "rotate(-.6deg)" }}>
+      <div className="vc-rise" style={{ background: CLR.surfaceAlt, color: CLR.ink, borderRadius: RADIUS.card, padding: "20px 20px 16px", boxShadow: "0 18px 50px rgba(0,0,0,.35)", transform: "rotate(-.6deg)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-          <span aria-hidden style={{ width: 44, height: 44, borderRadius: "50%", background: ACCENT, color: "#fff", display: "grid", placeItems: "center", fontWeight: 900, fontSize: 18, flex: "none" }}>G</span>
-          <span><b style={{ display: "block", fontSize: 15 }}>Gildas</b><small style={{ fontSize: 12, color: MUTED }}>Fondateur de ThePerfClub</small></span>
+          <span aria-hidden style={{ width: 44, height: 44, borderRadius: "50%", background: ACCENT, color: "#fff", display: "grid", placeItems: "center", fontWeight: FW.black, fontSize: FS["2xl"], flex: "none" }}>G</span>
+          <span><b style={{ display: "block", fontSize: FS.lg }}>Gildas</b><small style={{ fontSize: FS.sm, color: MUTED }}>Fondateur de ThePerfClub</small></span>
         </div>
-        <p style={{ margin: "0 0 10px", fontSize: 15.5, lineHeight: 1.5 }}>{first ? `${first}, c'est Gildas.` : "C'est Gildas."}</p>
-        {FOUNDER_STORY && <p style={{ margin: "0 0 10px", fontSize: 15.5, lineHeight: 1.5 }}>{FOUNDER_STORY}</p>}
-        <p style={{ margin: "0 0 10px", fontSize: 15.5, lineHeight: 1.5 }}>Ce que tu viens de voir, c&apos;est ce qui manquait à mon programme. Essaie-le 14 jours sur tes vraies séances.</p>
-        <div style={{ fontFamily: '"Segoe Script","Bradley Hand","Snell Roundhand",cursive', fontSize: 24, color: ACCENT, textAlign: "right", marginTop: 4 }}>Gildas</div>
+        <p style={{ margin: "0 0 10px", fontSize: FS.xl, lineHeight: 1.5 }}>{first ? `${first}, c'est Gildas.` : "C'est Gildas."}</p>
+        {FOUNDER_STORY && <p style={{ margin: "0 0 10px", fontSize: FS.xl, lineHeight: 1.5 }}>{FOUNDER_STORY}</p>}
+        <p style={{ margin: "0 0 10px", fontSize: FS.xl, lineHeight: 1.5 }}>Ce que tu viens de voir, c&apos;est ce qui manquait à mon programme. Essaie-le 14 jours sur tes vraies séances.</p>
+        <div style={{ fontFamily: '"Segoe Script","Bradley Hand","Snell Roundhand",cursive', fontSize: FS["5xl"], color: ACCENT, textAlign: "right", marginTop: 4 }}>Gildas</div>
       </div>
     </VecuFrame>
   );
@@ -1262,8 +1263,8 @@ const GAUGE_ORDER = ["Beaucoup plus facile", "Plus facile", "Comme prévu", "Plu
 export function AvapScreen({ onBack, onNext, progress, fam = "force" }: { onBack: () => void; onNext: () => void; progress: [number, number, number]; photo?: string | null; fam?: VecuFamily }) {
   return (
     <VecuFrame glow onBack={onBack} progress={progress} center foot={<Pill onClick={onNext}>Voir ce que tu y gagnes</Pill>}>
-      <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, textAlign: "center", margin: "0 0 20px", textWrap: "balance" } as React.CSSProperties}>
-        Ta séance suit ta forme,<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>jusqu&apos;à la dernière série.</em>
+      <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.1, textAlign: "center", margin: "0 0 20px", textWrap: "balance" } as React.CSSProperties}>
+        Ta séance suit ta forme,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>jusqu&apos;à la dernière série.</em>
       </h2>
       <LiveSetsDemo fam={fam} />
     </VecuFrame>
@@ -1300,7 +1301,7 @@ export function LiveSetsDemo({ fam = "force", start = true, onDone }: { fam?: Ve
   useEffect(() => {
     if (!s || reduced) return;
     const f = AV_FEELS[s - 1], b = badge(f), to = cellRefs.current[s], from = gaugeRef.current;
-    if (b && to && from) flyToken(from, to, b, f === "dur" ? "#d44000" : "#2f9e44", "center");
+    if (b && to && from) flyToken(from, to, b, f === "dur" ? CLR.accent : CLR.success, "center");
   /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [s]);
   const shown = (j: number) => vals[Math.min(j, s)];
@@ -1308,10 +1309,10 @@ export function LiveSetsDemo({ fam = "force", start = true, onDone }: { fam?: Ve
   return (
     <>
       {/* La carte d'exercice de la séance en direct. */}
-      <div className="vc-pop" style={{ background: "#fff", color: INK, borderRadius: 22, padding: "14px 14px 12px", boxShadow: "0 18px 44px rgba(0,0,0,.4)" }}>
+      <div className="vc-pop" style={{ background: "#fff", color: INK, borderRadius: RADIUS.card, padding: "14px 14px 12px", boxShadow: "0 18px 44px rgba(0,0,0,.4)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
           <div>
-            <div style={{ fontSize: 19, fontWeight: 900, letterSpacing: "-0.01em" }}>{pace ? "Fractionné 1 000 m" : "Back squat"}<span style={{ fontSize: 13, fontWeight: 700, color: MUTED }}> · {pace ? "allure /km" : "% de ta max"}</span></div>
+            <div style={{ fontSize: FS["3xl"], fontWeight: FW.black, letterSpacing: LS.snug }}>{pace ? "Fractionné 1 000 m" : "Back squat"}<span style={{ fontSize: FS.base, fontWeight: FW.bold, color: MUTED }}> · {pace ? "allure /km" : "% de ta max"}</span></div>
           </div>
         </div>
         {/* Cases de série (LiveSessionHost). */}
@@ -1321,30 +1322,30 @@ export function LiveSetsDemo({ fam = "force", start = true, onDone }: { fam?: Ve
             const sign = changed ? ((pace ? v < plan : v > plan) ? " ↑" : " ↓") : "";
             return (
               <div key={j} ref={el => { cellRefs.current[j] = el; }}
-                style={{ minHeight: 72, padding: "8px 4px", borderRadius: 14, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: MONO,
-                  background: done ? "#1f2428" : changed ? "rgba(212,64,0,.10)" : "#f4f4f2", color: done ? "#fff" : changed ? ACCENT : "#1f2428",
+                style={{ minHeight: 72, padding: "8px 4px", borderRadius: RADIUS.block, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, fontFamily: MONO,
+                  background: done ? CLR.ink : changed ? alpha(CLR.accent, 0.10) : CLR.surfaceAlt, color: done ? "#fff" : changed ? ACCENT : CLR.ink,
                   border: cur ? `2px solid ${INK}` : done && changed ? `2px solid ${ACCENT}` : "1.5px solid transparent", transition: "background .3s, color .3s" }}>
-                <span style={{ fontSize: 10, fontWeight: 700, color: done ? "rgba(255,255,255,.75)" : changed ? ACCENT : "#8a8f94" }}>{done ? "✓ " : ""}S{j + 1}{sign}</span>
-                {changed && <s style={{ fontSize: 11, opacity: 0.6 }}>{num(plan)}</s>}
-                <span style={{ fontSize: 18, fontWeight: 800, whiteSpace: "nowrap" }}>{num(v)}</span>
+                <span style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: done ? "rgba(255,255,255,.75)" : changed ? ACCENT : CLR.muted }}>{done ? "✓ " : ""}S{j + 1}{sign}</span>
+                {changed && <s style={{ fontSize: FS.xs, opacity: 0.6 }}>{num(plan)}</s>}
+                <span style={{ fontSize: FS["2xl"], fontWeight: FW.heavy, whiteSpace: "nowrap" }}>{num(v)}</span>
               </div>
             );
           })}
         </div>
       </div>
       {/* Jauge de ressenti de la séance en direct : la réponse de la série qu'il vient de finir. */}
-      <div ref={gaugeRef} className="vc-rise" style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8, padding: "12px 14px", background: "#1a1f24", borderRadius: 18, border: "1px solid rgba(255,255,255,.12)", animationDelay: ".3s" }}>
-        <div style={{ textAlign: "center", fontSize: 13.5, fontWeight: 900, minHeight: 18 }}>
+      <div ref={gaugeRef} className="vc-rise" style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8, padding: "12px 14px", background: CLR.ink, borderRadius: RADIUS.card, border: "1px solid rgba(255,255,255,.12)", animationDelay: ".3s" }}>
+        <div style={{ textAlign: "center", fontSize: FS.md, fontWeight: FW.black, minHeight: 18 }}>
           {lastFeel ? <>Série {s} : {AV_WORD[lastFeel]}</> : <>Série 1 faite ? C&apos;était…</>}
         </div>
         <div style={{ display: "flex", gap: 5 }}>
           {GAUGE_ORDER.map((w, k) => {
             const sel = lastFeel ? AV_GAUGE[lastFeel] : -1, filled = sel >= 0 && k <= sel, col = chargeColor(0.15 + 0.85 * (k / 4));
-            return <span key={w} aria-hidden style={{ flex: 1, height: 34, borderRadius: 8, boxSizing: "border-box", border: `1px solid ${filled ? col : "rgba(255,255,255,.16)"}`, background: filled ? col : "rgba(255,255,255,.08)",
+            return <span key={w} aria-hidden style={{ flex: 1, height: 34, borderRadius: RADIUS.chip, boxSizing: "border-box", border: `1px solid ${filled ? col : "rgba(255,255,255,.16)"}`, background: filled ? col : "rgba(255,255,255,.08)",
               outline: sel < 0 && k === 2 ? "1.5px dashed rgba(255,255,255,.85)" : "none", outlineOffset: 3, boxShadow: k === sel ? "0 0 0 2px #fff" : "none", transition: "background .15s, box-shadow .15s" }} />;
           })}
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.wide, textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>
           <span>+ facile</span><span style={{ color: "rgba(255,255,255,.85)" }}>Comme prévu</span><span>+ dur</span>
         </div>
       </div>
@@ -1373,14 +1374,14 @@ export function PathScreen({ first, input, onBack, onNext, progress }: { first: 
   ];
   return (
     <VecuFrame glow onBack={onBack} progress={progress} center foot={<Pill onClick={onNext}>Faire compter mes séances</Pill>}>
-      <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, textAlign: "center", margin: 0, textWrap: "balance" }}>
-        {first ? <>{first},<br /></> : null}{input.stagMonths ? `${first ? "tes" : "Tes"} ${H} heures` : `${first ? "tes" : "Tes"} heures d'entraînement`}<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>vont enfin compter.</em>
+      <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.1, textAlign: "center", margin: 0, textWrap: "balance" }}>
+        {first ? <>{first},<br /></> : null}{input.stagMonths ? `${first ? "tes" : "Tes"} ${H} heures` : `${first ? "tes" : "Tes"} heures d'entraînement`}<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>vont enfin compter.</em>
       </h2>
       <div style={{ marginTop: 26, display: "grid", gap: 20 }}>
         {rows.map(([e, b, t], i) => (
           <div key={b} className="vc-rise" style={{ display: "flex", gap: 14, alignItems: "flex-start", animationDelay: `${0.2 + i * 0.16}s` }}>
-            <span aria-hidden style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 12, background: "rgba(255,90,20,.14)", display: "grid", placeItems: "center", fontSize: 18 }}>{e}</span>
-            <div><b style={{ fontSize: 16.5 }}>{b}</b><p style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.45, color: "rgba(255,255,255,.62)" }}>{sent(t)}</p></div>
+            <span aria-hidden style={{ flexShrink: 0, width: 36, height: 36, borderRadius: RADIUS.control, background: "rgba(255,90,20,.14)", display: "grid", placeItems: "center", fontSize: FS["2xl"] }}>{e}</span>
+            <div><b style={{ fontSize: FS.xl }}>{b}</b><p style={{ margin: "3px 0 0", fontSize: FS.md, lineHeight: 1.45, color: "rgba(255,255,255,.62)" }}>{sent(t)}</p></div>
           </div>
         ))}
       </div>
@@ -1395,13 +1396,13 @@ export function PathScreen({ first, input, onBack, onNext, progress }: { first: 
 function LockPhone({ date, days, coach = false }: { date: string; days: number; coach?: boolean }) {
   return (
     <div aria-hidden className="vc-lock" style={{ position: "relative", width: 250, height: 330, overflow: "hidden", maskImage: "linear-gradient(180deg,#000 72%,transparent)", WebkitMaskImage: "linear-gradient(180deg,#000 72%,transparent)" }}>
-      <div style={{ position: "absolute", inset: "0 0 auto", height: 520, borderRadius: 46, padding: 7, background: "linear-gradient(145deg,#4a4f55,#16191c 38%,#2c3035)", boxShadow: "0 30px 70px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1)" }}>
+      <div style={{ position: "absolute", inset: "0 0 auto", height: 520, borderRadius: 46, padding: 7, background: `linear-gradient(145deg,${CLR.graphite},${CLR.ink} 38%,${CLR.slate})`, boxShadow: "0 30px 70px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1)" }}>
         <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 39, overflow: "hidden", color: "#fff", fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif" }}>
           {/* Fond d'écran : la photo du présignup, floutée et assombrie. */}
           <div style={{ position: "absolute", inset: -20, backgroundImage: "url(/onboarding/vecu/p_sprint.webp)", backgroundSize: "cover", backgroundPosition: "center", filter: "blur(2px) saturate(.9) brightness(.55)" }} />
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(20,30,48,.45),rgba(212,64,0,.22) 70%,rgba(0,0,0,.5))" }} />
-          <div style={{ position: "absolute", top: 9, left: "50%", transform: "translateX(-50%)", width: 74, height: 22, borderRadius: 14, background: "#000" }} />
-          <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 20px 0", fontSize: 11, fontWeight: 600 }}>
+          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,rgba(20,30,48,.45),${alpha(CLR.accent, 0.22)} 70%,rgba(0,0,0,.5))` }} />
+          <div style={{ position: "absolute", top: 9, left: "50%", transform: "translateX(-50%)", width: 74, height: 22, borderRadius: RADIUS.block, background: "#000" }} />
+          <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 20px 0", fontSize: FS.xs, fontWeight: FW.semibold }}>
             <span />
             <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
               <svg width="15" height="10" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff" /><rect x="5" y="5" width="3" height="7" rx="1" fill="#fff" /><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="#fff" /><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff" /></svg>
@@ -1410,13 +1411,13 @@ function LockPhone({ date, days, coach = false }: { date: string; days: number; 
           </div>
           <div style={{ position: "relative", textAlign: "center", marginTop: 14 }}>
             <svg width="11" height="14" viewBox="0 0 11 14" style={{ display: "block", margin: "0 auto 6px", opacity: 0.9 }}><rect x="0.5" y="6" width="10" height="7.5" rx="2" fill="#fff" /><path d="M2.7 6V4.2a2.8 2.8 0 0 1 5.6 0V6" stroke="#fff" strokeWidth="1.4" fill="none" /></svg>
-            <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.92 }}>{date}</div>
-            <div style={{ fontSize: 76, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1, marginTop: 2, fontVariantNumeric: "tabular-nums", textShadow: "0 2px 12px rgba(0,0,0,.25)" }}>9:41</div>
+            <div style={{ fontSize: FS.md, fontWeight: FW.semibold, opacity: 0.92 }}>{date}</div>
+            <div style={{ fontSize: FS.d5, fontWeight: FW.bold, letterSpacing: LS.tighter, lineHeight: 1, marginTop: 2, fontVariantNumeric: "tabular-nums", textShadow: "0 2px 12px rgba(0,0,0,.25)" }}>9:41</div>
           </div>
-          <div key={days} className="vc-pop" style={{ position: "relative", margin: "26px 10px 0", display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: 20, background: "rgba(245,245,250,.28)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 6px 20px rgba(0,0,0,.18)", animationDelay: ".5s" }}>
-            <img src="/apple-touch-icon.png" alt="" width={34} height={34} style={{ borderRadius: 8, flexShrink: 0 }} />
-            <div style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.3, textAlign: "left" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><b style={{ fontWeight: 600 }}>ThePerfClub</b><span style={{ fontSize: 11, opacity: 0.7 }}>maintenant</span></div>
+          <div key={days} className="vc-pop" style={{ position: "relative", margin: "26px 10px 0", display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: RADIUS.card, background: alpha(CLR.surfaceAlt, 0.28), backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 6px 20px rgba(0,0,0,.18)", animationDelay: ".5s" }}>
+            <img src="/apple-touch-icon.png" alt="" width={34} height={34} style={{ borderRadius: RADIUS.chip, flexShrink: 0 }} />
+            <div style={{ flex: 1, minWidth: 0, fontSize: FS.base, lineHeight: 1.3, textAlign: "left" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><b style={{ fontWeight: FW.semibold }}>ThePerfClub</b><span style={{ fontSize: FS.xs, opacity: 0.7 }}>maintenant</span></div>
               <div style={{ opacity: 0.95 }}>Il te reste {days} jours d&apos;essai. {coach ? "Ton groupe : 31 séances ajustées cette semaine." : "Ton bilan de la semaine t'attend."}</div>
             </div>
           </div>
@@ -1436,10 +1437,10 @@ export function TrialScreen({ onBack, progress, onEnable, busy, coach = false }:
     const on = days === n;
     return (
       <button key={n} type="button" role="radio" aria-checked={on} onClick={() => setDays(n)} className="vc-press"
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "12px 14px", marginTop: 8, borderRadius: 14, cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: "#fff",
-          border: on ? "2px solid #ffb08a" : "1.5px solid rgba(255,255,255,.12)", background: on ? "rgba(240,74,8,.22)" : "rgba(255,255,255,.06)" }}>
-        <span><b style={{ display: "block", fontSize: 14.5 }}>{n} jours avant</b><small style={{ fontSize: 12, color: "rgba(255,255,255,.6)" }}>{cap(dayLabel(14 - n))}</small></span>
-        <span aria-hidden style={{ width: 20, height: 20, borderRadius: "50%", border: on ? "6px solid #ffb08a" : "2px solid rgba(255,255,255,.35)", boxSizing: "border-box" }} />
+        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "12px 14px", marginTop: 8, borderRadius: RADIUS.block, cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: "#fff",
+          border: on ? `2px solid ${CLR.accentPale}` : "1.5px solid rgba(255,255,255,.12)", background: on ? alpha(CLR.accentStrong, 0.22) : "rgba(255,255,255,.06)" }}>
+        <span><b style={{ display: "block", fontSize: FS.lg }}>{n} jours avant</b><small style={{ fontSize: FS.sm, color: "rgba(255,255,255,.6)" }}>{cap(dayLabel(14 - n))}</small></span>
+        <span aria-hidden style={{ width: 20, height: 20, borderRadius: "50%", border: on ? `6px solid ${CLR.accentPale}` : "2px solid rgba(255,255,255,.35)", boxSizing: "border-box" }} />
       </button>
     );
   };
@@ -1452,8 +1453,8 @@ export function TrialScreen({ onBack, progress, onEnable, busy, coach = false }:
         </Sheet>
       }>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", paddingTop: 8 }}>
-        <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, margin: 0, textWrap: "balance" }}>
-          14 jours offerts.<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>On te prévient avant la fin.</em>
+        <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.1, margin: 0, textWrap: "balance" }}>
+          14 jours offerts.<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>On te prévient avant la fin.</em>
         </h2>
         <div className="vc-rise" style={{ marginTop: 18, width: "100%", display: "flex", justifyContent: "center", animationDelay: ".1s" }}>
           <LockPhone date={cap(dayLabel(14 - days))} days={days} coach={coach} />
@@ -1473,16 +1474,16 @@ export function HealthScreen({ appName, onConnect, onSkip, onBack, progress, bus
       sheet={
         <Sheet title="Ton bilan lit aussi tes 30 dernières nuits" sub="Ta montre et ton téléphone ont déjà tout noté. On compare avec ton ressenti.">
           <div style={{ marginTop: 16 }}><Pill onClick={() => { if (!busy) onConnect(); }}>{busy ? "…" : `Connecter ${appName}`}</Pill></div>
-          <button type="button" onClick={onSkip} style={{ display: "block", margin: "10px auto 0", border: 0, background: "none", color: "rgba(255,255,255,.7)", fontWeight: 700, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit" }}>Plus tard</button>
+          <button type="button" onClick={onSkip} style={{ display: "block", margin: "10px auto 0", border: 0, background: "none", color: "rgba(255,255,255,.7)", fontWeight: FW.bold, fontSize: FS.md, cursor: "pointer", fontFamily: "inherit" }}>Plus tard</button>
         </Sheet>
       }>
-      <div className="vc-pop" style={{ width: 260, margin: "0 auto", background: "rgba(14,16,19,.86)", borderRadius: 24, padding: 18, boxShadow: "0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)" }}>
-        <div style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>{appName} · 30 dernières nuits</div>
+      <div className="vc-pop" style={{ width: 260, margin: "0 auto", background: alpha(CLR.night, 0.86), borderRadius: RADIUS.card, padding: 18, boxShadow: "0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)" }}>
+        <div style={{ fontFamily: MONO, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>{appName} · 30 dernières nuits</div>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 70, marginTop: 12 }}>
-          {bars.map((h, i) => <i key={i} style={{ flex: 1, height: `${h}%`, borderRadius: 3, background: recupColor(0.25 + 0.75 * h / 72), transformOrigin: "bottom", animation: `vcGrow .6s ${EASE} ${i * 40}ms both` }} />)}
+          {bars.map((h, i) => <i key={i} style={{ flex: 1, height: `${h}%`, borderRadius: RADIUS.chip, background: recupColor(0.25 + 0.75 * h / 72), transformOrigin: "bottom", animation: `vcGrow .6s ${EASE} ${i * 40}ms both` }} />)}
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontSize: 12.5 }}><span style={{ color: "rgba(255,255,255,.6)" }}>Sommeil</span><b>chaque nuit</b></div>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 12.5 }}><span style={{ color: "rgba(255,255,255,.6)" }}>FC au repos</span><b>chaque jour</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontSize: FS.base }}><span style={{ color: "rgba(255,255,255,.6)" }}>Sommeil</span><b>chaque nuit</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: FS.base }}><span style={{ color: "rgba(255,255,255,.6)" }}>FC au repos</span><b>chaque jour</b></div>
       </div>
     </VecuFrame>
   );
@@ -1494,15 +1495,15 @@ export function AppSheet({ phone, qrSrc, storeHref, badgeSrc, badgeAlt, badgeH, 
   onStore: () => void; onSkip: () => void;
 }) {
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 2147483150, display: "flex", alignItems: "flex-end", justifyContent: "center", background: "rgba(7,10,13,.45)" }}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 2147483150, display: "flex", alignItems: "flex-end", justifyContent: "center", background: alpha(CLR.night, 0.45) }}>
       <div role="dialog" aria-label="Ta prochaine séance sur l'app" style={{ width: "100%", maxWidth: 520, background: "#fff", color: INK, borderRadius: "22px 22px 0 0", padding: "10px 20px max(18px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", animation: `vcSheet .42s cubic-bezier(.32,.72,0,1)` }}>
-        <div style={{ width: 36, height: 4, borderRadius: 9, background: "rgba(0,0,0,.14)", margin: "0 auto 14px" }} />
+        <div style={{ width: 36, height: 4, borderRadius: RADIUS.control, background: "rgba(0,0,0,.14)", margin: "0 auto 14px" }} />
         <div style={{ display: phone ? "block" : "grid", gridTemplateColumns: "96px minmax(0,1fr)", gap: 16, alignItems: "center" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {!phone && <img src={qrSrc} alt="QR code pour télécharger l'app" width={96} height={96} style={{ borderRadius: 8 }} />}
+          {!phone && <img src={qrSrc} alt="QR code pour télécharger l'app" width={96} height={96} style={{ borderRadius: RADIUS.chip }} />}
           <div>
-            <div style={{ fontFamily: DISPLAY, fontSize: 21, fontWeight: 900, lineHeight: 1.15, letterSpacing: "-0.02em" }}>Ta prochaine séance t&apos;attend sur l&apos;app</div>
-            <div style={{ fontSize: 14.5, color: "#5d6166", lineHeight: 1.45, marginTop: 4 }}>
+            <div style={{ fontFamily: DISPLAY, fontSize: FS["4xl"], fontWeight: FW.black, lineHeight: 1.15, letterSpacing: LS.tight }}>Ta prochaine séance t&apos;attend sur l&apos;app</div>
+            <div style={{ fontSize: FS.lg, color: CLR.text2, lineHeight: 1.45, marginTop: 4 }}>
               {phone ? "Installe l'app, puis touche le lien qu'on vient de t'envoyer par email : tu reprends là où tu en es." : "Scanne pour installer l'app, puis touche sur ton téléphone le lien qu'on vient de t'envoyer par email."}
             </div>
           </div>
@@ -1513,7 +1514,7 @@ export function AppSheet({ phone, qrSrc, storeHref, badgeSrc, badgeAlt, badgeH, 
             <img src={badgeSrc} alt={badgeAlt} height={badgeH} style={{ height: badgeH, width: "auto" }} />
           </a>
         )}
-        <button type="button" onClick={onSkip} style={{ display: "block", margin: "12px auto 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "#8a8f94", textDecoration: "underline" }}>Continuer sur le web</button>
+        <button type="button" onClick={onSkip} style={{ display: "block", margin: "12px auto 0", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold, color: CLR.muted, textDecoration: "underline" }}>Continuer sur le web</button>
       </div>
     </div>
   );
@@ -1568,10 +1569,10 @@ export function PayScreen({ first, stag = true, hours, fit, billing, setBilling,
           {native ?? (
             <>
               <button type="button" onClick={onPay} className="vc-press"
-                style={{ width: "100%", height: 54, borderRadius: 16, border: 0, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 16, fontWeight: 900, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 12px 30px rgba(212,64,0,.3)" }}>
+                style={buttonStyle("primary", "lg", { full: true })}>
                 Démarrer mon essai gratuit
               </button>
-              <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,.62)", marginTop: 8, lineHeight: 1.45 }}>
+              <div style={{ textAlign: "center", fontSize: FS.sm, color: "rgba(255,255,255,.62)", marginTop: 8, lineHeight: 1.45 }}>
                 <b style={{ color: "#fff" }}>0 € aujourd&apos;hui</b> · rappel le {short(12)} · {an ? euro(P.annual) : euro(P.monthly)} le {short(14)}<br />Annulation en 1 clic, sans engagement.
               </div>
             </>
@@ -1591,18 +1592,18 @@ export function PayScreen({ first, stag = true, hours, fit, billing, setBilling,
               glow={ringGlowFor(ring)} breath={breathForDir(ringDirFor(ring))} celebrate={arrived && !reduced} />
           </div>
         </div>
-        <h1 style={{ position: "relative", zIndex: 3, fontFamily: DISPLAY, fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.12, textAlign: "center", margin: "16px 0 0", textWrap: "balance",
+        <h1 style={{ position: "relative", zIndex: 3, fontFamily: DISPLAY, fontSize: FS["5xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.12, textAlign: "center", margin: "16px 0 0", textWrap: "balance",
           opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)", transition: `opacity .6s ${EASE}, transform .6s ${EASE}` } as React.CSSProperties}>
           {/* Réponse à la frustration (18/11, Gildas) : son effort sans résultat, puis le mécanisme en une ligne. */}
           {first ? `${first}, ` : ""}{stag
             /* Le chiffre de l'écran douleur, repris mot pour mot (20/11, Gildas : « Ce que tu gagnes » passe ici). Ses heures
                et la promesse en orange, le constat en blanc. */
-            ? <><em style={{ fontStyle: "normal", color: "#ff8a55" }}>{first ? "tes" : "Tes"} {hours ? `${hours} h` : "efforts"}</em>{hours ? " d'entraînement sans progrès" : ""} <em style={{ fontStyle: "normal", color: "#ff8a55" }}>vont enfin payer.</em></>
-            : <>{first ? "ta progression" : "Ta progression"} <em style={{ fontStyle: "normal", color: "#ff8a55" }}>ne s&apos;arrête pas.</em></>}
+            ? <><em style={{ fontStyle: "normal", color: CLR.accentLight }}>{first ? "tes" : "Tes"} {hours ? `${hours} h` : "efforts"}</em>{hours ? " d'entraînement sans progrès" : ""} <em style={{ fontStyle: "normal", color: CLR.accentLight }}>vont enfin payer.</em></>
+            : <>{first ? "ta progression" : "Ta progression"} <em style={{ fontStyle: "normal", color: CLR.accentLight }}>ne s&apos;arrête pas.</em></>}
         </h1>
         <div style={{ position: "relative", zIndex: 3, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "7px 14px", marginTop: 14, width: "100%", maxWidth: 360,
           opacity: shown ? 1 : 0, transition: `opacity .6s ${EASE} .25s` }}>
-          {PAY_CHECKS.map(c => <span key={c} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: 12, lineHeight: 1.3, color: "rgba(255,255,255,.8)" }}><b style={{ color: "#7fdb8f" }}>✓</b>{c}</span>)}
+          {PAY_CHECKS.map(c => <span key={c} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: FS.sm, lineHeight: 1.3, color: "rgba(255,255,255,.8)" }}><b style={{ color: CLR.successLight }}>✓</b>{c}</span>)}
         </div>
       </div>
     </VecuFrame>
@@ -1656,11 +1657,11 @@ export function CoachBlindScreen({ count, know, onBack, onNext, progress }: {
   if (calc) return (
     <VecuFrame glow center progress={progress}>
       <div style={{ width: "100%", maxWidth: 300, margin: "0 auto", textAlign: "center" }}>
-        <div style={{ fontSize: 17, fontWeight: 700 }}>Je calcule ta semaine…</div>
-        <div style={{ height: 4, borderRadius: 99, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
-          <i style={{ display: "block", height: "100%", width: "100%", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", transformOrigin: "left", animation: `vcBar 1.7s ${EASE} both` }} />
+        <div style={{ fontSize: FS["2xl"], fontWeight: FW.bold }}>Je calcule ta semaine…</div>
+        <div style={{ height: 4, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
+          <i style={{ display: "block", height: "100%", width: "100%", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, transformOrigin: "left", animation: `vcBar 1.7s ${EASE} both` }} />
         </div>
-        <div className="vc-rise" style={{ fontSize: 14.5, color: "rgba(255,255,255,.7)", animationDelay: ".3s" }}>{count} sportifs, 3 séances chacun</div>
+        <div className="vc-rise" style={{ fontSize: FS.lg, color: "rgba(255,255,255,.7)", animationDelay: ".3s" }}>{count} sportifs, 3 séances chacun</div>
       </div>
     </VecuFrame>
   );
@@ -1668,9 +1669,9 @@ export function CoachBlindScreen({ count, know, onBack, onNext, progress }: {
     <VecuFrame glow center onBack={onBack} progress={progress} foot={<Pill onClick={onNext}>Changer ça</Pill>}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
         {/* 18/11, Gildas : pas de « 0 sur N » (une note qui l'accuse) ; son travail, puis ce qui lui échappe. */}
-        <span style={{ fontSize: 58, fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 1, margin: "14px 0 10px", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{n} séances</span>
+        <span style={{ fontSize: FS.d3, fontWeight: FW.black, letterSpacing: "-0.05em", lineHeight: 1, margin: "14px 0 10px", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{n} séances</span>
         {/* Ce que compte le chiffre (18/11) : sportifs × 3 séances, faites par eux, pas écrites par lui. */}
-        <span className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: 20, fontWeight: 700, lineHeight: 1.35, animationDelay: ".3s" }}>
+        <span className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["3xl"], fontWeight: FW.bold, lineHeight: 1.35, animationDelay: ".3s" }}>
           faites par tes sportifs chaque semaine.<br />Leur niveau de forme t&apos;échappe.
         </span>
         {/* Le graphique de l'ancien constat (18/11, Gildas) : la forme du groupe, jour de séance par jour de séance, face
@@ -1683,14 +1684,14 @@ export function CoachBlindScreen({ count, know, onBack, onNext, progress }: {
               </div>
             ))}
             <em style={{ position: "absolute", left: -4, right: -4, bottom: "62%", borderTop: "2px dashed rgba(255,255,255,.75)", fontStyle: "normal" }}>
-              <small style={{ position: "absolute", right: 0, top: -17, fontFamily: MONO, fontSize: 9, letterSpacing: ".06em", background: "#0e1114", padding: "0 4px", color: "#fff" }}>ta séance prévue</small>
+              <small style={{ position: "absolute", right: 0, top: -17, fontFamily: MONO, fontSize: FS["3xs"], letterSpacing: LS.caps, background: CLR.night, padding: "0 4px", color: "#fff" }}>ta séance prévue</small>
             </em>
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 5 }}>
-            {["Lun", "Mar", "Jeu", "Ven", "Sam"].map(d => <span key={d} style={{ flex: 1, textAlign: "center", fontFamily: MONO, fontSize: 10, color: "rgba(255,255,255,.55)" }}>{d}</span>)}
+            {["Lun", "Mar", "Jeu", "Ven", "Sam"].map(d => <span key={d} style={{ flex: 1, textAlign: "center", fontFamily: MONO, fontSize: FS["2xs"], color: "rgba(255,255,255,.55)" }}>{d}</span>)}
           </div>
         </div>
-        <span className="vc-rise" style={{ marginTop: 16, maxWidth: 400, fontSize: 16, lineHeight: 1.5, color: "rgba(255,255,255,.75)", textWrap: "balance", animationDelay: ".6s" } as React.CSSProperties}>{sent(line)}</span>
+        <span className="vc-rise" style={{ marginTop: 16, maxWidth: 400, fontSize: FS.xl, lineHeight: 1.5, color: "rgba(255,255,255,.75)", textWrap: "balance", animationDelay: ".6s" } as React.CSSProperties}>{sent(line)}</span>
         <Proof />
       </div>
     </VecuFrame>
@@ -1724,7 +1725,7 @@ export function CoachHabitsScreen({ behaviors, setBehaviors, onBack, onDone, pro
         </Sheet>
       }>
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-        <div style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(255,255,255,.55)", textAlign: "center", marginBottom: 8 }}>Ton groupe, un jour comme les autres</div>
+        <div style={{ fontFamily: MONO, fontSize: FS.xs, letterSpacing: LS.capsWide, textTransform: "uppercase", color: "rgba(255,255,255,.55)", textAlign: "center", marginBottom: 8 }}>Ton groupe, un jour comme les autres</div>
         <GroupRadar applied={false} fatigue={behaviors.length} />
       </div>
     </VecuFrame>
@@ -1738,15 +1739,15 @@ function coachCards(count: number): InsightCard[] {
     { key: "charge", photo: "groupe_charge", color: "#a0ebcd", kicker: "La charge du groupe", big: "2", unit: "sportifs",
       cap: "montent trop vite. L'alerte arrive avant le pic, pas après la blessure.",
       box: <><InsBar label="Dans leur zone de charge" value={`${n - 2} sur ${n}`} pct={Math.round((n - 2) / n * 100)} color="#a0ebcd" /><InsBar label="Au-dessus, alerte envoyée" value={`2 sur ${n}`} pct={Math.round(200 / n)} color="#38bdf8" /></> },
-    { key: "tests", photo: "tests", color: "#ffb08a", kicker: "Leurs tests", big: "+4", unit: "cm",
+    { key: "tests", photo: "tests", color: CLR.accentPale, kicker: "Leurs tests", big: "+4", unit: "cm",
       cap: "de détente pour Léa en 6 semaines. Chaque sportif voit ce que ton travail lui rapporte.",
-      box: <><InsBar label="Détente (CMJ), il y a 6 semaines" value="34 cm" pct={68} color="rgba(255,255,255,.45)" /><InsBar label="Détente (CMJ), aujourd'hui" value="38 cm" pct={76} color="#ff8a5c" /></> },
-    { key: "decroche", photo: "groupe_decroche", color: "#ffb08a", kicker: "Qui décroche", big: "3", unit: "sportifs",
+      box: <><InsBar label="Détente (CMJ), il y a 6 semaines" value="34 cm" pct={68} color="rgba(255,255,255,.45)" /><InsBar label="Détente (CMJ), aujourd'hui" value="38 cm" pct={76} color={CLR.accentLight} /></> },
+    { key: "decroche", photo: "groupe_decroche", color: CLR.accentPale, kicker: "Qui décroche", big: "3", unit: "sportifs",
       cap: "dont la forme baisse depuis 2 semaines. Tu le sais avant qu'ils le disent.",
-      box: <InsBar label="Forme sous leur norme" value={`3 sur ${n}`} pct={Math.round(300 / n)} color="#ff6a2b" /> },
+      box: <InsBar label="Forme sous leur norme" value={`3 sur ${n}`} pct={Math.round(300 / n)} color={CLR.accentBright} /> },
     { key: "seances", photo: "groupe_seances", color: "#ffd27a", kicker: "Tes séances", big: "14", unit: "sur 20",
       cap: "séances modérées ressenties dures par le groupe.",
-      box: <InsBar label="Prévues modérées, plus dures" value="14 sur 20" pct={70} color="#f28a00" /> },
+      box: <InsBar label="Prévues modérées, plus dures" value="14 sur 20" pct={70} color={CLR.warn} /> },
   ];
 }
 export function CoachLoader({ count, behaviors, onDone, ms = 3600 }: { count: number; behaviors: string[]; onDone?: () => void; ms?: number }) {
@@ -1755,11 +1756,11 @@ export function CoachLoader({ count, behaviors, onDone, ms = 3600 }: { count: nu
     return (
       <VecuFrame glow center>
         <div style={{ width: "100%", maxWidth: 300, margin: "0 auto", textAlign: "center" }}>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>J&apos;analyse ton groupe…</div>
-          <div style={{ height: 4, borderRadius: 99, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
-            <i style={{ display: "block", height: "100%", width: "100%", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", transformOrigin: "left", animation: `vcBar 3.2s ${EASE} both` }} />
+          <div style={{ fontSize: FS["2xl"], fontWeight: FW.bold }}>J&apos;analyse ton groupe…</div>
+          <div style={{ height: 4, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.12)", margin: "16px 0 18px", overflow: "hidden" }}>
+            <i style={{ display: "block", height: "100%", width: "100%", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, transformOrigin: "left", animation: `vcBar 3.2s ${EASE} both` }} />
           </div>
-          {lines.map((x, k) => <div key={k} className="vc-rise" style={{ fontSize: 14.5, color: "rgba(255,255,255,.7)", marginTop: 8, animationDelay: `${0.3 + k * 0.45}s` }}>{x}</div>)}
+          {lines.map((x, k) => <div key={k} className="vc-rise" style={{ fontSize: FS.lg, color: "rgba(255,255,255,.7)", marginTop: 8, animationDelay: `${0.3 + k * 0.45}s` }}>{x}</div>)}
           <Experts role="coach" />
         </div>
       </VecuFrame>
@@ -1772,15 +1773,15 @@ export function CoachFactScreen({ count, behaviors, onBack, onNext, progress, ct
   const [analysing, setAnalysing] = useState(true);
   useEffect(() => { const t = window.setTimeout(() => setAnalysing(false), 3600); return () => window.clearTimeout(t); }, []);
   if (analysing && !noLoader) return <CoachLoader count={count} behaviors={behaviors} />;
-  const big: React.CSSProperties = { fontSize: 46, fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 1, margin: "10px 0 8px", background: "linear-gradient(90deg,#ffb08a,#ff5a14)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", textAlign: "center" };
+  const big: React.CSSProperties = { fontSize: FS.d2, fontWeight: FW.black, letterSpacing: "-0.05em", lineHeight: 1, margin: "10px 0 8px", background: `linear-gradient(90deg,${CLR.accentPale},#ff5a14)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", textAlign: "center" };
   return (
     <VecuFrame glow onBack={onBack} progress={progress} center foot={<Pill onClick={onNext}>{cta}</Pill>}>
-      <p className="vc-rise" style={{ textAlign: "center", fontFamily: MONO, fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: "#ffb08a", margin: "0 0 10px" }}>Ce que tu ne vois pas</p>
+      <p className="vc-rise" style={{ textAlign: "center", fontFamily: MONO, fontSize: FS.xs, letterSpacing: LS.capsWide, textTransform: "uppercase", color: CLR.accentPale, margin: "0 0 10px" }}>Ce que tu ne vois pas</p>
       <div className="vc-rise" style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
         <div style={big}>1 séance sur 3</div>
-        <div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.35, textAlign: "center", textWrap: "balance" } as React.CSSProperties}>tombe un jour où un sportif n&apos;est pas en forme.<br />Tu ne le sais qu&apos;après.</div>
+        <div style={{ fontSize: FS["2xl"], fontWeight: FW.bold, lineHeight: 1.35, textAlign: "center", textWrap: "balance" } as React.CSSProperties}>tombe un jour où un sportif n&apos;est pas en forme.<br />Tu ne le sais qu&apos;après.</div>
       </div>
-      <div className="vc-rise" style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: ".1em", textTransform: "uppercase", color: "#ffb08a", textAlign: "center", marginTop: 22, marginBottom: 12, animationDelay: ".3s" }}>Ce que le bilan de ton groupe t&apos;apprendra</div>
+      <div className="vc-rise" style={{ fontFamily: MONO, fontSize: FS.xs, letterSpacing: LS.capsWide, textTransform: "uppercase", color: CLR.accentPale, textAlign: "center", marginTop: 22, marginBottom: 12, animationDelay: ".3s" }}>Ce que le bilan de ton groupe t&apos;apprendra</div>
       <InsightCarousel cards={coachCards(count)} />
     </VecuFrame>
   );
@@ -1797,15 +1798,15 @@ export function CoachPathScreen({ first, count = 10, onBack, onNext, progress }:
   ];
   return (
     <VecuFrame glow onBack={onBack} progress={progress} center foot={<Pill onClick={onNext}>Reprendre la main</Pill>}>
-      <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: 29, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.1, textAlign: "center", margin: 0, textWrap: "balance" } as React.CSSProperties}>
+      <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.1, textAlign: "center", margin: 0, textWrap: "balance" } as React.CSSProperties}>
         {/* Miroir du sportif (« tes N heures vont enfin compter ») : ses séances de la semaine, individualisées. */}
-        {first ? <>{first},<br /></> : null}{first ? "tes" : "Tes"} {count * 3} séances,<br /><em style={{ fontStyle: "normal", color: "#ff8a55" }}>individualisées.</em>
+        {first ? <>{first},<br /></> : null}{first ? "tes" : "Tes"} {count * 3} séances,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>individualisées.</em>
       </h2>
       <div style={{ marginTop: 26, display: "grid", gap: 20 }}>
         {rows.map(([e, b, t], i) => (
           <div key={b} className="vc-rise" style={{ display: "flex", gap: 14, alignItems: "flex-start", animationDelay: `${0.2 + i * 0.16}s` }}>
-            <span aria-hidden style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 12, background: "rgba(255,90,20,.14)", display: "grid", placeItems: "center", fontSize: 18 }}>{e}</span>
-            <div><b style={{ fontSize: 16.5 }}>{b}</b><p style={{ margin: "3px 0 0", fontSize: 14, lineHeight: 1.45, color: "rgba(255,255,255,.62)" }}>{sent(t)}</p></div>
+            <span aria-hidden style={{ flexShrink: 0, width: 36, height: 36, borderRadius: RADIUS.control, background: "rgba(255,90,20,.14)", display: "grid", placeItems: "center", fontSize: FS["2xl"] }}>{e}</span>
+            <div><b style={{ fontSize: FS.xl }}>{b}</b><p style={{ margin: "3px 0 0", fontSize: FS.md, lineHeight: 1.45, color: "rgba(255,255,255,.62)" }}>{sent(t)}</p></div>
           </div>
         ))}
       </div>
@@ -1853,10 +1854,10 @@ export function CoachPayScreen({ first, count, billing, setBilling, onPay, onClo
           {native ?? (
             <>
               <button type="button" onClick={onPay} className="vc-press"
-                style={{ width: "100%", height: 54, borderRadius: 16, border: 0, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 16, fontWeight: 900, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 12px 30px rgba(212,64,0,.3)" }}>
+                style={buttonStyle("primary", "lg", { full: true })}>
                 Démarrer mon essai gratuit
               </button>
-              <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,.62)", marginTop: 8, lineHeight: 1.45 }}>
+              <div style={{ textAlign: "center", fontSize: FS.sm, color: "rgba(255,255,255,.62)", marginTop: 8, lineHeight: 1.45 }}>
                 <b style={{ color: "#fff" }}>0 € aujourd&apos;hui</b> · rappel le {short(12)} · {an ? euro(P.annual) : euro(P.monthly)} le {short(14)}<br />Annulation en 1 clic, sans engagement.
               </div>
             </>
@@ -1877,14 +1878,14 @@ export function CoachPayScreen({ first, count, billing, setBilling, onPay, onClo
               glow={ringGlowFor(ring)} breath={breathForDir(ringDirFor(ring))} celebrate={settled && !reduced} />
           </div>
         </div>
-        <h1 style={{ position: "relative", zIndex: 3, fontFamily: DISPLAY, fontSize: 25, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.12, textAlign: "center", margin: "14px 0 0", textWrap: "balance",
+        <h1 style={{ position: "relative", zIndex: 3, fontFamily: DISPLAY, fontSize: FS["5xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.12, textAlign: "center", margin: "14px 0 0", textWrap: "balance",
           opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)", transition: `opacity .6s ${EASE}, transform .6s ${EASE}` } as React.CSSProperties}>
           {/* Réponse à l'impuissance (18/11, Gildas), en miroir de « Leur niveau de forme t'échappe ». */}
           {/* 20/11, Gildas : le titre de l'ancien écran de gains, retiré du parcours. Même couleur que le sportif. */}
-          {first ? `${first}, ` : ""}{first ? "tes" : "Tes"} {count * 3} séances, <em style={{ fontStyle: "normal", color: "#ff8a55" }}>individualisées.</em>
+          {first ? `${first}, ` : ""}{first ? "tes" : "Tes"} {count * 3} séances, <em style={{ fontStyle: "normal", color: CLR.accentLight }}>individualisées.</em>
         </h1>
         <div style={{ position: "relative", zIndex: 3, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "7px 14px", marginTop: 12, width: "100%", maxWidth: 360, opacity: shown ? 1 : 0, transition: `opacity .6s ${EASE} .25s` }}>
-          {COACH_PAY_CHECKS.map(c => <span key={c} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: 12, lineHeight: 1.3, color: "rgba(255,255,255,.8)" }}><b style={{ color: "#7fdb8f" }}>✓</b>{c}</span>)}
+          {COACH_PAY_CHECKS.map(c => <span key={c} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: FS.sm, lineHeight: 1.3, color: "rgba(255,255,255,.8)" }}><b style={{ color: CLR.successLight }}>✓</b>{c}</span>)}
         </div>
       </div>
     </VecuFrame>
@@ -1935,7 +1936,7 @@ export function RoutineScreen({ habits, behaviors, onBack, onDone, progress }: {
       <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
         <PointFormeRing value={h.recovery} labels={SCALE_WORDS.recovery.labels} kicker="Ta forme" placeholder="" score={score} centerScore={{ label: "Ta forme", value: score }} final />
         {/* 18/11, Gildas : dire que c'est une estimation. */}
-        <div style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,.5)", marginTop: 6, lineHeight: 1.4 }}>Score simplifié.<br />Dans l&apos;app, ton point forme le calcule via : sommeil, stress, douleurs, envie, comportements.</div>
+        <div style={{ textAlign: "center", fontSize: FS.sm, color: "rgba(255,255,255,.5)", marginTop: 6, lineHeight: 1.4 }}>Score simplifié.<br />Dans l&apos;app, ton point forme le calcule via : sommeil, stress, douleurs, envie, comportements.</div>
       </div>
     </VecuFrame>
   );
@@ -1963,7 +1964,7 @@ function CoachAlign({ onDone }: { onDone: () => void }) {
   return (
     <div>
       <GroupRadar applied={applied} />
-      <div style={{ textAlign: "center", fontSize: 13, color: "rgba(255,255,255,.65)", marginTop: 8, minHeight: 18, opacity: applied ? 1 : 0, transition: `opacity .5s ${EASE} .8s` }}>
+      <div style={{ textAlign: "center", fontSize: FS.base, color: "rgba(255,255,255,.65)", marginTop: 8, minHeight: 18, opacity: applied ? 1 : 0, transition: `opacity .5s ${EASE} .8s` }}>
         2 séances allégées, 1 poussée, 2 gardées. Validé en un tap.
       </div>
     </div>

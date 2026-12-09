@@ -12,6 +12,8 @@ import { doneMeta as doneMetaOf } from "@/lib/sessionMeta";
 import { isLive, liveElapsedMs, formatChrono } from "@/lib/liveSession";
 import type { Session } from "@/types";
 import DoneBurst, { useJustDone } from "@/components/sessions/DoneBurst";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* ─── Today session card — reste CLAIRE (2026-09-24, redesign "bg dark, plus de card" — voir POC
    `poc-coach-context_4.html`) : le "plus de card" ne s'applique qu'à l'en-tête ring/décision (voir
@@ -91,7 +93,7 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
         position: "relative",
         background: "#fff",
         boxShadow: flat ? "none" : "0 10px 28px rgba(0,0,0,0.06)",
-        borderRadius: 24, overflow: "hidden",
+        borderRadius: RADIUS.card, overflow: "hidden",
         transition: "transform 0.14s ease, box-shadow 0.2s ease, filter 0.14s ease",
         animation: justDone ? "sessionDone 0.7s ease" : undefined,
       }}
@@ -100,13 +102,13 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
       {justDone && <DoneBurst />}
       <div data-sheet-peek="" style={{ padding: "22px 22px 12px", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 21, fontWeight: 800, color: "#171b1f", lineHeight: 1.15, letterSpacing: "-0.02em" }}>{session.name}</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.heavy, color: CLR.ink, lineHeight: 1.15, letterSpacing: LS.tight }}>{session.name}</div>
           {(live || statusLabel) && (
-            <span style={{ display: "inline-block", marginTop: 6, fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, padding: "4px 10px", borderRadius: 999, whiteSpace: "nowrap", background: "rgba(212,64,0,0.10)", color: "#d44000" }}>
+            <span style={{ display: "inline-block", marginTop: 6, fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, padding: "4px 10px", borderRadius: RADIUS.pill, whiteSpace: "nowrap", background: alpha(CLR.accent, 0.10), color: CLR.accent }}>
               {live ? `● En cours · ${formatChrono(liveElapsedMs(session))}` : statusLabel}
             </span>
           )}
-          {doneMeta && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 600, color: "#8a8f94", marginTop: 4 }}>{doneMeta}</div>}
+          {doneMeta && <div style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.semibold, color: CLR.muted, marginTop: 4 }}>{doneMeta}</div>}
         </div>
         {!concealed && !hideShare && (
           <div style={{ flexShrink: 0 }} onClick={e => e.stopPropagation()}>
@@ -128,10 +130,10 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
         <div style={{ marginBottom: 12 }}>
           {exercises.length > 0 && (
             <div aria-hidden style={{ filter: "blur(4px)", userSelect: "none", pointerEvents: "none" }}>
-              <ExerciseLinesBox lines={exercises} compact={false} style={{ borderRadius: 16 }} />
+              <ExerciseLinesBox lines={exercises} compact={false} style={{ borderRadius: RADIUS.block }} />
             </div>
           )}
-          <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700, color: "#8a8f94" }}>🔒 {concealed}</div>
+          <div style={{ marginTop: 8, fontSize: FS.base, fontWeight: FW.bold, color: CLR.muted }}>🔒 {concealed}</div>
         </div>
       ) : exercises.length > 0 && (
         <div style={{ margin: "0 -12px 12px" }}>
@@ -157,7 +159,7 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
           la saisie du résultat pour le corriger (2026-10-02). */}
       {session.done && (session.duration || session.rpe) ? (
         onComplete ? (
-          <button onClick={e => { e.stopPropagation(); onComplete(session); }} style={{ width: "100%", border: "none", background: "none", color: "#8a8f94", fontSize: 12.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline", padding: "2px 0" }}>
+          <button onClick={e => { e.stopPropagation(); onComplete(session); }} style={{ width: "100%", border: "none", background: "none", color: CLR.muted, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", textDecoration: "underline", padding: "2px 0" }}>
             Corriger le résultat
           </button>
         ) : null
@@ -169,10 +171,7 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
           {onStart ? (
             <button
               onClick={() => onStart(session)}
-              style={{
-                width: "100%", height: 46, borderRadius: 12, fontSize: 14, fontWeight: 800, cursor: "pointer", border: "none",
-                background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", boxShadow: "0 8px 20px rgba(212,64,0,.22)",
-              }}
+              style={buttonStyle("primary", "md", { full: true })}
             >
               {live ? "Reprendre la séance" : "▶ Démarrer la séance"}
             </button>
@@ -180,17 +179,14 @@ export default function TodaySessionCard({ session, onComplete, onEdit, previewP
             <button
               data-tour="terminer-btn"
               onClick={() => onComplete!(session)}
-              style={{
-                width: "100%", height: 46, borderRadius: 12, fontSize: 14, fontWeight: 800, cursor: "pointer", border: "none",
-                background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", boxShadow: "0 8px 20px rgba(212,64,0,.22)",
-              }}
+              style={buttonStyle("primary", "md", { full: true })}
             >
               Terminer<span className="tour-lock">🔒</span>
             </button>
           )}
           {onStart && !live && (
             <div style={{ textAlign: "center", marginTop: 10 }}>
-              <button onClick={() => onComplete!(session)} style={{ border: "none", background: "none", color: "#8a8f94", fontSize: 12.5, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>
+              <button onClick={() => onComplete!(session)} style={{ border: "none", background: "none", color: CLR.muted, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", textDecoration: "underline" }}>
                 Déjà faite ? Noter le résultat
               </button>
             </div>

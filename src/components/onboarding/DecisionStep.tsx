@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, RADIUS, GRAD, SHADOW } from "@/lib/theme";
 import { AhaBilanPreview, AhaDecisionPreview, AhaFormPeakPreview, AhaRadarPreview, AhaGroupBilanPreview, type DemoSession } from "@/components/onboarding/AhaPreviews";
 import type { SessionTemplate } from "@/types";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Écran de décision — 9e itération (2026-09-02, dernière refonte de la journée) : garde le split
    plein-bleed "comme le wizard coupé en 2" de l'itération précédente, mais avec 3 changements
@@ -175,11 +176,11 @@ export default function DecisionStep({ sport, role, athleteName, onNext, onBack,
         const isPastAuto = i < activeIdx;
         const isActive = i === activeIdx;
         return (
-          <div key={i} style={{ flex: 1, height: 3, borderRadius: 999, background: "rgba(255,255,255,.15)", overflow: "hidden" }}>
+          <div key={i} style={{ flex: 1, height: 3, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.15)", overflow: "hidden" }}>
             <div
               key={isActive ? activeIdx : undefined}
               style={{
-                height: "100%", borderRadius: 999, background: "#d44000", transformOrigin: "left",
+                height: "100%", borderRadius: RADIUS.pill, background: CLR.accent, transformOrigin: "left",
                 transform: `scaleX(${isPastAuto || (isActive && paused) ? 1 : 0})`,
                 animation: isActive && !paused ? `decisionBarFill ${AUTO_MS}ms linear forwards` : undefined,
               }}
@@ -209,23 +210,23 @@ export default function DecisionStep({ sport, role, athleteName, onNext, onBack,
       >
         <div style={{
           width: 26, height: 26, borderRadius: "50%", flexShrink: 0, marginTop: 1,
-          border: `1.5px solid ${isActive ? "#d44000" : "rgba(255,255,255,.25)"}`,
-          background: isActive ? "#d44000" : "transparent",
+          border: `1.5px solid ${isActive ? CLR.accent : "rgba(255,255,255,.25)"}`,
+          background: isActive ? CLR.accent : "transparent",
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 11, fontWeight: 800, color: isActive ? "#fff" : "rgba(255,255,255,.5)",
+          fontSize: FS.xs, fontWeight: FW.heavy, color: isActive ? "#fff" : "rgba(255,255,255,.5)",
         }}>
           {i + 1}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{
-            fontSize: isActive ? (isMd ? 26 : 22) : 16, fontWeight: isActive ? 950 : 900,
+            fontSize: isActive ? (isMd ? FS["5xl"] : FS["4xl"]) : FS.xl, fontWeight: isActive ? FW.black : FW.black,
             letterSpacing: isActive ? "-0.03em" : "-0.02em", lineHeight: 1.2,
             color: isActive ? "#fff" : "rgba(255,255,255,.55)",
           }}>
             {item.title}
           </div>
           {isActive && (
-            <div style={{ fontSize: 15, color: "rgba(255,255,255,.6)", lineHeight: 1.5, marginTop: 8, animation: "stepIn 220ms cubic-bezier(.23,1,.32,1)" }}>
+            <div style={{ fontSize: FS.lg, color: "rgba(255,255,255,.6)", lineHeight: 1.5, marginTop: 8, animation: "stepIn 220ms cubic-bezier(.23,1,.32,1)" }}>
               {item.desc}
             </div>
           )}
@@ -248,12 +249,12 @@ export default function DecisionStep({ sport, role, athleteName, onNext, onBack,
   );
 
   const backBtn = onBack && (
-    <button onClick={onBack} aria-label="Retour" style={{ width: 52, height: 52, borderRadius: 16, flexShrink: 0, cursor: "pointer", fontSize: 17, border: "1.5px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.08)", color: "#fff" }}>←</button>
+    <button onClick={onBack} aria-label="Retour" style={{ width: 52, height: 52, borderRadius: RADIUS.block, flexShrink: 0, cursor: "pointer", fontSize: FS["2xl"], border: "1.5px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.08)", color: "#fff" }}>←</button>
   );
   const nextBtn = (
     <button
       onClick={onNext}
-      style={{ flex: 1, minHeight: 52, padding: "8px 16px", borderRadius: 16, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", fontSize: 15, fontWeight: 900, cursor: "pointer", boxShadow: "0 8px 20px rgba(212,64,0,.26)" }}
+      style={{ ...buttonStyle("primary", "lg"), flex: 1, minHeight: 52 }}
     >
       Continuer →
     </button>
@@ -269,13 +270,13 @@ export default function DecisionStep({ sport, role, athleteName, onNext, onBack,
         <div style={{ flex: "0 0 42%", background: DARK_CARD_BG, display: "flex", alignItems: "center", padding: "0 48px", overflowY: "auto" }}>
           <div style={{ maxWidth: 440 }}>{heroContent}</div>
         </div>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: "#f1f0ee" }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", background: CLR.page }}>
           <div style={{ flex: 1, overflowY: "auto", padding: "48px", display: "flex", alignItems: "center" }}>
             <div key={activeIdx} style={{ width: "100%", maxWidth: 720, margin: "0 auto", animation: "stepIn 220ms cubic-bezier(.23,1,.32,1)" }}>
               {active.illustration}
             </div>
           </div>
-          <div style={{ flexShrink: 0, background: "#f1f0ee", padding: "16px 40px 24px", display: "flex", gap: 10 }}>
+          <div style={{ flexShrink: 0, background: CLR.page, padding: "16px 40px 24px", display: "flex", gap: 10 }}>
             {backBtn}{nextBtn}
           </div>
         </div>

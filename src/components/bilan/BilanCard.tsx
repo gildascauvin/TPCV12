@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import posthog from "@/lib/ph";
 import { createClient } from "@/lib/supabase/client";
 import { mondayOf, periodFor, type BilanPeriodKind } from "@/lib/bilan";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
@@ -56,16 +57,16 @@ export default function BilanCard({ userId, today, onOpen }: { userId: string; t
       <button
         onClick={() => { markSeen(); onOpen(pending.kind, pending.anchor); }}
         style={{
-          width: "100%", textAlign: "left", cursor: "pointer", border: 0, borderRadius: 20, padding: "16px 18px",
-          background: "linear-gradient(135deg, #d44000 0%, #8a2c00 100%)", boxShadow: "0 14px 40px rgba(212,64,0,0.35)",
+          width: "100%", textAlign: "left", cursor: "pointer", border: 0, borderRadius: RADIUS.card, padding: "16px 18px",
+          background: `linear-gradient(135deg, ${CLR.accent} 0%, ${CLR.accentDeep} 100%)`, boxShadow: `0 14px 40px ${alpha(CLR.accent, 0.35)}`,
           color: "#fff", fontFamily: "inherit", display: "flex", flexDirection: "column", gap: 6,
         }}
       >
-        <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#ffd9c7" }}>NOUVEAU</span>
-        <span style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, lineHeight: 1.2, paddingRight: 28 }}>{pending.label} est prêt</span>
-        <span style={{ fontSize: 13, color: "#ffe6da" }}>Ce que tes données ont appris, en quelques écrans ›</span>
+        <span style={{ fontSize: FS.xs, fontWeight: FW.heavy, letterSpacing: LS.capsWide, color: "#ffd9c7" }}>NOUVEAU</span>
+        <span style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, lineHeight: 1.2, paddingRight: 28 }}>{pending.label} est prêt</span>
+        <span style={{ fontSize: FS.base, color: "#ffe6da" }}>Ce que tes données ont appris, en quelques écrans ›</span>
       </button>
-      <button onClick={() => { markSeen(); posthog.capture("bilan_card_dismissed", { period: pending.kind }); }} aria-label="Masquer" style={{ position: "absolute", top: 8, right: 8, width: 32, height: 32, border: 0, borderRadius: 16, background: "rgba(0,0,0,0.18)", color: "#fff", fontSize: 18, cursor: "pointer" }}>×</button>
+      <button onClick={() => { markSeen(); posthog.capture("bilan_card_dismissed", { period: pending.kind }); }} aria-label="Masquer" style={{ position: "absolute", top: 8, right: 8, width: 32, height: 32, border: 0, borderRadius: RADIUS.block, background: "rgba(0,0,0,0.18)", color: "#fff", fontSize: FS["2xl"], cursor: "pointer" }}>×</button>
     </div>
   );
 }

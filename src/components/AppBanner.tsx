@@ -6,6 +6,7 @@ import posthog from "@/lib/ph";
 import { createClient } from "@/lib/supabase/client";
 import { isStandalone } from "@/lib/push";
 import { storeForUserAgent, type Store } from "@/lib/storeLinks";
+import { CLR, FS, FW, RADIUS } from "@/lib/theme";
 
 /* Bannière « Télécharger l'app » (2026-10-14) : la nôtre plutôt que la Smart App Banner d'Apple,
    qui ne s'affiche que dans Safari (ni Chrome iOS, ni le navigateur intégré d'Instagram, d'où vient le
@@ -74,19 +75,19 @@ export default function AppBanner({ source, variant = "bar" }: { source: string;
       background: card ? "rgba(255,255,255,.96)" : "#fff",
       borderBottom: card ? "none" : "1px solid rgba(0,0,0,.08)",
       border: card ? "1px solid rgba(0,0,0,.08)" : undefined,
-      borderRadius: card ? 16 : 0, marginBottom: card ? 16 : 0,
+      borderRadius: card ? RADIUS.block : 0, marginBottom: card ? 16 : 0,
       boxShadow: card ? "0 10px 30px rgba(0,0,0,.08)" : "none",
     }}>
       <button type="button" onClick={close} aria-label="Fermer"
-        style={{ border: 0, background: "none", color: "#8a8f94", fontSize: 18, lineHeight: 1, padding: "2px 2px", cursor: "pointer", fontFamily: "inherit" }}>×</button>
+        style={{ border: 0, background: "none", color: CLR.muted, fontSize: FS["2xl"], lineHeight: 1, padding: "2px 2px", cursor: "pointer", fontFamily: "inherit" }}>×</button>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/apple-touch-icon.png" alt="" width={38} height={38} style={{ borderRadius: 9, flexShrink: 0 }} />
+      <img src="/apple-touch-icon.png" alt="" width={38} height={38} style={{ borderRadius: RADIUS.control, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "#171b1f", lineHeight: 1.2 }}>ThePerfClub</div>
-        <div style={{ fontSize: 12, color: "#6b7177", lineHeight: 1.3 }}>Ta séance ajustée chaque jour, dans l&apos;app</div>
+        <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: CLR.ink, lineHeight: 1.2 }}>ThePerfClub</div>
+        <div style={{ fontSize: FS.sm, color: CLR.text2, lineHeight: 1.3 }}>Ta séance ajustée chaque jour, dans l&apos;app</div>
       </div>
       <button type="button" onClick={open}
-        style={{ border: 0, borderRadius: 999, background: "#d44000", color: "#fff", fontSize: 13, fontWeight: 800, padding: "8px 14px", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>
+        style={{ border: 0, borderRadius: RADIUS.pill, background: CLR.accent, color: "#fff", fontSize: FS.base, fontWeight: FW.heavy, padding: "8px 14px", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>
         Obtenir
       </button>
     </div>

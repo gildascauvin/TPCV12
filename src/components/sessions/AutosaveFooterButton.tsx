@@ -1,4 +1,5 @@
 "use client";
+import { CLR, FS, FW, RADIUS } from "@/lib/theme";
 
 export type AutosaveFooterState = "idle" | "saving" | "saved" | "error";
 
@@ -9,10 +10,10 @@ export type AutosaveFooterState = "idle" | "saving" | "saved" | "error";
    Réessayer" si l'écriture a échoué (un nouveau clic relance, voir `onClick` côté appelant).
    Jamais `disabled` — reste cliquable dans tous les états (fermeture ou retry immédiats). */
 const STATE_STYLE: Record<AutosaveFooterState, { color: string; border: string; background: string }> = {
-  idle: { color: "#62686e", border: "rgba(0,0,0,.12)", background: "#fff" },
-  saving: { color: "#b96500", border: "#fcd34d", background: "#fffbeb" },
-  saved: { color: "#16a34a", border: "#86efac", background: "#f0fdf4" },
-  error: { color: "#dc2626", border: "#fecaca", background: "#fef2f2" },
+  idle: { color: CLR.text2, border: "rgba(0,0,0,.12)", background: "#fff" },
+  saving: { color: CLR.warnDeep, border: "#fcd34d", background: CLR.warnTint },
+  saved: { color: CLR.success, border: "#86efac", background: CLR.successTint },
+  error: { color: CLR.danger, border: "#fecaca", background: CLR.dangerTint },
 };
 
 interface Props {
@@ -29,8 +30,8 @@ export default function AutosaveFooterButton({ state, onClick, idleLabel = "Ferm
     <button
       onClick={onClick}
       style={{
-        height: 46, borderRadius: 16, border: `1px solid ${s.border}`, background: s.background, color: s.color,
-        fontSize: 14, fontWeight: 700, cursor: "pointer",
+        height: 46, borderRadius: RADIUS.block, border: `1px solid ${s.border}`, background: s.background, color: s.color,
+        fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer",
         display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
         transition: "background .15s ease, border-color .15s ease, color .15s ease",
         ...style,

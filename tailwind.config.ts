@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { CLR, RADIUS, SHADOW } from "./src/lib/theme";
 
 const config: Config = {
   content: [
@@ -9,27 +10,28 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: "#f1f1f1",
+        ...CLR,
+        bg: CLR.page,
         surface: "#ffffff",
-        accent: "#d44000",
-        "accent-strong": "#e44700",
+        "accent-strong": CLR.accentStrong,
         "accent-dim": "rgba(212,64,0,0.10)",
-        text: "#1f2428",
-        muted: "#7b7f82",
-        danger: "#c81e1e",
-        warn: "#f28a00",
+        text: CLR.ink,
         "cal-dark": "#0d0d0d",
       },
       fontFamily: {
         sans: ["var(--font-dm-sans)", "Helvetica Neue", "sans-serif"],
       },
       borderRadius: {
-        card: "12px",
+        card: `${RADIUS.card}px`,
+        block: `${RADIUS.block}px`,
+        control: `${RADIUS.control}px`,
+        chip: `${RADIUS.chip}px`,
         xl2: "18px",
         full: "9999px",
       },
       boxShadow: {
-        card: "0 6px 18px rgba(0,0,0,0.045)",
+        card: SHADOW.card,
+        cta: SHADOW.cta,
         "card-hover": "0 10px 28px rgba(0,0,0,0.08)",
         "cal-header": "0 16px 38px rgba(0,0,0,0.18)",
         "bottom-nav": "0 16px 38px rgba(0,0,0,0.28)",

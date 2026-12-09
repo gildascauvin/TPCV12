@@ -1,4 +1,5 @@
 import { chargeColor } from "@/lib/ringColors";
+import { CLR } from "@/lib/theme";
 
 /* Charge d'une semaine (07/12/2026, Gildas) : la SOMME des difficultés prévues de ses séances, plus la moyenne.
    Une semaine de 2 séances dures n'est plus plus haute qu'une semaine de 5 séances moyennes, et une semaine
@@ -19,6 +20,6 @@ export function templateWeekLoad(week: unknown): number {
 
 /** Couleur d'une barre : orange de charge, relatif à la semaine la plus chargée (la hauteur porte l'info). */
 export function weekLoadColor(load: number, max: number): string {
-  if (!load) return "#e5e7eb";
+  if (!load) return CLR.line;
   return chargeColor(Math.max(0.15, Math.min(1, load / Math.max(max, 1))));
 }

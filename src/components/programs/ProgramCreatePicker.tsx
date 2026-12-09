@@ -3,7 +3,7 @@
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { WIZARD_BANNER_H } from "@/components/paywall/UnsavedBanner";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, FONT } from "@/lib/theme";
 import { PlanningPreview } from "@/components/paywall/FrisePreviews";
 
 /* Écran racine du flux de création — remplace le menu ancré (dropdown) d'une itération
@@ -86,10 +86,10 @@ export default function ProgramCreatePicker({ onClose, onGenerate, onImport, onT
           {/* Header — pas de "←" ici, c'est l'écran racine du flux de création */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 22 }}>
             <div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em" }}>Créer un programme</div>
-              <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 2 }}>Choisis comment démarrer</div>
+              <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: CLR.ink, letterSpacing: LS.tight }}>Créer un programme</div>
+              <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>Choisis comment démarrer</div>
             </div>
-            {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "#8a8f94", fontSize: 20 }}>✕</button>}
+            {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: CLR.muted, fontSize: FS["3xl"] }}>✕</button>}
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -109,19 +109,19 @@ function CreateOptionCard({ icon, label, sub, onClick }: { icon: string; label: 
       onClick={onClick}
       style={{
         width: "100%", display: "flex", alignItems: "center", gap: 14,
-        padding: "18px", borderRadius: 16, border: "1px solid rgba(0,0,0,.08)",
+        padding: "18px", borderRadius: RADIUS.block, border: "1px solid rgba(0,0,0,.08)",
         background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.03)",
         cursor: "pointer", textAlign: "left",
       }}
     >
-      <div style={{ width: 46, height: 46, borderRadius: 12, background: "#f1f0ee", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>
+      <div style={{ width: 46, height: 46, borderRadius: RADIUS.control, background: CLR.page, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["4xl"], flexShrink: 0 }}>
         {icon}
       </div>
       <div style={{ flex: 1 }}>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: "#171b1f", lineHeight: 1.25 }}>{label}</div>
-        <div style={{ fontSize: 12.5, color: "#8a8f94", marginTop: 2 }}>{sub}</div>
+        <div style={{ fontFamily: FONT.display, fontSize: FS.lg, fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.25 }}>{label}</div>
+        <div style={{ fontSize: FS.base, color: CLR.muted, marginTop: 2 }}>{sub}</div>
       </div>
-      <span style={{ color: "#c7ccd1", fontSize: 16, flexShrink: 0 }}>›</span>
+      <span style={{ color: CLR.faint, fontSize: FS.xl, flexShrink: 0 }}>›</span>
     </button>
   );
 }

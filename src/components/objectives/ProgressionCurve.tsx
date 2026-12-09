@@ -5,6 +5,7 @@ import FlipBlock from "@/components/today/FlipBlock";
 import AlertBox from "@/components/calendar/AlertBox";
 import { braiseColor } from "@/lib/ringColors";
 import { type Progression } from "@/lib/progressionCurve";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* L'en-tête de l'onglet Objectifs (02/12/2026, POC « Se projeter ») : le verdict, la courbe générale
    (pointillés = progression prévue, plein = la tienne), les causes posées là où elle a fléchi, les tests
@@ -12,7 +13,7 @@ import { type Progression } from "@/lib/progressionCurve";
 
 export type CurveTrophy = { id: string; label: string; date: string; metric: string | null };
 
-const MONO = "var(--font-mono), monospace";
+const MONO = FONT.mono;
 const FR_M = ["JANV.", "FÉVR.", "MARS", "AVR.", "MAI", "JUIN", "JUIL.", "AOÛT", "SEPT.", "OCT.", "NOV.", "DÉC."];
 const dLabel = (s: string) => { const d = new Date(`${s}T12:00:00`); return `${d.getDate()} ${FR_M[d.getMonth()]}`; };
 const weeksBetween = (a: string, b: string) => (Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / (7 * 86400000);
@@ -126,7 +127,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   const ta = he ? "sa" : "ta";
   const startToday = since === prog.today;
   const big = prog.status === "start" ? (he ? (startToday ? "Sa trajectoire commence aujourd'hui." : "Sa trajectoire commence à sa première séance.") : (startToday ? "Ta trajectoire commence aujourd'hui." : "Ta trajectoire commence à ta première séance.")) : late || slight ? `En retard sur ${ta} progression.` : "Dans les temps.";
-  const color = prog.status === "start" ? "#fff" : late ? "#ffc861" : slight ? "#ffd98a" : "#7ee2a0";
+  const color = prog.status === "start" ? "#fff" : late ? CLR.warnLight : slight ? "#ffd98a" : CLR.successLight;
   /* Sous le verdict, la synthèse de ce qu'on voit sur la courbe (02/12, Gildas), tout nommé. */
   /* En retard (04/12, Gildas : la cause faisait doublon avec l'encadré) : le sous-titre dit ce qu'il faut pour
      revenir, comme le fantôme ; la cause reste dans l'encadré. */
@@ -141,7 +142,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
       <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "2px 4px 0", marginBottom: wide ? 34 : 26, textAlign: "center", alignItems: "center" }}>  {/* 04/12 : plus d'air sous le titre (Gildas). */}
         {/* 04/12 : plus de surtitre « Ta progression · au … » : la date est déjà dans le calendrier du haut. */}
-        <h2 style={{ margin: 0, fontSize: 29, fontWeight: 900, letterSpacing: "-.025em", lineHeight: 1.1, color }}>{big}</h2>
+        <h2 style={{ margin: 0, fontSize: FS["6xl"], fontWeight: FW.black, letterSpacing: LS.tighter, lineHeight: 1.1, color }}>{big}</h2>
       </div>
 
       {/* 04/12 : plus de glissement ni de remontage à chaque semaine (Gildas : « naviguer sans rafraîchir ») : le
@@ -154,7 +155,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
             aujourd'hui, les emojis tombent dans l'ordre des jours, puis le rond « PRÉVU » et toi. */}
         <clipPath id={`${uid}r`}><rect className="tpc-pc-reveal" x={0} y={-40} width={xs + 30} height={H + 80} /></clipPath>
         <defs>
-          <radialGradient id={`${uid}h`}><stop offset="0" stopColor="rgba(255,200,97,.45)" /><stop offset="1" stopColor="rgba(255,200,97,0)" /></radialGradient>
+          <radialGradient id={`${uid}h`}><stop offset="0" stopColor={alpha(CLR.warnLight, 0.45)} /><stop offset="1" stopColor={alpha(CLR.warnLight, 0)} /></radialGradient>
         </defs>
 
 
@@ -175,7 +176,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
           <text x={x0 + 2} y={Gx(xz) - 10} fontFamily={MONO} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(255,255,255,.4)">AVANT</text>
         </>}
         {(() => { const wa = before ? wY : wS, ang = Math.atan2(G(wE) - G(wa), X(wE) - X(wa)) * 180 / Math.PI, lx = X(wa) + (before ? 10 : 4), ly = G(wa) + ((lx - X(wa)) / (X(wE) - X(wa))) * (G(wE) - G(wa)) - HB - 5;
-          return <text x={lx} y={ly} transform={`rotate(${ang.toFixed(2)} ${lx} ${ly})`} fontFamily={MONO} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(126,226,160,.8)">OPTIMAL</text>; })()}
+          return <text x={lx} y={ly} transform={`rotate(${ang.toFixed(2)} ${lx} ${ly})`} fontFamily={MONO} fontSize={10} fontWeight={700} letterSpacing=".12em" fill={alpha(CLR.successLight, 0.8)}>OPTIMAL</text>; })()}
         {/* Pas en blanc (04/12, Gildas) : le fantôme part de ta couleur d'aujourd'hui et finit au vert de la zone. */}
         {ghost && <>
           <defs><linearGradient id={`${uid}g`} gradientUnits="userSpaceOnUse" x1={xs} x2={ghost.xe} y1={0} y2={0}><stop offset="0" stopColor={sc(wToday)} /><stop offset="1" stopColor={braiseColor(6, 5.6, 6.4)} /></linearGradient></defs>
@@ -194,15 +195,15 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
           const name = t.label.length > 22 ? `${t.label.slice(0, 21)}…` : t.label;
           return (
             <g key={t.id} onClick={open} style={{ cursor: open ? "pointer" : undefined }} role={open ? "button" : undefined} aria-label={`${t.label}, test le ${dLabel(t.date).toLowerCase()}`}>
-              {lift > 0 ? <line x1={x} x2={x} y1={y + b / 2} y2={G(w) - 3} stroke="rgba(255,200,97,.7)" strokeWidth={1.6} />
+              {lift > 0 ? <line x1={x} x2={x} y1={y + b / 2} y2={G(w) - 3} stroke={alpha(CLR.warnLight, 0.7)} strokeWidth={1.6} />
                 : <line x1={x} x2={x} y1={y + b / 2 + 2} y2={H - 16} stroke="rgba(255,255,255,.22)" strokeWidth={1.5} strokeDasharray="2 4" />}
-              {lift > 0 && <circle cx={x} cy={G(w)} r={3} fill="#ffc861" />}
+              {lift > 0 && <circle cx={x} cy={G(w)} r={3} fill={CLR.warnLight} />}
               {k === 0 && <circle cx={x} cy={y} r={b * 1.6} fill={`url(#${uid}h)`} />}
-              <rect x={x - b / 2} y={y - b / 2} width={b} height={b} rx={b * 0.28} fill="#e8470c" />
+              <rect x={x - b / 2} y={y - b / 2} width={b} height={b} rx={b * 0.28} fill={CLR.accentStrong} />
               <text x={x} y={y + b * 0.17} textAnchor="middle" fontSize={b * 0.48}>🏆</text>
               {/* Seul le prochain test porte son nom et sa date (04/12, comme le POC) : les suivants se chevauchaient. */}
               {k === 0 && <text x={lx} y={y - b / 2 - 21} textAnchor={anc} fontSize={12.5} fontWeight={800} fill="#fff">{name}</text>}
-              {k === 0 && <text x={lx} y={y - b / 2 - 8} textAnchor={anc} fontFamily={MONO} fontSize={10} fontWeight={700} fill="#ffc861">{dLabel(t.date)}</text>}
+              {k === 0 && <text x={lx} y={y - b / 2 - 8} textAnchor={anc} fontFamily={MONO} fontSize={10} fontWeight={700} fill={CLR.warnLight}>{dLabel(t.date)}</text>}
             </g>
           );
         })}
@@ -212,7 +213,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
           const open = t.metric && onOpenMetric ? () => onOpenMetric(t.metric!) : undefined;
           return (
             <g key={t.id} onClick={open} style={{ cursor: open ? "pointer" : undefined }} role={open ? "button" : undefined} aria-label={`${t.label}, test le ${dLabel(t.date).toLowerCase()}`}>
-              <rect x={x - b / 2} y={y - b / 2} width={b} height={b} rx={b * 0.28} fill="rgba(232,71,12,.6)" />
+              <rect x={x - b / 2} y={y - b / 2} width={b} height={b} rx={b * 0.28} fill={alpha(CLR.accentStrong, 0.6)} />
               <text x={x} y={y + b * 0.17} textAnchor="middle" fontSize={b * 0.48}>🏆</text>
             </g>
           );
@@ -226,10 +227,10 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
           <circle cx={xs} cy={ys} r={wide ? 16 : 13} fill={sc(wToday)} opacity={.25} />
           {/* Dans les temps (03/12) : un éclat vert, une fois, puis un liseré qui reste : la réussite se voit. */}
           {prog.status === "ok" && <>
-            <circle className="tpc-pc-glow" cx={xs} cy={ys} r={wide ? 22 : 18} fill="rgba(126,226,160,.35)" />
-            <circle cx={xs} cy={ys} r={wide ? 12 : 10} fill="none" stroke="#7ee2a0" strokeWidth={2} />
+            <circle className="tpc-pc-glow" cx={xs} cy={ys} r={wide ? 22 : 18} fill={alpha(CLR.successLight, 0.35)} />
+            <circle cx={xs} cy={ys} r={wide ? 12 : 10} fill="none" stroke={CLR.successLight} strokeWidth={2} />
           </>}
-          <circle className="tpc-pc-pulse" cx={xs} cy={ys} r={wide ? 8 : 6.5} fill="none" stroke={prog.status === "ok" ? "#7ee2a0" : "#fff"} strokeWidth={1.4} />
+          <circle className="tpc-pc-pulse" cx={xs} cy={ys} r={wide ? 8 : 6.5} fill="none" stroke={prog.status === "ok" ? CLR.successLight : "#fff"} strokeWidth={1.4} />
           <circle cx={xs} cy={ys} r={wide ? 8 : 6.5} fill="#fff" stroke={sc(wToday)} strokeWidth={3} />
           </g>
         </>}
@@ -246,7 +247,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
           </g>;
         })()}
         {/* Jour regardé : un simple curseur sur la courbe réelle. */}
-        {past && <circle cx={xv} cy={yv} r={6} fill="#fff" stroke="#0b1013" strokeWidth={2.5} />}
+        {past && <circle cx={xv} cy={yv} r={6} fill="#fff" stroke={CLR.night} strokeWidth={2.5} />}
       </svg>
       {/* Toi aujourd'hui : point d'arrivée du zoom depuis l'anneau ou la semaine (lib/tabZoom.ts). */}
       {showNow && <div data-zoom="dot" aria-hidden style={{ position: "absolute", left: `${(xs / W) * 100}%`, top: `${(ys / H) * 100}%`, width: 30, height: 30, transform: "translate(-50%, -50%)", pointerEvents: "none" }} />}
@@ -263,7 +264,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
             front={<AlertBox variant="bare" alert={{ border: "transparent", glow: "transparent", text: `\n${prog.next.text}\n${prog.next.sub}` }} />}
             actions={onOpenBilan && prog.status !== "start" ? (
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 2 }}>
-                <button type="button" onClick={() => onOpenBilan(prog.next!.week)} style={{ padding: "9px 16px", borderRadius: 12, border: "none", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>Bilan détaillé ›</button>
+                <button type="button" onClick={() => onOpenBilan(prog.next!.week)} style={{ padding: "9px 16px", borderRadius: RADIUS.control, border: "none", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer" }}>Bilan détaillé ›</button>
               </div>
             ) : undefined}
           />

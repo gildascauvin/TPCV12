@@ -8,6 +8,8 @@ import { wellnessColor } from "@/lib/wellness";
 import type { CoachAthlete } from "@/types";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
+import { CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 function scoreColor(s: number) { return wellnessColor(s); }
 
@@ -89,7 +91,7 @@ export default function ReconduireModal({ daySlots, title, onClose, onConfirm, a
       onClick={e => { if (e.target === e.currentTarget) close(); }}
     >
       <div style={{
-        background: "#fff", color: "#171b1f",
+        background: "#fff", color: CLR.ink,
         boxShadow: isMd ? "-32px 0 80px rgba(0,0,0,.30)" : "none",
         borderRadius: isMd ? "24px 0 0 24px" : 0,
         width: isMd ? "50vw" : "100%", maxWidth: isMd ? "50vw" : "100%",
@@ -97,20 +99,20 @@ export default function ReconduireModal({ daySlots, title, onClose, onConfirm, a
         animation: isMd ? "drawerInRight 0.22s cubic-bezier(0.2,0,0,1)" : "modalIn 0.18s cubic-bezier(0.2,0,0,1)",
       }}>
         <div style={{ padding: "24px 24px 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>{title ?? "Reconduire la semaine"}</div>
-          <button onClick={close} style={{ width: 32, height: 32, borderRadius: 12, background: "#f0efed", border: "none", cursor: "pointer", fontSize: 15, color: "#62686e", flexShrink: 0 }}>✕</button>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight }}>{title ?? "Reconduire la semaine"}</div>
+          <button onClick={close} style={{ width: 32, height: 32, borderRadius: RADIUS.control, background: CLR.page, border: "none", cursor: "pointer", fontSize: FS.lg, color: CLR.text2, flexShrink: 0 }}>✕</button>
         </div>
 
         <div style={{ flex: 1, overflowY: "auto", padding: "16px 24px 0" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: "#f7f8f9", borderRadius: 16, padding: "10px 14px", marginBottom: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, background: CLR.surfaceAlt, borderRadius: RADIUS.block, padding: "10px 14px", marginBottom: 18 }}>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#171b1f" }}>Nombre de semaines</div>
-              <div style={{ fontSize: 11.5, color: "#8a8f94", marginTop: 2 }}>Ajoutées à la suite</div>
+              <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: CLR.ink }}>Nombre de semaines</div>
+              <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>Ajoutées à la suite</div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <button aria-label="Une semaine de moins" disabled={nWeeks <= 1} onClick={() => setNWeeks(n => Math.max(1, n - 1))} style={{ width: 34, height: 34, borderRadius: 10, border: "1px solid rgba(0,0,0,.12)", background: "#fff", fontSize: 17, color: "#171b1f", cursor: "pointer", opacity: nWeeks <= 1 ? .35 : 1 }}>−</button>
-              <b style={{ minWidth: 40, textAlign: "center", fontSize: 15 }}>{nWeeks}</b>
-              <button aria-label="Une semaine de plus" disabled={nWeeks >= 8} onClick={() => setNWeeks(n => Math.min(8, n + 1))} style={{ width: 34, height: 34, borderRadius: 10, border: "1px solid rgba(0,0,0,.12)", background: "#fff", fontSize: 17, color: "#171b1f", cursor: "pointer", opacity: nWeeks >= 8 ? .35 : 1 }}>+</button>
+              <button aria-label="Une semaine de moins" disabled={nWeeks <= 1} onClick={() => setNWeeks(n => Math.max(1, n - 1))} style={{ width: 34, height: 34, borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.12)", background: "#fff", fontSize: FS["2xl"], color: CLR.ink, cursor: "pointer", opacity: nWeeks <= 1 ? .35 : 1 }}>−</button>
+              <b style={{ minWidth: 40, textAlign: "center", fontSize: FS.lg }}>{nWeeks}</b>
+              <button aria-label="Une semaine de plus" disabled={nWeeks >= 8} onClick={() => setNWeeks(n => Math.min(8, n + 1))} style={{ width: 34, height: 34, borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.12)", background: "#fff", fontSize: FS["2xl"], color: CLR.ink, cursor: "pointer", opacity: nWeeks >= 8 ? .35 : 1 }}>+</button>
             </div>
           </div>
 
@@ -120,11 +122,11 @@ export default function ReconduireModal({ daySlots, title, onClose, onConfirm, a
               (WeekSessionCard, DayColumn.tsx) plutôt qu'une liste de cartes diff maison. Sessions
               en lecture seule (onComplete/onEdit/onDuplicate no-op) : ce n'est qu'un aperçu avant
               confirmation, pas un éditeur. */}
-          <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 10 }}>
+          <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 10 }}>
             {nWeeks > 1 ? "Aperçu de la 1re semaine" : "Aperçu des modifications"}
           </div>
           {totalSessions === 0 ? (
-            <div style={{ fontSize: 13, color: "#8a8f94", fontStyle: "italic", textAlign: "center", padding: "12px 0", marginBottom: 20 }}>
+            <div style={{ fontSize: FS.base, color: CLR.muted, fontStyle: "italic", textAlign: "center", padding: "12px 0", marginBottom: 20 }}>
               Aucune séance cette semaine à reconduire.
             </div>
           ) : (
@@ -135,11 +137,11 @@ export default function ReconduireModal({ daySlots, title, onClose, onConfirm, a
             }}>
               {daySlots.map((slot, dayIndex) => (
                 <div key={dayIndex} style={{ scrollSnapAlign: "start", display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-                  <div style={{ fontSize: 10, fontWeight: 1000, letterSpacing: "0.12em", color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>
+                  <div style={{ ...TYPE.eyebrowSm, color: CLR.muted }}>
                     {DAY_LABELS[dayIndex]}
                   </div>
                   {slot.sessions.length === 0 && (
-                    <div style={{ fontSize: 10, color: "#8a8f94", textAlign: "center", border: "0.5px dashed rgba(0,0,0,0.12)", borderRadius: 12, padding: "11px 4px" }}>
+                    <div style={{ fontSize: FS["2xs"], color: CLR.muted, textAlign: "center", border: "0.5px dashed rgba(0,0,0,0.12)", borderRadius: RADIUS.control, padding: "11px 4px" }}>
                       Repos / libre
                     </div>
                   )}
@@ -170,10 +172,10 @@ export default function ReconduireModal({ daySlots, title, onClose, onConfirm, a
           {/* Sportifs destinataires — coach uniquement, sous l'aperçu (demandé explicitement). */}
           {showRecipients && (
             <div style={{ marginBottom: 18 }}>
-              <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 10 }}>
+              <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 10 }}>
                 Reconduire vers
                 {recipients.length > 0 && (
-                  <span style={{ marginLeft: 8, background: "#d44000", color: "#fff", borderRadius: 999, padding: "2px 7px", fontSize: 10 }}>
+                  <span style={{ marginLeft: 8, background: CLR.accent, color: "#fff", borderRadius: RADIUS.pill, padding: "2px 7px", fontSize: FS["2xs"] }}>
                     {recipients.length}
                   </span>
                 )}
@@ -187,32 +189,32 @@ export default function ReconduireModal({ daySlots, title, onClose, onConfirm, a
                       onClick={() => toggleRecipient(a.id)}
                       style={{
                         display: "flex", alignItems: "center", gap: 10,
-                        background: checked ? "#fff5f0" : "#fff",
-                        border: checked ? "1.5px solid rgba(212,64,0,.35)" : "1.5px solid rgba(0,0,0,.09)",
-                        borderRadius: 16, padding: "10px 12px",
+                        background: checked ? CLR.accentTint : "#fff",
+                        border: checked ? `1.5px solid ${alpha(CLR.accent, 0.35)}` : "1.5px solid rgba(0,0,0,.09)",
+                        borderRadius: RADIUS.block, padding: "10px 12px",
                         cursor: "pointer", textAlign: "left",
                         transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
                       }}
                     >
                       <div style={{
-                        width: 20, height: 20, borderRadius: 8, flexShrink: 0,
-                        background: checked ? "#d44000" : "#f0efed",
+                        width: 20, height: 20, borderRadius: RADIUS.chip, flexShrink: 0,
+                        background: checked ? CLR.accent : CLR.page,
                         border: checked ? "none" : "1.5px solid rgba(0,0,0,.14)",
                         display: "flex", alignItems: "center", justifyContent: "center",
                       }}>
-                        {checked && <span style={{ color: "#fff", fontSize: 13, lineHeight: 1, fontWeight: 900 }}>✓</span>}
+                        {checked && <span style={{ color: "#fff", fontSize: FS.base, lineHeight: 1, fontWeight: FW.black }}>✓</span>}
                       </div>
-                      <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "#1f2428", lineHeight: 1.2 }}>
+                      <span style={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.2 }}>
                         {a.name}
-                        {a.id === sourceAthleteId && <span style={{ marginLeft: 5, fontSize: 9, fontWeight: 900, letterSpacing: "0.08em", color: "#a0a0a0", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>actuel</span>}
+                        {a.id === sourceAthleteId && <span style={{ ...TYPE.eyebrowSm, marginLeft: 5, color: CLR.subtle }}>actuel</span>}
                       </span>
-                      <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, color: scoreColor(a.wellness_score), flexShrink: 0 }}>{a.wellness_score}</span>
+                      <span style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: scoreColor(a.wellness_score), flexShrink: 0 }}>{a.wellness_score}</span>
                     </button>
                   );
                 })}
               </div>
               {recipients.length === 0 && (
-                <div style={{ fontSize: 12, color: "#c81e1e", marginTop: 8 }}>Sélectionne au moins un sportif.</div>
+                <div style={{ fontSize: FS.sm, color: CLR.danger, marginTop: 8 }}>Sélectionne au moins un sportif.</div>
               )}
             </div>
           )}
@@ -220,16 +222,16 @@ export default function ReconduireModal({ daySlots, title, onClose, onConfirm, a
 
         <div style={{
           flexShrink: 0, display: "flex", gap: 10, alignItems: "center",
-          padding: "16px 24px 20px", borderTop: "1px solid #f0f0f0", background: "#fff",
+          padding: "16px 24px 20px", borderTop: `1px solid ${CLR.page}`, background: "#fff",
         }}>
-          <span style={{ fontSize: 12, color: "#bbb", flex: 1 }}>{totalSessions} séance{totalSessions > 1 ? "s" : ""} concernée{totalSessions > 1 ? "s" : ""}</span>
-          <button onClick={close} style={{ background: "#f5f5f5", border: "none", borderRadius: 12, padding: "11px 20px", fontSize: 14, cursor: "pointer", color: "#666" }}>
+          <span style={{ fontSize: FS.sm, color: CLR.subtle, flex: 1 }}>{totalSessions} séance{totalSessions > 1 ? "s" : ""} concernée{totalSessions > 1 ? "s" : ""}</span>
+          <button onClick={close} style={{ background: CLR.surfaceAlt, border: "none", borderRadius: RADIUS.control, padding: "11px 20px", fontSize: FS.md, cursor: "pointer", color: CLR.text2 }}>
             Annuler
           </button>
           <button
             onClick={handleConfirm}
             disabled={saving || !canConfirm}
-            style={{ background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", borderRadius: 12, padding: "11px 20px", fontSize: 14, fontWeight: 700, cursor: "pointer", opacity: canConfirm ? 1 : 0.5 }}
+            style={{ ...buttonStyle("primary", "md"), opacity: canConfirm ? 1 : 0.5 }}
           >
             {saving ? "..." : recipients.length > 1 ? `Reconduire (${recipients.length}) →` : "Reconduire →"}
           </button>

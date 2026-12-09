@@ -9,7 +9,7 @@ import { PlanningPreview } from "@/components/paywall/FrisePreviews";
 import { SPORT_CATEGORIES, EXTRA_CATEGORIES, OTHER_CATEGORY, guessSportChip, programSportEmoji } from "@/lib/sportCategories";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Bibliothèque publique, native (2026-09-04) — remplace le lien externe vers la page WordPress
    ("Utiliser un modèle" du picker de création, ProgramCreatePicker.tsx) : demande explicite de
@@ -184,19 +184,19 @@ export default function ProgramLibraryBrowser({ onClose, onBack, hideClose, wiza
           {wizardHero && !isMd && <div style={{ margin: "-28px -28px 20px" }}>{wizardHero}</div>}
           <div style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "space-between", marginBottom: 18 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: "#8a8f94", fontSize: 20, padding: "4px 6px", borderRadius: 8, flexShrink: 0 }}>←</button>
+              <button onClick={onBack} aria-label="Retour" style={{ background: "none", border: "none", cursor: "pointer", color: CLR.muted, fontSize: FS["3xl"], padding: "4px 6px", borderRadius: RADIUS.chip, flexShrink: 0 }}>←</button>
               <div>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em" }}>Bibliothèque de programmes</div>
-                <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 2 }}>Choisis un programme existant comme point de départ</div>
+                <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: CLR.ink, letterSpacing: LS.tight }}>Bibliothèque de programmes</div>
+                <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>Choisis un programme existant comme point de départ</div>
               </div>
             </div>
-            {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "#8a8f94", fontSize: 20 }}>✕</button>}
+            {!hideClose && <button onClick={close} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: CLR.muted, fontSize: FS["3xl"] }}>✕</button>}
           </div>
 
           <input
             type="text" value={query} onChange={e => setQuery(e.target.value)}
             placeholder="Rechercher un sport ou un programme…"
-            style={{ width: "100%", boxSizing: "border-box", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)", borderRadius: 12, padding: "11px 14px", fontSize: 14, fontFamily: "inherit", outline: "none", marginBottom: 14 }}
+            style={{ width: "100%", boxSizing: "border-box", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)", borderRadius: RADIUS.control, padding: "11px 14px", fontSize: FS.md, fontFamily: "inherit", outline: "none", marginBottom: 14 }}
           />
 
           {categoriesPresent.length > 0 && (
@@ -211,11 +211,11 @@ export default function ProgramLibraryBrowser({ onClose, onBack, hideClose, wiza
           {programs === null ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>{[0, 1, 2, 3, 4].map(i => <Skel key={i} h={72} r={16} />)}</div>
           ) : error ? (
-            <div style={{ textAlign: "center", padding: "60px 0", color: "#8a8f94", fontSize: 13 }}>
+            <div style={{ textAlign: "center", padding: "60px 0", color: CLR.muted, fontSize: FS.base }}>
               Impossible de charger la bibliothèque. Réessaie dans un instant.
             </div>
           ) : filtered.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "60px 0", color: "#8a8f94", fontSize: 13 }}>Aucun programme ne correspond.</div>
+            <div style={{ textAlign: "center", padding: "60px 0", color: CLR.muted, fontSize: FS.base }}>Aucun programme ne correspond.</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {filtered.map(p => {
@@ -228,17 +228,17 @@ export default function ProgramLibraryBrowser({ onClose, onBack, hideClose, wiza
                     onClick={() => selectProgram(p)}
                     style={{
                       width: "100%", display: "flex", alignItems: "center", gap: 14,
-                      padding: "16px", borderRadius: 16, border: "1px solid rgba(0,0,0,.08)",
+                      padding: "16px", borderRadius: RADIUS.block, border: "1px solid rgba(0,0,0,.08)",
                       background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.03)",
                       cursor: "pointer", textAlign: "left", boxSizing: "border-box" as const,
                     }}
                   >
-                    <div style={{ width: 46, height: 46, borderRadius: 12, background: "#f1f0ee", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>
+                    <div style={{ width: 46, height: 46, borderRadius: RADIUS.control, background: CLR.page, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["4xl"], flexShrink: 0 }}>
                       {icon}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 800, color: "#171b1f", lineHeight: 1.25 }}>{p.name}</div>
-                      <div style={{ fontSize: 12, color: "#8a8f94", marginTop: 2 }}>
+                      <div style={{ fontSize: FS.lg, fontWeight: FW.heavy, color: CLR.ink, lineHeight: 1.25 }}>{p.name}</div>
+                      <div style={{ fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>
                         {[p.sport, p.level ? LEVEL_LABELS[p.level] : null, `${p.weeks_count} semaines`, `${p.sessions_per_week}j/sem`].filter(Boolean).join(" · ")}
                       </div>
                     </div>
@@ -246,15 +246,15 @@ export default function ProgramLibraryBrowser({ onClose, onBack, hideClose, wiza
                       onClick={e => copyLink(e, p.id)}
                       style={{
                         display: "flex", alignItems: "center", gap: 5, flexShrink: 0, whiteSpace: "nowrap",
-                        padding: "7px 11px", borderRadius: 12,
-                        border: `1.5px solid ${linkCopied[p.id] ? "#d44000" : "rgba(0,0,0,.10)"}`,
-                        background: linkCopied[p.id] ? "rgba(212,64,0,0.06)" : "#fff",
-                        color: linkCopied[p.id] ? "#d44000" : "#8a8f94", fontSize: 12, fontWeight: 700, cursor: "pointer",
+                        padding: "7px 11px", borderRadius: RADIUS.control,
+                        border: `1.5px solid ${linkCopied[p.id] ? CLR.accent : "rgba(0,0,0,.10)"}`,
+                        background: linkCopied[p.id] ? alpha(CLR.accent, 0.06) : "#fff",
+                        color: linkCopied[p.id] ? CLR.accent : CLR.muted, fontSize: FS.sm, fontWeight: FW.bold, cursor: "pointer",
                       }}
                     >
                       {linkCopied[p.id] ? "✓ Copié" : "🔗 Partager"}
                     </button>
-                    <span style={{ color: "#c7ccd1", fontSize: 16, flexShrink: 0 }}>›</span>
+                    <span style={{ color: CLR.faint, fontSize: FS.xl, flexShrink: 0 }}>›</span>
                   </div>
                 );
               })}
@@ -271,10 +271,10 @@ function FilterChip({ label, selected, onClick }: { label: string; selected: boo
     <button
       onClick={onClick}
       style={{
-        padding: "7px 13px", borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: "pointer",
-        border: selected ? "1.5px solid #d44000" : "1.5px solid rgba(0,0,0,.10)",
-        background: selected ? "rgba(212,64,0,.08)" : "#fff",
-        color: selected ? "#d44000" : "#555",
+        padding: "7px 13px", borderRadius: RADIUS.pill, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer",
+        border: selected ? `1.5px solid ${CLR.accent}` : "1.5px solid rgba(0,0,0,.10)",
+        background: selected ? alpha(CLR.accent, 0.08) : "#fff",
+        color: selected ? CLR.accent : CLR.text2,
       }}
     >
       {label}

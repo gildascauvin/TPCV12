@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/native";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 export type AnalysisStep = { label: string; detail?: string };
 
@@ -62,7 +63,7 @@ export default function AnalysisReveal({ kicker, title, steps, ready = true, min
   return (
     <div style={{
       position: "fixed", inset: 0, zIndex: 2147483100, display: "flex", alignItems: "center", justifyContent: "center",
-      background: "#070a0d", backgroundImage: "radial-gradient(ellipse 120% 60% at 50% 0%, rgba(240,74,8,.22) 0%, transparent 62%)",
+      background: CLR.night, backgroundImage: `radial-gradient(ellipse 120% 60% at 50% 0%, ${alpha(CLR.accentStrong, 0.22)} 0%, transparent 62%)`,
       color: "#fff", padding: "max(32px, env(safe-area-inset-top)) 24px 32px",
       opacity: leaving ? 0 : 1, transform: leaving ? "scale(.985)" : "none", transition: "opacity .35s ease, transform .35s ease",
     }}>
@@ -74,11 +75,11 @@ export default function AnalysisReveal({ kicker, title, steps, ready = true, min
       `}</style>
       <div style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", alignItems: "center", animation: "tpcAnaIn .45s cubic-bezier(.2,0,0,1) both" }}>
         <div style={{ position: "relative", width: 132, height: 132, marginBottom: 22 }}>
-          <div aria-hidden style={{ position: "absolute", inset: -18, borderRadius: "50%", background: "radial-gradient(circle, rgba(240,74,8,.28) 0%, transparent 70%)", animation: "tpcAnaGlow 2.2s ease-in-out infinite" }} />
+          <div aria-hidden style={{ position: "absolute", inset: -18, borderRadius: "50%", background: `radial-gradient(circle, ${alpha(CLR.accentStrong, 0.28)} 0%, transparent 70%)`, animation: "tpcAnaGlow 2.2s ease-in-out infinite" }} />
           <svg width={132} height={132} viewBox="0 0 132 132" style={{ position: "relative", transform: "rotate(-90deg)" }}>
             <defs>
               <linearGradient id="tpcAnaGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#ffb08a" /><stop offset="100%" stopColor="#f04a08" />
+                <stop offset="0%" stopColor={CLR.accentPale} /><stop offset="100%" stopColor={CLR.accentStrong} />
               </linearGradient>
             </defs>
             <circle cx={66} cy={66} r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth={8} />
@@ -87,13 +88,13 @@ export default function AnalysisReveal({ kicker, title, steps, ready = true, min
           </svg>
           {/* Chiffre et % sur une seule ligne, centrés ensemble (en grille, le % passait sous le chiffre). */}
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ display: "inline-flex", alignItems: "baseline", fontFamily: "var(--font-mono), monospace", fontSize: 28, fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
-              {Math.round(pct * 100)}<span style={{ fontSize: 15, opacity: .6, marginLeft: 2 }}>%</span>
+            <span style={{ display: "inline-flex", alignItems: "baseline", fontFamily: FONT.mono, fontSize: FS["6xl"], fontWeight: FW.bold, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+              {Math.round(pct * 100)}<span style={{ fontSize: FS.lg, opacity: .6, marginLeft: 2 }}>%</span>
             </span>
           </div>
         </div>
-        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "#ff8a55", marginBottom: 8 }}>{kicker}</div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, textAlign: "center", textWrap: "balance", marginBottom: 26 } as React.CSSProperties}>{title}</div>
+        <div style={{ ...TYPE.eyebrow, color: CLR.accentLight, marginBottom: 8 }}>{kicker}</div>
+        <div style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.2, textAlign: "center", textWrap: "balance", marginBottom: 26 } as React.CSSProperties}>{title}</div>
         <div style={{ width: "100%", display: "grid", gap: 14 }}>
           {steps.map((s, i) => {
             const state = i < done ? "done" : i === done ? "active" : "todo";
@@ -101,19 +102,19 @@ export default function AnalysisReveal({ kicker, title, steps, ready = true, min
               <div key={s.label} style={{ display: "grid", gridTemplateColumns: "26px 1fr", gap: 12, alignItems: "start", opacity: state === "todo" ? .38 : 1, transition: "opacity .3s ease" }}>
                 <span style={{ width: 26, height: 26, display: "grid", placeItems: "center" }}>
                   {state === "done" ? (
-                    <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#f04a08", display: "grid", placeItems: "center", animation: "tpcAnaPop .35s cubic-bezier(.2,0,0,1) both" }}>
+                    <span style={{ width: 24, height: 24, borderRadius: "50%", background: CLR.accentStrong, display: "grid", placeItems: "center", animation: "tpcAnaPop .35s cubic-bezier(.2,0,0,1) both" }}>
                       <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                     </span>
                   ) : state === "active" ? (
-                    <span style={{ width: 20, height: 20, borderRadius: "50%", border: "2.5px solid rgba(255,255,255,.14)", borderTopColor: "#ff8a55", animation: "tpcAnaSpin .8s linear infinite" }} />
+                    <span style={{ width: 20, height: 20, borderRadius: "50%", border: "2.5px solid rgba(255,255,255,.14)", borderTopColor: CLR.accentLight, animation: "tpcAnaSpin .8s linear infinite" }} />
                   ) : (
                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: "rgba(255,255,255,.35)" }} />
                   )}
                 </span>
                 <span>
-                  <span style={{ display: "block", fontSize: 15.5, fontWeight: 700, lineHeight: 1.3, color: state === "todo" ? "rgba(255,255,255,.7)" : "#fff" }}>{s.label}</span>
+                  <span style={{ display: "block", fontSize: FS.xl, fontWeight: FW.bold, lineHeight: 1.3, color: state === "todo" ? "rgba(255,255,255,.7)" : "#fff" }}>{s.label}</span>
                   {s.detail && state !== "todo" && (
-                    <span style={{ display: "block", fontSize: 13, lineHeight: 1.4, color: "rgba(255,255,255,.55)", marginTop: 2, animation: "tpcAnaIn .35s ease both" }}>{s.detail}</span>
+                    <span style={{ display: "block", fontSize: FS.base, lineHeight: 1.4, color: "rgba(255,255,255,.55)", marginTop: 2, animation: "tpcAnaIn .35s ease both" }}>{s.detail}</span>
                   )}
                 </span>
               </div>
@@ -154,36 +155,36 @@ export function ReadingReveal({ kicker, title, rows, session, verdict, onDone }:
   return (
     <div style={{
       position: "fixed", inset: 0, zIndex: 2147483100, display: "flex", alignItems: "center", justifyContent: "center",
-      background: "#070a0d", backgroundImage: "radial-gradient(ellipse 120% 60% at 50% 100%, rgba(240,74,8,.18) 0%, transparent 62%)",
+      background: CLR.night, backgroundImage: `radial-gradient(ellipse 120% 60% at 50% 100%, ${alpha(CLR.accentStrong, 0.18)} 0%, transparent 62%)`,
       color: "#fff", padding: "max(32px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom))",
       opacity: leaving ? 0 : 1, transition: "opacity .3s ease",
     }}>
       <style>{`@keyframes tpcReadIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }`}</style>
       <div style={{ width: "100%", maxWidth: 420 }}>
-        <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: "#ff8a55", marginBottom: 8 }}>{kicker}</div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, marginBottom: 24 }}>{title}</div>
-        <div style={{ display: "grid", gap: 14, padding: 18, borderRadius: 20, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.10)" }}>
+        <div style={{ ...TYPE.eyebrow, color: CLR.accentLight, marginBottom: 8 }}>{kicker}</div>
+        <div style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.2, marginBottom: 24 }}>{title}</div>
+        <div style={{ display: "grid", gap: 14, padding: 18, borderRadius: RADIUS.card, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.10)" }}>
           {rows.map((r, i) => {
             const on = shown > i;
             return (
               <div key={r.label} style={{ opacity: on ? 1 : .35, transition: "opacity .3s ease" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 6 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.md, marginBottom: 6 }}>
                   <span style={{ color: "rgba(255,255,255,.7)" }}>{r.label}</span>
-                  <span style={{ fontWeight: 700, visibility: on ? "visible" : "hidden" }}>{r.word}</span>
+                  <span style={{ fontWeight: FW.bold, visibility: on ? "visible" : "hidden" }}>{r.word}</span>
                 </div>
-                <div style={{ height: 6, borderRadius: 99, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
-                  <div style={{ height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#ffb08a,#f04a08)", transformOrigin: "left",
+                <div style={{ height: 6, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
+                  <div style={{ height: "100%", borderRadius: RADIUS.pill, background: `linear-gradient(90deg,${CLR.accentPale},${CLR.accentStrong})`, transformOrigin: "left",
                     transform: `scaleX(${on ? Math.max(0.08, r.g / 10) : 0})`, transition: "transform .45s cubic-bezier(.23,1,.32,1)" }} />
                 </div>
               </div>
             );
           })}
         </div>
-        <div style={{ marginTop: 18, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", borderRadius: 16,
-          background: "rgba(240,74,8,.12)", border: "1px solid rgba(240,74,8,.35)", visibility: shown > rows.length ? "visible" : "hidden",
+        <div style={{ marginTop: 18, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 18px", borderRadius: RADIUS.block,
+          background: alpha(CLR.accentStrong, 0.12), border: `1px solid ${alpha(CLR.accentStrong, 0.35)}`, visibility: shown > rows.length ? "visible" : "hidden",
           animation: shown > rows.length ? "tpcReadIn .35s cubic-bezier(.23,1,.32,1) both" : undefined }}>
-          <span style={{ fontSize: 14, color: "rgba(255,255,255,.75)", minWidth: 0 }}>« {session} »</span>
-          <span style={{ fontSize: 14, fontWeight: 800, whiteSpace: "nowrap" }}>{verdict}</span>
+          <span style={{ fontSize: FS.md, color: "rgba(255,255,255,.75)", minWidth: 0 }}>« {session} »</span>
+          <span style={{ fontSize: FS.md, fontWeight: FW.heavy, whiteSpace: "nowrap" }}>{verdict}</span>
         </div>
       </div>
     </div>

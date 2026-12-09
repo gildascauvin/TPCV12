@@ -1,6 +1,7 @@
+import { CLR } from "@/lib/theme";
 /* Jeton qui part d'un élément et vole jusqu'à un autre (2026-11-06, célébration de la décision) :
    l'écart part du curseur de l'anneau et se pose sur la ligne de la séance qu'il a changée. */
-export function flyToken(from: Element, to: Element, text: string, color = "#d44000", land: "right" | "center" = "right", blur = false) {
+export function flyToken(from: Element, to: Element, text: string, color = CLR.accent, land: "right" | "center" = "right", blur = false) {
   if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
   const tok = document.createElement("span");

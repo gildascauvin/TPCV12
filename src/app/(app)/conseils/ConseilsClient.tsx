@@ -6,7 +6,7 @@ import { buildSandboxPath } from "@/lib/sandboxFixtures";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, RADIUS, GRAD } from "@/lib/theme";
 import UnsavedBanner from "@/components/paywall/UnsavedBanner";
 import { usePaywall } from "@/hooks/usePaywall";
 import { useSandboxGate } from "@/hooks/useSandboxGate";
@@ -30,6 +30,7 @@ import { mondayOf } from "@/lib/bilan";
 import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
 import type { MetricKey } from "@/lib/testNorms";
 import type { ObjectiveData, ObjectiveItem } from "@/lib/objectives";
+import { buttonStyle } from "@/components/ui/Button";
 const ProfileDrawer = dynamic(() => import("@/components/profile/ProfileDrawer"));
 const PaywallModal = dynamic(() => import("@/components/paywall/PaywallModal"));
 const PrimingJourneyModal = dynamic(() => import("@/components/paywall/PrimingJourneyModal"));
@@ -147,7 +148,7 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
                 />
                 <button
                   onClick={() => setShowExample(false)}
-                  style={{ display: "block", width: "100%", marginTop: 14, border: "none", cursor: "pointer", color: "#fff", fontSize: 14, fontWeight: 800, borderRadius: 12, padding: "12px 16px", background: "linear-gradient(180deg,#f04a08,#d44000)" }}
+                  style={{ ...buttonStyle("primary", "md", { full: true }), marginTop: 14 }}
                 >
                   Ajouter mon 1er test →
                 </button>
@@ -178,7 +179,7 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
                 passage aux vrais tests se fait ici. */}
             <button
               onClick={() => setShowExample(false)}
-              style={{ display: "block", width: "100%", marginTop: 14, border: "none", cursor: "pointer", color: "#fff", fontSize: 14, fontWeight: 800, borderRadius: 12, padding: "12px 16px", background: "linear-gradient(180deg,#f04a08,#d44000)" }}
+              style={{ ...buttonStyle("primary", "md", { full: true }), marginTop: 14 }}
             >
               Ajouter mon 1er test →
             </button>
@@ -200,7 +201,7 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
             onDarkPage
           />
         ) : (
-          <div style={{ fontSize: 13, color: "#8a8f94", lineHeight: 1.5, padding: "8px 2px" }}>Le suivi de tests n&apos;est pas disponible en mode démo.</div>
+          <div style={{ fontSize: FS.base, color: CLR.muted, lineHeight: 1.5, padding: "8px 2px" }}>Le suivi de tests n&apos;est pas disponible en mode démo.</div>
         )}
       </div>
       </div>

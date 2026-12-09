@@ -67,6 +67,8 @@ import type { CoachAthlete, CoachViewSession, Session, CoachSession, Subscriptio
 import { toast } from "@/lib/toast";
 import { useSessionSeries } from "@/hooks/useSessionSeries";
 import { haptic } from "@/lib/native";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 interface Props {
   firstDecisionOn?: string | null;
@@ -577,7 +579,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
   const [deck, setDeck] = useState<{ items: DeckItem[]; startId: string | null; title: string } | null>(null);
   function deckItemFor(a: CoachAthlete): DeckItem {
     const sug = canDecideFor(a) ? cardSuggestion(a) : null;
-    return { id: a.id, name: a.name, verb: sug ? (sug.dir === "low" ? "Alléger" : "Surcharger") : null, color: sug ? suggestionSeverityColor(sug) : "#8a8f94" };
+    return { id: a.id, name: a.name, verb: sug ? (sug.dir === "low" ? "Alléger" : "Surcharger") : null, color: sug ? suggestionSeverityColor(sug) : CLR.muted };
   }
   function openDeckFor(id: string | null) {
     const inQueue = id === null || displayedPriority.some(a => a.id === id);
@@ -934,15 +936,15 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
         <div style={{ maxWidth: isLg ? 1180 : isMd ? 720 : 600, margin: "0 auto", padding: isLg ? "0 40px" : isMd ? "0 24px" : "0 16px" }}>
           {homeTab !== "today" ? (
             <button type="button" onClick={() => setHomeTab("today")}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "4px 0 6px", padding: "7px 12px 7px 9px", borderRadius: 999, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: 13, fontWeight: 800 }}>
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "4px 0 6px", padding: "7px 12px 7px 9px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy }}>
               <span aria-hidden>←</span>{homeTab === "charge" ? "Charge" : "Récupération"}
-              <span style={{ fontSize: 11.5, fontWeight: 600, color: "rgba(255,255,255,.55)" }}>· {selectedAthleteId ? (athletes.find(x => x.id === selectedAthleteId)?.name.split(" ")[0] ?? "Sportif") : "Groupe"}</span>
+              <span style={{ fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)" }}>· {selectedAthleteId ? (athletes.find(x => x.id === selectedAthleteId)?.name.split(" ")[0] ?? "Sportif") : "Groupe"}</span>
             </button>
           ) : !selectedAthleteId && (
             /* Vue groupe : les listes Récup / Charge du groupe, mêmes pastilles que sous l'anneau. */
             <div style={{ display: "flex", gap: 8, justifyContent: "center", margin: "4px 0 6px" }}>
-              <button type="button" onClick={() => setHomeTab("recuperation")} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.8)" }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: "#80b8cc" }} />Récup du groupe<span aria-hidden style={{ opacity: .5 }}>›</span></button>
-              <button type="button" onClick={() => setHomeTab("charge")} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 999, border: "none", cursor: "pointer", fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.8)" }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: "#f6803f" }} />Charge du groupe<span aria-hidden style={{ opacity: .5 }}>›</span></button>
+              <button type="button" onClick={() => setHomeTab("recuperation")} style={{ ...TYPE.eyebrow, display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.8)" }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: "#80b8cc" }} />Récup du groupe<span aria-hidden style={{ opacity: .5 }}>›</span></button>
+              <button type="button" onClick={() => setHomeTab("charge")} style={{ ...TYPE.eyebrow, display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.8)" }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: CLR.accentLight }} />Charge du groupe<span aria-hidden style={{ opacity: .5 }}>›</span></button>
             </div>
           )}
         </div>
@@ -960,7 +962,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
 
         {!selectedAthleteId && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: isMd ? 17 : 15, fontWeight: 600, color: "#fff" }}>
+          <div style={{ fontSize: isMd ? FS["2xl"] : FS.lg, fontWeight: FW.semibold, color: "#fff" }}>
             {greeting()} {coachName ?? ""} 👋
           </div>
         </div>
@@ -970,62 +972,55 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
           <>
             <div style={{
               position: "relative", overflow: "hidden",
-              background: "linear-gradient(135deg,#111 0%,#303030 70%,#151515 100%)",
+              background: `linear-gradient(135deg,${CLR.ink} 0%,${CLR.slate} 70%,${CLR.ink} 100%)`,
               border: "1px solid rgba(255,255,255,.12)",
-              borderRadius: 24, padding: 24,
+              borderRadius: RADIUS.card, padding: 24,
               boxShadow: "0 18px 44px rgba(0,0,0,.20)",
               marginBottom: 14,
             }}>
-              <div style={{ position: "absolute", right: -52, top: -52, width: 180, height: 180, borderRadius: "50%", background: "rgba(212,64,0,.24)", filter: "blur(18px)", pointerEvents: "none" }} />
+              <div style={{ position: "absolute", right: -52, top: -52, width: 180, height: 180, borderRadius: "50%", background: alpha(CLR.accent, 0.24), filter: "blur(18px)", pointerEvents: "none" }} />
               <div style={{ position: "relative", zIndex: 2 }}>
-                <div style={{ fontSize: 36, marginBottom: 10 }}>🏋️</div>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", marginBottom: 8, lineHeight: 1.1 }}>
+                <div style={{ fontSize: FS["7xl"], marginBottom: 10 }}>🏋️</div>
+                <div style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: "#fff", marginBottom: 8, lineHeight: 1.1 }}>
                   Invite ton premier sportif
                 </div>
-                <div style={{ fontSize: 14, color: "rgba(255,255,255,.72)", lineHeight: 1.5 }}>
+                <div style={{ fontSize: FS.md, color: "rgba(255,255,255,.72)", lineHeight: 1.5 }}>
                   Ton espace est prêt. Partage une invitation pour commencer à suivre la récupération et les séances de tes sportifs.
                 </div>
               </div>
             </div>
 
-            <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: 24, padding: 24, boxShadow: "0 4px 14px rgba(0,0,0,.05)" }}>
-              <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#171b1f", marginBottom: 12 }}>Email du sportif</div>
+            <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.card, padding: 24, boxShadow: "0 4px 14px rgba(0,0,0,.05)" }}>
+              <div style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: CLR.ink, marginBottom: 12 }}>Email du sportif</div>
               <input
                 type="email"
                 value={inviteEmail}
                 onChange={e => { setInviteEmail(e.target.value); setInviteError(""); setInviteStatus("idle"); }}
                 placeholder="athlete@email.com"
-                style={{ width: "100%", height: 48, borderRadius: 16, border: "1px solid rgba(0,0,0,.12)", padding: "0 16px", fontSize: 15, outline: "none", boxSizing: "border-box", marginBottom: 10 }}
+                style={{ width: "100%", height: 48, borderRadius: RADIUS.block, border: "1px solid rgba(0,0,0,.12)", padding: "0 16px", fontSize: FS.lg, outline: "none", boxSizing: "border-box", marginBottom: 10 }}
               />
               <button
                 data-tour="invite-btn"
                 onClick={handleEmptyInvite}
                 disabled={inviteStatus === "loading" || !inviteEmail.trim()}
-                style={{
-                  width: "100%", height: 48, borderRadius: 16,
-                  background: "linear-gradient(180deg,#f04a08,#d44000)",
-                  color: "#fff", border: "none", fontSize: 15, fontWeight: 800,
-                  cursor: inviteStatus === "loading" || !inviteEmail.trim() ? "not-allowed" : "pointer",
-                  opacity: !inviteEmail.trim() ? 0.6 : 1,
-                  boxShadow: "0 10px 24px rgba(212,64,0,.24)",
-                }}
+                style={{ ...buttonStyle("primary", "md", { full: true }), opacity: !inviteEmail.trim() ? 0.6 : 1 }}
               >
                 {inviteStatus === "loading" ? "Envoi en cours..." : "Envoyer l'invitation →"}
               </button>
               {inviteStatus === "sent" && (
-                <div style={{ textAlign: "center", color: "#2f9e44", fontSize: 14, fontWeight: 700, marginTop: 12 }}>
+                <div style={{ textAlign: "center", color: CLR.success, fontSize: FS.md, fontWeight: FW.bold, marginTop: 12 }}>
                   ✅ Invitation envoyée à {inviteEmail} !
                 </div>
               )}
               {inviteError && (
-                <div style={{ textAlign: "center", color: "#d44000", fontSize: 13, marginTop: 10 }}>
+                <div style={{ textAlign: "center", color: CLR.accent, fontSize: FS.base, marginTop: 10 }}>
                   {inviteError}
                 </div>
               )}
               <div style={{ textAlign: "center", marginTop: 16 }}>
                 <button
                   onClick={() => router.push(sandboxMode ? "/sandbox/coach/athletes" : "/coach/athletes")}
-                  style={{ background: "none", border: "none", color: "#8a8f94", fontSize: 13, cursor: "pointer", textDecoration: "underline" }}
+                  style={{ background: "none", border: "none", color: CLR.muted, fontSize: FS.base, cursor: "pointer", textDecoration: "underline" }}
                 >
                   Gérer les sportifs →
                 </button>
@@ -1084,11 +1079,11 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
                 const t = getTopSession(a.id);
                 const sug = canDecideFor(a) ? cardSuggestion(a) : null;
                 const pill = kind === "done"
-                  ? { txt: "✓ Décidé", bg: "rgba(47,158,68,.18)", col: "#8fe0b0" }
+                  ? { txt: "✓ Décidé", bg: alpha(CLR.success, 0.18), col: "#8fe0b0" }
                   : kind === "todo"
                     ? sug
-                      ? { txt: sug.dir === "low" ? "⬇ Alléger" : "⬆ Surcharger", bg: sug.dir === "low" ? "#d44000" : "rgba(47,158,68,.18)", col: sug.dir === "low" ? "#fff" : "#8fe0b0" }
-                      : { txt: canDecideFor(a) ? "À vérifier" : "À décider", bg: "rgba(242,138,0,.18)", col: "#f5b45a" }
+                      ? { txt: sug.dir === "low" ? "⬇ Alléger" : "⬆ Surcharger", bg: sug.dir === "low" ? CLR.accent : alpha(CLR.success, 0.18), col: sug.dir === "low" ? "#fff" : "#8fe0b0" }
+                      : { txt: canDecideFor(a) ? "À vérifier" : "À décider", bg: alpha(CLR.warn, 0.18), col: "#f5b45a" }
                     : null;
                 return (
                   <button key={a.id} type="button" onClick={() => openDeckFor(a.id)}
@@ -1098,20 +1093,20 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
                       color: "#fff", textAlign: "left", cursor: "pointer", fontFamily: "inherit",
                     }}>
                     <span style={{ minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 14, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</span>
-                      <span style={{ display: "block", fontSize: 12, color: "rgba(255,255,255,.55)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t ? t.name : "Aucune séance aujourd'hui"}</span>
-                      {pill && <span style={{ display: "inline-block", marginTop: 6, fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", padding: "4px 8px", borderRadius: 6, background: pill.bg, color: pill.col }}>{pill.txt}</span>}
+                      <span style={{ display: "block", fontSize: FS.md, fontWeight: FW.bold, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</span>
+                      <span style={{ display: "block", fontSize: FS.sm, color: "rgba(255,255,255,.55)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t ? t.name : "Aucune séance aujourd'hui"}</span>
+                      {pill && <span style={{ ...TYPE.eyebrowSm, display: "inline-block", marginTop: 6, padding: "4px 8px", borderRadius: RADIUS.chip, background: pill.bg, color: pill.col }}>{pill.txt}</span>}
                     </span>
                     <span style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
                       <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: 64 }}>
                         <AggregateGauge pos={groupRecup[a.id]?.pos ?? null} band={groupRecup[a.id]?.band ?? null} bands={AGG_BANDS.recup} size={58} showLabel={false} />
-                        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 8.5, letterSpacing: "0.08em", textTransform: "uppercase", color: groupRecup[a.id]?.band.color ?? "rgba(255,255,255,.4)", whiteSpace: "nowrap" }}>{groupRecup[a.id]?.band.label ?? "Récup —"}</span>
+                        <span style={{ ...TYPE.eyebrowSm, color: groupRecup[a.id]?.band.color ?? "rgba(255,255,255,.4)", whiteSpace: "nowrap" }}>{groupRecup[a.id]?.band.label ?? "Récup —"}</span>
                       </span>
                       <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: 64 }}>
                         {t
                           ? <DecisionRingMini state={decisionRingState(sessions.filter(s => s.athlete_id === a.id), sug)} hideZone={!sug} showValue thin size={58} />
-                          : <span style={{ height: 44, display: "grid", placeItems: "center", color: "rgba(255,255,255,.35)", fontFamily: "var(--font-mono), monospace" }}>—</span>}
-                        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 8.5, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" }}>RPE prévu</span>
+                          : <span style={{ height: 44, display: "grid", placeItems: "center", color: "rgba(255,255,255,.35)", fontFamily: FONT.mono }}>—</span>}
+                        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.4)", whiteSpace: "nowrap" }}>RPE prévu</span>
                       </span>
                     </span>
                   </button>
@@ -1119,8 +1114,8 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
               };
               const section = (label: string, list: CoachAthlete[], kind: "todo" | "done" | "rest") => list.length > 0 && (
                 <div>
-                  <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em", color: "#fff", marginBottom: 9 }}>{label}</div>
-                  <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 24, padding: "4px 0" }}>
+                  <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: "#fff", marginBottom: 9 }}>{label}</div>
+                  <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: "4px 0" }}>
                     {list.map((a, k) => row(a, kind, k))}
                   </div>
                 </div>
@@ -1131,18 +1126,18 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
                     {/* Notifications (2026-10-14) : dès qu'il a au moins un sportif. */}
                     {!sandboxMode && <NotificationPrompt userId={userId} role="coach" show={athletes.length > 0} />}
                     <div>
-                      <p style={{ margin: "0 0 12px", fontSize: 13.5, lineHeight: 1.5, color: "rgba(255,255,255,.75)" }}>
+                      <p style={{ margin: "0 0 12px", fontSize: FS.md, lineHeight: 1.5, color: "rgba(255,255,255,.75)" }}>
                         Chaque sportif est placé selon sa récupération du jour et la difficulté de sa séance prévue. La bande montre ce que sa récupération peut encaisser : au-dessus, on allège ; en dessous, on peut pousser.
                       </p>
                       <CoachRadar points={radarPoints} onSelect={openDeckFor} />
                     </div>
                     {displayedPriority.length > 0 ? (
                       <button type="button" onClick={() => openDeckFor(null)}
-                        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", border: "none", borderRadius: 16, padding: "16px 18px", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 10px 28px rgba(212,64,0,.35)", fontFamily: "inherit" }}>
+                        style={{ ...buttonStyle("primary", "lg", { full: true }), gap: 10 }}>
                         Passer en revue · {displayedPriority.length} décision{displayedPriority.length > 1 ? "s" : ""}
                       </button>
                     ) : (
-                      <div style={{ borderRadius: 16, padding: 15, textAlign: "center", background: "rgba(47,158,68,.14)", color: "#8fe0b0", border: "1px solid rgba(47,158,68,.3)", fontWeight: 700, fontSize: 14 }}>
+                      <div style={{ borderRadius: RADIUS.block, padding: 15, textAlign: "center", background: alpha(CLR.success, 0.14), color: "#8fe0b0", border: `1px solid ${alpha(CLR.success, 0.3)}`, fontWeight: FW.bold, fontSize: FS.md }}>
                         {decidedTodayCount > 0 ? "✓ Toutes les décisions du jour sont prises" : "Aucune décision urgente. L'équipe peut suivre le plan."}
                       </div>
                     )}
@@ -1152,7 +1147,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
                     {section("Décidé aujourd'hui", decidedRows, "done")}
                     {section("Plan cohérent", coherentRows, "rest")}
                     <button type="button" onClick={openInvite}
-                      style={{ borderRadius: 16, padding: "14px 16px", cursor: "pointer", fontFamily: "inherit", background: "transparent", border: "1.5px dashed rgba(255,255,255,.22)", color: "#ff8a55", fontSize: 13, fontWeight: 800 }}>
+                      style={{ borderRadius: RADIUS.block, padding: "14px 16px", cursor: "pointer", fontFamily: "inherit", background: "transparent", border: "1.5px dashed rgba(255,255,255,.22)", color: CLR.accentLight, fontSize: FS.base, fontWeight: FW.heavy }}>
                       + Invite un sportif
                     </button>
                   </div>

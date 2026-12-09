@@ -33,9 +33,9 @@ import {
 } from "@/lib/testProfile";
 
 const STATUS_COLOR: Record<CardStatus, { text: string; bg: string; fill: string }> = {
-  green: { text: "#2f9e44", bg: "rgba(47,158,68,.10)", fill: "#2f9e44" },
+  green: { text: CLR.success, bg: alpha(CLR.success, 0.10), fill: CLR.success },
   amber: { text: "#c77700", bg: "rgba(199,119,0,.10)", fill: "#e0a100" },
-  red: { text: "#d10000", bg: "rgba(209,0,0,.08)", fill: "#d10000" },
+  red: { text: CLR.alert, bg: alpha(CLR.alert, 0.08), fill: CLR.alert },
 };
 // Wording refonte cartes (2026-09, inspiré profil-cards-v2-poc.html) — remplace "Point fort/Dans la
 // norme" par un vocabulaire de progression vers un repère plus explicite ("Proche"/"Objectif atteint"),
@@ -51,9 +51,9 @@ const STATUS_LABEL: Record<CardStatus, string> = { green: "Objectif atteint", am
 // modèle mono-exponentiel généralisé à toutes les distances/segments, 2026-09) — plus de mapping
 // fixe ici, l'ancien SPRINT_AXIS_LABEL (3 axes figés) a été retiré avec la logique qu'il servait.
 const COMPARISON_LABEL_COLOR: Record<"point fort" | "conforme à l'attendu" | "axe de travail", { text: string; bg: string }> = {
-  "point fort": { text: "#2f9e44", bg: "rgba(47,158,68,.10)" },
+  "point fort": { text: CLR.success, bg: alpha(CLR.success, 0.10) },
   "axe de travail": { text: "#c77700", bg: "rgba(199,119,0,.10)" },
-  "conforme à l'attendu": { text: "#8a8f94", bg: "#eeefec" },
+  "conforme à l'attendu": { text: CLR.muted, bg: CLR.page },
 };
 // Métriques résolues (canonicalMetricKey) mais SANS AUCUNE CardInsight (pas de RATIO_CARD/BW_CARD/
 // ABSOLUTE_CARD dont ce serait le `primaryMetric`) — `coveredMetrics` (dérivé des CardInsight) ne
@@ -108,8 +108,8 @@ function movementEmoji(metric: MetricKey | undefined, fallbackQualities?: Qualit
 
 // Dark (2026-09, suite) — la liste de tests vit désormais dans la carte "Recommandations" (fond
 // sombre), recolorée en conséquence.
-const INPUT_LIGHT = { width: "100%", background: "#f7f6f4", border: "1px solid rgba(0,0,0,.12)", borderRadius: 12, padding: "12px 12px", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const, color: "#171b1f" };
-const INPUT_STYLE = { width: "100%", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.18)", borderRadius: 12, padding: "9px 10px", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const, color: "#fff" };
+const INPUT_LIGHT = { width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "12px 12px", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const, color: CLR.ink };
+const INPUT_STYLE = { width: "100%", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.18)", borderRadius: RADIUS.control, padding: "9px 10px", fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const, color: "#fff" };
 
 function sexeLabel(s: Sexe): string { return s === "homme" ? "Homme" : s === "femme" ? "Femme" : "Sexe non renseigné"; }
 function poidsLabel(p: number | null | undefined): string { return p ? `${p} kg` : "Poids non renseigné"; }
@@ -172,8 +172,8 @@ function formatRawValue(metric: MetricKey | undefined, value: number, unit: stri
 function ComparisonBlock({ insight, first }: { insight: CardInsight; first: boolean }) {
   return (
     <div style={{ marginTop: first ? 0 : 10, paddingTop: first ? 0 : 10, borderTop: first ? undefined : "1px solid rgba(255,255,255,.08)" }}>
-      <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.05em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>vs {insight.compareLabel}</div>
-      <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.65)", background: "rgba(255,255,255,.05)", border: "1px dashed rgba(255,255,255,.15)", borderRadius: 12, padding: "9px 12px", lineHeight: 1.5 }}>
+      <div style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>vs {insight.compareLabel}</div>
+      <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.65)", background: "rgba(255,255,255,.05)", border: "1px dashed rgba(255,255,255,.15)", borderRadius: RADIUS.control, padding: "9px 12px", lineHeight: 1.5 }}>
         {insight.locked?.kind === "weight" ? "Renseigne ton poids dans ton profil pour voir ce repère."
           : insight.locked?.kind === "reference" ? `Ajoute un résultat pour « ${insight.locked.refLabel} » pour voir ce repère.`
           : "Ajoute un résultat ci-dessous pour voir ce repère."}
@@ -207,6 +207,8 @@ function targetRealUnitNumeric(insight: CardInsight): number | null {
 /* Source d'un repère derrière un ⓘ (jamais affichée par défaut). */
 import { useSheetDismiss } from "@/hooks/useSheetDismiss";
 import { SheetGrip, SheetClose, SHEET_RADIUS, SHEET_SHADOW, SHEET_BACKDROP, SHEET_IN, SHEET_NARROW } from "@/components/ui/sheetFrame";
+import { CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Même courbe que les objectifs pour tout test (30/11, Gildas) : tests, record à battre, chemin vers le trophée. */
 function TestCurve({ results, metric, unit, size, plan }: { results: { date: string; value: number }[]; metric?: MetricKey; unit: string; next?: string; size: "card" | "page"; plan?: TestPlan | null }) {
@@ -221,10 +223,10 @@ export function InfoTip({ text, dark = true }: { text: string; dark?: boolean })
       <button
         type="button" aria-label="Source du repère" aria-expanded={open}
         onClick={e => { e.stopPropagation(); setOpen(o => !o); }}
-        style={{ border: "none", background: "none", padding: 0, cursor: "pointer", color: dark ? "rgba(255,255,255,.55)" : "#8a8f94", fontSize: 11, lineHeight: 1 }}
+        style={{ border: "none", background: "none", padding: 0, cursor: "pointer", color: dark ? "rgba(255,255,255,.55)" : CLR.muted, fontSize: FS.xs, lineHeight: 1 }}
       >ⓘ</button>
       {open && (
-        <span role="note" onClick={e => e.stopPropagation()} style={{ position: "absolute", zIndex: 5, bottom: "calc(100% + 6px)", left: "50%", transform: "translateX(-50%)", width: 240, maxWidth: "70vw", textAlign: "left", background: "#fff", color: "#171b1f", fontSize: 11.5, fontWeight: 500, lineHeight: 1.45, padding: "9px 11px", borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.25)" }}>{text}</span>
+        <span role="note" onClick={e => e.stopPropagation()} style={{ position: "absolute", zIndex: 5, bottom: "calc(100% + 6px)", left: "50%", transform: "translateX(-50%)", width: 240, maxWidth: "70vw", textAlign: "left", background: "#fff", color: CLR.ink, fontSize: FS.sm, fontWeight: FW.semibold, lineHeight: 1.45, padding: "9px 11px", borderRadius: RADIUS.control, boxShadow: "0 8px 24px rgba(0,0,0,.25)" }}>{text}</span>
       )}
     </span>
   );
@@ -262,15 +264,15 @@ function PrimaryGauge({ insight, deltaRealUnit, rawValueLabel, analysisLocked = 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
         {rawValueLabel != null ? (
           <span style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 22, fontWeight: 700, color: "#fff", letterSpacing: "-0.01em", lineHeight: 1.1 }}>{rawValueLabel}</span>
-            {valueNote && <span style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>{valueNote}</span>}
+            <span style={{ fontFamily: FONT.mono, fontSize: FS["4xl"], fontWeight: FW.bold, color: "#fff", letterSpacing: LS.snug, lineHeight: 1.1 }}>{rawValueLabel}</span>
+            {valueNote && <span style={{ fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.55)" }}>{valueNote}</span>}
           </span>
         ) : <span />}
-        <span style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 24, flexShrink: 0, whiteSpace: "nowrap", color: c.fill, background: `${c.fill}26`, ...lockBlur }}>
+        <span style={{ fontSize: FS.xs, fontWeight: FW.bold, padding: "4px 9px", borderRadius: RADIUS.card, flexShrink: 0, whiteSpace: "nowrap", color: c.fill, background: `${c.fill}26`, ...lockBlur }}>
           {STATUS_LABEL[insight.status!]}{deltaRealUnit && ` : ${deltaRealUnit}`}
         </span>
       </div>
-      <div style={{ position: "relative", height: 12, background: "rgba(255,255,255,.10)", borderRadius: 8, ...lockBlur }}>
+      <div style={{ position: "relative", height: 12, background: "rgba(255,255,255,.10)", borderRadius: RADIUS.chip, ...lockBlur }}>
         {targetScore != null ? (
           <>
             <div style={{ position: "absolute", left: "50%", top: -3, bottom: -3, width: 2, background: "rgba(255,255,255,.4)", transform: "translateX(-1px)" }} />
@@ -281,7 +283,7 @@ function PrimaryGauge({ insight, deltaRealUnit, rawValueLabel, analysisLocked = 
               return (
                 <div
                   style={{
-                    position: "absolute", top: 0, height: "100%", borderRadius: 8, background: c.fill,
+                    position: "absolute", top: 0, height: "100%", borderRadius: RADIUS.chip, background: c.fill,
                     ...(dir === "left" ? { right: "50%", width: `${width}%` } : { left: "50%", width: `${width}%` }),
                   }}
                 />
@@ -289,12 +291,12 @@ function PrimaryGauge({ insight, deltaRealUnit, rawValueLabel, analysisLocked = 
             })()}
           </>
         ) : (
-          <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${insight.score}%`, background: c.fill, borderRadius: 8 }} />
+          <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${insight.score}%`, background: c.fill, borderRadius: RADIUS.chip }} />
         )}
       </div>
       {targetLabel != null && (
-        <div style={{ marginTop: 6, textAlign: "center", fontSize: 10.5, color: "rgba(255,255,255,.45)", ...lockBlur }}>
-          {insight.targetPrefix ?? `cible vs ${insight.compareLabel}`} : <b style={{ color: "#fff", fontWeight: 700 }}>{targetLabel}</b>
+        <div style={{ marginTop: 6, textAlign: "center", fontSize: FS.xs, color: "rgba(255,255,255,.45)", ...lockBlur }}>
+          {insight.targetPrefix ?? `cible vs ${insight.compareLabel}`} : <b style={{ color: "#fff", fontWeight: FW.bold }}>{targetLabel}</b>
           {insight.targetInfo && <InfoTip text={insight.targetInfo} />}
         </div>
       )}
@@ -322,26 +324,26 @@ function SprintAxisGauge({ comp, hideLabel, analysisLocked = false }: { comp: Sp
           au titre du chantier "aucun doublon d'informations"). Toujours affiché dans la liste
           "Recommandations", où plusieurs jauges de distances différentes s'enchaînent sans autre
           repère. */}
-      {!hideLabel && <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12.5, fontWeight: 700, color: "#fff", marginBottom: 6 }}>{comp.axis}</div>}
+      {!hideLabel && <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: "#fff", marginBottom: 6 }}>{comp.axis}</div>}
       {/* Attendu déplacé SOUS la jauge (2026-09, suite — même fix que PrimaryGauge, "en mobile c'est
           mieux") : même raisonnement, plus de position:absolute superposée à la ligne résultat/badge. */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 22, fontWeight: 700, color: "#fff", letterSpacing: "-0.01em" }}>{frNum(comp.actual.toFixed(2))}s</span>
-        <span style={{ fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 24, flexShrink: 0, whiteSpace: "nowrap", color: col.text, background: `${col.text}26`, ...lockBlur }}>
+        <span style={{ fontFamily: FONT.mono, fontSize: FS["4xl"], fontWeight: FW.bold, color: "#fff", letterSpacing: LS.snug }}>{frNum(comp.actual.toFixed(2))}s</span>
+        <span style={{ fontSize: FS.xs, fontWeight: FW.bold, padding: "4px 9px", borderRadius: RADIUS.card, flexShrink: 0, whiteSpace: "nowrap", color: col.text, background: `${col.text}26`, ...lockBlur }}>
           {comp.label.charAt(0).toUpperCase() + comp.label.slice(1)}
         </span>
       </div>
-      <div style={{ position: "relative", height: 12, background: "rgba(255,255,255,.10)", borderRadius: 8, ...lockBlur }}>
+      <div style={{ position: "relative", height: 12, background: "rgba(255,255,255,.10)", borderRadius: RADIUS.chip, ...lockBlur }}>
         <div style={{ position: "absolute", left: "50%", top: -3, bottom: -3, width: 2, background: "rgba(255,255,255,.4)", transform: "translateX(-1px)" }} />
         <div
           style={{
-            position: "absolute", top: 0, height: "100%", borderRadius: 8, background: col.text,
+            position: "absolute", top: 0, height: "100%", borderRadius: RADIUS.chip, background: col.text,
             ...(dir === "left" ? { right: "50%", width: `${width}%` } : { left: "50%", width: `${width}%` }),
           }}
         />
       </div>
-      <div style={{ marginTop: 6, textAlign: "center", fontSize: 10.5, color: "rgba(255,255,255,.45)", ...lockBlur }}>
-        attendu : <b style={{ color: "#fff", fontWeight: 700 }}>{frNum(comp.predicted.toFixed(2))}s</b>
+      <div style={{ marginTop: 6, textAlign: "center", fontSize: FS.xs, color: "rgba(255,255,255,.45)", ...lockBlur }}>
+        attendu : <b style={{ color: "#fff", fontWeight: FW.bold }}>{frNum(comp.predicted.toFixed(2))}s</b>
       </div>
     </div>
   );
@@ -385,7 +387,7 @@ function AddCustomTestForm({ onSave, onCancel }: {
     : [];
   const canSave = name.trim().length > 0 && parseResultValue(value) !== null && !!date;
   const showQualityPicker = trimmedName.length >= 3 && !canonicalMetricKey(trimmedName);
-  const fieldStyle = { boxSizing: "border-box" as const, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", borderRadius: 12, color: "#fff", fontSize: 13.5 };
+  const fieldStyle = { boxSizing: "border-box" as const, background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", borderRadius: RADIUS.control, color: "#fff", fontSize: FS.md };
   async function handleSubmit() {
     const v = parseResultValue(value);
     if (v === null || !name.trim() || !date || saving) return;
@@ -399,20 +401,20 @@ function AddCustomTestForm({ onSave, onCancel }: {
     if (key) setUnit(METRIC_DISPLAY[key].unit);
   }
   return (
-    <div style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.14)", borderRadius: 16, padding: 14, marginBottom: 12 }}>
-      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12.5, fontWeight: 700, color: "#fff", marginBottom: 10 }}>🆕 Nouveau test</div>
+    <div style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.14)", borderRadius: RADIUS.block, padding: 14, marginBottom: 12 }}>
+      <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, color: "#fff", marginBottom: 10 }}>🆕 Nouveau test</div>
       <input
         value={name} onChange={e => setName(e.target.value)} placeholder="Nom du test (ex. Test T, Beep test...)" autoFocus
         style={{ ...fieldStyle, width: "100%", padding: "9px 11px", marginBottom: suggestions.length ? 6 : 8 }}
       />
       {suggestions.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 6, marginBottom: 10 }}>
-          <span style={{ fontSize: 11.5, color: "rgba(255,255,255,.45)", alignSelf: "center" }}>Tu veux dire :</span>
+          <span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.45)", alignSelf: "center" }}>Tu veux dire :</span>
           {suggestions.map(s => (
             <button
               key={s.toName}
               onClick={() => applySuggestion(s.toName)}
-              style={{ background: "rgba(240,74,8,.16)", border: "1px solid rgba(240,74,8,.4)", borderRadius: 24, color: "#fff", fontSize: 12, fontWeight: 700, padding: "4px 10px", cursor: "pointer" }}
+              style={{ background: alpha(CLR.accentStrong, 0.16), border: `1px solid ${alpha(CLR.accentStrong, 0.4)}`, borderRadius: RADIUS.card, color: "#fff", fontSize: FS.sm, fontWeight: FW.bold, padding: "4px 10px", cursor: "pointer" }}
             >
               🔗 {s.label}
             </button>
@@ -425,7 +427,7 @@ function AddCustomTestForm({ onSave, onCancel }: {
           style={{ ...fieldStyle, flex: 1, minWidth: 0, padding: "9px 11px" }}
         />
         <select value={unit} onChange={e => setUnit(e.target.value)} style={{ ...fieldStyle, padding: "9px 8px" }}>
-          {TEST_UNITS.map(u => <option key={u} value={u} style={{ color: "#111" }}>{u}</option>)}
+          {TEST_UNITS.map(u => <option key={u} value={u} style={{ color: CLR.ink }}>{u}</option>)}
         </select>
         <input
           value={date} onChange={e => setDate(e.target.value)} type="date"
@@ -434,7 +436,7 @@ function AddCustomTestForm({ onSave, onCancel }: {
       </div>
       {showQualityPicker && (
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.06em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>
+          <div style={{ ...TYPE.eyebrow, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>
             Qualité(s) physique(s) (optionnel)
           </div>
           <div style={{ display: "flex", flexWrap: "wrap" as const, gap: 6 }}>
@@ -447,9 +449,9 @@ function AddCustomTestForm({ onSave, onCancel }: {
                   onClick={() => toggleQuality(q)}
                   style={{
                     display: "flex", alignItems: "center", gap: 5,
-                    background: active ? "#f04a08" : "rgba(255,255,255,.08)",
-                    border: active ? "1px solid #f04a08" : "1px solid rgba(255,255,255,.16)",
-                    borderRadius: 24, color: "#fff", fontSize: 12, fontWeight: 700, padding: "5px 11px", cursor: "pointer",
+                    background: active ? CLR.accentStrong : "rgba(255,255,255,.08)",
+                    border: active ? `1px solid ${CLR.accentStrong}` : "1px solid rgba(255,255,255,.16)",
+                    borderRadius: RADIUS.card, color: "#fff", fontSize: FS.sm, fontWeight: FW.bold, padding: "5px 11px", cursor: "pointer",
                   }}
                 >
                   <span>{meta.emoji}</span>{meta.label}
@@ -462,13 +464,13 @@ function AddCustomTestForm({ onSave, onCancel }: {
       <div style={{ display: "flex", gap: 8 }}>
         <button
           onClick={handleSubmit} disabled={!canSave || saving}
-          style={{ flex: 1, background: canSave ? "#f04a08" : "rgba(255,255,255,.10)", border: "none", borderRadius: 12, color: "#fff", fontWeight: 800, fontSize: 13.5, padding: "9px 0", cursor: canSave ? "pointer" : "default" }}
+          style={{ flex: 1, background: canSave ? CLR.accentStrong : "rgba(255,255,255,.10)", border: "none", borderRadius: RADIUS.control, color: "#fff", fontWeight: FW.heavy, fontSize: FS.md, padding: "9px 0", cursor: canSave ? "pointer" : "default" }}
         >
           {saving ? "..." : "Ajouter"}
         </button>
         <button
           onClick={onCancel}
-          style={{ background: "none", border: "1px solid rgba(255,255,255,.18)", borderRadius: 12, color: "rgba(255,255,255,.7)", fontWeight: 700, fontSize: 13.5, padding: "9px 14px", cursor: "pointer" }}
+          style={{ background: "none", border: "1px solid rgba(255,255,255,.18)", borderRadius: RADIUS.control, color: "rgba(255,255,255,.7)", fontWeight: FW.bold, fontSize: FS.md, padding: "9px 14px", cursor: "pointer" }}
         >
           Annuler
         </button>
@@ -487,30 +489,30 @@ function RowMenu({ mergeSuggestions, onMerge, onDeleteWhole }: {
   const [deleting, setDeleting] = useState(false);
   return (
     <div style={{ position: "relative", flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-      <button onClick={() => setOpen(o => !o)} style={{ background: "none", border: "none", color: "rgba(255,255,255,.45)", fontSize: 15, fontWeight: 900, cursor: "pointer", padding: "0 4px", lineHeight: 1 }}>
+      <button onClick={() => setOpen(o => !o)} style={{ background: "none", border: "none", color: "rgba(255,255,255,.45)", fontSize: FS.lg, fontWeight: FW.black, cursor: "pointer", padding: "0 4px", lineHeight: 1 }}>
         ⋯
       </button>
       {open && (
         <>
           <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 9 }} />
-          <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, background: "#232323", border: "1px solid rgba(255,255,255,.12)", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,.45)", padding: 10, minWidth: 220, zIndex: 10 }}>
+          <div style={{ position: "absolute", top: "100%", left: 0, marginTop: 4, background: "#232323", border: "1px solid rgba(255,255,255,.12)", borderRadius: RADIUS.control, boxShadow: "0 8px 24px rgba(0,0,0,.45)", padding: 10, minWidth: 220, zIndex: 10 }}>
             {onMerge && (
               <div style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.04em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>🔗 Relier à un test connu</div>
+                <div style={{ ...TYPE.eyebrow, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>🔗 Relier à un test connu</div>
                 {mergeSuggestions?.length ? (
                   <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
                     {mergeSuggestions.map(s => (
                       <button
                         key={s.toName} disabled={!!merging}
                         onClick={async () => { setMerging(s.toName); await onMerge(s.toName); setMerging(null); setOpen(false); }}
-                        style={{ fontSize: 10.5, fontWeight: 700, color: "#ff9d6e", background: "rgba(240,74,8,.15)", border: "1px solid rgba(240,74,8,.4)", borderRadius: 24, padding: "3px 9px", cursor: "pointer", opacity: merging && merging !== s.toName ? 0.5 : 1 }}
+                        style={{ fontSize: FS.xs, fontWeight: FW.bold, color: "#ff9d6e", background: alpha(CLR.accentStrong, 0.15), border: `1px solid ${alpha(CLR.accentStrong, 0.4)}`, borderRadius: RADIUS.card, padding: "3px 9px", cursor: "pointer", opacity: merging && merging !== s.toName ? 0.5 : 1 }}
                       >
                         {merging === s.toName ? "…" : s.label}
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.4)" }}>Aucun nom proche trouvé.</div>
+                  <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.4)" }}>Aucun nom proche trouvé.</div>
                 )}
               </div>
             )}
@@ -518,7 +520,7 @@ function RowMenu({ mergeSuggestions, onMerge, onDeleteWhole }: {
               <button
                 disabled={deleting}
                 onClick={async () => { setDeleting(true); await onDeleteWhole(); setOpen(false); }}
-                style={{ width: "100%", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#ff6b6b", background: "none", border: "none", borderTop: onMerge ? "1px solid rgba(255,255,255,.1)" : undefined, paddingTop: onMerge ? 8 : 0, cursor: "pointer" }}
+                style={{ width: "100%", textAlign: "left", fontSize: FS.sm, fontWeight: FW.bold, color: CLR.dangerLight, background: "none", border: "none", borderTop: onMerge ? "1px solid rgba(255,255,255,.1)" : undefined, paddingTop: onMerge ? 8 : 0, cursor: "pointer" }}
               >
                 🗑 {deleting ? "Suppression…" : "Supprimer ce test"}
               </button>
@@ -563,14 +565,14 @@ export function BottomSheet({ title, subtitle, onClose, children, dark = false }
       <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 2147483190, background: SHEET_BACKDROP }} />
       <div role="dialog" aria-modal="true" aria-label={title} style={{
         position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto", zIndex: 2147483195, width: SHEET_NARROW, maxHeight: "88dvh", overflowY: "auto",
-        background: dark ? "#1a1f24" : "#fff", color: dark ? "#fff" : "#171b1f", borderRadius: SHEET_RADIUS,
+        background: dark ? CLR.ink : "#fff", color: dark ? "#fff" : CLR.ink, borderRadius: SHEET_RADIUS,
         padding: "0 20px calc(24px + env(safe-area-inset-bottom, 0px))", boxShadow: SHEET_SHADOW, animation: SHEET_IN, ...drag.style,
       }} ref={drag.contentRef}>
         <SheetGrip dark={dark} handle={drag.handle} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
           <div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em" }}>{title}</div>
-            {subtitle && <div style={{ fontSize: 13, color: dark ? "rgba(255,255,255,.6)" : "#62686e", marginTop: 2 }}>{subtitle}</div>}
+            <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, letterSpacing: LS.tight }}>{title}</div>
+            {subtitle && <div style={{ fontSize: FS.base, color: dark ? "rgba(255,255,255,.6)" : CLR.text2, marginTop: 2 }}>{subtitle}</div>}
           </div>
           <SheetClose onClose={onClose} dark={dark} floating={false} />
         </div>
@@ -667,9 +669,9 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
     if (!results.length && planTest && metric && firstChoice === "plan") return planTest(metric, () => setOpen(false));
     if (!results.length && planTest && metric && firstChoice === "ask") {
       const opt = (k: "value" | "plan", t: string, sub: string) => (
-        <button type="button" onClick={() => setFirstChoice(k)} style={{ display: "block", width: "100%", textAlign: "left", padding: "14px 16px", borderRadius: 14, border: "1px solid rgba(0,0,0,.1)", background: "#fff", color: "#171b1f", fontFamily: "inherit", cursor: "pointer", marginTop: 8 }}>
-          <span style={{ display: "block", fontSize: 15, fontWeight: 800 }}>{t}</span>
-          <span style={{ display: "block", fontSize: 12.5, color: "#62686e", marginTop: 2 }}>{sub}</span>
+        <button type="button" onClick={() => setFirstChoice(k)} style={{ display: "block", width: "100%", textAlign: "left", padding: "14px 16px", borderRadius: RADIUS.block, border: "1px solid rgba(0,0,0,.1)", background: "#fff", color: CLR.ink, fontFamily: "inherit", cursor: "pointer", marginTop: 8 }}>
+          <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.heavy }}>{t}</span>
+          <span style={{ display: "block", fontSize: FS.base, color: CLR.text2, marginTop: 2 }}>{sub}</span>
         </button>
       );
       return (
@@ -772,13 +774,13 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
   const contextBlock = (
     <>
       {batteryInfo && (
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 10, padding: "8px 10px", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 10, padding: "8px 10px", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: RADIUS.control }}>
           <div>
-            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.04em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, color: "rgba(255,255,255,.4)", marginBottom: 2 }}>🎯 {batteryInfo.quality}</div>
-            <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.65)", lineHeight: 1.4 }}>{batteryInfo.desc}</div>
+            <div style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.4)", marginBottom: 2 }}>🎯 {batteryInfo.quality}</div>
+            <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.65)", lineHeight: 1.4 }}>{batteryInfo.desc}</div>
           </div>
           {batteryInfo.url && (
-            <a href={batteryInfo.url} target="_blank" rel="noopener noreferrer" style={{ flexShrink: 0, fontSize: 11, fontWeight: 800, color: "#f04a08", textDecoration: "none", whiteSpace: "nowrap" }}>
+            <a href={batteryInfo.url} target="_blank" rel="noopener noreferrer" style={{ flexShrink: 0, fontSize: FS.xs, fontWeight: FW.heavy, color: CLR.accentStrong, textDecoration: "none", whiteSpace: "nowrap" }}>
               Calculateur →
             </a>
           )}
@@ -800,11 +802,11 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
           Mélange des 2 kinds (ou `weight`) : pas condensé, chaque ComparisonBlock reste explicite
           plutôt que de fabriquer une phrase qui mélangerait 2 actions différentes. */}
       {lockedComparisons.length > 1 && lockedComparisons.every(c => c.locked?.kind === "primary") ? (
-        <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.55)", background: "rgba(255,255,255,.05)", border: "1px dashed rgba(255,255,255,.15)", borderRadius: 12, padding: "9px 12px", lineHeight: 1.5, marginBottom: 10 }}>
+        <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.55)", background: "rgba(255,255,255,.05)", border: "1px dashed rgba(255,255,255,.15)", borderRadius: RADIUS.control, padding: "9px 12px", lineHeight: 1.5, marginBottom: 10 }}>
           {lockedComparisons.length} repères disponibles une fois loggué (vs {lockedComparisons.map(c => c.compareLabel).join(", ")}).
         </div>
       ) : lockedComparisons.length > 1 && lockedComparisons.every(c => c.locked?.kind === "reference") ? (
-        <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.55)", background: "rgba(255,255,255,.05)", border: "1px dashed rgba(255,255,255,.15)", borderRadius: 12, padding: "9px 12px", lineHeight: 1.5, marginBottom: 10 }}>
+        <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.55)", background: "rgba(255,255,255,.05)", border: "1px dashed rgba(255,255,255,.15)", borderRadius: RADIUS.control, padding: "9px 12px", lineHeight: 1.5, marginBottom: 10 }}>
           {lockedComparisons.length} repères disponibles en ajoutant un résultat pour : {lockedComparisons.map(c => c.locked!.refLabel).join(", ")}.
         </div>
       ) : (
@@ -815,11 +817,11 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
           montré par la ligne, uniquement le reste. */}
       <LockedBlur locked={analysisLocked} surface="tests_card" onUnlock={() => {}} bare radius={12}>
       {secondaryComparisons.length > 0 && (
-        <div style={{ marginTop: lockedComparisons.length ? 10 : 0, padding: "9px 11px", background: "rgba(255,255,255,.05)", borderRadius: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.04em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>Aussi comparé à</div>
+        <div style={{ marginTop: lockedComparisons.length ? 10 : 0, padding: "9px 11px", background: "rgba(255,255,255,.05)", borderRadius: RADIUS.control }}>
+          <div style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>Aussi comparé à</div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {secondaryComparisons.map(ins => (
-              <div key={ins.id} style={{ fontSize: 12, color: "rgba(255,255,255,.72)", display: "flex", alignItems: "center", gap: 6 }}>
+              <div key={ins.id} style={{ fontSize: FS.sm, color: "rgba(255,255,255,.72)", display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ width: 7, height: 7, borderRadius: "50%", background: STATUS_COLOR[ins.status!].fill, flexShrink: 0 }} />
                 {/* Parenthèse en unité réelle du test (2026-09, suite — retour de Gildas), jamais le
                     %/multiple interne de la comparaison : repli sur le % uniquement si aucun repère
@@ -835,14 +837,14 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
           répété ici : c'est le "primary" de cette carte, déjà sur la ligne. Seuls le label/detail
           (classification) et le ratio temps de vol/contact (jamais scoré) sont une info nouvelle. */}
       {sscProfile && (
-        <div style={{ marginTop: 10, padding: "9px 11px", background: "rgba(255,255,255,.05)", borderRadius: 12 }}>
+        <div style={{ marginTop: 10, padding: "9px 11px", background: "rgba(255,255,255,.05)", borderRadius: RADIUS.control }}>
           {ftctInfo != null && (
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,.55)", marginBottom: 4 }}>
+            <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.55)", marginBottom: 4 }}>
               Ratio temps de vol/contact (style MyJump) : {frNum(ftctInfo.toFixed(2))} · non normé, indicatif (pas de seuil scientifique publié pour cette variante).
             </div>
           )}
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 12, fontWeight: 700, color: "#fff", marginBottom: 2 }}>{sscProfile.label}</div>
-          <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.65)", lineHeight: 1.45 }}>{sscProfile.detail}</div>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.bold, color: "#fff", marginBottom: 2 }}>{sscProfile.label}</div>
+          <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.65)", lineHeight: 1.45 }}>{sscProfile.detail}</div>
         </div>
       )}
 
@@ -855,22 +857,22 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
           repli, la carte entière n'étant déjà montée qu'au dépli de la ligne (voir TestsPanel), un
           toggle supplémentaire ici était redondant. */}
       {results.length > 0 && (
-        <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.05em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, color: "rgba(255,255,255,.5)", margin: "12px 0 6px" }}>
+        <div style={{ ...TYPE.eyebrow, color: "rgba(255,255,255,.5)", margin: "12px 0 6px" }}>
           Historique complet ({results.length})
         </div>
       )}
       {results.length > 0 && (
         <div>
           {[...results].reverse().map(r => (
-            <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 2px", borderBottom: "1px solid rgba(255,255,255,.07)", fontSize: 13 }}>
+            <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 2px", borderBottom: "1px solid rgba(255,255,255,.07)", fontSize: FS.base }}>
               <span style={{ color: "rgba(255,255,255,.5)", width: 90, flexShrink: 0 }}>{formatLong(r.date)}</span>
-              <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, flex: 1, color: "#fff" }}>{formatRawValue(metric, r.value, r.unit, r.date, secondaryByDate)}</span>
-              {r.video_url && <span style={{ width: 20, height: 20, borderRadius: 8, background: "rgba(212,64,0,.18)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, flexShrink: 0 }}>🎥</span>}
+              <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, flex: 1, color: "#fff" }}>{formatRawValue(metric, r.value, r.unit, r.date, secondaryByDate)}</span>
+              {r.video_url && <span style={{ width: 20, height: 20, borderRadius: RADIUS.chip, background: alpha(CLR.accent, 0.18), display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["2xs"], flexShrink: 0 }}>🎥</span>}
               {!readOnly && onDeleteResult && (
                 <button
                   disabled={deletingRowId === r.id}
                   onClick={async () => { setDeletingRowId(r.id); await onDeleteResult(r); }}
-                  style={{ flexShrink: 0, background: "none", border: "none", color: "#ff6b6b", fontSize: 13, cursor: "pointer", padding: "0 2px", opacity: deletingRowId === r.id ? 0.5 : 1 }}
+                  style={{ flexShrink: 0, background: "none", border: "none", color: CLR.dangerLight, fontSize: FS.base, cursor: "pointer", padding: "0 2px", opacity: deletingRowId === r.id ? 0.5 : 1 }}
                 >
                   {deletingRowId === r.id ? "…" : "🗑"}
                 </button>
@@ -883,11 +885,11 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
       {!readOnly && (contextLast ? (
         /* Fiche de l'onglet Objectifs (24/11, Gildas) : un vrai bouton secondaire, pas un lien. */
         <button onClick={() => setOpen(o => !o)} aria-expanded={open}
-          style={{ width: "100%", height: 48, marginTop: 14, borderRadius: 14, border: "1.5px solid rgba(255,255,255,.35)", background: open ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.04)", color: "#fff", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+          style={{ width: "100%", height: 48, marginTop: 14, borderRadius: RADIUS.block, border: "1.5px solid rgba(255,255,255,.35)", background: open ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.04)", color: "#fff", fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.bold, cursor: "pointer" }}>
           {results.length ? "＋ Ajouter un résultat" : "＋ Renseigne ton 1er test"}
         </button>
       ) : (
-      <button onClick={() => setOpen(o => !o)} style={{ background: "none", border: "none", color: "#f04a08", fontWeight: 800, fontSize: 11.5, cursor: "pointer", padding: "10px 0 0" }}>
+      <button onClick={() => setOpen(o => !o)} style={{ background: "none", border: "none", color: CLR.accentStrong, fontWeight: FW.heavy, fontSize: FS.sm, cursor: "pointer", padding: "10px 0 0" }}>
         + Ajouter un résultat
       </button>
       ))}
@@ -906,21 +908,21 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
             {exampleNote && <ExampleNote text={exampleNote} top="50%" />}
           </div>
           {results.length >= 2 && <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-            <span style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 12, padding: "5px 9px", fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,.65)" }}>
+            <span style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: RADIUS.control, padding: "5px 9px", fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,.65)" }}>
               Premier : <b style={{ color: "#fff" }}>{formatRawValue(metric, results[0].value, results[0].unit, results[0].date, secondaryByDate)}</b>
             </span>
-            <span style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 12, padding: "5px 9px", fontSize: 10.5, fontWeight: 700, color: "rgba(255,255,255,.65)" }}>
+            <span style={{ background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", borderRadius: RADIUS.control, padding: "5px 9px", fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,.65)" }}>
               Dernier : <b style={{ color: "#fff" }}>{formatRawValue(metric, last!.value, last!.unit, last!.date, secondaryByDate)}</b>
             </span>
           </div>}
         </div>
       ) : results.length === 1 ? null : (
-        <div style={{ fontSize: 12, color: "rgba(255,255,255,.5)", marginTop: results.length || comparisons || sscProfile || batteryInfo ? 10 : 0 }}>Aucun résultat encore.</div>
+        <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.5)", marginTop: results.length || comparisons || sscProfile || batteryInfo ? 10 : 0 }}>Aucun résultat encore.</div>
       )}
 
       {contextLast ? (
         /* Fiche Objectifs (25/11, Gildas) : courbe, historique et ajout d'un résultat dans le même encadré. */
-        <div style={{ marginTop: 4, borderRadius: 20, padding: "12px 14px 14px", background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" }}>
+        <div style={{ marginTop: 4, borderRadius: RADIUS.card, padding: "12px 14px 14px", background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)" }}>
           {topSlot}
           {historyBlock}
         </div>
@@ -928,7 +930,7 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
       {!readOnly && open && asSheet(
         <div style={{ marginTop: 9, paddingTop: 10, borderTop: contextLast ? "none" : "1px dashed rgba(255,255,255,.12)" }}>
           {sameJumpNote && (
-            <div style={{ fontSize: 11, color: contextLast ? "#62686e" : "rgba(255,255,255,.55)", lineHeight: 1.4, marginBottom: 9 }}>{sameJumpNote}</div>
+            <div style={{ fontSize: FS.xs, color: contextLast ? CLR.text2 : "rgba(255,255,255,.55)", lineHeight: 1.4, marginBottom: 9 }}>{sameJumpNote}</div>
           )}
           {isDropJumpHeight && (
             <div style={{ display: "flex", gap: 6, marginBottom: 9 }}>
@@ -936,9 +938,9 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
                 <button
                   key={m} type="button" onClick={() => setInputMode(m)}
                   style={{
-                    fontSize: 10.5, fontWeight: 700, padding: "5px 10px", borderRadius: 24, cursor: "pointer",
-                    border: inputMode === m ? (contextLast ? "1px solid #171b1f" : "1px solid #fff") : (contextLast ? "1px solid rgba(0,0,0,.15)" : "1px solid rgba(255,255,255,.15)"),
-                    background: inputMode === m ? (contextLast ? "#171b1f" : "#fff") : "transparent", color: inputMode === m ? (contextLast ? "#fff" : "#171b1f") : (contextLast ? "#171b1f" : "#fff"),
+                    fontSize: FS.xs, fontWeight: FW.bold, padding: "5px 10px", borderRadius: RADIUS.card, cursor: "pointer",
+                    border: inputMode === m ? (contextLast ? `1px solid ${CLR.ink}` : "1px solid #fff") : (contextLast ? "1px solid rgba(0,0,0,.15)" : "1px solid rgba(255,255,255,.15)"),
+                    background: inputMode === m ? (contextLast ? CLR.ink : "#fff") : "transparent", color: inputMode === m ? (contextLast ? "#fff" : CLR.ink) : (contextLast ? CLR.ink : "#fff"),
                   }}
                 >
                   {m === "direct" ? "Hauteur (cm)" : "Temps de vol (ms)"}
@@ -954,9 +956,9 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
                 <button
                   key={m} type="button" onClick={() => setInputMode(m)}
                   style={{
-                    fontSize: 10.5, fontWeight: 700, padding: "5px 10px", borderRadius: 24, cursor: "pointer",
-                    border: inputMode === m ? (contextLast ? "1px solid #171b1f" : "1px solid #fff") : (contextLast ? "1px solid rgba(0,0,0,.15)" : "1px solid rgba(255,255,255,.15)"),
-                    background: inputMode === m ? (contextLast ? "#171b1f" : "#fff") : "transparent", color: inputMode === m ? (contextLast ? "#fff" : "#171b1f") : (contextLast ? "#171b1f" : "#fff"),
+                    fontSize: FS.xs, fontWeight: FW.bold, padding: "5px 10px", borderRadius: RADIUS.card, cursor: "pointer",
+                    border: inputMode === m ? (contextLast ? `1px solid ${CLR.ink}` : "1px solid #fff") : (contextLast ? "1px solid rgba(0,0,0,.15)" : "1px solid rgba(255,255,255,.15)"),
+                    background: inputMode === m ? (contextLast ? CLR.ink : "#fff") : "transparent", color: inputMode === m ? (contextLast ? "#fff" : CLR.ink) : (contextLast ? CLR.ink : "#fff"),
                   }}
                 >
                   {m === "direct" ? "VO2max direct" : "Test Cooper (12 min)"}
@@ -970,9 +972,9 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
                 <button
                   key={m} type="button" onClick={() => setInputMode(m)}
                   style={{
-                    fontSize: 10.5, fontWeight: 700, padding: "5px 10px", borderRadius: 24, cursor: "pointer",
-                    border: inputMode === m ? (contextLast ? "1px solid #171b1f" : "1px solid #fff") : (contextLast ? "1px solid rgba(0,0,0,.15)" : "1px solid rgba(255,255,255,.15)"),
-                    background: inputMode === m ? (contextLast ? "#171b1f" : "#fff") : "transparent", color: inputMode === m ? (contextLast ? "#fff" : "#171b1f") : (contextLast ? "#171b1f" : "#fff"),
+                    fontSize: FS.xs, fontWeight: FW.bold, padding: "5px 10px", borderRadius: RADIUS.card, cursor: "pointer",
+                    border: inputMode === m ? (contextLast ? `1px solid ${CLR.ink}` : "1px solid #fff") : (contextLast ? "1px solid rgba(0,0,0,.15)" : "1px solid rgba(255,255,255,.15)"),
+                    background: inputMode === m ? (contextLast ? CLR.ink : "#fff") : "transparent", color: inputMode === m ? (contextLast ? "#fff" : CLR.ink) : (contextLast ? CLR.ink : "#fff"),
                   }}
                 >
                   {m === "direct" ? "VMA directe" : "Demi-Cooper (6 min)"}
@@ -982,7 +984,7 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
           )}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
             <div style={{ flex: 1, minWidth: 90 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: contextLast ? "#62686e" : "rgba(255,255,255,.55)", marginBottom: 4 }}>
+              <div style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: contextLast ? CLR.text2 : "rgba(255,255,255,.55)", marginBottom: 4 }}>
                 {isDropJumpHeight && inputMode === "flight" ? "Temps de vol (ms)"
                   : (isVo2max && inputMode === "cooper") || (isVma && inputMode === "demiCooper") ? "Distance parcourue (m)"
                   : onAddPair ? "Hauteur (cm)" : onAddNew ? "Résultat" : `Résultat (${unit})`}
@@ -990,60 +992,60 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
               <input
                 type="number"
                 step={isDropJumpHeight ? (inputMode === "flight" ? "1" : "0.1") : (isVo2max && inputMode === "cooper") || (isVma && inputMode === "demiCooper") ? "1" : "0.01"}
-                value={value} onChange={e => setValue(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: 14 }}
+                value={value} onChange={e => setValue(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: FS.md }}
               />
               {flightPreview != null && (
-                <div style={{ fontSize: 10.5, color: contextLast ? "#8a8f94" : "rgba(255,255,255,.5)", marginTop: 4 }}>≈ {frNum(formatDropJumpHeightCm(heightFromFlightTime(flightPreview / 1000)))}</div>
+                <div style={{ fontSize: FS.xs, color: contextLast ? CLR.muted : "rgba(255,255,255,.5)", marginTop: 4 }}>≈ {frNum(formatDropJumpHeightCm(heightFromFlightTime(flightPreview / 1000)))}</div>
               )}
               {cooperPreview != null && (
-                <div style={{ fontSize: 10.5, color: contextLast ? "#8a8f94" : "rgba(255,255,255,.5)", marginTop: 4 }}>≈ {frNum(vo2maxFromCooperDistance(cooperPreview).toFixed(1))} ml/kg/min</div>
+                <div style={{ fontSize: FS.xs, color: contextLast ? CLR.muted : "rgba(255,255,255,.5)", marginTop: 4 }}>≈ {frNum(vo2maxFromCooperDistance(cooperPreview).toFixed(1))} ml/kg/min</div>
               )}
               {demiCooperPreview != null && (
-                <div style={{ fontSize: 10.5, color: contextLast ? "#8a8f94" : "rgba(255,255,255,.5)", marginTop: 4 }}>≈ {frNum(vmaFromDemiCooperDistance(demiCooperPreview).toFixed(1))} km/h</div>
+                <div style={{ fontSize: FS.xs, color: contextLast ? CLR.muted : "rgba(255,255,255,.5)", marginTop: 4 }}>≈ {frNum(vmaFromDemiCooperDistance(demiCooperPreview).toFixed(1))} km/h</div>
               )}
             </div>
             {onAddNew && (
               <div style={{ flexShrink: 0, minWidth: 80 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: contextLast ? "#62686e" : "rgba(255,255,255,.55)", marginBottom: 4 }}>Unité</div>
-                <select value={newUnit} onChange={e => setNewUnit(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: 14, height: 36 }}>
+                <div style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: contextLast ? CLR.text2 : "rgba(255,255,255,.55)", marginBottom: 4 }}>Unité</div>
+                <select value={newUnit} onChange={e => setNewUnit(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: FS.md, height: 36 }}>
                   {TEST_UNITS.map(u => <option key={u} value={u}>{u}</option>)}
                 </select>
               </div>
             )}
             {onAddPair && (
               <div style={{ flex: 1, minWidth: 90 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: contextLast ? "#62686e" : "rgba(255,255,255,.55)", marginBottom: 4 }}>Temps de contact (ms)</div>
-                <input type="number" step="1" value={contactValue} onChange={e => setContactValue(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: 14 }} />
+                <div style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: contextLast ? CLR.text2 : "rgba(255,255,255,.55)", marginBottom: 4 }}>Temps de contact (ms)</div>
+                <input type="number" step="1" value={contactValue} onChange={e => setContactValue(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: FS.md }} />
               </div>
             )}
             {onAddRepEntry && (
               <div style={{ flexShrink: 0, minWidth: 70 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: contextLast ? "#62686e" : "rgba(255,255,255,.55)", marginBottom: 4 }}>Nbr de reps</div>
-                <input type="number" step="1" min="1" placeholder="1" value={repsCount} onChange={e => setRepsCount(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: 14 }} />
+                <div style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: contextLast ? CLR.text2 : "rgba(255,255,255,.55)", marginBottom: 4 }}>Nbr de reps</div>
+                <input type="number" step="1" min="1" placeholder="1" value={repsCount} onChange={e => setRepsCount(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: FS.md }} />
               </div>
             )}
             <div style={{ flex: 1, minWidth: 120 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: contextLast ? "#62686e" : "rgba(255,255,255,.55)", marginBottom: 4 }}>Date</div>
-              <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: 13 }} />
+              <div style={{ fontSize: FS["2xs"], fontWeight: FW.bold, color: contextLast ? CLR.text2 : "rgba(255,255,255,.55)", marginBottom: 4 }}>Date</div>
+              <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...(contextLast ? INPUT_LIGHT : INPUT_STYLE), fontSize: FS.base }} />
             </div>
             {!contextLast && (
             <button
               onClick={handleSave} disabled={saving || !value.trim() || (!!onAddPair && !contactValue.trim())}
-              style={{ height: 36, padding: "0 16px", borderRadius: 12, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer", opacity: (!value.trim() || (!!onAddPair && !contactValue.trim())) ? 0.6 : 1 }}
+              style={{ ...buttonStyle("primary", "sm"), opacity: (!value.trim() || (!!onAddPair && !contactValue.trim())) ? 0.6 : 1 }}
             >
               {saving ? "..." : "Enregistrer"}
             </button>
             )}
           </div>
           {onAddRepEntry && (
-            <div style={{ fontSize: 10.5, color: contextLast ? "#8a8f94" : "rgba(255,255,255,.5)", marginTop: 6, lineHeight: 1.4 }}>
+            <div style={{ fontSize: FS.xs, color: contextLast ? CLR.muted : "rgba(255,255,255,.5)", marginTop: 6, lineHeight: 1.4 }}>
               Laisse "Nbr de reps" vide (ou 1) pour un vrai 1RM (utilisé pour tes ratios) ; renseigne-le pour une série sous-maximale (ex. 5RM) — jamais utilisée pour tes ratios, juste informative.
             </div>
           )}
           {contextLast && (
             <button
               onClick={handleSave} disabled={saving || !value.trim() || (!!onAddPair && !contactValue.trim())}
-              style={{ width: "100%", height: 52, marginTop: 18, borderRadius: 14, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontFamily: "inherit", fontSize: 15.5, fontWeight: 800, cursor: "pointer", opacity: (!value.trim() || (!!onAddPair && !contactValue.trim())) ? 0.6 : 1 }}
+              style={{ ...buttonStyle("primary", "lg", { full: true }), marginTop: 18, opacity: (!value.trim() || (!!onAddPair && !contactValue.trim())) ? 0.6 : 1 }}
             >
               {saving ? "Enregistrement…" : "Enregistrer"}
             </button>
@@ -1060,20 +1062,20 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
         const col = cmp?.focus ? COMPARISON_LABEL_COLOR["axe de travail"] : null;
         if (!repEntries.length && !cmp) return null;
         return (
-          <div style={{ marginTop: 10, padding: "9px 11px", background: "rgba(255,255,255,.05)", borderRadius: 12 }}>
-            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.04em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>💪 Séries à charge sous-maximale</div>
+          <div style={{ marginTop: 10, padding: "9px 11px", background: "rgba(255,255,255,.05)", borderRadius: RADIUS.control }}>
+            <div style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.4)", marginBottom: 6 }}>💪 Séries à charge sous-maximale</div>
             {repEntries.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: cmp?.focus ? 8 : 0 }}>
                 {repEntries.map(r => {
                   const est = estimateOneRepMax({ reps: r.reps, weight: r.weight });
                   return (
-                    <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 12, color: "rgba(255,255,255,.7)" }}>
+                    <div key={r.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: FS.sm, color: "rgba(255,255,255,.7)" }}>
                       <span>{r.reps} reps @ {r.weight}kg ({formatLong(r.date)}) <span style={{ color: "rgba(255,255,255,.45)" }}>· e1RM {frNum(est.value.toFixed(1))}kg</span></span>
                       {!readOnly && onDeleteRepEntry && (
                         <button
                           disabled={deletingRepId === r.id}
                           onClick={async () => { setDeletingRepId(r.id); await onDeleteRepEntry(r.id); setDeletingRepId(null); }}
-                          style={{ flexShrink: 0, background: "none", border: "none", color: "#ff6b6b", fontSize: 12, cursor: "pointer", padding: "0 2px", opacity: deletingRepId === r.id ? 0.5 : 1 }}
+                          style={{ flexShrink: 0, background: "none", border: "none", color: CLR.dangerLight, fontSize: FS.sm, cursor: "pointer", padding: "0 2px", opacity: deletingRepId === r.id ? 0.5 : 1 }}
                         >
                           {deletingRepId === r.id ? "…" : "🗑"}
                         </button>
@@ -1084,7 +1086,7 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
               </div>
             )}
             {cmp && cmp.focus && col && (
-              <div style={{ fontSize: 11.5, color: "#fff", padding: "8px 10px", background: "rgba(255,255,255,.06)", border: `1px solid ${col.text}55`, borderRadius: 8 }}>
+              <div style={{ fontSize: FS.sm, color: "#fff", padding: "8px 10px", background: "rgba(255,255,255,.06)", border: `1px solid ${col.text}55`, borderRadius: RADIUS.chip }}>
                 Ton {cmp.highRepSet.reps}RM ({cmp.highRepSet.weight}kg) est théoriquement {cmp.focus === "force absolue" ? "meilleur" : "moins bon"} que ton {cmp.lowRepSet.reps}RM ({cmp.lowRepSet.weight}kg) ne le laisserait attendre. Travaille ta <b>{cmp.focus}</b>.
                 {!cmp.reliable && " (hors zone fiable du modèle Epley, 2-10 reps)"}
               </div>
@@ -1096,8 +1098,8 @@ function TestCard({ planTest, topSlot = null, beforeContext = null, hideChart = 
       {/* Repères, calculateur et comparaisons : intéressants mais experts (24/11, Gildas) → une ligne qui ouvre une feuille. */}
       {contextLast && (
         <button type="button" onClick={() => setInfoOpen(true)}
-          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", marginTop: 16, padding: "13px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.04)", color: "rgba(255,255,255,.85)", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
-          Comment on te compare <span style={{ color: "#ff8a55" }}>›</span>
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", marginTop: 16, padding: "13px 14px", borderRadius: RADIUS.block, border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.04)", color: "rgba(255,255,255,.85)", fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}>
+          Comment on te compare <span style={{ color: CLR.accentLight }}>›</span>
         </button>
       )}
       {contextLast && infoOpen && <BottomSheet dark title="Comment on te compare" onClose={() => setInfoOpen(false)}>{contextBlock}</BottomSheet>}
@@ -2069,14 +2071,14 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
       hideDate={opts?.hideDate} bare={opts?.bare}
     />
   );
-  const KICKER: React.CSSProperties = { fontSize: 10.5, fontWeight: 800, letterSpacing: "0.06em", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", color: "rgba(255,255,255,.4)" };
-  const recoCard: React.CSSProperties = { background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)", borderRadius: 20, padding: "16px 16px 14px", color: "#fff", marginBottom: 16 };
+  const KICKER: React.CSSProperties = { ...TYPE.eyebrow, color: "rgba(255,255,255,.4)" };
+  const recoCard: React.CSSProperties = { background: "rgba(255,255,255,.04)", border: "1px solid rgba(255,255,255,.08)", borderRadius: RADIUS.card, padding: "16px 16px 14px", color: "#fff", marginBottom: 16 };
   const hasVerdict = !!(activeQuality ? qualityVerdict : axisVerdict);
 
   /* ── Onglet Objectifs : grille de cartes + fiche plein écran (23/11/2026) ── */
   const isObj = layout === "objectives";
   const LT = isObj && light;
-  const ink = LT ? "#171b1f" : "#fff", soft = LT ? "#8a8f94" : "rgba(255,255,255,.55)";
+  const ink = LT ? CLR.ink : "#fff", soft = LT ? CLR.muted : "rgba(255,255,255,.55)";
   const GROUP_PHOTO: Record<string, string> = { vitesse: "/illustrations/sprint.jpg", puissance: "/illustrations/pliometrie.jpg", reactivite: "/illustrations/pliometrie.jpg", force: "/illustrations/powerlifting.jpg", endurance: "/illustrations/course.jpg", autres: "/illustrations/groupe.jpg" };
   /* Image d'un test : miniature de démo (unique), sinon une photo de la réserve de sa qualité, jamais deux fois
      la même dans la grille tant qu'il en reste (`usedImages`, rempli dans l'ordre d'affichage). */
@@ -2098,7 +2100,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   const rowLast = (r: UnifiedRow) => r.cardProps.results[r.cardProps.results.length - 1];
   const rowValue = (r: UnifiedRow) => { const l = rowLast(r); return l ? formatRawValue(r.cardProps.metric, l.value, l.unit, l.date, r.cardProps.secondaryByDate) : r.sprintComparison ? `${frNum(r.sprintComparison.actual.toFixed(2))} s` : null; };
   const OBJ_STATUS_TXT: Record<CardStatus, string> = { red: "▼ Point faible", amber: "◆ Proche", green: "✓ Point fort" };
-  const OBJ_STATUS_COL: Record<CardStatus, string> = { red: "#ff8a7a", amber: "#ffc24a", green: "#7fdb8f" };
+  const OBJ_STATUS_COL: Record<CardStatus, string> = { red: "#ff8a7a", amber: CLR.warnLight, green: CLR.successLight };
   const SPRINT_STATUS: Record<SprintAxisComparison["label"], CardStatus> = { "axe de travail": "red", "conforme à l'attendu": "amber", "point fort": "green" };
   const rowStatus = (r: UnifiedRow): CardStatus | null => r.sprintComparison ? SPRINT_STATUS[r.sprintComparison.label] : r.primaryComparison?.status ?? null;
   const rowDelta = (r: UnifiedRow) => r.sprintComparison ? `${r.sprintComparison.actual > r.sprintComparison.predicted ? "+" : "−"}${frNum(Math.abs(r.sprintComparison.actual - r.sprintComparison.predicted).toFixed(2))} s` : r.deltaRealUnit;
@@ -2152,7 +2154,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   objRowsRef.current = unifiedRows;
 
   const objChip = (st: CardStatus, delta: string | null) => (
-    <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 999, background: "rgba(0,0,0,.55)", color: OBJ_STATUS_COL[st], whiteSpace: "nowrap", ...(locked ? { filter: "blur(4px)", userSelect: "none" as const } : {}) }}>
+    <span style={{ fontSize: FS.xs, fontWeight: FW.bold, padding: "3px 8px", borderRadius: RADIUS.pill, background: "rgba(0,0,0,.55)", color: OBJ_STATUS_COL[st], whiteSpace: "nowrap", ...(locked ? { filter: "blur(4px)", userSelect: "none" as const } : {}) }}>
       {OBJ_STATUS_TXT[st]}{delta && st !== "green" && !/^[−-]?0(,0+)? /.test(delta) ? ` · ${delta}` : ""}
     </span>
   );
@@ -2161,40 +2163,40 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
     const m = rowMetric(r), on = !!m && !!objectives?.isFollowed(m), st = rowStatus(r), val = rowValue(r);
     const compact = tag != null;
     return (
-      <div key={r.key} style={{ position: "relative", height: compact ? 156 : 200, borderRadius: compact ? 20 : 24, overflow: "hidden", border: `${on ? 2 : 1}px solid ${on ? "#fff" : "rgba(255,255,255,.1)"}`, background: "#11161a" }}>
+      <div key={r.key} style={{ position: "relative", height: compact ? 156 : 200, borderRadius: compact ? RADIUS.card : RADIUS.card, overflow: "hidden", border: `${on ? 2 : 1}px solid ${on ? "#fff" : "rgba(255,255,255,.1)"}`, background: CLR.ink }}>
         <button type="button" onClick={() => setPageKey(r.key)} aria-label={r.name} style={{ position: "absolute", inset: 0, border: 0, padding: 0, background: "none", color: "#fff", textAlign: "left", cursor: "pointer" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={rowImage(r)} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.1) brightness(.5)" }} />
-          <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(7,10,13,.05),rgba(7,10,13,.3) 45%,rgba(7,10,13,.94))" }} />
+          <span style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,${alpha(CLR.night, 0.05)},${alpha(CLR.night, 0.3)} 45%,${alpha(CLR.night, 0.94)})` }} />
           {compact
-            ? tag && <span style={{ position: "absolute", top: 9, left: 9, right: 9, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 10.5, fontWeight: 800, padding: "3px 7px", borderRadius: 999, background: tag.startsWith("🏆") ? "#e8470c" : "rgba(0,0,0,.55)", color: "#fff", maxWidth: "fit-content" }}>{tag}</span>
+            ? tag && <span style={{ position: "absolute", top: 9, left: 9, right: 9, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FS.xs, fontWeight: FW.heavy, padding: "3px 7px", borderRadius: RADIUS.pill, background: tag.startsWith("🏆") ? CLR.accentStrong : "rgba(0,0,0,.55)", color: "#fff", maxWidth: "fit-content" }}>{tag}</span>
             : st && <span style={{ position: "absolute", top: 12, left: 12 }}>{objChip(st, rowDelta(r))}</span>}
-          {example && <span style={{ position: "absolute", top: 12, right: 12, fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, padding: "2px 6px", borderRadius: 6, background: "rgba(0,0,0,.55)", color: "#ffc24a" }}>EXEMPLE</span>}
+          {example && <span style={{ position: "absolute", top: 12, right: 12, fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, padding: "2px 6px", borderRadius: RADIUS.chip, background: "rgba(0,0,0,.55)", color: CLR.warnLight }}>EXEMPLE</span>}
           <span style={{ position: "absolute", left: compact ? 10 : 14, right: compact ? 10 : 52, bottom: compact ? 10 : 14, display: "flex", flexDirection: "column", gap: compact ? 2 : 3 }}>
-            {val && <span style={{ fontSize: compact ? 17 : 22, fontWeight: 900, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", lineHeight: 1.05 }}>{val}</span>}
-            <span style={{ fontSize: compact ? 13 : 14.5, fontWeight: 800, lineHeight: 1.2, ...(compact ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" } : {}) }}>{r.name}</span>
-            {!val && <span style={{ fontSize: compact ? 10.5 : 12, color: "rgba(255,255,255,.6)" }}>Pas encore testé</span>}
+            {val && <span style={{ fontSize: compact ? FS["2xl"] : FS["4xl"], fontWeight: FW.black, letterSpacing: LS.tight, fontVariantNumeric: "tabular-nums", lineHeight: 1.05 }}>{val}</span>}
+            <span style={{ fontSize: compact ? FS.base : FS.lg, fontWeight: FW.heavy, lineHeight: 1.2, ...(compact ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" } : {}) }}>{r.name}</span>
+            {!val && <span style={{ fontSize: compact ? FS.xs : FS.sm, color: "rgba(255,255,255,.6)" }}>Pas encore testé</span>}
           </span>
         </button>
         {!compact && m && objectives?.noFollow && on && objectives.plan?.(m)?.next && (
-          <span style={{ position: "absolute", right: 12, top: 12, fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, padding: "3px 7px", borderRadius: 999, background: "#e8470c", color: "#fff", pointerEvents: "none" }}>
+          <span style={{ position: "absolute", right: 12, top: 12, fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, padding: "3px 7px", borderRadius: RADIUS.pill, background: CLR.accentStrong, color: "#fff", pointerEvents: "none" }}>
             🏆 {new Date(`${objectives.plan(m)!.next}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).toUpperCase()}
           </span>
         )}
         {!compact && m && objectives && !objectives.noFollow && (on
-          ? <button type="button" onClick={() => objectives.onUnfollow(m)} aria-label={`Retirer l'objectif ${r.name}`} style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "#fff", color: "#111", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 900, cursor: "pointer" }}>✓</button>
+          ? <button type="button" onClick={() => objectives.onUnfollow(m)} aria-label={`Retirer l'objectif ${r.name}`} style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "#fff", color: CLR.ink, display: "grid", placeItems: "center", fontSize: FS.lg, fontWeight: FW.black, cursor: "pointer" }}>✓</button>
           : <button type="button" onClick={() => objectives.onFollow(m)} disabled={!objectives.canFollow} aria-label={`Suivre ${r.name} comme objectif`}
-              style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 19, fontWeight: 700, cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.35 }}>+</button>)}
+              style={{ position: "absolute", right: 12, bottom: 12, width: 32, height: 32, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: FS["3xl"], fontWeight: FW.bold, cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.35 }}>+</button>)}
       </div>
     );
   };
   const objChips = (
     <>
-    <label style={{ display: "flex", alignItems: "center", gap: 8, background: LT ? "#f4f3f1" : "rgba(255,255,255,.06)", border: `1px solid ${LT ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.12)"}`, borderRadius: 14, padding: "0 14px", marginBottom: 12 }}>
+    <label style={{ display: "flex", alignItems: "center", gap: 8, background: LT ? CLR.surfaceAlt : "rgba(255,255,255,.06)", border: `1px solid ${LT ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.12)"}`, borderRadius: RADIUS.block, padding: "0 14px", marginBottom: 12 }}>
       <span aria-hidden style={{ color: LT ? soft : "rgba(255,255,255,.45)" }}>🔍</span>
       <input type="text" enterKeyHint="search" value={objQuery} onChange={e => setObjQuery(e.target.value)} placeholder="Rechercher un test : squat, sprint, CMJ…" aria-label="Rechercher un test"
-        style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: ink, fontSize: 16, fontFamily: "inherit", padding: "12px 0" }} />
-      {objQuery && <button type="button" onClick={() => setObjQuery("")} aria-label="Effacer la recherche" style={{ border: 0, background: "none", color: soft, fontSize: 16, cursor: "pointer" }}>✕</button>}
+        style={{ flex: 1, minWidth: 0, background: "transparent", border: 0, outline: "none", color: ink, fontSize: FS.xl, fontFamily: "inherit", padding: "12px 0" }} />
+      {objQuery && <button type="button" onClick={() => setObjQuery("")} aria-label="Effacer la recherche" style={{ border: 0, background: "none", color: soft, fontSize: FS.xl, cursor: "pointer" }}>✕</button>}
     </label>
     {!q && <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -16px", padding: "0 16px 2px", scrollbarWidth: "none", marginBottom: hasVerdict ? 14 : 0 }}>
       {([...(LT ? [] : [["foryou", "Pour toi"]]), ["all", "Tous"], ...QUALITY_ORDER.filter(q => q !== "polyvalence").map(q => [q, QUALITY_META[q].label.split(" / ")[0]])] as [string, string][]).map(([k, l]) => {
@@ -2205,7 +2207,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
         return (
           <button key={k} type="button" aria-pressed={on}
             onClick={() => { if (k === "foryou" || k === "all") { setActiveQuality(null); setObjFilter(k); } else { setActiveQuality(k as Quality); setObjFilter("all"); } }}
-            style={{ flexShrink: 0, border: `1px solid ${LT ? (on ? "#171b1f" : "rgba(0,0,0,.1)") : on ? "#fff" : "rgba(255,255,255,.14)"}`, background: LT ? (on ? "#171b1f" : "#fff") : on ? "#fff" : "rgba(255,255,255,.05)", color: LT ? (on ? "#fff" : "#171b1f") : on ? "#171b1f" : "rgba(255,255,255,.75)", borderRadius: 999, padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{l}{mark && <span style={{ color: on !== LT ? (mark === " ▼" ? "#d44000" : "#2f8f4e") : mark === " ▼" ? "#ff8a7a" : "#7fdb8f" }}>{mark}</span>}</button>
+            style={{ flexShrink: 0, border: `1px solid ${LT ? (on ? CLR.ink : "rgba(0,0,0,.1)") : on ? "#fff" : "rgba(255,255,255,.14)"}`, background: LT ? (on ? CLR.ink : "#fff") : on ? "#fff" : "rgba(255,255,255,.05)", color: LT ? (on ? "#fff" : CLR.ink) : on ? CLR.ink : "rgba(255,255,255,.75)", borderRadius: RADIUS.pill, padding: "8px 14px", fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer" }}>{l}{mark && <span style={{ color: on !== LT ? (mark === " ▼" ? CLR.accent : "#2f8f4e") : mark === " ▼" ? "#ff8a7a" : CLR.successLight }}>{mark}</span>}</button>
         );
       })}
     </div>}
@@ -2214,84 +2216,84 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   const objPage = pageRow && (() => {
     const r = pageRow, m = rowMetric(r), on = !!m && !!objectives?.isFollowed(m), st = rowStatus(r), val = rowValue(r), pc = r.primaryComparison;
     return (
-      <div role="dialog" aria-label={r.name} style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: "#070a0d", color: "#fff", overflowY: "auto" }}>
+      <div role="dialog" aria-label={r.name} style={{ position: "fixed", inset: 0, zIndex: 2147483100, background: CLR.night, color: "#fff", overflowY: "auto" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 48 }}>
           <div style={{ position: "relative", height: 200 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={rowImage(r)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.1) brightness(.5)" }} />
-            <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg,rgba(7,10,13,.2),#070a0d 96%)" }} />
-            <button type="button" onClick={() => setPageKey(null)} aria-label="Retour" style={{ position: "absolute", top: "max(14px, env(safe-area-inset-top))", left: 14, width: 38, height: 38, borderRadius: "50%", border: 0, background: "rgba(0,0,0,.45)", color: "#fff", fontSize: 20, cursor: "pointer" }}>‹</button>
+            <span style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,${alpha(CLR.night, 0.2)},${CLR.night} 96%)` }} />
+            <button type="button" onClick={() => setPageKey(null)} aria-label="Retour" style={{ position: "absolute", top: "max(14px, env(safe-area-inset-top))", left: 14, width: 38, height: 38, borderRadius: "50%", border: 0, background: "rgba(0,0,0,.45)", color: "#fff", fontSize: FS["3xl"], cursor: "pointer" }}>‹</button>
             {r.unlinked && (r.onMerge || r.onDeleteWhole) && <span style={{ position: "absolute", top: "max(18px, env(safe-area-inset-top))", right: 16 }}><RowMenu mergeSuggestions={r.mergeSuggestions} onMerge={r.onMerge} onDeleteWhole={r.onDeleteWhole} /></span>}
           </div>
           <div style={{ padding: "0 20px", marginTop: -34, position: "relative" }}>
             {/* Suivre / ne plus suivre (30/11, Gildas) : la même case ronde que dans le listing, à côté du titre. */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{r.name}</div>
+              <div style={{ fontSize: FS["5xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1.1 }}>{r.name}</div>
               {m && objectives && !objectives.noFollow && (on
                 ? <button type="button" onClick={() => objectives.onUnfollow(m)} aria-label={`Retirer l'objectif ${r.name}`} title="Retirer de mes objectifs"
-                    style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", border: 0, background: "#fff", color: "#111", display: "grid", placeItems: "center", cursor: "pointer" }}>
+                    style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", border: 0, background: "#fff", color: CLR.ink, display: "grid", placeItems: "center", cursor: "pointer" }}>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                   </button>
                 : <button type="button" onClick={() => objectives.onFollow(m)} disabled={!objectives.canFollow} aria-label={`${coachWords ? "En faire son objectif" : "En faire un objectif"} : ${r.name}`} title={objectives.canFollow ? (coachWords ? "En faire son objectif" : "En faire un objectif") : (coachWords ? "Il a déjà 3 objectifs" : "Tu suis déjà 3 objectifs")}
-                    style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: 21, fontWeight: 700, cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.35 }}>+</button>)}
+                    style={{ width: 36, height: 36, flexShrink: 0, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.22)", color: "#fff", fontSize: FS["4xl"], fontWeight: FW.bold, cursor: "pointer", opacity: objectives.canFollow ? 1 : 0.35 }}>+</button>)}
             </div>
             {(() => { const h = m && on ? objectives?.headline?.(m) ?? null : null; return (
               <>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
                   {/* Sans valeur : pas de « ? » (Gildas), un libellé discret ; le bouton « Renseigne ton 1er test » suit. */}
                   {(h?.current ?? val)
-                    ? <span style={{ fontSize: 40, fontWeight: 900, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{h?.current ?? val}</span>
-                    : <span style={{ fontSize: 15, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>Pas encore testé</span>}
-                  {h && !h.target && <span style={{ fontSize: 14, fontWeight: 800, color: "rgba(255,255,255,.6)" }}>record à battre</span>}
-                  {h && h.target && <><span style={{ fontSize: 26, color: "rgba(255,255,255,.4)" }}>→</span><span style={{ fontSize: 40, fontWeight: 900, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1, color: "#ff8a55" }}>{h.target}</span></>}
+                    ? <span style={{ fontSize: FS.d1, fontWeight: FW.black, letterSpacing: LS.tighter, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{h?.current ?? val}</span>
+                    : <span style={{ fontSize: FS.lg, fontWeight: FW.bold, color: "rgba(255,255,255,.55)" }}>Pas encore testé</span>}
+                  {h && !h.target && <span style={{ fontSize: FS.md, fontWeight: FW.heavy, color: "rgba(255,255,255,.6)" }}>record à battre</span>}
+                  {h && h.target && <><span style={{ fontSize: FS["5xl"], color: "rgba(255,255,255,.4)" }}>→</span><span style={{ fontSize: FS.d1, fontWeight: FW.black, letterSpacing: LS.tighter, fontVariantNumeric: "tabular-nums", lineHeight: 1, color: CLR.accentLight }}>{h.target}</span></>}
                 </div>
                 {h && h.target && !h.reached && (
-                  <div style={{ marginTop: 14, height: 8, borderRadius: 4, background: "rgba(255,255,255,.14)", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, Math.min(100, h.pct))}%`, borderRadius: 4, background: "linear-gradient(90deg,#f04a08,#ff8a55)" }} /></div>
+                  <div style={{ marginTop: 14, height: 8, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.14)", overflow: "hidden" }}><i style={{ display: "block", height: "100%", width: `${Math.max(3, Math.min(100, h.pct))}%`, borderRadius: RADIUS.chip, background: `linear-gradient(90deg,${CLR.accentStrong},${CLR.accentLight})` }} /></div>
                 )}
                 {/* La date vient de la séance test du Programme (30/11) : aucune date sans test planifié. */}
                 {/* Le test planifié (30/11) : lien vers sa séance, annulation ; pour tout test, suivi ou non. */}
                 {(() => {
                   const pl = m ? objectives?.plan?.(m) ?? null : null;
-                  if (h?.reached) return <div style={{ fontSize: 13.5, color: "rgba(255,255,255,.75)", marginTop: 10 }}>✓ Objectif atteint</div>;
+                  if (h?.reached) return <div style={{ fontSize: FS.md, color: "rgba(255,255,255,.75)", marginTop: 10 }}>✓ Objectif atteint</div>;
                   if (pl?.next) return (
                     <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "4px 14px", marginTop: 12 }}>
                       <button type="button" onClick={() => m && objectives?.openPlanned?.(m)}
-                        style={{ border: 0, padding: "8px 12px", borderRadius: 999, background: "rgba(255,255,255,.1)", color: "#fff", fontFamily: "inherit", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>
+                        style={{ border: 0, padding: "8px 12px", borderRadius: RADIUS.pill, background: "rgba(255,255,255,.1)", color: "#fff", fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.heavy, cursor: "pointer" }}>
                         📅 Test le {new Date(`${pl.next}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })}{pl.more ? ` · +${pl.more}` : ""} ›
                       </button>
                       <button type="button" onClick={() => m && objectives?.cancelPlanned?.(m)}
-                        style={{ border: 0, padding: 0, background: "none", color: "rgba(255,255,255,.5)", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>Annuler ce test</button>
+                        style={{ border: 0, padding: 0, background: "none", color: "rgba(255,255,255,.5)", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer" }}>Annuler ce test</button>
                     </div>
                   );
-                  if (pl?.pending) return <div style={{ fontSize: 13.5, color: "#ff8a55", marginTop: 10 }}>Résultat à noter : ajoute-le ci-dessous</div>;
+                  if (pl?.pending) return <div style={{ fontSize: FS.md, color: CLR.accentLight, marginTop: 10 }}>Résultat à noter : ajoute-le ci-dessous</div>;
                   return null;
                 })()}
                 {/* Une seule action ici : planifier le test (suivi ou non), quand aucun n'est prévu. */}
                 {m && objectives?.onPlan && !objectives.plan?.(m)?.next && (
                   <button type="button" onClick={() => objectives.onPlan?.(m)}
-                    style={{ width: "100%", marginTop: 16, border: 0, borderRadius: 16, padding: 14, fontSize: 15.5, fontWeight: 700, color: "#fff", background: "linear-gradient(180deg,#f04a08,#d44000)", cursor: "pointer", fontFamily: "inherit" }}>📅 Planifier le test</button>
+                    style={{ ...buttonStyle("primary", "lg", { full: true }), marginTop: 16 }}>📅 Planifier le test</button>
                 )}
               </>
             ); })()}
-            {!r.date && r.sprintComparison && <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.45)", marginTop: 6 }}>Calculé à partir de tes sprints départ arrêté · attendu {frNum(r.sprintComparison.predicted.toFixed(2))} s</div>}
+            {!r.date && r.sprintComparison && <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.45)", marginTop: 6 }}>Calculé à partir de tes sprints départ arrêté · attendu {frNum(r.sprintComparison.predicted.toFixed(2))} s</div>}
             {(st || r.sprintComparison || r.cardio || r.cardioHint) && (
               <LockedBlur locked={locked} surface="tests_card" onUnlock={() => lockedAnalysis?.onUnlock()} bare radius={12}>
                 <div style={{ marginTop: 12 }}>
                   {st ? (
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12.5, color: "rgba(255,255,255,.5)" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: FS.base, color: "rgba(255,255,255,.5)" }}>
                       {objChip(st, rowDelta(r))}
                       {r.sprintComparison ? <span>attendu {frNum(r.sprintComparison.predicted.toFixed(2))} s</span>
                         : pc && targetRealUnitDisplay(pc) ? <span>repère {targetRealUnitDisplay(pc)}<InfoTip text={`${pc.targetPrefix ?? `Cible vs ${pc.compareLabel}`} : ${targetRealUnitDisplay(pc)}.${pc.targetInfo ? ` ${pc.targetInfo}` : ""}`} /></span> : null}
                     </div>
                   ) : r.cardio ? <CardioZonesBlock z={r.cardio} />
-                    : r.cardioHint ? <div style={{ fontSize: 12, color: "rgba(255,255,255,.5)" }}>{r.cardioHint}</div> : null}
+                    : r.cardioHint ? <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.5)" }}>{r.cardioHint}</div> : null}
                   {/* Une phrase simple sur la fiche ; le texte expert (ratio, source, conseil technique) dans une feuille
                       (Gildas, 25/11 : « incompréhensible »). */}
-                  {pc && <p style={{ fontSize: 14.5, color: "rgba(255,255,255,.82)", lineHeight: 1.5, margin: "12px 0 0" }}>{plainVerdict(pc, targetRealUnitDisplay(pc))}</p>}
-                  {pc && <button type="button" onClick={() => setExpertOpen(true)} style={{ border: 0, background: "none", padding: "8px 0 0", color: "#ff8a55", fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, cursor: "pointer" }}>Pourquoi et comment progresser ›</button>}
+                  {pc && <p style={{ fontSize: FS.lg, color: "rgba(255,255,255,.82)", lineHeight: 1.5, margin: "12px 0 0" }}>{plainVerdict(pc, targetRealUnitDisplay(pc))}</p>}
+                  {pc && <button type="button" onClick={() => setExpertOpen(true)} style={{ border: 0, background: "none", padding: "8px 0 0", color: CLR.accentLight, fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}>Pourquoi et comment progresser ›</button>}
                   {pc && expertOpen && <BottomSheet dark title="Pourquoi et comment progresser" subtitle={r.name} onClose={() => setExpertOpen(false)}>
-                    <p style={{ fontSize: 14.5, lineHeight: 1.55, color: "rgba(255,255,255,.85)", margin: 0 }}>{pc.advice}</p>
-                    <p style={{ fontSize: 12.5, lineHeight: 1.5, color: "rgba(255,255,255,.5)", margin: "12px 0 0" }}>{pc.desc}</p>
+                    <p style={{ fontSize: FS.lg, lineHeight: 1.55, color: "rgba(255,255,255,.85)", margin: 0 }}>{pc.advice}</p>
+                    <p style={{ fontSize: FS.base, lineHeight: 1.5, color: "rgba(255,255,255,.5)", margin: "12px 0 0" }}>{pc.desc}</p>
                   </BottomSheet>}
                 </div>
               </LockedBlur>
@@ -2300,7 +2302,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
             <div style={{ marginTop: 18 }}>
               <TestCard {...r.cardProps} hideChart contextLast initialOpen={false} analysisLocked={locked} beforeContext={m && objectives ? objectives.ways?.(m) : null} planTest={objectives?.planTest}
                 topSlot={m && objectives && on ? objectives.panel(m) : r.cardProps.results.length > 0 ? <TestCurve results={r.cardProps.results} metric={r.cardProps.metric} unit={r.cardProps.unit} size="page" plan={m ? objectives?.plan?.(m) : null} /> : null} />
-              {r.valueNote && <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.5)", marginTop: 12 }}>Puissance estimée : <b style={{ color: "#fff" }}>{r.valueNote}</b></div>}
+              {r.valueNote && <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.5)", marginTop: 12 }}>Puissance estimée : <b style={{ color: "#fff" }}>{r.valueNote}</b></div>}
             </div>
           </div>
         </div>
@@ -2309,35 +2311,35 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
   })();
 
   return (
-    <div style={onDarkPage ? { color: ink } : { background: "linear-gradient(135deg,#161616,#282828 64%,#111)", borderRadius: 24, padding: "18px 18px 16px", color: "#fff" }}>
+    <div style={onDarkPage ? { color: ink } : { background: `linear-gradient(135deg,${CLR.ink},${CLR.slate} 64%,${CLR.ink})`, borderRadius: RADIUS.card, padding: "18px 18px 16px", color: "#fff" }}>
       {/* Une colonne, comme en prod : Recommandations (profil, filtres, verdict), test conseillé,
           tests faits groupés par qualité, tests du sport à faire, « Tous les tests » replié. Les
           filtres affinent la reco ET la liste. */}
       {top3.length > 0 && (
         <>
-          <div style={{ fontSize: 12, fontWeight: 700, color: soft, marginBottom: 10 }}>Pour toi</div>
+          <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: soft, marginBottom: 10 }}>Pour toi</div>
           <div role="list" aria-label="Pour toi" style={{ display: "flex", gap: 9, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -20px 22px", padding: "0 20px 2px", scrollPaddingLeft: 20, scrollbarWidth: "none" }}>
             {top3.map(t => <div key={t.row.key} role="listitem" style={{ flex: "0 0 132px", minWidth: 0, scrollSnapAlign: "start" }}>{objCard(t.row, t.tag)}</div>)}
           </div>
         </>
       )}
       <div style={isObj ? { color: ink, marginBottom: 18 } : recoCard}>
-        {isObj ? (LT ? (top3.length > 0 ? <div style={{ fontSize: 12, fontWeight: 700, color: soft, marginBottom: 10 }}>Tous les tests</div> : null) : (
+        {isObj ? (LT ? (top3.length > 0 ? <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: soft, marginBottom: 10 }}>Tous les tests</div> : null) : (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <span style={{ fontSize: 20, fontWeight: 900, letterSpacing: "-0.01em" }}>{coachWords ? "Ses objectifs possibles" : "Choisis tes objectifs"}</span>
+              <span style={{ fontSize: FS["3xl"], fontWeight: FW.black, letterSpacing: LS.snug }}>{coachWords ? "Ses objectifs possibles" : "Choisis tes objectifs"}</span>
             </div>
           </>
-        )) : <div style={{ fontSize: 11, fontWeight: 700, color: "#f04a08", marginBottom: 8, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" as const, letterSpacing: "0.08em" }}>Recommandations d&apos;entraînement</div>}
+        )) : <div style={{ ...TYPE.eyebrow, color: CLR.accentStrong, marginBottom: 8 }}>Recommandations d&apos;entraînement</div>}
         {isObj && onEditProfile && (!sexe || !poidsKg) && (
-          <button type="button" onClick={onEditProfile} style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 12, border: `1px dashed ${LT ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.22)"}`, background: LT ? "#f7f6f4" : "rgba(255,255,255,.04)", borderRadius: 14, padding: "10px 12px", color: LT ? "#171b1f" : "rgba(255,255,255,.8)", fontSize: 13, cursor: "pointer" }}>
-            Renseigne ton {!sexe && !poidsKg ? "sexe et ton poids" : !sexe ? "sexe" : "poids"} pour avoir tes repères <b style={{ color: "#f04a08" }}>›</b>
+          <button type="button" onClick={onEditProfile} style={{ display: "block", width: "100%", textAlign: "left", marginBottom: 12, border: `1px dashed ${LT ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.22)"}`, background: LT ? CLR.surfaceAlt : "rgba(255,255,255,.04)", borderRadius: RADIUS.block, padding: "10px 12px", color: LT ? CLR.ink : "rgba(255,255,255,.8)", fontSize: FS.base, cursor: "pointer" }}>
+            Renseigne ton {!sexe && !poidsKg ? "sexe et ton poids" : !sexe ? "sexe" : "poids"} pour avoir tes repères <b style={{ color: CLR.accentStrong }}>›</b>
           </button>
         )}
         {!isObj && onEditProfile && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 12, padding: "9px 12px", marginBottom: 10, fontSize: 12, color: "rgba(255,255,255,.75)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.control, padding: "9px 12px", marginBottom: 10, fontSize: FS.sm, color: "rgba(255,255,255,.75)" }}>
             <span>👤 <b style={{ color: "#fff" }}>{sport || "Sport non renseigné"}</b> · {sexeLabel(sexe ?? null)} · {poidsLabel(poidsKg)}</span>
-            <button onClick={onEditProfile} style={{ background: "none", border: "none", color: "#f04a08", fontWeight: 800, fontSize: 12, cursor: "pointer", padding: 0 }}>✏️ Modifier</button>
+            <button onClick={onEditProfile} style={{ background: "none", border: "none", color: CLR.accentStrong, fontWeight: FW.heavy, fontSize: FS.sm, cursor: "pointer", padding: 0 }}>✏️ Modifier</button>
           </div>
         )}
         {isObj ? objChips : (
@@ -2353,10 +2355,10 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
                   onClick={() => setActiveQuality(prev => (q == null || prev === q ? null : q))}
                   aria-pressed={active}
                   style={{
-                    display: "flex", alignItems: "center", gap: 5, padding: "7px 11px", borderRadius: 24,
-                    border: active ? "1px solid #f04a08" : "1px solid rgba(255,255,255,.14)",
-                    background: active ? "#f04a08" : "rgba(255,255,255,.06)", color: "#fff",
-                    fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+                    display: "flex", alignItems: "center", gap: 5, padding: "7px 11px", borderRadius: RADIUS.card,
+                    border: active ? `1px solid ${CLR.accentStrong}` : "1px solid rgba(255,255,255,.14)",
+                    background: active ? CLR.accentStrong : "rgba(255,255,255,.06)", color: "#fff",
+                    fontSize: FS.sm, fontWeight: FW.bold, cursor: "pointer", whiteSpace: "nowrap",
                   }}
                 >
                   {meta ? <><span>{meta.emoji}</span>{meta.label}</> : "Tous"}
@@ -2374,8 +2376,8 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
               if (!v) return null;
               return (
                 <>
-                  {!isObj && <div style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, lineHeight: 1.3, marginBottom: 10 }}>{activeQuality ? `${QUALITY_META[activeQuality].emoji} ` : ""}{v.title}</div>}
-                  <div style={{ background: LT ? "#f4f3f1" : "rgba(255,255,255,.06)", border: `1px solid ${LT ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.10)"}`, borderRadius: 12, padding: "10px 12px", fontSize: 13, color: LT ? "#3a4046" : "rgba(255,255,255,.85)", lineHeight: 1.5 }}>
+                  {!isObj && <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, lineHeight: 1.3, marginBottom: 10 }}>{activeQuality ? `${QUALITY_META[activeQuality].emoji} ` : ""}{v.title}</div>}
+                  <div style={{ background: LT ? CLR.surfaceAlt : "rgba(255,255,255,.06)", border: `1px solid ${LT ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.10)"}`, borderRadius: RADIUS.control, padding: "10px 12px", fontSize: FS.base, color: LT ? CLR.graphite : "rgba(255,255,255,.85)", lineHeight: 1.5 }}>
                     <b style={{ color: ink }}>{v.emoji} {v.action} :</b>{v.focus && <b style={{ color: ink }}> {v.focus}.</b>} {v.sub}
                   </div>
                 </>
@@ -2395,8 +2397,8 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
           <div style={{ marginTop: sprintAxisRows.length > 0 ? 4 : 14, display: "flex", flexDirection: "column", gap: 8 }}>
             {forceExtraWeak.map((it, i) => (
               <div key={`sig-force-${i}`} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                <span style={{ width: 18, height: 18, borderRadius: 8, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800, color: "#ff8a6a", background: "rgba(209,0,0,.22)" }}>!</span>
-                <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.78)", lineHeight: 1.4 }}><b style={{ color: "#fff" }}>{it.label}</b> : {frNum(it.detail)}</div>
+                <span style={{ width: 18, height: 18, borderRadius: RADIUS.chip, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["2xs"], fontWeight: FW.heavy, color: CLR.accentLight, background: alpha(CLR.alert, 0.22) }}>!</span>
+                <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.78)", lineHeight: 1.4 }}><b style={{ color: "#fff" }}>{it.label}</b> : {frNum(it.detail)}</div>
               </div>
             ))}
           </div>
@@ -2415,9 +2417,9 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
             ) : (
               <button
                 onClick={() => setAddingCustomTest(true)}
-                style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(255,255,255,.06)", border: "1px dashed rgba(255,255,255,.24)", borderRadius: 12, color: "#fff", fontWeight: 700, fontSize: 13, padding: "10px 14px", cursor: "pointer" }}
+                style={{ display: "flex", alignItems: "center", gap: 6, background: "rgba(255,255,255,.06)", border: "1px dashed rgba(255,255,255,.24)", borderRadius: RADIUS.control, color: "#fff", fontWeight: FW.bold, fontSize: FS.base, padding: "10px 14px", cursor: "pointer" }}
               >
-                <span style={{ fontSize: 15 }}>+</span> Nouveau test
+                <span style={{ fontSize: FS.lg }}>+</span> Nouveau test
               </button>
             )}
           </div>
@@ -2426,16 +2428,16 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
 
       {isObj ? (
         <>
-          {advised && !q && !LT && <div style={{ border: "1px solid rgba(240,74,8,.45)", background: "rgba(240,74,8,.08)", borderRadius: 16, padding: "12px 12px 12px", marginBottom: 16 }}><div style={{ ...KICKER, color: "#ff8a5c", marginBottom: 6 }}>Test conseillé</div>{objCard(advised)}</div>}
+          {advised && !q && !LT && <div style={{ border: `1px solid ${alpha(CLR.accentStrong, 0.45)}`, background: alpha(CLR.accentStrong, 0.08), borderRadius: RADIUS.block, padding: "12px 12px 12px", marginBottom: 16 }}><div style={{ ...KICKER, color: CLR.accentLight, marginBottom: 6 }}>Test conseillé</div>{objCard(advised)}</div>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(158px,1fr))", gap: 12 }}>
             {/* Le test conseillé est déjà en tête : pas une 2e fois dans la grille. */}
             {(advised && !q && !LT ? objRows.filter(r => r.key !== advised.key) : objRows).filter(r => !topKeys.has(r.key)).map(r => objCard(r))}
             {(objFilter === "all" || LT) && !activeQuality && objectives?.extraCards}
             {!fixture && !addingCustomTest && (
               <button type="button" onClick={() => setAddingCustomTest(true)} className="tpc-press"
-                style={{ height: 200, borderRadius: 24, border: `2px dashed ${LT ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.2)"}`, background: LT ? "#f7f6f4" : "rgba(255,255,255,.03)", color: LT ? "#171b1f" : "rgba(255,255,255,.75)", cursor: "pointer", fontSize: 14, fontWeight: 700, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 12, textAlign: "center" }}>
-                <span style={{ fontSize: 30, lineHeight: 1 }}>+</span>Créer un test
-                <span style={{ fontSize: 12, fontWeight: 500, color: soft }}>Nom libre, ton unité</span>
+                style={{ height: 200, borderRadius: RADIUS.card, border: `2px dashed ${LT ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.2)"}`, background: LT ? CLR.surfaceAlt : "rgba(255,255,255,.03)", color: LT ? CLR.ink : "rgba(255,255,255,.75)", cursor: "pointer", fontSize: FS.md, fontWeight: FW.bold, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 12, textAlign: "center" }}>
+                <span style={{ fontSize: FS["6xl"], lineHeight: 1 }}>+</span>Créer un test
+                <span style={{ fontSize: FS.sm, fontWeight: FW.semibold, color: soft }}>Nom libre, ton unité</span>
               </button>
             )}
           </div>
@@ -2447,19 +2449,19 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
               />
             </div>
           )}
-          {objRows.length === 0 && <div style={{ fontSize: 13.5, color: soft, padding: "8px 2px" }}>{q ? "Aucun test trouvé. Crée-le avec « Créer un test »." : "Aucun test pour ce filtre."}</div>}
+          {objRows.length === 0 && <div style={{ fontSize: FS.md, color: soft, padding: "8px 2px" }}>{q ? "Aucun test trouvé. Crée-le avec « Créer un test »." : "Aucun test pour ce filtre."}</div>}
           {objPage && typeof document !== "undefined" && createPortal(objPage, document.body)}
         </>
       ) : (
       <div>
         {advised && (
-          <div style={{ border: "1px solid rgba(240,74,8,.45)", background: "rgba(240,74,8,.08)", borderRadius: 16, padding: "12px 12px 12px", marginBottom: 16 }}>
-            <div style={{ ...KICKER, color: "#ff8a5c", marginBottom: 2 }}>Test conseillé</div>
+          <div style={{ border: `1px solid ${alpha(CLR.accentStrong, 0.45)}`, background: alpha(CLR.accentStrong, 0.08), borderRadius: RADIUS.block, padding: "12px 12px 12px", marginBottom: 16 }}>
+            <div style={{ ...KICKER, color: CLR.accentLight, marginBottom: 2 }}>Test conseillé</div>
             {line(advised, { hideDate: true, bare: true })}
             {expandedKey !== advised.key && !advised.cardProps.readOnly && (
               <button
                 onClick={() => quickAdd(advised.key)}
-                style={{ display: "block", width: "100%", marginTop: 8, border: "none", cursor: "pointer", color: "#fff", fontSize: 14, fontWeight: 800, borderRadius: 12, padding: "12px 16px", background: "linear-gradient(180deg,#f04a08,#d44000)" }}
+                style={{ ...buttonStyle("primary", "md", { full: true }), marginTop: 8 }}
               >
                 {coachWords ? "Ajouter son résultat" : "Ajouter mon résultat"}
               </button>
@@ -2477,10 +2479,10 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
                   const axisTone = w?.tone === "axis" && !locked;
                   return (
                     <div key={g} style={{ marginTop: 12 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 800, padding: "6px 2px", borderBottom: "1px solid rgba(255,255,255,.10)", color: axisTone ? "#ff8a5c" : "#fff" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FS.base, fontWeight: FW.heavy, padding: "6px 2px", borderBottom: "1px solid rgba(255,255,255,.10)", color: axisTone ? CLR.accentLight : "#fff" }}>
                         <span>{meta.emoji}</span><span>{meta.label}</span>
                         {w && (
-                          <span style={{ fontWeight: 700, color: axisTone ? "#ff8a5c" : w.tone === "strong" ? "#7fd18f" : "rgba(255,255,255,.55)", ...(locked ? { filter: "blur(5px)", userSelect: "none" as const } : {}) }}>
+                          <span style={{ fontWeight: FW.bold, color: axisTone ? CLR.accentLight : w.tone === "strong" ? "#7fd18f" : "rgba(255,255,255,.55)", ...(locked ? { filter: "blur(5px)", userSelect: "none" as const } : {}) }}>
                             · {axisTone ? "● " : w.tone === "strong" ? "✓ " : ""}{w.word}
                           </span>
                         )}
@@ -2505,9 +2507,9 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
             <button
               onClick={() => setShowAllTests(v => !v)}
               aria-expanded={showAllTests}
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 12, color: "#fff", fontWeight: 700, fontSize: 13, padding: "11px 14px", cursor: "pointer" }}
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.control, color: "#fff", fontWeight: FW.bold, fontSize: FS.base, padding: "11px 14px", cursor: "pointer" }}
             >
-              <span>Tous les tests <span style={{ color: "rgba(255,255,255,.5)", fontWeight: 600 }}>({otherTodoRows.length})</span></span>
+              <span>Tous les tests <span style={{ color: "rgba(255,255,255,.5)", fontWeight: FW.semibold }}>({otherTodoRows.length})</span></span>
               <span style={{ color: "rgba(255,255,255,.5)" }}>{showAllTests ? "▴" : "▾"}</span>
             </button>
             {showAllTests && <div style={{ marginTop: 4 }}>{otherTodoRows.map(r => line(r, { hideDate: true }))}</div>}
@@ -2515,7 +2517,7 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
         )}
 
         {unifiedRows.length === 0 && (
-          <div style={{ fontSize: 13, color: "#8a8f94", lineHeight: 1.5, padding: "8px 2px" }}>
+          <div style={{ fontSize: FS.base, color: CLR.muted, lineHeight: 1.5, padding: "8px 2px" }}>
             {emptyHint ?? "Aucun test enregistré pour l'instant. Marque une ligne d'exercice comme test (menu ⋯ d'une séance) pour commencer."}
           </div>
         )}
@@ -2535,17 +2537,17 @@ function CardioZonesBlock({ z }: { z: CardioZones }) {
   return (
     <div onClick={e => e.stopPropagation()} style={{ marginTop: 6 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,.7)" }}>Ta zone 2</span>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 15, fontWeight: 700, color: "#fff", fontVariantNumeric: "tabular-nums" }}>{z2.low}–{z2.high} bpm</span>
-        <span style={{ fontSize: 11, color: "rgba(255,255,255,.45)" }}>{z.method === "karvonen" ? `Karvonen, repos ${Math.round(z.rest!)} bpm` : "% de FC max (ajoute ta FC de repos pour plus juste)"}</span>
+        <span style={{ fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.7)" }}>Ta zone 2</span>
+        <span style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: "#fff", fontVariantNumeric: "tabular-nums" }}>{z2.low}–{z2.high} bpm</span>
+        <span style={{ fontSize: FS.xs, color: "rgba(255,255,255,.45)" }}>{z.method === "karvonen" ? `Karvonen, repos ${Math.round(z.rest!)} bpm` : "% de FC max (ajoute ta FC de repos pour plus juste)"}</span>
       </div>
       <details style={{ marginTop: 4 }}>
-        <summary style={{ cursor: "pointer", fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>Tes 5 zones</summary>
-        <div style={{ display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 10, rowGap: 3, marginTop: 6, fontSize: 11.5, color: "rgba(255,255,255,.75)", fontVariantNumeric: "tabular-nums" }}>
+        <summary style={{ cursor: "pointer", fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.55)" }}>Tes 5 zones</summary>
+        <div style={{ display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 10, rowGap: 3, marginTop: 6, fontSize: FS.sm, color: "rgba(255,255,255,.75)", fontVariantNumeric: "tabular-nums" }}>
           {z.zones.map((x, i) => (
             <Fragment key={x.name}>
-              <span style={{ fontWeight: 700, color: i === 1 ? "#fff" : undefined }}>Z{i + 1}</span>
-              <span style={{ fontFamily: "var(--font-mono), monospace", color: i === 1 ? "#fff" : undefined }}>{x.low}–{x.high} bpm</span>
+              <span style={{ fontWeight: FW.bold, color: i === 1 ? "#fff" : undefined }}>Z{i + 1}</span>
+              <span style={{ fontFamily: FONT.mono, color: i === 1 ? "#fff" : undefined }}>{x.low}–{x.high} bpm</span>
               <span style={{ color: "rgba(255,255,255,.45)", minWidth: 0 }}>{x.name}</span>
             </Fragment>
           ))}
@@ -2573,31 +2575,31 @@ export function TestLine({ row, expanded, autoAdd = false, onToggle, onQuickAdd,
   return (
     <div style={{ borderBottom: bare ? undefined : "1px solid rgba(255,255,255,.06)", padding: bare ? "8px 0 0" : "13px 2px" }}>
       <div {...pressable(onToggle)} onClick={onToggle} style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>{row.emoji}</div>
+        <div style={{ width: 32, height: 32, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.xl, flexShrink: 0 }}>{row.emoji}</div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 800, color: "#fff" }}>{row.name}</div>
+              <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: "#fff" }}>{row.name}</div>
               {row.unlinked && (row.onMerge || row.onDeleteWhole) && (
                 <RowMenu mergeSuggestions={row.mergeSuggestions} onMerge={row.onMerge} onDeleteWhole={row.onDeleteWhole} />
               )}
             </div>
             <div style={{ flexShrink: 0 }}>
               {expanded ? (
-                <span style={{ color: "rgba(255,255,255,.35)", fontSize: 12 }}>▾</span>
+                <span style={{ color: "rgba(255,255,255,.35)", fontSize: FS.sm }}>▾</span>
               ) : row.cardProps.readOnly || bare ? null : (
                 <button
                   onClick={e => { e.stopPropagation(); onQuickAdd(); }}
                   title="Ajouter un résultat"
                   aria-label={`Ajouter un résultat : ${row.name}`}
-                  style={{ width: 24, height: 24, borderRadius: "50%", border: "1px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.06)", color: "#fff", fontWeight: 900, fontSize: 14, lineHeight: 1, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
+                  style={{ width: 24, height: 24, borderRadius: "50%", border: "1px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.06)", color: "#fff", fontWeight: FW.black, fontSize: FS.md, lineHeight: 1, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
                 >
                   +
                 </button>
               )}
             </div>
           </div>
-          {dateText && <div style={{ fontSize: 10.5, color: "rgba(255,255,255,.45)", marginTop: 1 }}>{dateText}</div>}
+          {dateText && <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.45)", marginTop: 1 }}>{dateText}</div>}
           <div style={{ position: "relative" }}>
           {example && (row.sprintComparison || row.primaryComparison || row.rawValueLabel != null) && <ExampleNote compact top="50%" />}
           {row.sprintComparison ? (
@@ -2607,14 +2609,14 @@ export function TestLine({ row, expanded, autoAdd = false, onToggle, onQuickAdd,
           ) : row.rawValueLabel != null ? (
             <>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
-                <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 22, fontWeight: 700, letterSpacing: "-0.01em", color: "#fff", lineHeight: 1.1 }}>{row.rawValueLabel}</span>
-                {row.valueNote && <span style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.55)" }}>{row.valueNote}</span>}
+                <span style={{ fontFamily: FONT.mono, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.snug, color: "#fff", lineHeight: 1.1 }}>{row.rawValueLabel}</span>
+                {row.valueNote && <span style={{ fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.55)" }}>{row.valueNote}</span>}
               </div>
               {row.cardio ? (
                 <CardioZonesBlock z={row.cardio} />
               ) : row.cardioHint ? (
-                <div style={{ fontSize: 11, color: "rgba(255,255,255,.5)", marginTop: 2 }}>{row.cardioHint}</div>
-              ) : !hideNoReference && <div style={{ fontSize: 11, color: "rgba(255,255,255,.4)", marginTop: 2 }}>pas de repère</div>}
+                <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.5)", marginTop: 2 }}>{row.cardioHint}</div>
+              ) : !hideNoReference && <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.4)", marginTop: 2 }}>pas de repère</div>}
             </>
           ) : null}
           </div>

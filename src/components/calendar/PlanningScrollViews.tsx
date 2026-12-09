@@ -5,6 +5,7 @@ import { format, addDays, subDays, startOfWeek } from "date-fns";
 import { fr } from "date-fns/locale";
 import { type DragEndEvent, type SensorDescriptor, type SensorOptions } from "@dnd-kit/core";
 import { PlanningDnd } from "@/components/calendar/DraggablePlanning";
+import { CLR, FS, FW, LS, FONT, TYPE } from "@/lib/theme";
 
 /* Vues "défilantes" du planning (POC 2026-10-26), partagées par /week et /coach/planning :
    - mobile/tablette (< 1024px) : vue Colonne, jours empilés de haut en bas, on descend vers le futur ;
@@ -178,11 +179,11 @@ function WeekLabel({ monday, todayStr, title }: { monday: Date; todayStr: string
   const isThisWeek = todayStr >= mondayIso && todayStr <= sundayIso;
   return (
     <div style={{ padding: "6px 2px 2px", borderBottom: "1px solid rgba(255,255,255,.1)", display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
-      <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 900, letterSpacing: "0.1em", textTransform: "uppercase", color: isThisWeek ? "#ff8a55" : "rgba(255,255,255,.85)", whiteSpace: "nowrap" }}>
+      <div style={{ ...TYPE.eyebrow, color: isThisWeek ? CLR.accentLight : "rgba(255,255,255,.85)", whiteSpace: "nowrap" }}>
         {isThisWeek ? "Cette semaine" : `Sem. du ${format(monday, "d MMM", { locale: fr })}`}
       </div>
       {title && (
-        <div style={{ fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,.55)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+        <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.55)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
           {title}
         </div>
       )}
@@ -245,7 +246,7 @@ export function PlanningScrollViews({ view, bloc, todayStr, weekTitleFor, render
           ))}
           <div ref={view.sentinelRef} style={{ height: 1 }} />
           {view.weeks >= MAX_WEEKS && (
-            <div style={{ textAlign: "center", fontSize: 11, color: "rgba(255,255,255,.4)", padding: "8px 0 0" }}>Fin du planning affiché ({MAX_WEEKS} semaines)</div>
+            <div style={{ textAlign: "center", fontSize: FS.xs, color: "rgba(255,255,255,.4)", padding: "8px 0 0" }}>Fin du planning affiché ({MAX_WEEKS} semaines)</div>
           )}
         </div>
       )}

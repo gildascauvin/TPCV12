@@ -12,6 +12,7 @@ import FollowProgramObjectives from "@/components/objectives/FollowProgramObject
 import CoachResultHost from "@/components/coach/CoachResultHost";
 import ToastHost from "@/components/layout/ToastHost";
 import PointFormeGate from "@/components/layout/PointFormeGate";
+import { CLR } from "@/lib/theme";
 
 /* Verrouillage de page entière (.locked, coin cadenas sur les CTA premium) retiré le 2026-08-19
    (chantier "gating save") : un compte gratuit navigue et interagit librement partout désormais,
@@ -39,11 +40,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     || (role === "athlete" && status === "free" && await coachIsPaying((profile as { invited_by_coach_id?: string | null } | null)?.invited_by_coach_id));
 
   return (
-    <div className="min-h-screen pb-[132px]" style={{ background: "#070a0d" }}>
+    <div className="min-h-screen pb-[132px]" style={{ background: CLR.night }}>
       {/* Toutes les pages de l'app sont sur fond sombre (DARK_CARD_BG) : le fond de la page
           elle-même aussi, sinon le gris clair réapparaît en bas quand on tire au-delà du contenu
           (rebond du scroll) et sous la barre de navigation. */}
-      <style>{"html,body{background:#070a0d}"}</style>
+      <style>{`html,body{background:${CLR.night}}`}</style>
       {children}
       <BottomNav role={role} />
       <HealthSyncOnOpen userId={user.id} />

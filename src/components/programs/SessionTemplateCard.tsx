@@ -2,6 +2,7 @@ import { pressable } from "@/lib/pressable";
 import type { SessionTemplate, WeekTemplate } from "@/types";
 import SessionRing from "@/components/calendar/SessionRing";
 import { ExerciseLineView, ExerciseLinesBox, SessionSynthesis, exerciseViews, type ExerciseLineViewData } from "@/components/sessions/ExerciseLineView";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -40,7 +41,7 @@ export function SessionTemplateCard({ session, onClick, dragHandleProps, cardRef
   return (
     <div {...pressable(concealed ? null : onClick)} ref={cardRef} onClick={concealed ? undefined : onClick} style={{
       cursor: onClick && !concealed ? "pointer" : "default",
-      border: "1px solid rgba(212,64,0,0.16)", background: "#fff", borderRadius: 16,
+      border: `1px solid ${alpha(CLR.accent, 0.16)}`, background: "#fff", borderRadius: RADIUS.block,
       padding: "10px 11px", boxShadow: "0 2px 10px rgba(0,0,0,0.045)",
       transition: "transform .2s ease, box-shadow .2s ease",
       ...cardStyle,
@@ -51,14 +52,14 @@ export function SessionTemplateCard({ session, onClick, dragHandleProps, cardRef
             {...dragHandleProps}
             onClick={e => e.stopPropagation()}
             title="Glisser vers un autre jour"
-            style={{ cursor: "grab", touchAction: "none", color: "#c7ccd1", fontSize: 12, flexShrink: 0, marginTop: 2, userSelect: "none" as const, lineHeight: 1 }}
+            style={{ cursor: "grab", touchAction: "none", color: CLR.faint, fontSize: FS.sm, flexShrink: 0, marginTop: 2, userSelect: "none" as const, lineHeight: 1 }}
           >⠿</span>
         )}
-        <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.25, color: "#171b1f", letterSpacing: "-0.025em", wordBreak: "break-word", flex: 1 }}>
+        <div style={{ fontSize: FS.base, fontWeight: FW.heavy, lineHeight: 1.25, color: CLR.ink, letterSpacing: LS.tighter, wordBreak: "break-word", flex: 1 }}>
           {session.name}
         </div>
         {badgeOverride && (
-          <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9, fontWeight: 700, padding: "3px 7px", borderRadius: 999, whiteSpace: "nowrap", flexShrink: 0, background: badgeOverride.bg ?? "rgba(212,64,0,0.10)", color: badgeOverride.color ?? "#d44000" }}>
+          <span style={{ fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, padding: "3px 7px", borderRadius: RADIUS.pill, whiteSpace: "nowrap", flexShrink: 0, background: badgeOverride.bg ?? alpha(CLR.accent, 0.10), color: badgeOverride.color ?? CLR.accent }}>
             {badgeOverride.label}
           </span>
         )}
@@ -75,10 +76,10 @@ export function SessionTemplateCard({ session, onClick, dragHandleProps, cardRef
               <ExerciseLinesBox lines={exercises} />
             </div>
           )}
-          <div style={{ marginTop: 7, fontSize: 11, fontWeight: 700, color: "#8a8f94" }}>🔒 {concealed}</div>
+          <div style={{ marginTop: 7, fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted }}>🔒 {concealed}</div>
         </div>
       ) : exercises.length > 0 && (
-        <div style={{ marginTop: 7, borderRadius: 12, overflow: "hidden", background: "#f7f7f7", border: "1px solid rgba(0,0,0,.07)" }}>
+        <div style={{ marginTop: 7, borderRadius: RADIUS.control, overflow: "hidden", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.07)" }}>
           {exercises.map((ex, i) => renderExerciseLine ? (
             <div key={i}>{renderExerciseLine(ex, i, views[i])}</div>
           ) : (

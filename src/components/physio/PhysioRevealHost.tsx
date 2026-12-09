@@ -19,6 +19,7 @@ import { StreakIgnite } from "@/components/streak/Flame";
 import type { Reward } from "@/lib/streak";
 import { sessionSlides, wellnessSlides } from "@/components/physio/miniSlides";
 import { createClient } from "@/lib/supabase/client";
+import { CLR, FS, FW, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Écran de résultat (2026-10-22) : après CHAQUE point forme et CHAQUE séance notée, pour tous, montre ou
    pas. Point forme : score, zone, un insight (checkinInsight.ts) et les 5 premiers matins ; séance :
@@ -260,14 +261,14 @@ export default function PhysioRevealHost({ userId: userIdProp }: { userId?: stri
     const st = streak.s;
     slides.push({
       key: "serie", kicker: "TA SÉRIE", photo: "recup", sportPhoto: null,
-      backdrop: <div aria-hidden style={{ position: "absolute", inset: 0, background: "radial-gradient(90% 55% at 50% 30%, rgba(232,70,10,.32), rgba(7,10,13,0) 70%), #070a0d" }} />,
-      hero: { big: st.current, cap: "d'affilée", color: "#ff8a55" },
+      backdrop: <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 55% at 50% 30%, ${alpha(CLR.accentStrong, 0.32)}, ${alpha(CLR.night, 0)} 70%), ${CLR.night}` }} />,
+      hero: { big: st.current, cap: "d'affilée", color: CLR.accentLight },
       heroNode: <StreakIgnite to={st.current} />,
       sub: streakLine(st) ? <span style={{ display: "block", textAlign: "center" }}>{streakLine(st)}</span> : undefined,
       body: (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <WeekStrip s={st} />
-          <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.55)", textAlign: "center" }}>{recordLine(st)}</div>
+          <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.55)", textAlign: "center" }}>{recordLine(st)}</div>
           {streak.fresh[0] ? <RewardReveal r={streak.fresh[0]} /> : st.next && <NextReward r={st.next} />}
         </div>
       ),
@@ -277,7 +278,7 @@ export default function PhysioRevealHost({ userId: userIdProp }: { userId?: stri
   const toToday = shown.kind === "wellness" && slides[slides.length - 1].key === "seance";
   const editBtn = canEdit ? (
     <button onClick={() => { const fn = nav?.onEdit; close(); fn?.(); }}
-      style={{ height: 46, borderRadius: 14, border: "1px solid rgba(255,255,255,.25)", background: "transparent", color: "#fff", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+      style={{ height: 46, borderRadius: RADIUS.block, border: "1px solid rgba(255,255,255,.25)", background: "transparent", color: "#fff", fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}>
       {shown.kind === "session" ? "Modifier ma note" : "Modifier mes réponses"}
     </button>
   ) : null;
@@ -303,17 +304,17 @@ export function SessionExtras({ r, onCorrect }: { r: SessionResult; onCorrect?: 
   return (
     <div style={{ ...miniCard, gap: 10 }}>
       {r.rows.map(row => (
-        <div key={row.text} style={{ display: "flex", gap: 10, fontSize: 14, lineHeight: 1.4, color: "rgba(255,255,255,.85)" }}>
-          <span style={{ width: 18, flexShrink: 0, textAlign: "center", fontWeight: 800 }}>{row.icon}</span><span>{row.text}</span>
+        <div key={row.text} style={{ display: "flex", gap: 10, fontSize: FS.md, lineHeight: 1.4, color: "rgba(255,255,255,.85)" }}>
+          <span style={{ width: 18, flexShrink: 0, textAlign: "center", fontWeight: FW.heavy }}>{row.icon}</span><span>{row.text}</span>
         </div>
       ))}
       {changes.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, fontFamily: "var(--font-mono), monospace", fontSize: 11.5, lineHeight: 1.45, color: "rgba(255,255,255,.75)", paddingLeft: 28 }}>
-          {changes.map((c, i) => <div key={i}>{c.before && <span style={{ textDecoration: "line-through", color: "rgba(255,255,255,.45)" }}>{c.before}</span>}{c.before && c.after ? " → " : ""}{c.after && <span style={{ color: "#ffb08a", fontWeight: 700 }}>{c.after}</span>}</div>)}
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, fontFamily: FONT.mono, fontSize: FS.sm, lineHeight: 1.45, color: "rgba(255,255,255,.75)", paddingLeft: 28 }}>
+          {changes.map((c, i) => <div key={i}>{c.before && <span style={{ textDecoration: "line-through", color: "rgba(255,255,255,.45)" }}>{c.before}</span>}{c.before && c.after ? " → " : ""}{c.after && <span style={{ color: CLR.accentPale, fontWeight: FW.bold }}>{c.after}</span>}</div>)}
         </div>
       )}
       {r.correct && onCorrect && (
-        <button type="button" onClick={() => onCorrect(r.correct!.followed)} style={{ alignSelf: "flex-start", marginLeft: 28, background: "none", border: 0, padding: 0, fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "#ffb08a", textDecoration: "underline", cursor: "pointer" }}>{r.correct.label}</button>
+        <button type="button" onClick={() => onCorrect(r.correct!.followed)} style={{ alignSelf: "flex-start", marginLeft: 28, background: "none", border: 0, padding: 0, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold, color: CLR.accentPale, textDecoration: "underline", cursor: "pointer" }}>{r.correct.label}</button>
       )}
     </div>
   );
@@ -323,12 +324,12 @@ export function SessionExtras({ r, onCorrect }: { r: SessionResult; onCorrect?: 
 export function RecalNote({ recal, onUndo, subject }: { recal: RecalNotice; onUndo?: () => void; subject?: string }) {
   return (
     <div style={{ ...miniCard, gap: 6, border: "1px solid rgba(159,240,173,.35)" }}>
-      <div style={{ fontSize: 13, fontWeight: 800, color: "#9ff0ad" }}>{recal.state === "undone" ? "Recalage annulé" : subject ? `Seuil de ${subject} recalé` : "Seuil recalé"}</div>
-      <div style={{ fontSize: 13.5, lineHeight: 1.4, color: "rgba(255,255,255,.8)" }}>{recal.state === "undone"
+      <div style={{ fontSize: FS.base, fontWeight: FW.heavy, color: "#9ff0ad" }}>{recal.state === "undone" ? "Recalage annulé" : subject ? `Seuil de ${subject} recalé` : "Seuil recalé"}</div>
+      <div style={{ fontSize: FS.md, lineHeight: 1.4, color: "rgba(255,255,255,.8)" }}>{recal.state === "undone"
         ? "Les seuils d'avant sont rétablis. Ce recalage ne sera pas reproposé."
         : `${recal.dir === "low" ? "Les alertes d'allègement seront plus rares, réservées aux signaux nets." : "Pousser sera proposé moins souvent."}${recal.liftBefore != null && recal.liftAfter != null ? ` Sur l'historique, les jours de conseil donnaient raison ${fr1(recal.liftBefore)} fois plus souvent que les autres jours ; ${fr1(recal.liftAfter)} fois avec ce réglage.` : ""}`}</div>
       {recal.state !== "undone" && onUndo && (
-        <button type="button" onClick={onUndo} disabled={recal.state === "saving"} style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0, fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "#ffb08a", textDecoration: "underline", cursor: "pointer" }}>{recal.state === "saving" ? "…" : "Annuler"}</button>
+        <button type="button" onClick={onUndo} disabled={recal.state === "saving"} style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold, color: CLR.accentPale, textDecoration: "underline", cursor: "pointer" }}>{recal.state === "saving" ? "…" : "Annuler"}</button>
       )}
     </div>
   );

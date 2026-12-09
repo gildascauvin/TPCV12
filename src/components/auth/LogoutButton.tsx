@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { clearOfflineData } from "@/lib/offlineStore";
+import { CLR, FS, FW, LS, RADIUS, alpha } from "@/lib/theme";
 
 export default function LogoutButton() {
   const supabase = createClient();
@@ -18,11 +19,11 @@ export default function LogoutButton() {
     <button
       onClick={handleLogout}
       style={{
-        width: "100%", height: 48, borderRadius: 16,
-        border: "1px solid rgba(200,30,30,.22)",
-        background: "#fff8f8", color: "#c81e1e",
-        fontSize: 14, fontWeight: 700, cursor: "pointer",
-        letterSpacing: "-0.01em",
+        width: "100%", height: 48, borderRadius: RADIUS.block,
+        border: `1px solid ${alpha(CLR.danger, 0.22)}`,
+        background: CLR.surfaceAlt, color: CLR.danger,
+        fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer",
+        letterSpacing: LS.snug,
       }}
     >
       Déconnexion

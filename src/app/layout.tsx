@@ -6,6 +6,7 @@ import NativeShell from "@/components/NativeShell";
 import DemoSheetLauncher from "@/components/sessions/DemoSheetLauncher";
 import { PHProvider } from "@/providers/PostHogProvider";
 import { PostHogPageview } from "@/components/PostHogPageview";
+import { CLR } from "@/lib/theme";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   // Barre du navigateur / sous l'heure sur mobile : fond sombre de l'app (2026-10-02).
-  themeColor: "#070a0d",
+  themeColor: CLR.night,
 };
 
 const IOS_APP_COVER = `(function(){try{var u=navigator.userAgent;if(u.indexOf("TPCHeart")<0||!/iPhone|iPad|iPod/.test(u))return;document.documentElement.classList.add("native-cover");var c="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";var m=document.querySelector('meta[name="viewport"]');if(m){m.setAttribute("content",c)}else{m=document.createElement("meta");m.name="viewport";m.content=c;document.head.appendChild(m)}}catch(e){}})();`;

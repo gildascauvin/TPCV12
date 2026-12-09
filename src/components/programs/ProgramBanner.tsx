@@ -4,6 +4,7 @@ import { templateWeekLoad, weekLoadColor } from "@/lib/weekLoad";
 import { useState } from "react";
 import type { Program } from "@/types";
 import { programSportEmoji } from "@/lib/sportCategories";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const DEFAULT_FREE_LABEL = "Séances libres";
@@ -73,7 +74,7 @@ export default function ProgramBanner({
       return (
         <div style={{
           display: "flex", alignItems: "center", gap: 8,
-          background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: 12,
+          background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.control,
           padding: "5px 8px",
         }}>
           {editingLabel ? (
@@ -82,12 +83,12 @@ export default function ProgramBanner({
               onChange={e => setDraftLabel(e.target.value)}
               onBlur={commitLabel}
               onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEditingLabel(false); }}
-              style={{ flex: 1, minWidth: 0, border: "none", outline: "none", fontSize: 10, fontWeight: 700, background: "transparent", color: "#171b1f", fontFamily: "var(--font-mono), monospace" }}
+              style={{ flex: 1, minWidth: 0, border: "none", outline: "none", fontSize: FS["2xs"], fontWeight: FW.bold, background: "transparent", color: CLR.ink, fontFamily: FONT.mono }}
             />
           ) : (
             <span
               onClick={startEditing}
-              style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 10, fontWeight: 700, color: "#171b1f", cursor: onEditFreeLabel ? "text" : "default", fontFamily: "var(--font-mono), monospace" }}
+              style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FS["2xs"], fontWeight: FW.bold, color: CLR.ink, cursor: onEditFreeLabel ? "text" : "default", fontFamily: FONT.mono }}
             >
               {onEditFreeLabel && <span style={{ opacity: 0.45, marginRight: 3 }}>✏️</span>}
               {displayLabel}
@@ -96,7 +97,7 @@ export default function ProgramBanner({
           {onReconduire && (
             <button
               onClick={onReconduire} title="Reconduire la semaine"
-              style={{ flexShrink: 0, width: 20, height: 20, borderRadius: 8, border: "1px solid rgba(0,0,0,.12)", background: "#fff", cursor: "pointer", fontSize: 11, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
+              style={{ flexShrink: 0, width: 20, height: 20, borderRadius: RADIUS.chip, border: "1px solid rgba(0,0,0,.12)", background: "#fff", cursor: "pointer", fontSize: FS.xs, display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}
             >
               ↻
             </button>
@@ -122,26 +123,26 @@ export default function ProgramBanner({
               onBlur={commitLabel}
               onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEditingLabel(false); }}
               style={{
-                fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em",
+                fontSize: FS.base, fontWeight: FW.bold, letterSpacing: LS.tight,
                 border: dark ? "1px solid rgba(255,255,255,.25)" : "1px solid rgba(0,0,0,.15)",
-                borderRadius: 8, padding: "3px 8px", outline: "none", width: "100%", maxWidth: 260, marginBottom: 2,
-                fontFamily: "var(--font-mono), monospace", background: "transparent", color: dark ? "#fff" : "#171b1f",
+                borderRadius: RADIUS.chip, padding: "3px 8px", outline: "none", width: "100%", maxWidth: 260, marginBottom: 2,
+                fontFamily: FONT.mono, background: "transparent", color: dark ? "#fff" : CLR.ink,
               }}
             />
           ) : (
             <div
               onClick={startEditing}
-              style={{ fontSize: 13, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 2, display: "flex", alignItems: "center", gap: 5, cursor: onEditFreeLabel ? "text" : "default", minWidth: 0, fontFamily: "var(--font-mono), monospace", color: dark ? "#fff" : "#171b1f" }}
+              style={{ fontSize: FS.base, fontWeight: FW.bold, letterSpacing: LS.tight, marginBottom: 2, display: "flex", alignItems: "center", gap: 5, cursor: onEditFreeLabel ? "text" : "default", minWidth: 0, fontFamily: FONT.mono, color: dark ? "#fff" : CLR.ink }}
             >
               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{displayLabel}</span>
-              {onEditFreeLabel && <span style={{ fontSize: 11, opacity: 0.45, flexShrink: 0 }}>✏️</span>}
+              {onEditFreeLabel && <span style={{ fontSize: FS.xs, opacity: 0.45, flexShrink: 0 }}>✏️</span>}
             </div>
           )}
         </div>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexShrink: 0 }}>
           {onReconduire && (
-            <button onClick={onReconduire} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 13px", borderRadius: 12, border: "1px solid rgba(0,0,0,.12)", cursor: "pointer", background: "#fff", color: "#62686e", fontWeight: 700, fontSize: 11, whiteSpace: "nowrap" }}>
+            <button onClick={onReconduire} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 13px", borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.12)", cursor: "pointer", background: "#fff", color: CLR.text2, fontWeight: FW.bold, fontSize: FS.xs, whiteSpace: "nowrap" }}>
               {reconduireLabel}
               <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 12a9 9 0 1 1 2.6 6.36" />
@@ -150,7 +151,7 @@ export default function ProgramBanner({
             </button>
           )}
           {!onReconduire && onLibrary && (
-            <button onClick={onLibrary} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 13px", borderRadius: 12, border: "1px solid rgba(0,0,0,.12)", cursor: "pointer", background: "#fff", color: "#62686e", fontWeight: 700, fontSize: 11, whiteSpace: "nowrap" }}>
+            <button onClick={onLibrary} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 13px", borderRadius: RADIUS.control, border: "1px solid rgba(0,0,0,.12)", cursor: "pointer", background: "#fff", color: CLR.text2, fontWeight: FW.bold, fontSize: FS.xs, whiteSpace: "nowrap" }}>
               Programmes →
             </button>
           )}
@@ -167,14 +168,14 @@ export default function ProgramBanner({
     return (
       <div style={{
         display: "flex", alignItems: "center", gap: 8,
-        background: "#fff", border: "1px solid rgba(212,64,0,.18)", borderRadius: 12,
+        background: "#fff", border: `1px solid ${alpha(CLR.accent, 0.18)}`, borderRadius: RADIUS.control,
         padding: "5px 8px",
       }}>
-        <span style={{ flexShrink: 0, fontSize: 12 }}>{programSportEmoji(program!.sport)}</span>
-        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 10, fontWeight: 700, color: "#171b1f", fontFamily: "var(--font-mono), monospace" }}>
+        <span style={{ flexShrink: 0, fontSize: FS.sm }}>{programSportEmoji(program!.sport)}</span>
+        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FS["2xs"], fontWeight: FW.bold, color: CLR.ink, fontFamily: FONT.mono }}>
           {program!.name}
         </span>
-        <span style={{ flexShrink: 0, fontSize: 10, color: "#8a8f94", fontWeight: 700 }}>{focusLabel}</span>
+        <span style={{ flexShrink: 0, fontSize: FS["2xs"], color: CLR.muted, fontWeight: FW.bold }}>{focusLabel}</span>
       </div>
     );
   }
@@ -182,16 +183,16 @@ export default function ProgramBanner({
   return (
     <div style={{ padding: flush ? "4px 0 12px" : "10px 18px", display: "flex", alignItems: "center", gap: 12 }}>
       {/* Sport icon */}
-      <div style={{ width: 38, height: 38, borderRadius: 12, background: dark ? "rgba(255,255,255,.08)" : "#f1f0ee", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>
+      <div style={{ width: 38, height: 38, borderRadius: RADIUS.control, background: dark ? "rgba(255,255,255,.08)" : CLR.page, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["2xl"], flexShrink: 0 }}>
         {programSportEmoji(program!.sport)}
       </div>
 
       {/* Info */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: "-0.02em", fontFamily: "var(--font-mono), monospace", color: dark ? "#fff" : "#171b1f" }}>
+        <div style={{ fontSize: FS.base, fontWeight: FW.bold, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", letterSpacing: LS.tight, fontFamily: FONT.mono, color: dark ? "#fff" : CLR.ink }}>
           {program!.name}
         </div>
-        <div style={{ fontSize: 11, color: dark ? "rgba(255,255,255,.55)" : "#8a8f94", marginTop: 1 }}>
+        <div style={{ fontSize: FS.xs, color: dark ? "rgba(255,255,255,.55)" : CLR.muted, marginTop: 1 }}>
           {focusLabel}
         </div>
       </div>
@@ -203,7 +204,7 @@ export default function ProgramBanner({
             width: 10, borderRadius: "2px 2px 0 0",
             height: Math.max(4, Math.round((b / maxBar) * 24)),
             background: weekLoadColor(b, maxBar),
-            outline: i === curWi ? "2px solid #d44000" : "none",
+            outline: i === curWi ? `2px solid ${CLR.accent}` : "none",
             outlineOffset: 1,
           }} />
         ))}
@@ -213,12 +214,12 @@ export default function ProgramBanner({
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
         {inviteCoachAction}
         {onEdit && (
-          <button data-tour="modifier-btn" onClick={onEdit} style={{ padding: "6px 12px", borderRadius: 8, border: "1.5px solid rgba(212,64,0,.25)", cursor: "pointer", background: "#fff", color: "#d44000", fontWeight: 700, fontSize: 11 }}>
+          <button data-tour="modifier-btn" onClick={onEdit} style={{ padding: "6px 12px", borderRadius: RADIUS.chip, border: `1.5px solid ${alpha(CLR.accent, 0.25)}`, cursor: "pointer", background: "#fff", color: CLR.accent, fontWeight: FW.bold, fontSize: FS.xs }}>
             ✏️ Modifier<span className="tour-lock">🔒</span>
           </button>
         )}
         {onStop && (
-          <button onClick={onStop} style={{ padding: "6px 10px", borderRadius: 8, border: "1.5px solid rgba(212,64,0,.25)", cursor: "pointer", background: "#fff", color: "#d44000", fontWeight: 700, fontSize: 11 }}>
+          <button onClick={onStop} style={{ padding: "6px 10px", borderRadius: RADIUS.chip, border: `1.5px solid ${alpha(CLR.accent, 0.25)}`, cursor: "pointer", background: "#fff", color: CLR.accent, fontWeight: FW.bold, fontSize: FS.xs }}>
             Arrêter
           </button>
         )}

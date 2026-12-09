@@ -4,6 +4,7 @@ import { RewardGlyph, DayGlyph, Chevron } from "@/components/streak/BrandIcons";
 import type { RewardKey, Reward, DayKind } from "@/lib/streak";
 import type { StreakPayload } from "@/lib/streakClient";
 import { useStreakCss } from "@/components/streak/Flame";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* Contenu de la série (P1, 24/11/2026), partagé par le panneau de la puce et la page « série » du mini
    bilan : la semaine, le record, la prochaine récompense (avec sa progression), la révélation d'une
@@ -37,10 +38,10 @@ export function WeekStrip({ s }: { s: StreakPayload }) {
         const bg = d.validated ? "rgba(255,255,255,.09)" : "rgba(255,255,255,.04)";
         return (
           <div key={d.date} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-            <span style={{ width: "100%", height: 34, borderRadius: 10, display: "grid", placeItems: "center", background: bg, color: d.validated ? "#fff" : "rgba(255,255,255,.3)", boxShadow: isToday ? "inset 0 0 0 2px #fff" : "none" }}>
+            <span style={{ width: "100%", height: 34, borderRadius: RADIUS.control, display: "grid", placeItems: "center", background: bg, color: d.validated ? "#fff" : "rgba(255,255,255,.3)", boxShadow: isToday ? "inset 0 0 0 2px #fff" : "none" }}>
               {d.validated && (d.kind === "session" || d.kind === "rest" || d.kind === "saved") ? <span role="img" aria-label={d.kind === "session" ? "séance" : d.kind === "rest" ? "repos" : "jour sauvé"}><DayGlyph kind={d.kind} /></span> : null}
             </span>
-            <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, color: isToday ? "#fff" : "rgba(255,255,255,.45)", fontWeight: isToday ? 700 : 400 }}>{LETTERS[i]}</span>
+            <span style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], color: isToday ? "#fff" : "rgba(255,255,255,.45)", fontWeight: isToday ? FW.bold : FW.regular }}>{LETTERS[i]}</span>
           </div>
         );
       })}
@@ -54,8 +55,8 @@ function Medallion({ r, size = 48, reveal = false }: { r: Reward; size?: number;
   return (
     <span className={reveal ? "tpc-medal" : undefined} style={{
       width: size, height: size, margin: "0 auto", borderRadius: "50%", display: "grid", placeItems: "center", flexShrink: 0,
-      background: on ? "#18181b" : "transparent",
-      boxShadow: on ? `inset 0 0 0 ${Math.max(2, size / 22)}px #fff, 0 ${size / 10}px ${size / 3}px rgba(212,64,0,.28)` : "inset 0 0 0 1.5px rgba(255,255,255,.16)",
+      background: on ? CLR.ink : "transparent",
+      boxShadow: on ? `inset 0 0 0 ${Math.max(2, size / 22)}px #fff, 0 ${size / 10}px ${size / 3}px ${alpha(CLR.accent, 0.28)}` : "inset 0 0 0 1.5px rgba(255,255,255,.16)",
     }}>
       <RewardGlyph k={r.key} size={size * 0.56} on={on} />
     </span>
@@ -65,8 +66,8 @@ function Medallion({ r, size = 48, reveal = false }: { r: Reward; size?: number;
 function ProgressBar({ value, total }: { value: number; total: number }) {
   const pct = Math.max(4, Math.min(100, (value / total) * 100));
   return (
-    <span style={{ display: "block", height: 5, borderRadius: 3, background: "rgba(255,255,255,.12)", overflow: "hidden" }}>
-      <span style={{ display: "block", width: `${pct}%`, height: "100%", borderRadius: 3, background: "linear-gradient(90deg,#e8460a,#ffb347)" }} />
+    <span style={{ display: "block", height: 5, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.12)", overflow: "hidden" }}>
+      <span style={{ display: "block", width: `${pct}%`, height: "100%", borderRadius: RADIUS.chip, background: `linear-gradient(90deg,${CLR.accentStrong},#ffb347)` }} />
     </span>
   );
 }
@@ -80,9 +81,9 @@ export function RewardGrid({ rewards }: { rewards: Reward[] }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
       {rewards.map(r => (
-        <div key={r.key} style={{ borderRadius: 16, padding: "12px 8px", textAlign: "center", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", display: "flex", flexDirection: "column", gap: 7 }}>
+        <div key={r.key} style={{ borderRadius: RADIUS.block, padding: "12px 8px", textAlign: "center", background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", display: "flex", flexDirection: "column", gap: 7 }}>
           <Medallion r={r} />
-          <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.2, color: r.earned ? "#fff" : "rgba(255,255,255,.55)" }}>{r.label}</span>
+          <span style={{ fontSize: FS.sm, fontWeight: FW.bold, lineHeight: 1.2, color: r.earned ? "#fff" : "rgba(255,255,255,.55)" }}>{r.label}</span>
           {!r.earned && r.progress && r.progress.value > 0 && <ProgressBar value={r.progress.value} total={r.progress.total} />}
         </div>
       ))}
@@ -93,14 +94,14 @@ export function RewardGrid({ rewards }: { rewards: Reward[] }) {
 export function NextReward({ r, onClick }: { r: Reward; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick}
-      style={{ display: "grid", gridTemplateColumns: "40px 1fr auto", gap: 12, alignItems: "center", width: "100%", textAlign: "left", padding: "11px 12px", borderRadius: 16, border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.05)", color: "#fff", cursor: onClick ? "pointer" : "default", fontFamily: "inherit" }}>
+      style={{ display: "grid", gridTemplateColumns: "40px 1fr auto", gap: 12, alignItems: "center", width: "100%", textAlign: "left", padding: "11px 12px", borderRadius: RADIUS.block, border: "1px solid rgba(255,255,255,.1)", background: "rgba(255,255,255,.05)", color: "#fff", cursor: onClick ? "pointer" : "default", fontFamily: "inherit" }}>
       <Medallion r={r} size={40} />
       <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "rgba(255,255,255,.45)" }}>Prochaine récompense</span>
-        <span style={{ fontSize: 14.5, fontWeight: 800 }}>{r.label}</span>
+        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)" }}>Prochaine récompense</span>
+        <span style={{ fontSize: FS.lg, fontWeight: FW.heavy }}>{r.label}</span>
         {r.progress && r.progress.value > 0
-          ? <><ProgressBar value={r.progress.value} total={r.progress.total} /><span style={{ fontSize: 12, color: "rgba(255,255,255,.6)" }}>{leftTxt(r.progress, r.key)}</span></>
-          : <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.6)", lineHeight: 1.35 }}>{r.hint}</span>}
+          ? <><ProgressBar value={r.progress.value} total={r.progress.total} /><span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.6)" }}>{leftTxt(r.progress, r.key)}</span></>
+          : <span style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", lineHeight: 1.35 }}>{r.hint}</span>}
       </span>
       {onClick ? <Chevron size={18} /> : <span />}
     </button>
@@ -111,11 +112,11 @@ export function NextReward({ r, onClick }: { r: Reward; onClick?: () => void }) 
 export function RewardReveal({ r }: { r: Reward }) {
   useStreakCss();
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 8, padding: "16px 14px", borderRadius: 18, background: "radial-gradient(120% 90% at 50% 0%, rgba(255,122,40,.22), rgba(255,255,255,.04) 70%)", border: "1px solid rgba(255,138,85,.3)" }}>
-      <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "#ff8a55" }}>Nouvelle récompense</span>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 8, padding: "16px 14px", borderRadius: RADIUS.card, background: `radial-gradient(120% 90% at 50% 0%, ${alpha(CLR.accentBright, 0.22)}, rgba(255,255,255,.04) 70%)`, border: `1px solid ${alpha(CLR.accentLight, 0.3)}` }}>
+      <span style={{ ...TYPE.eyebrowSm, color: CLR.accentLight }}>Nouvelle récompense</span>
       <Medallion r={r} size={68} reveal />
-      <span style={{ fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, letterSpacing: "-0.01em" }}>{r.label}</span>
-      <span style={{ fontSize: 13.5, color: "rgba(255,255,255,.72)", lineHeight: 1.45 }}>{r.won}</span>
+      <span style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, letterSpacing: LS.snug }}>{r.label}</span>
+      <span style={{ fontSize: FS.md, color: "rgba(255,255,255,.72)", lineHeight: 1.45 }}>{r.won}</span>
     </div>
   );
 }
@@ -144,21 +145,21 @@ export function RewardRail({ rewards, next, selected, onSelect, onGo }: {
           );
         })}
       </div>
-      <div style={{ marginTop: 8, padding: "11px 12px", borderRadius: 14, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: sel.earned ? "#ff8a55" : "rgba(255,255,255,.45)" }}>
+      <div style={{ marginTop: 8, padding: "11px 12px", borderRadius: RADIUS.block, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.08)", display: "flex", flexDirection: "column", gap: 4 }}>
+        <span style={{ ...TYPE.eyebrowSm, color: sel.earned ? CLR.accentLight : "rgba(255,255,255,.45)" }}>
           {sel.earned ? "Gagnée" : isNext ? "Prochaine récompense" : "À venir"}
         </span>
-        <span style={{ fontSize: 14.5, fontWeight: 800 }}>{sel.label}</span>
-        <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.65)", lineHeight: 1.4 }}>{sel.earned ? sel.won : sel.hint}</span>
-        {!sel.earned && sel.note && <span style={{ fontSize: 12, color: "rgba(255,255,255,.6)" }}>{sel.note}</span>}
+        <span style={{ fontSize: FS.lg, fontWeight: FW.heavy }}>{sel.label}</span>
+        <span style={{ fontSize: FS.base, color: "rgba(255,255,255,.65)", lineHeight: 1.4 }}>{sel.earned ? sel.won : sel.hint}</span>
+        {!sel.earned && sel.note && <span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.6)" }}>{sel.note}</span>}
         {!sel.earned && sel.progress && sel.progress.value > 0 && (
           <span style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 2 }}>
             <ProgressBar value={sel.progress.value} total={sel.progress.total} />
-            <span style={{ fontSize: 12, color: "rgba(255,255,255,.6)" }}>{leftTxt(sel.progress, sel.key)}</span>
+            <span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.6)" }}>{leftTxt(sel.progress, sel.key)}</span>
           </span>
         )}
         {!sel.earned && onGo && (sel.key === "form" || sel.key === "build" || sel.key === "adjust" || sel.key === "unlock") && (
-          <button type="button" onClick={() => onGo(sel)} style={{ alignSelf: "flex-start", marginTop: 4, border: 0, background: "none", padding: 0, color: "#ff8a55", fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 2 }}>
+          <button type="button" onClick={() => onGo(sel)} style={{ alignSelf: "flex-start", marginTop: 4, border: 0, background: "none", padding: 0, color: CLR.accentLight, fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer", display: "flex", alignItems: "center", gap: 2 }}>
             Y aller <Chevron size={16} />
           </button>
         )}

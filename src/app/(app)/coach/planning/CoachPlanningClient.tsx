@@ -54,6 +54,8 @@ import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust
 import { applyAutoregDifficulty } from "@/lib/autoregulation";
 import { moveExerciseLine } from "@/lib/exerciseMediaReindex";
 import { computeWellnessBaselineAt, relativeZoneLabel, wellnessZByDate, relativeWellnessByDate } from "@/lib/wellnessBaseline";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 /* Modales/drawers ouverts sur demande — même traitement next/dynamic que WeekClient.tsx
    (2026-09-17) : leur JS (CoachSessionModal → ExerciseBlockEditor, ProgramLibraryPage →
@@ -676,10 +678,10 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
         <CalendarHeader mode="period" selectedDate={selectedDate} onDateChange={handleDateChange} onProfileClick={() => setProfileOpen(true)} seamless />
         {profileOpen && <ProfileDrawer onClose={() => setProfileOpen(false)} sandboxMode={sandboxMode} sandboxRole="coach" />}
         <div className="page-shell" style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>📅</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 16 }}>Aucun sportif encore</div>
+          <div style={{ fontSize: FS.d1, marginBottom: 12 }}>📅</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS.xl, fontWeight: FW.bold, color: "#fff", marginBottom: 16 }}>Aucun sportif encore</div>
           <button onClick={() => router.push(sandboxMode ? "/sandbox/coach/athletes" : "/coach/athletes")}
-            style={{ height: 46, paddingLeft: 24, paddingRight: 24, borderRadius: 16, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", border: "none", fontSize: 14, fontWeight: 800, cursor: "pointer", boxShadow: "0 10px 24px rgba(212,64,0,.24)" }}>
+            style={buttonStyle("primary", "md")}>
             Ajouter un sportif →
           </button>
         </div>
@@ -719,27 +721,27 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
               return (
                 <div key={dstr} className="week-col-width" style={{
                   position: "relative", background: "#fff",
-                  border: isToday ? "1.5px solid #d44000" : "1px solid rgba(0,0,0,0.08)",
-                  borderRadius: 24, padding: 16,
-                  boxShadow: isToday ? "0 8px 24px rgba(212,64,0,.08)" : "0 6px 18px rgba(0,0,0,0.05)",
+                  border: isToday ? `1.5px solid ${CLR.accent}` : "1px solid rgba(0,0,0,0.08)",
+                  borderRadius: RADIUS.card, padding: 16,
+                  boxShadow: isToday ? SHADOW.cta : "0 6px 18px rgba(0,0,0,0.05)",
                   scrollSnapAlign: "start",
                 }}>
                   <div style={{ marginBottom: 12 }}>
-                    <div style={{ fontSize: 10, fontWeight: 1000, letterSpacing: "0.12em", color: "#8a8f94", fontFamily: "var(--font-mono), monospace", textTransform: "uppercase" }}>
+                    <div style={{ ...TYPE.eyebrowSm, color: CLR.muted }}>
                       {format(d, "EEE", { locale: fr })}
                     </div>
-                    <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 26, fontWeight: 700, color: "#171b1f", lineHeight: 1.05, letterSpacing: "-0.02em" }}>
+                    <div style={{ fontFamily: FONT.mono, fontSize: FS["5xl"], fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.05, letterSpacing: LS.tight }}>
                       {d.getDate()}
                     </div>
                     {isToday && (
-                      <span style={{ fontFamily: "var(--font-mono), monospace", display: "inline-block", fontSize: 9, fontWeight: 700, color: "#fff", background: "#d44000", padding: "2px 7px", borderRadius: 999, marginTop: 3, letterSpacing: "0.04em" }}>
+                      <span style={{ fontFamily: FONT.mono, display: "inline-block", fontSize: FS["3xs"], fontWeight: FW.bold, color: "#fff", background: CLR.accent, padding: "2px 7px", borderRadius: RADIUS.pill, marginTop: 3, letterSpacing: LS.wide }}>
                         Aujourd'hui
                       </span>
                     )}
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {daySessions.length === 0 ? (
-                      <div style={{ fontSize: 10, color: "#8a8f94", textAlign: "center", border: "0.5px dashed rgba(0,0,0,0.12)", borderRadius: 12, padding: "11px 4px" }}>
+                      <div style={{ fontSize: FS["2xs"], color: CLR.muted, textAlign: "center", border: "0.5px dashed rgba(0,0,0,0.12)", borderRadius: RADIUS.control, padding: "11px 4px" }}>
                         Repos / libre
                       </div>
                     ) : daySessions.map(s => {
@@ -755,19 +757,19 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
                           onClick={selectThisAthlete}
                           style={{
                             textAlign: "left", width: "100%",
-                            border: s.done ? "1px solid rgba(45,125,22,0.16)" : "1px solid rgba(212,64,0,0.16)",
-                            background: "#fff", borderRadius: 12, padding: "8px 10px",
+                            border: s.done ? "1px solid rgba(45,125,22,0.16)" : `1px solid ${alpha(CLR.accent, 0.16)}`,
+                            background: "#fff", borderRadius: RADIUS.control, padding: "8px 10px",
                             cursor: a ? "pointer" : "default",
                           }}
                         >
-                          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, color: "#d44000", marginBottom: 2 }}>{a?.name.split(" ")[0] ?? "?"}</div>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#171b1f" }}>{s.name}</div>
+                          <div style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, color: CLR.accent, marginBottom: 2 }}>{a?.name.split(" ")[0] ?? "?"}</div>
+                          <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: CLR.ink }}>{s.name}</div>
                         </button>
                       );
                     })}
                     {/* Ajouter depuis le groupe (30/11, Gildas) : la fenêtre de séance habituelle, destinataires à cocher. */}
                     <button type="button" onClick={() => setAddingDate(dstr)}
-                      style={{ border: "0.5px dashed rgba(212,64,0,.32)", color: "#d44000", background: "#fff", borderRadius: 12, padding: "9px 8px", textAlign: "center", fontSize: 11, cursor: "pointer", fontWeight: 700, fontFamily: "inherit", marginTop: 2 }}>
+                      style={{ border: `0.5px dashed ${alpha(CLR.accent, 0.32)}`, color: CLR.accent, background: "#fff", borderRadius: RADIUS.control, padding: "9px 8px", textAlign: "center", fontSize: FS.xs, cursor: "pointer", fontWeight: FW.bold, fontFamily: "inherit", marginTop: 2 }}>
                       + Ajouter une séance
                     </button>
                   </div>
@@ -997,7 +999,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
       todayRing = tr;
       actionsAllowed = canDecide;
       alert = decisionLocked
-        ? { border: "rgba(0,0,0,.08)", glow: "#8a8f94", text: "Analyse du jour prête\nActive le Coach Control pour la lire." }
+        ? { border: "rgba(0,0,0,.08)", glow: CLR.muted, text: "Analyse du jour prête\nActive le Coach Control pour la lire." }
         /* Courbe du Programme (01/12) : l'encadré ne reste que s'il y a une décision à prendre. */
         : autoregTarget ? { border: `${severityColor}66`, glow: severityColor, text: decision.text } : undefined;
       if (autoregTarget) {

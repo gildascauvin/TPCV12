@@ -8,6 +8,7 @@ import type { PurchasesStoreProduct } from "@revenuecat/purchases-capacitor";
 import { createClient } from "@/lib/supabase/client";
 import { isAndroidApp, storeName } from "@/lib/native";
 import { getStoreProducts, purchasePlan, restorePurchases, trialDays, PRODUCT_IDS, type Billing } from "@/lib/nativePurchases";
+import { CLR, FS, FW, LS, RADIUS, alpha } from "@/lib/theme";
 
 /* Pendant iOS de CheckoutForm (PaywallModal.tsx) : même emplacement (footer porté dans le drawer),
    même onSuccess, mais l'achat passe par Apple (feuille système, Face ID). Le montant affiché vient
@@ -106,39 +107,39 @@ export function NativePurchasePanel({
   return (
     <div>
       {loadError && (
-        <div style={{ color: "#ffb3a7", fontSize: 13, textAlign: "center", margin: "0 0 10px", lineHeight: 1.45 }}>
+        <div style={{ color: CLR.dangerPale, fontSize: FS.base, textAlign: "center", margin: "0 0 10px", lineHeight: 1.45 }}>
           {loadError}{" "}
-          {userId && <button type="button" onClick={() => setAttempt(a => a + 1)} style={{ background: "none", border: "none", color: "#ff8a5c", fontWeight: 800, fontSize: 13, cursor: "pointer", padding: 0 }}>Réessayer</button>}
+          {userId && <button type="button" onClick={() => setAttempt(a => a + 1)} style={{ background: "none", border: "none", color: CLR.accentLight, fontWeight: FW.heavy, fontSize: FS.base, cursor: "pointer", padding: 0 }}>Réessayer</button>}
         </div>
       )}
       {!loadError && !product && (
         <Skel dark h={14} w="60%" style={{ margin: "0 auto 10px" }} />
       )}
       {error && (
-        <div style={{ color: "#ff8a8a", fontSize: 12, margin: "0 0 10px", padding: "8px 12px", background: "rgba(209,0,0,.14)", borderRadius: 12 }}>{error}</div>
+        <div style={{ color: "#ff8a8a", fontSize: FS.sm, margin: "0 0 10px", padding: "8px 12px", background: alpha(CLR.alert, 0.14), borderRadius: RADIUS.control }}>{error}</div>
       )}
       {info && (
-        <div style={{ color: "rgba(255,255,255,.8)", fontSize: 12, margin: "0 0 10px", padding: "8px 12px", background: "rgba(255,255,255,.06)", borderRadius: 12 }}>{info}</div>
+        <div style={{ color: "rgba(255,255,255,.8)", fontSize: FS.sm, margin: "0 0 10px", padding: "8px 12px", background: "rgba(255,255,255,.06)", borderRadius: RADIUS.control }}>{info}</div>
       )}
       {legal && (
-        <div style={{ fontSize: 11, color: "rgba(255,255,255,.55)", textAlign: "center", margin: "0 0 10px", lineHeight: 1.5 }}>{legal}</div>
+        <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.55)", textAlign: "center", margin: "0 0 10px", lineHeight: 1.5 }}>{legal}</div>
       )}
       <button
         type="button"
         onClick={buy}
         disabled={!product || busy !== null}
         style={{
-          width: "100%", height: 50, borderRadius: 16, border: "none",
-          background: !product || busy ? "#3a3f44" : "#D44000",
-          color: "#fff", fontSize: 14, fontWeight: 900, cursor: !product || busy ? "default" : "pointer",
-          letterSpacing: "-0.01em",
+          width: "100%", height: 50, borderRadius: RADIUS.block, border: "none",
+          background: !product || busy ? CLR.graphite : CLR.accent,
+          color: "#fff", fontSize: FS.md, fontWeight: FW.black, cursor: !product || busy ? "default" : "pointer",
+          letterSpacing: LS.snug,
         }}
       >
         {busy === "buy" ? "Traitement..." : ctaLabel}
       </button>
-      <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: 12, fontSize: 11, color: "rgba(255,255,255,.5)" }}>
+      <div style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: 12, fontSize: FS.xs, color: "rgba(255,255,255,.5)" }}>
         <button type="button" onClick={restore} disabled={!userId || busy !== null}
-          style={{ background: "none", border: "none", padding: 0, color: "rgba(255,255,255,.5)", fontSize: 11, textDecoration: "underline", cursor: "pointer" }}>
+          style={{ background: "none", border: "none", padding: 0, color: "rgba(255,255,255,.5)", fontSize: FS.xs, textDecoration: "underline", cursor: "pointer" }}>
           {busy === "restore" ? "..." : "Restaurer mes achats"}
         </button>
         <a href={isAndroidApp() ? ANDROID_TERMS_URL : TERMS_URL} target="_blank" rel="noreferrer" style={{ color: "rgba(255,255,255,.5)" }}>Conditions</a>
@@ -162,7 +163,7 @@ export default function NativeCheckout({
 }) {
   if (!footerPortalNode) return null;
   return createPortal(
-    <div style={{ padding: "20px 28px 20px", background: "rgba(7,10,13,.85)", borderTop: "1px solid rgba(255,255,255,.08)" }}>
+    <div style={{ padding: "20px 28px 20px", background: alpha(CLR.night, 0.85), borderTop: "1px solid rgba(255,255,255,.08)" }}>
       <NativePurchasePanel mode={mode} billing={billing} onSuccess={onSuccess} abVariant={abVariant} ctaLabel={ctaLabel} />
     </div>,
     footerPortalNode

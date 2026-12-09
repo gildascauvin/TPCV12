@@ -8,6 +8,7 @@ import { refreshActivityStatus, type ActivitySubject } from "@/lib/activityStatu
 import ProgramLibraryPage from "@/components/programs/ProgramLibraryPage";
 import type { CoachAthlete } from "@/types";
 import type { ProgramSheetRequest } from "@/lib/programSheet";
+import { CLR, FS, FW, LS, FONT } from "@/lib/theme";
 
 /* Feuille du bandeau (P4, 29/11/2026) : comme la feuille « Ta destination » porte tes objectifs puis tous
    les tests, celle-ci porte la semaine, les programmes (les cartes de la page Programmes, celui en cours
@@ -15,7 +16,7 @@ import type { ProgramSheetRequest } from "@/lib/programSheet";
    plein écran par-dessus. `top` : ce qui s'active d'abord (semaine libre, ou liste du groupe côté coach).
    Coach (POC JXgk v63) : un sportif = sa feuille, coché d'office dans « Assigner » ; Groupe = « Ton groupe ». */
 
-const INK = "#171b1f", MUTED = "#8a8f94";
+const INK = CLR.ink, MUTED = CLR.muted;
 const dlabel = (d: string) => format(new Date(`${d}T12:00:00`), "EEE d", { locale: fr });
 
 const sheetCache: { me: { id: string; sport: string | null } | null; athletes: CoachAthlete[] } = { me: null, athletes: [] };
@@ -78,9 +79,9 @@ export default function ProgramSheet({ role, subject, team, top, head, sandbox =
       {!bare && head && <div style={{ marginBottom: 14 }}>{head}</div>}
       {!bare && !head && <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 18, paddingRight: 40 /* la croix de la feuille */ }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, color: INK, letterSpacing: "-0.02em" }}>{title}</div>
-          <div style={{ fontSize: 12.5, color: MUTED, marginTop: 3 }}>
-            {subject?.program && <span style={{ color: "#2f9e44", fontWeight: 700 }}>● S{subject.program.week} sur {subject.program.weeks} · </span>}
+          <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, color: INK, letterSpacing: LS.tight }}>{title}</div>
+          <div style={{ fontSize: FS.base, color: MUTED, marginTop: 3 }}>
+            {subject?.program && <span style={{ color: CLR.success, fontWeight: FW.bold }}>● S{subject.program.week} sur {subject.program.weeks} · </span>}
             {week}
           </div>
         </div>

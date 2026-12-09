@@ -9,6 +9,7 @@ import { sportShortLabel, DEFAULT_SHORT_LABEL } from "@/lib/sportShortLabel";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { serveFamily } from "@/lib/programServes";
 import type { MetricKey } from "@/lib/testNorms";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Page Programmes façon boutique (2026-10-03/04, POC poc-programme-header-v3.html) : création en
    premier, mes programmes, "Pour toi" (sport de l'utilisateur, masqué s'il est inconnu), puis tous
@@ -18,7 +19,7 @@ import type { MetricKey } from "@/lib/testNorms";
    (chargé à la demande) et gardée en mémoire le temps de la session. */
 
 export const SECTION_TITLE: React.CSSProperties = {
-  fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 700, color: "#171b1f", letterSpacing: "-0.02em",
+  fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: CLR.ink, letterSpacing: LS.tight,
 };
 
 export function SectionHeader({ title, sub, count }: { title: string; sub?: string; count?: number }) {
@@ -26,10 +27,10 @@ export function SectionHeader({ title, sub, count }: { title: string; sub?: stri
     <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
       <div style={{ minWidth: 0 }}>
         <div style={SECTION_TITLE}>{title}</div>
-        {sub && <div style={{ fontSize: 12.5, color: "#8a8f94", marginTop: 2 }}>{sub}</div>}
+        {sub && <div style={{ fontSize: FS.base, color: CLR.muted, marginTop: 2 }}>{sub}</div>}
       </div>
       {count != null && (
-        <div style={{ flexShrink: 0, fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 700, color: "#62686e", background: "#fff", border: "1px solid rgba(0,0,0,.08)", padding: "3px 9px", borderRadius: 999 }}>{count}</div>
+        <div style={{ flexShrink: 0, fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: CLR.text2, background: "#fff", border: "1px solid rgba(0,0,0,.08)", padding: "3px 9px", borderRadius: RADIUS.pill }}>{count}</div>
       )}
     </div>
   );
@@ -37,17 +38,17 @@ export function SectionHeader({ title, sub, count }: { title: string; sub?: stri
 
 /* Dégradé de repli pour un programme sans photo, teinté par famille de sport. */
 const FAMILY_GRADIENT: Record<string, string> = {
-  "Haltérophilie": "linear-gradient(150deg,#ff9a5a,#d44000 60%,#5a1600)",
-  "Powerlifting": "linear-gradient(150deg,#ffb27a,#c2410c 60%,#431407)",
+  "Haltérophilie": `linear-gradient(150deg,#ff9a5a,${CLR.accent} 60%,#5a1600)`,
+  "Powerlifting": `linear-gradient(150deg,${CLR.accentPale},#c2410c 60%,#431407)`,
   "Musculation / Hypertrophie": "linear-gradient(150deg,#ff9fb8,#d43f6a 60%,#4f0f22)",
   "Fitness / CrossFit": "linear-gradient(150deg,#ffd76a,#e8a100 55%,#6b3d00)",
   "Athlétisme & vitesse": "linear-gradient(150deg,#7fd3ff,#1e7fc4 60%,#0b2a4a)",
-  "Sports collectifs": "linear-gradient(150deg,#9ef0b5,#23a35a 60%,#0b3b22)",
-  "Endurance": "linear-gradient(150deg,#a5d8ff,#3b82f6 60%,#172554)",
+  "Sports collectifs": `linear-gradient(150deg,#9ef0b5,${CLR.success} 60%,#0b3b22)`,
+  "Endurance": `linear-gradient(150deg,${CLR.infoLight},#3b82f6 60%,#172554)`,
   "Arts martiaux & combat": "linear-gradient(150deg,#d6b3ff,#7a3fd4 60%,#2a0f55)",
 };
 function familyGradient(sport: string | null): string {
-  return FAMILY_GRADIENT[categoryFor(sport).id] ?? "linear-gradient(150deg,#c9d2da,#5b6b78 60%,#1c242b)";
+  return FAMILY_GRADIENT[categoryFor(sport).id] ?? `linear-gradient(150deg,${CLR.faint},#5b6b78 60%,#1c242b)`;
 }
 
 /** Visuel d'un programme : photo WordPress optimisée, sinon dégradé de la famille + emoji. */
@@ -59,7 +60,7 @@ export function Cover({ id, sport, sizes, emojiSize = 48, emojiAt = "top-right",
 }) {
   const photo = id ? programCover(id) : null;
   return (
-    <div style={{ position: "relative", overflow: "hidden", background: photo ? "#d9d6d0" : familyGradient(sport), ...style }}>
+    <div style={{ position: "relative", overflow: "hidden", background: photo ? CLR.lineStrong : familyGradient(sport), ...style }}>
       {photo
         ? <Image src={photo} alt="" fill sizes={sizes} priority={priority} style={{ objectFit: "cover" }} />
         : <span aria-hidden="true" style={{ position: "absolute", ...(emojiAt === "bottom-left" ? { bottom: "10%", left: 16 } : { top: "10%", right: "8%" }), fontSize: emojiSize, lineHeight: 1, zIndex: 1 }}>{programSportEmoji(sport)}</span>}
@@ -109,7 +110,7 @@ export function Carousel({ itemWidth, gap = 14, children }: { itemWidth: string;
   const arrow = (dir: 1 | -1): React.CSSProperties => ({
     position: "absolute", top: "50%", [dir === 1 ? "right" : "left"]: isMd ? -18 : 6, transform: "translateY(-50%)", zIndex: 3,
     width: isMd ? 40 : 34, height: isMd ? 40 : 34, borderRadius: "50%", border: "1px solid rgba(0,0,0,.08)", cursor: "pointer",
-    background: "rgba(255,255,255,.96)", boxShadow: "0 6px 18px rgba(0,0,0,.14)", color: "#171b1f", fontSize: 18, lineHeight: 1,
+    background: "rgba(255,255,255,.96)", boxShadow: "0 6px 18px rgba(0,0,0,.14)", color: CLR.ink, fontSize: FS["2xl"], lineHeight: 1,
     display: "flex", alignItems: "center", justifyContent: "center",
   });
 
@@ -128,8 +129,8 @@ export function Carousel({ itemWidth, gap = 14, children }: { itemWidth: string;
         <div style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 6 }}>
           {items.map((_, i) => (
             <button key={i} aria-label={`Aller à ${i + 1}`} onClick={() => goTo(i)} style={{
-              width: i === index ? 18 : 6, height: 6, borderRadius: 999, border: "none", padding: 0, cursor: "pointer",
-              background: i === index ? "#171b1f" : "rgba(0,0,0,.18)", transition: "width .2s ease, background .2s ease",
+              width: i === index ? 18 : 6, height: 6, borderRadius: RADIUS.pill, border: "none", padding: 0, cursor: "pointer",
+              background: i === index ? CLR.ink : "rgba(0,0,0,.18)", transition: "width .2s ease, background .2s ease",
             }} />
           ))}
         </div>
@@ -149,12 +150,12 @@ export function CreateTiles({ onGenerate, onImport, onBlank, dark = false }: { o
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 10 }}>
       {tiles.map(t => (
         <button key={t.label} onClick={t.onClick} className="tpc-lift" style={{
-          background: dark ? "rgba(255,255,255,.055)" : "#fff", border: `1px solid ${dark ? "rgba(255,255,255,.10)" : "rgba(0,0,0,.08)"}`, borderRadius: 16, padding: "14px 8px",
+          background: dark ? "rgba(255,255,255,.055)" : "#fff", border: `1px solid ${dark ? "rgba(255,255,255,.10)" : "rgba(0,0,0,.08)"}`, borderRadius: RADIUS.block, padding: "14px 8px",
           boxShadow: dark ? "none" : "0 2px 10px rgba(0,0,0,.03)", cursor: "pointer", textAlign: "center", fontFamily: "inherit",
         }}>
-          <div style={{ width: 42, height: 42, borderRadius: 12, background: dark ? "rgba(255,255,255,.08)" : "#f1f0ee", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, margin: "0 auto 8px" }}>{t.icon}</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 13.5, fontWeight: 700, color: dark ? "#fff" : "#171b1f", lineHeight: 1.2 }}>{t.label}</div>
-          <div style={{ fontSize: 11, color: dark ? "rgba(255,255,255,.6)" : "#8a8f94", marginTop: 3, lineHeight: 1.25 }}>{t.sub}</div>
+          <div style={{ width: 42, height: 42, borderRadius: RADIUS.control, background: dark ? "rgba(255,255,255,.08)" : CLR.page, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS["3xl"], margin: "0 auto 8px" }}>{t.icon}</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS.md, fontWeight: FW.bold, color: dark ? "#fff" : CLR.ink, lineHeight: 1.2 }}>{t.label}</div>
+          <div style={{ fontSize: FS.xs, color: dark ? "rgba(255,255,255,.6)" : CLR.muted, marginTop: 3, lineHeight: 1.25 }}>{t.sub}</div>
         </button>
       ))}
     </div>
@@ -162,8 +163,8 @@ export function CreateTiles({ onGenerate, onImport, onBlank, dark = false }: { o
 }
 
 const metaChip: React.CSSProperties = {
-  fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, color: "#fff",
-  background: "rgba(0,0,0,.45)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", padding: "3px 8px", borderRadius: 999,
+  fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, color: "#fff",
+  background: "rgba(0,0,0,.45)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)", padding: "3px 8px", borderRadius: RADIUS.pill,
 };
 
 let libraryCache: Promise<LibraryProgram[]> | null = null;
@@ -182,8 +183,8 @@ export function loadLibrary(): Promise<LibraryProgram[]> {
 export function ServeTag({ label, mine = false, light = false }: { label: string; mine?: boolean; light?: boolean }) {
   return (
     <span style={{
-      display: "inline-flex", alignItems: "center", fontSize: 11, fontWeight: 800, lineHeight: 1, padding: "4px 8px", borderRadius: 999, whiteSpace: "nowrap",
-      background: mine ? "#d44000" : light ? "rgba(255,138,85,.22)" : "rgba(212,64,0,.1)", color: mine ? "#fff" : light ? "#ffd2bd" : "#b33a00",
+      display: "inline-flex", alignItems: "center", fontSize: FS.xs, fontWeight: FW.heavy, lineHeight: 1, padding: "4px 8px", borderRadius: RADIUS.pill, whiteSpace: "nowrap",
+      background: mine ? CLR.accent : light ? alpha(CLR.accentLight, 0.22) : alpha(CLR.accent, 0.1), color: mine ? "#fff" : light ? "#ffd2bd" : CLR.accentDeep,
     }}>{mine ? "🎯 " : ""}{label}</span>
   );
 }
@@ -243,8 +244,8 @@ export function TemplateSections({ userSport, onSelect }: { userSport?: string |
   if (programs.length === 0) return null;
 
   const chip = (active: boolean): React.CSSProperties => ({
-    flexShrink: 0, padding: "7px 12px", borderRadius: 999, fontSize: 12, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit",
-    background: active ? "#171b1f" : "#fff", color: active ? "#fff" : "#3a3f45", border: `1px solid ${active ? "#171b1f" : "rgba(0,0,0,.08)"}`,
+    flexShrink: 0, padding: "7px 12px", borderRadius: RADIUS.pill, fontSize: FS.sm, fontWeight: FW.bold, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit",
+    background: active ? CLR.ink : "#fff", color: active ? "#fff" : CLR.graphite, border: `1px solid ${active ? CLR.ink : "rgba(0,0,0,.08)"}`,
   });
 
   return (
@@ -255,14 +256,14 @@ export function TemplateSections({ userSport, onSelect }: { userSport?: string |
           <Carousel itemWidth={isMd ? "calc((100% - 28px) / 3)" : "82%"}>
             {forYou.map((p, i) => (
               <button key={p.id} onClick={() => onSelect(p)} className="tpc-lift" style={{ width: "100%", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: "inherit", background: "none" }}>
-                <Cover id={p.id} sport={p.sport} sizes="(min-width: 640px) 360px, 82vw" emojiSize={72} priority={i < 3} style={{ height: 240, borderRadius: 24 }}>
+                <Cover id={p.id} sport={p.sport} sizes="(min-width: 640px) 360px, 82vw" emojiSize={72} priority={i < 3} style={{ height: 240, borderRadius: RADIUS.card }}>
                   <span style={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 35%, rgba(0,0,0,.8))" }} />
                   <span style={{ position: "absolute", left: 16, right: 16, bottom: 16, color: "#fff" }}>
                     <span style={{ display: "flex", gap: 5, marginBottom: 8 }}>
                       <span style={metaChip}>{p.weeks_count} SEM.</span>
                       <span style={metaChip}>{p.sessions_per_week} J/SEM</span>
                     </span>
-                    <span style={{ display: "block", fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 700, lineHeight: 1.15, letterSpacing: "-0.02em" }}>{p.name}</span>
+                    <span style={{ display: "block", fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, lineHeight: 1.15, letterSpacing: LS.tight }}>{p.name}</span>
                     <ServeTags p={p} mine={mine} light />
                   </span>
                 </Cover>
@@ -274,10 +275,10 @@ export function TemplateSections({ userSport, onSelect }: { userSport?: string |
 
       <section style={{ marginTop: 32 }}>
         <SectionHeader title="Tous les modèles" sub="Construits par ThePerfClub, à ajuster à ta forme" count={programs.length} />
-        <div style={{ height: 44, borderRadius: 999, background: "#fff", border: "1px solid rgba(0,0,0,.08)", display: "flex", alignItems: "center", gap: 8, padding: "0 16px", marginBottom: 10 }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a8f94" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <div style={{ height: 44, borderRadius: RADIUS.pill, background: "#fff", border: "1px solid rgba(0,0,0,.08)", display: "flex", alignItems: "center", gap: 8, padding: "0 16px", marginBottom: 10 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={CLR.muted} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Sport, objectif, compétition…"
-            style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 16, fontFamily: "inherit", color: "#171b1f" }} />
+            style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: FS.xl, fontFamily: "inherit", color: CLR.ink }} />
         </div>
         <div style={{ display: "flex", gap: 6, overflowX: "auto", marginBottom: 16, paddingBottom: 2, scrollbarWidth: "none" as const }}>
           <button onClick={() => setFilter(null)} style={chip(filter === null)}>Tous</button>
@@ -286,20 +287,20 @@ export function TemplateSections({ userSport, onSelect }: { userSport?: string |
           ))}
         </div>
         {filtered.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "24px 0", color: "#8a8f94", fontSize: 13 }}>Aucun modèle ne correspond.</div>
+          <div style={{ textAlign: "center", padding: "24px 0", color: CLR.muted, fontSize: FS.base }}>Aucun modèle ne correspond.</div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: `repeat(${isMd ? 4 : 2}, minmax(0, 1fr))`, gap: isMd ? 16 : 12 }}>
             {filtered.map(p => (
               <button key={p.id} onClick={() => onSelect(p)} className="tpc-lift" style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", fontFamily: "inherit" }}>
-                <Cover id={p.id} sport={p.sport} sizes="(min-width: 640px) 260px, 46vw" style={{ aspectRatio: "4 / 3", borderRadius: 20, marginBottom: 8 }}>
+                <Cover id={p.id} sport={p.sport} sizes="(min-width: 640px) 260px, 46vw" style={{ aspectRatio: "4 / 3", borderRadius: RADIUS.card, marginBottom: 8 }}>
                   <span style={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 55%, rgba(0,0,0,.45))" }} />
                   <span style={{ position: "absolute", left: 10, bottom: 10, display: "flex", gap: 4 }}>
                     <span style={metaChip}>{p.weeks_count} SEM.</span>
                     <span style={metaChip}>{p.sessions_per_week} J/SEM</span>
                   </span>
                 </Cover>
-                <span style={{ display: "block", fontFamily: "var(--font-display)", fontSize: 14, fontWeight: 700, color: "#171b1f", lineHeight: 1.25 }}>{p.name}</span>
-                <span style={{ display: "block", fontSize: 11.5, color: "#8a8f94", marginTop: 2 }}>{categoryFor(p.sport).icon} {categoryFor(p.sport).id}</span>
+                <span style={{ display: "block", fontFamily: FONT.display, fontSize: FS.md, fontWeight: FW.bold, color: CLR.ink, lineHeight: 1.25 }}>{p.name}</span>
+                <span style={{ display: "block", fontSize: FS.sm, color: CLR.muted, marginTop: 2 }}>{categoryFor(p.sport).icon} {categoryFor(p.sport).id}</span>
                 <ServeTags p={p} mine={mine} />
               </button>
             ))}
@@ -314,12 +315,12 @@ export function TemplateSections({ userSport, onSelect }: { userSport?: string |
 function TemplateSkeleton({ cols }: { cols: number }) {
   return (
     <section style={{ marginTop: 32 }}>
-      <div style={{ width: 160, height: 18, borderRadius: 6, background: "rgba(0,0,0,.07)", marginBottom: 14 }} />
+      <div style={{ width: 160, height: 18, borderRadius: RADIUS.chip, background: "rgba(0,0,0,.07)", marginBottom: 14 }} />
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 14 }}>
         {Array.from({ length: cols * 2 }, (_, i) => (
           <div key={i}>
-            <div className="tpc-skel-light" style={{ aspectRatio: "4 / 3", borderRadius: 20, marginBottom: 8 }} />
-            <div className="tpc-skel-light" style={{ height: 12, width: "80%", borderRadius: 6 }} />
+            <div className="tpc-skel-light" style={{ aspectRatio: "4 / 3", borderRadius: RADIUS.card, marginBottom: 8 }} />
+            <div className="tpc-skel-light" style={{ height: 12, width: "80%", borderRadius: RADIUS.chip }} />
           </div>
         ))}
       </div>

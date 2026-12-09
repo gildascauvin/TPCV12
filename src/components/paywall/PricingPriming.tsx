@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getStoreProducts, PRODUCT_IDS, trialDays } from "@/lib/nativePurchases";
 import { exitOfferAccepted, exitPrice, euros } from "@/lib/exitOffer";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Offre Gratuit / Elite (2026-10-07, POC https://claude.ai/artifact/MgsQY4Fncy8XtVgmNBA9Q5).
    Partagé par PrimingJourneyModal.tsx (carte Gratuit retirée le 2026-10-30 : la carte Elite seule,
@@ -52,7 +53,7 @@ export function valueSteps(role: "athlete" | "coach", noAthletes?: boolean): Val
   ];
 }
 
-const mono = "var(--font-mono), monospace";
+const mono = FONT.mono;
 
 function ValuePath({ steps, hitIndex, hitLabel }: { steps: ValueStep[]; hitIndex?: number; hitLabel?: string }) {
   return (
@@ -63,23 +64,23 @@ function ValuePath({ steps, hitIndex, hitLabel }: { steps: ValueStep[]; hitIndex
           <div key={s.verb} style={{
             display: "grid", gridTemplateColumns: "26px 1fr", gap: 12, position: "relative",
             padding: hit ? "10px 10px 12px" : "4px 0 14px", margin: hit ? "0 -10px 6px" : 0,
-            background: hit ? "rgba(255,138,85,.08)" : "transparent", borderRadius: hit ? 12 : 0,
+            background: hit ? alpha(CLR.accentLight, 0.08) : "transparent", borderRadius: hit ? RADIUS.control : 0,
           }}>
-            {i < steps.length - 1 && !hit && <span style={{ position: "absolute", left: 12, top: 32, bottom: 2, width: 2, background: "rgba(255,138,85,.22)" }} />}
+            {i < steps.length - 1 && !hit && <span style={{ position: "absolute", left: 12, top: 32, bottom: 2, width: 2, background: alpha(CLR.accentLight, 0.22) }} />}
             <span style={{
               width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", position: "relative", zIndex: 1,
-              fontFamily: mono, fontSize: 12, fontWeight: 700, color: hit ? "#fff" : "#ffb08a",
-              background: hit ? "#f04a08" : "rgba(212,64,0,.16)", border: hit ? "none" : "1.5px solid rgba(255,138,85,.55)",
+              fontFamily: mono, fontSize: FS.sm, fontWeight: FW.bold, color: hit ? "#fff" : CLR.accentPale,
+              background: hit ? CLR.accentStrong : alpha(CLR.accent, 0.16), border: hit ? "none" : `1.5px solid ${alpha(CLR.accentLight, 0.55)}`,
             }}>{i + 1}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px" }}>
-                <span style={{ fontFamily: "var(--font-display)", fontSize: 15.5, fontWeight: 700, color: "#fff" }}>{s.verb}</span>
-                <span style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>{s.when}</span>
+                <span style={{ fontFamily: FONT.display, fontSize: FS.xl, fontWeight: FW.bold, color: "#fff" }}>{s.verb}</span>
+                <span style={{ fontFamily: mono, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: "rgba(255,255,255,.5)" }}>{s.when}</span>
                 {hit && hitLabel && (
-                  <span style={{ alignSelf: "center", fontFamily: mono, fontSize: 9, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "#fff", background: "#D44000", borderRadius: 999, padding: "4px 7px" }}>{hitLabel}</span>
+                  <span style={{ alignSelf: "center", fontFamily: mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: "#fff", background: CLR.accent, borderRadius: RADIUS.pill, padding: "4px 7px" }}>{hitLabel}</span>
                 )}
               </div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,.62)", lineHeight: 1.45, marginTop: 3 }}>{s.text}</div>
+              <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.62)", lineHeight: 1.45, marginTop: 3 }}>{s.text}</div>
             </div>
           </div>
         );
@@ -99,27 +100,27 @@ export function OfferRows({ rows, billing, setBilling, check }: { rows: OfferRow
         return (
           <button key={r.b} type="button" role="radio" aria-checked={on} onClick={() => setBilling(r.b)} style={{
             position: "relative", display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", cursor: "pointer",
-            padding: "13px 14px", borderRadius: 16, color: "#fff",
-            background: on ? "rgba(212,64,0,.16)" : "rgba(255,255,255,.04)",
-            border: on ? "1.5px solid #ff8a55" : "1.5px solid rgba(255,255,255,.12)",
+            padding: "13px 14px", borderRadius: RADIUS.block, color: "#fff",
+            background: on ? alpha(CLR.accent, 0.16) : "rgba(255,255,255,.04)",
+            border: on ? `1.5px solid ${CLR.accentLight}` : "1.5px solid rgba(255,255,255,.12)",
             transition: "background .15s, border-color .15s",
           }}>
-            {r.tag && <span style={{ position: "absolute", top: 0, right: 14, transform: "translateY(-50%)", fontFamily: mono, fontSize: 9, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "#fff", background: "#D44000", borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap" }}>{r.tag}</span>}
+            {r.tag && <span style={{ position: "absolute", top: 0, right: 14, transform: "translateY(-50%)", fontFamily: mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: "#fff", background: CLR.accent, borderRadius: RADIUS.pill, padding: "3px 8px", whiteSpace: "nowrap" }}>{r.tag}</span>}
             {check ? (
-              <span aria-hidden style={{ flexShrink: 0, width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 900, color: "#fff",
+              <span aria-hidden style={{ flexShrink: 0, width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: FS.base, fontWeight: FW.black, color: "#fff",
                 background: on ? "#ff5a14" : "transparent", border: on ? "none" : "2px solid rgba(255,255,255,.35)", transition: "background .15s" }}>{on ? "✓" : ""}</span>
             ) : (
-              <span style={{ flexShrink: 0, width: 20, height: 20, borderRadius: "50%", border: on ? "6px solid #ff8a55" : "2px solid rgba(255,255,255,.35)", transition: "border .15s" }} />
+              <span style={{ flexShrink: 0, width: 20, height: 20, borderRadius: "50%", border: on ? `6px solid ${CLR.accentLight}` : "2px solid rgba(255,255,255,.35)", transition: "border .15s" }} />
             )}
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "flex", alignItems: "center", gap: "4px 8px", flexWrap: "wrap" }}>
-                <span style={{ fontSize: 14.5, fontWeight: 800 }}>{r.label}</span>
-                {r.badge && <span style={{ whiteSpace: "nowrap", fontFamily: mono, fontSize: 9.5, fontWeight: 700, padding: "3px 7px", borderRadius: 999, background: "rgba(47,158,68,.22)", color: "#7fdb8f" }}>{r.badge}</span>}
+                <span style={{ fontSize: FS.lg, fontWeight: FW.heavy }}>{r.label}</span>
+                {r.badge && <span style={{ whiteSpace: "nowrap", fontFamily: mono, fontSize: FS["2xs"], fontWeight: FW.bold, padding: "3px 7px", borderRadius: RADIUS.pill, background: alpha(CLR.success, 0.22), color: CLR.successLight }}>{r.badge}</span>}
               </span>
-              <span style={{ display: "block", fontSize: 12, color: "rgba(255,255,255,.58)", marginTop: 3 }}>{r.small}</span>
+              <span style={{ display: "block", fontSize: FS.sm, color: "rgba(255,255,255,.58)", marginTop: 3 }}>{r.small}</span>
             </span>
-            <span style={{ fontFamily: mono, fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
-              {r.big}<span style={{ fontSize: 12, color: "rgba(255,255,255,.55)", marginLeft: 2 }}>{r.unit}</span>
+            <span style={{ fontFamily: mono, fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, whiteSpace: "nowrap" }}>
+              {r.big}<span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.55)", marginLeft: 2 }}>{r.unit}</span>
             </span>
           </button>
         );
@@ -195,20 +196,20 @@ function ElitePrice({ role, billing, setBilling, athleteCount }: { role: "athlet
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <OfferRows rows={rows} billing={billing} setBilling={setBilling} />
-      {promo && <div style={{ fontSize: 12.5, color: "#7fdb8f", fontWeight: 700 }}>Code DEPART30 appliqué.</div>}
-      <div style={{ fontSize: 12.5, color: "rgba(255,255,255,.62)", lineHeight: 1.5, marginTop: 4 }}>{anchor}</div>
+      {promo && <div style={{ fontSize: FS.base, color: CLR.successLight, fontWeight: FW.bold }}>Code DEPART30 appliqué.</div>}
+      <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.62)", lineHeight: 1.5, marginTop: 4 }}>{anchor}</div>
     </div>
   );
 }
 
 /* Lien secondaire sous le CTA Elite : démo (coach) ou coach qui paie (sportif). */
 export function PricingSideLink({ role, athleteSelfId, name }: { role: "athlete" | "coach"; athleteSelfId?: string; name?: string }) {
-  const style: React.CSSProperties = { textAlign: "center", fontSize: 12.5, fontWeight: 700, color: "rgba(255,255,255,.72)" };
+  const style: React.CSSProperties = { textAlign: "center", fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.72)" };
   if (role === "coach") {
     return (
       <div style={style}>
         Une question ? →{" "}
-        <a href="https://calendly.com/cauvingildas/30min" target="_blank" rel="noopener noreferrer" style={{ color: "#ff8a55", fontWeight: 800, textDecoration: "underline" }}>Demander une démo</a>
+        <a href="https://calendly.com/cauvingildas/30min" target="_blank" rel="noopener noreferrer" style={{ color: CLR.accentLight, fontWeight: FW.heavy, textDecoration: "underline" }}>Demander une démo</a>
       </div>
     );
   }
@@ -233,15 +234,15 @@ export function ElitePlanCard({ role, billing, setBilling, noAthletes, hitIndex,
 }) {
   return (
     <div style={{
-      borderRadius: 20, padding: "20px 20px 18px", display: "flex", flexDirection: "column", gap: 14, minWidth: 0,
-      background: "linear-gradient(180deg, rgba(212,64,0,.16), rgba(212,64,0,.04) 45%, rgba(255,255,255,.03))",
-      border: "1px solid rgba(255,138,85,.45)", boxShadow: "0 0 0 1px rgba(212,64,0,.18), 0 24px 60px rgba(212,64,0,.14)",
+      borderRadius: RADIUS.card, padding: "20px 20px 18px", display: "flex", flexDirection: "column", gap: 14, minWidth: 0,
+      background: `linear-gradient(180deg, ${alpha(CLR.accent, 0.16)}, ${alpha(CLR.accent, 0.04)} 45%, rgba(255,255,255,.03))`,
+      border: `1px solid ${alpha(CLR.accentLight, 0.45)}`, boxShadow: `0 0 0 1px ${alpha(CLR.accent, 0.18)}, 0 24px 60px ${alpha(CLR.accent, 0.14)}`,
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: "#ff8a55" }}>Essayer Elite {TRIAL_DAYS} jours</span>
+        <span style={{ fontFamily: mono, fontSize: FS.base, fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", color: CLR.accentLight }}>Essayer Elite {TRIAL_DAYS} jours</span>
       </div>
       <ElitePrice role={role} billing={billing} setBilling={setBilling} athleteCount={athleteCount} />
-      <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, letterSpacing: ".07em", textTransform: "uppercase", color: "rgba(255,138,85,.85)", margin: "4px 0 -6px" }}>En plus du gratuit</div>
+      <div style={{ fontFamily: mono, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: alpha(CLR.accentLight, 0.85), margin: "4px 0 -6px" }}>En plus du gratuit</div>
       <ValuePath steps={valueSteps(role, noAthletes)} hitIndex={hitIndex} hitLabel={hitLabel} />
       {cta && <><div style={{ flex: 1 }} />{cta}</>}
       {sideLink}
@@ -263,7 +264,7 @@ function faqItems(role: "athlete" | "coach") {
   ];
 }
 
-const sectionLabel: React.CSSProperties = { fontFamily: mono, fontSize: 11, fontWeight: 700, letterSpacing: ".07em", textTransform: "uppercase", color: "rgba(255,255,255,.5)", marginBottom: 10 };
+const sectionLabel: React.CSSProperties = { fontFamily: mono, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: "rgba(255,255,255,.5)", marginBottom: 10 };
 
 /* Sous les offres : vidéos puis FAQ, sur une seule colonne (desktop comme mobile). */
 export function PrimingExtras({ role }: { role: "athlete" | "coach" }) {
@@ -273,14 +274,14 @@ export function PrimingExtras({ role }: { role: "athlete" | "coach" }) {
         <div style={sectionLabel}>Les experts en parlent</div>
         <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4 }}>
           {INTERVIEWS.filter(v => v.personas.includes(role)).map(v => (
-            <div key={v.slug} style={{ flex: "0 0 220px", background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 16, overflow: "hidden" }}>
-              <div style={{ position: "relative", aspectRatio: "16/9", background: "#111" }}>
+            <div key={v.slug} style={{ flex: "0 0 220px", background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block, overflow: "hidden" }}>
+              <div style={{ position: "relative", aspectRatio: "16/9", background: CLR.ink }}>
                 <img src={`/testimonials/${v.slug}.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
 
               </div>
               <div style={{ padding: "10px 12px 12px" }}>
-                <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, color: "#fff" }}>{v.name}</div>
-                <div style={{ fontSize: 11, color: "rgba(255,255,255,.55)", marginTop: 2, lineHeight: 1.35 }}>{v.role}</div>
+                <div style={{ fontFamily: mono, fontSize: FS.base, fontWeight: FW.bold, color: "#fff" }}>{v.name}</div>
+                <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.55)", marginTop: 2, lineHeight: 1.35 }}>{v.role}</div>
               </div>
             </div>
           ))}
@@ -290,9 +291,9 @@ export function PrimingExtras({ role }: { role: "athlete" | "coach" }) {
         <div style={sectionLabel}>Questions fréquentes</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           {faqItems(role).map(item => (
-            <details key={item.q} style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 12 }}>
-              <summary style={{ fontFamily: "var(--font-display)", padding: "13px 16px", fontSize: 13.5, fontWeight: 700, color: "#fff", cursor: "pointer", listStyle: "revert" }}>{item.q}</summary>
-              <div style={{ padding: "0 16px 13px", fontSize: 13, color: "rgba(255,255,255,.65)", lineHeight: 1.55 }}>{item.a}</div>
+            <details key={item.q} style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.control }}>
+              <summary style={{ fontFamily: FONT.display, padding: "13px 16px", fontSize: FS.md, fontWeight: FW.bold, color: "#fff", cursor: "pointer", listStyle: "revert" }}>{item.q}</summary>
+              <div style={{ padding: "0 16px 13px", fontSize: FS.base, color: "rgba(255,255,255,.65)", lineHeight: 1.55 }}>{item.a}</div>
             </details>
           ))}
         </div>

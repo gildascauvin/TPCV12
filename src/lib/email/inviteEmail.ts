@@ -1,9 +1,10 @@
 import { Resend } from "resend";
+import { CLR, GRAD } from "@/lib/theme";
 
 function buildInviteEmailHtml(coachName: string, joinUrl: string) {
   return `<!doctype html>
 <html>
-<body style="margin:0;padding:0;background:#f1f0ee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+<body style="margin:0;padding:0;background:${CLR.page};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
     <tr>
       <td align="center" style="padding:40px 16px;">
@@ -17,24 +18,24 @@ function buildInviteEmailHtml(coachName: string, joinUrl: string) {
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:#171b1f;padding-bottom:10px;">
+                  <td align="center" style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:${CLR.ink};padding-bottom:10px;">
                     ${coachName} t'invite sur ThePerfClub
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:14px;color:#62686e;line-height:1.6;padding-bottom:26px;">
+                  <td align="center" style="font-size:14px;color:${CLR.text2};line-height:1.6;padding-bottom:26px;">
                     Rejoins son espace de coaching en 30 secondes. Ton accès est gratuit tant que tu es lié à ton coach.
                   </td>
                 </tr>
                 <tr>
                   <td>
-                    <a href="${joinUrl}" style="display:block;text-align:center;background:linear-gradient(180deg,#f04a08,#d44000);color:#ffffff;font-weight:800;font-size:15px;text-decoration:none;padding:14px;border-radius:16px;">
+                    <a href="${joinUrl}" style="display:block;text-align:center;background:${GRAD.cta};color:#ffffff;font-weight:800;font-size:15px;text-decoration:none;padding:14px;border-radius:16px;">
                       Rejoindre l'espace de ${coachName} →
                     </a>
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:11px;color:#8a8f94;padding-top:22px;line-height:1.5;">
+                  <td align="center" style="font-size:11px;color:${CLR.muted};padding-top:22px;line-height:1.5;">
                     Si tu n'attendais pas cette invitation, ignore simplement cet email.
                   </td>
                 </tr>
@@ -57,7 +58,7 @@ function buildInviteEmailHtml(coachName: string, joinUrl: string) {
 function buildSandboxInviteEmailHtml(joinUrl: string) {
   return `<!doctype html>
 <html>
-<body style="margin:0;padding:0;background:#f1f0ee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+<body style="margin:0;padding:0;background:${CLR.page};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
     <tr>
       <td align="center" style="padding:40px 16px;">
@@ -71,24 +72,24 @@ function buildSandboxInviteEmailHtml(joinUrl: string) {
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:#171b1f;padding-bottom:10px;">
+                  <td align="center" style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:${CLR.ink};padding-bottom:10px;">
                     Ton coach t'invite à essayer ThePerfClub
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:14px;color:#62686e;line-height:1.6;padding-bottom:26px;">
+                  <td align="center" style="font-size:14px;color:${CLR.text2};line-height:1.6;padding-bottom:26px;">
                     Un programme qui s'adapte à ta forme du jour, séance après séance. Crée ton compte en 30 secondes.
                   </td>
                 </tr>
                 <tr>
                   <td>
-                    <a href="${joinUrl}" style="display:block;text-align:center;background:linear-gradient(180deg,#f04a08,#d44000);color:#ffffff;font-weight:800;font-size:15px;text-decoration:none;padding:14px;border-radius:16px;">
+                    <a href="${joinUrl}" style="display:block;text-align:center;background:${GRAD.cta};color:#ffffff;font-weight:800;font-size:15px;text-decoration:none;padding:14px;border-radius:16px;">
                       Créer mon compte →
                     </a>
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:11px;color:#8a8f94;padding-top:22px;line-height:1.5;">
+                  <td align="center" style="font-size:11px;color:${CLR.muted};padding-top:22px;line-height:1.5;">
                     Si tu n'attendais pas cette invitation, ignore simplement cet email.
                   </td>
                 </tr>

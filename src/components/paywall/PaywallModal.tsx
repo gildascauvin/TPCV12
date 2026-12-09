@@ -11,7 +11,7 @@ import type { PaymentRequest } from "@stripe/stripe-js";
 import posthog from "@/lib/ph";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
-import { DARK_CARD_BG } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 import { PAYWALL_AVATARS } from "@/components/paywall/paywallAvatars";
 
 let _stripePromise: ReturnType<typeof loadStripe> | null = null;
@@ -203,7 +203,7 @@ export function CheckoutForm({
             />
             <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 0" }}>
               <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,.12)" }} />
-              <span style={{ fontSize: 11, color: "rgba(255,255,255,.5)", fontWeight: 600 }}>ou payer par carte</span>
+              <span style={{ fontSize: FS.xs, color: "rgba(255,255,255,.5)", fontWeight: FW.semibold }}>ou payer par carte</span>
               <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,.12)" }} />
             </div>
           </>
@@ -214,20 +214,20 @@ export function CheckoutForm({
         />
 
         {error && (
-          <div style={{ color: "#ff8a8a", fontSize: 12, marginTop: 10, padding: "8px 12px", background: "rgba(209,0,0,.14)", borderRadius: 12 }}>
+          <div style={{ color: "#ff8a8a", fontSize: FS.sm, marginTop: 10, padding: "8px 12px", background: alpha(CLR.alert, 0.14), borderRadius: RADIUS.control }}>
             {error}
           </div>
         )}
       </form>
 
       {footerPortalNode && createPortal(
-        <div style={{ padding: "20px 28px 20px", background: "rgba(7,10,13,.85)", borderTop: "1px solid rgba(255,255,255,.08)" }}>
+        <div style={{ padding: "20px 28px 20px", background: alpha(CLR.night, 0.85), borderTop: "1px solid rgba(255,255,255,.08)" }}>
           {showBillingLegal && (
             /* Sur une seule ligne (2026-09-16, retour explicite de Gildas — "les écrans sont trop
                chargés") : la mention "sauf annulation en 1 clic..." est retirée d'ici — déjà dite
                par PRICING_PRIMING_GUARANTEE_CAPTION sur l'écran précédent (priming), pas la peine
                de la répéter une 2e fois juste avant de payer. */
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,.55)", textAlign: "center", margin: "0 0 10px", lineHeight: 1.5 }}>
+            <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.55)", textAlign: "center", margin: "0 0 10px", lineHeight: 1.5 }}>
               0 € dû aujourd&apos;hui, {TRIAL_DAYS} jours offerts. Puis {priceStr}
             </div>
           )}
@@ -237,10 +237,10 @@ export function CheckoutForm({
             form="checkout-form"
             disabled={!stripe || !elementReady || loading}
             style={{
-              width: "100%", height: 50, borderRadius: 16, border: "none",
-              background: loading ? "#3a3f44" : "#D44000",
-              color: "#fff", fontSize: 14, fontWeight: 900, cursor: loading ? "default" : "pointer",
-              letterSpacing: "-0.01em",
+              width: "100%", height: 50, borderRadius: RADIUS.block, border: "none",
+              background: loading ? CLR.graphite : CLR.accent,
+              color: "#fff", fontSize: FS.md, fontWeight: FW.black, cursor: loading ? "default" : "pointer",
+              letterSpacing: LS.snug,
             }}
           >
             {loading ? "Traitement..." : effectiveCtaLabel}
@@ -251,7 +251,7 @@ export function CheckoutForm({
               <rect x="1" y="5" width="10" height="8" rx="2" stroke="rgba(255,255,255,.5)" strokeWidth="1.2" />
               <path d="M4 5V3.5a2 2 0 114 0V5" stroke="rgba(255,255,255,.5)" strokeWidth="1.2" strokeLinecap="round" />
             </svg>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,.5)" }}>Paiement sécurisé{!showBillingLegal && " · Résiliable à tout moment"}</span>
+            <span style={{ fontSize: FS.xs, color: "rgba(255,255,255,.5)" }}>Paiement sécurisé{!showBillingLegal && " · Résiliable à tout moment"}</span>
           </div>
         </div>,
         footerPortalNode
@@ -314,80 +314,80 @@ export default function PaywallModal({ mode, allowDismiss = true, onClose, onSuc
      gauche, formulaire à droite), plein écran sur mobile. Le footer Stripe (CheckoutForm, portail)
      reste un flex item non scrollable sous le formulaire. */
   const columns = isMd && w >= 860;
-  const mono = "var(--font-mono), monospace";
+  const mono = FONT.mono;
 
   const recap = (
-    <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 16, padding: "4px 16px" }}>
+    <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block, padding: "4px 16px" }}>
       {[
         { l: "Aujourd'hui", v: "0€", big: !native },
         { l: `Le ${endDate}`, v: due },
         ...(promo ? [{ l: `Code ${promo}`, v: billing === "annual" ? "-30 % la 1re année" : "-30 % pendant 12 mois" }] : []),
         { l: "Annulation", v: "1 clic" },
       ].map((r, i) => (
-        <div key={r.l} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "11px 0", borderTop: i ? "1px solid rgba(255,255,255,.07)" : "none", fontSize: 13.5, color: "rgba(255,255,255,.85)" }}>
+        <div key={r.l} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "11px 0", borderTop: i ? "1px solid rgba(255,255,255,.07)" : "none", fontSize: FS.md, color: "rgba(255,255,255,.85)" }}>
           <span>{r.l}</span>
-          <span style={{ fontFamily: mono, fontWeight: 700, fontSize: r.big ? 16 : 13.5, color: r.big ? "#7fdb8f" : "#fff", whiteSpace: "nowrap" }}>{r.v}</span>
+          <span style={{ fontFamily: mono, fontWeight: FW.bold, fontSize: r.big ? FS.xl : FS.md, color: r.big ? CLR.successLight : "#fff", whiteSpace: "nowrap" }}>{r.v}</span>
         </div>
       ))}
     </div>
   );
   const proof = (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 16, padding: "14px 16px" }}>
-        <div style={{ fontSize: 13, color: "rgba(255,255,255,.9)", lineHeight: 1.6, fontStyle: "italic", marginBottom: 10 }}>&ldquo;{testimonial.quote}&rdquo;</div>
+      <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block, padding: "14px 16px" }}>
+        <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.9)", lineHeight: 1.6, fontStyle: "italic", marginBottom: 10 }}>&ldquo;{testimonial.quote}&rdquo;</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{ width: 28, height: 28, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
             <img src={testimonial.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
           </div>
           <div>
-            <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color: "#fff" }}>{testimonial.name}</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,.5)" }}>{testimonial.role}</div>
+            <div style={{ fontFamily: mono, fontSize: FS.sm, fontWeight: FW.bold, color: "#fff" }}>{testimonial.name}</div>
+            <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.5)" }}>{testimonial.role}</div>
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 2 }}>
-            {[0, 1, 2, 3, 4].map(i => <span key={i} style={{ color: "#f28a00", fontSize: 12 }}>★</span>)}
+            {[0, 1, 2, 3, 4].map(i => <span key={i} style={{ color: CLR.warn, fontSize: FS.sm }}>★</span>)}
           </div>
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ display: "flex" }}>
           {PAYWALL_AVATARS.map((src, i) => (
-            <div key={i} style={{ width: 28, height: 28, borderRadius: "50%", border: "2px solid #070a0d", marginLeft: i > 0 ? -9 : 0, overflow: "hidden", flexShrink: 0, position: "relative", zIndex: 5 - i }}>
+            <div key={i} style={{ width: 28, height: 28, borderRadius: "50%", border: `2px solid ${CLR.night}`, marginLeft: i > 0 ? -9 : 0, overflow: "hidden", flexShrink: 0, position: "relative", zIndex: 5 - i }}>
               <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
             </div>
           ))}
         </div>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#fff", lineHeight: 1.2 }}>+600 sportifs, coachs et clubs</div>
-          <div style={{ fontSize: 11, color: "rgba(255,255,255,.5)", marginTop: 1 }}>font confiance à ThePerfClub</div>
+          <div style={{ fontSize: FS.sm, fontWeight: FW.heavy, color: "#fff", lineHeight: 1.2 }}>+600 sportifs, coachs et clubs</div>
+          <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.5)", marginTop: 1 }}>font confiance à ThePerfClub</div>
         </div>
       </div>
     </div>
   );
   const backBtn = allowDismiss && onClose && (
-    <button onClick={close} style={{ background: "none", border: "none", color: "rgba(255,255,255,.6)", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0, alignSelf: "flex-start" }}>
+    <button onClick={close} style={{ background: "none", border: "none", color: "rgba(255,255,255,.6)", fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", padding: 0, alignSelf: "flex-start" }}>
       ← Retour aux offres
     </button>
   );
   const form = (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {!columns && backBtn}
-      <span style={{ alignSelf: "flex-start", fontFamily: mono, fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#7fdb8f", background: "rgba(47,158,68,.20)", padding: "5px 11px", borderRadius: 999 }}>
+      <span style={{ alignSelf: "flex-start", fontFamily: mono, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: CLR.successLight, background: alpha(CLR.success, 0.20), padding: "5px 11px", borderRadius: RADIUS.pill }}>
         🔓 {TRIAL_DAYS} jours offerts
       </span>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: isMd ? 24 : 22, fontWeight: 700, letterSpacing: "-0.02em", color: "#fff" }}>{headline || "Active Elite"}</div>
-      <div style={{ fontSize: 14, color: "rgba(255,255,255,.6)", marginTop: -4, marginBottom: 6 }}>0 € aujourd&apos;hui · Annulation en 1 clic · Sans engagement</div>
+      <div style={{ fontFamily: FONT.display, fontSize: isMd ? FS["5xl"] : FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: "#fff" }}>{headline || "Active Elite"}</div>
+      <div style={{ fontSize: FS.md, color: "rgba(255,255,255,.6)", marginTop: -4, marginBottom: 6 }}>0 € aujourd&apos;hui · Annulation en 1 clic · Sans engagement</div>
       {loadingIntent && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "12px 0" }}>
           <Skel dark h={46} r={12} /><div style={{ display: "flex", gap: 10 }}><Skel dark h={46} r={12} /><Skel dark h={46} r={12} /></div><Skel dark h={46} r={12} />
         </div>
       )}
       {setupError && (
-        <div style={{ color: "#ffb3a7", fontSize: 14, textAlign: "center", padding: "12px 0", lineHeight: 1.5 }}>
+        <div style={{ color: CLR.dangerPale, fontSize: FS.md, textAlign: "center", padding: "12px 0", lineHeight: 1.5 }}>
           {setupError === "auth" ? "Ta session a expiré. Reconnecte-toi pour continuer." : "Le formulaire de paiement ne s'est pas chargé."}
           <div style={{ marginTop: 10 }}>
             {setupError === "auth"
-              ? <a href="/login" style={{ color: "#ff8a5c", fontWeight: 800, textDecoration: "none" }}>Me reconnecter</a>
-              : <button type="button" onClick={loadIntent} style={{ background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.18)", color: "#fff", borderRadius: 12, padding: "10px 18px", fontWeight: 800, fontSize: 14, cursor: "pointer" }}>Réessayer</button>}
+              ? <a href="/login" style={{ color: CLR.accentLight, fontWeight: FW.heavy, textDecoration: "none" }}>Me reconnecter</a>
+              : <button type="button" onClick={loadIntent} style={{ background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.18)", color: "#fff", borderRadius: RADIUS.control, padding: "10px 18px", fontWeight: FW.heavy, fontSize: FS.md, cursor: "pointer" }}>Réessayer</button>}
           </div>
         </div>
       )}
@@ -397,7 +397,7 @@ export default function PaywallModal({ mode, allowDismiss = true, onClose, onSuc
       {!native && clientSecret && (
         <Elements
           stripe={getStripePromise()}
-          options={{ clientSecret, locale: "fr", appearance: { theme: "night", variables: { colorPrimary: "#D44000", colorBackground: "#12171c", borderRadius: "12px" } } }}
+          options={{ clientSecret, locale: "fr", appearance: { theme: "night", variables: { colorPrimary: CLR.accent, colorBackground: CLR.ink, borderRadius: "12px" } } }}
         >
           <CheckoutForm mode={mode} billing={billing} footerPortalNode={footerPortalNode} onSuccess={onSuccess} abVariant={abVariant} showBillingLegal={false} promo={promo} />
         </Elements>
@@ -412,7 +412,7 @@ export default function PaywallModal({ mode, allowDismiss = true, onClose, onSuc
     return () => window.removeEventListener("keydown", onKey);
   });
   const closeBtn = allowDismiss && onClose && (
-    <button onClick={close} aria-label="Fermer" style={{ position: "absolute", top: 14, right: 14, width: 34, height: 34, borderRadius: "50%", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer", fontSize: 19, color: "rgba(255,255,255,.75)", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 5 }}>×</button>
+    <button onClick={close} aria-label="Fermer" style={{ position: "absolute", top: 14, right: 14, width: 34, height: 34, borderRadius: "50%", background: "rgba(255,255,255,.08)", border: "1px solid rgba(255,255,255,.14)", cursor: "pointer", fontSize: FS["3xl"], color: "rgba(255,255,255,.75)", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 5 }}>×</button>
   );
   const footer = <div ref={setFooterPortalNode} style={{ flexShrink: 0 }} />;
 
@@ -430,7 +430,7 @@ export default function PaywallModal({ mode, allowDismiss = true, onClose, onSuc
         position: "relative", color: "#fff", background: DARK_CARD_BG, overflow: "hidden",
         display: "flex", flexDirection: "column",
         ...(isMd
-          ? { width: "min(980px, 100%)", maxHeight: "calc(100dvh - 48px)", border: "1px solid rgba(255,255,255,.16)", borderRadius: 24, boxShadow: "0 40px 120px rgba(0,0,0,.55)", animation: "modalIn 0.2s cubic-bezier(0.2,0,0,1)" }
+          ? { width: "min(980px, 100%)", maxHeight: "calc(100dvh - 48px)", border: "1px solid rgba(255,255,255,.16)", borderRadius: RADIUS.card, boxShadow: "0 40px 120px rgba(0,0,0,.55)", animation: "modalIn 0.2s cubic-bezier(0.2,0,0,1)" }
           : { width: "100%", height: "100dvh", animation: "modalIn 0.18s cubic-bezier(0.2,0,0,1)" }),
       }}>
         {closeBtn}
@@ -439,10 +439,10 @@ export default function PaywallModal({ mode, allowDismiss = true, onClose, onSuc
             <div style={{ padding: "34px 30px", borderRight: "1px solid rgba(255,255,255,.10)", background: "rgba(0,0,0,.18)", display: "flex", flexDirection: "column", gap: 18, overflowY: "auto" }}>
               {backBtn}
               <div>
-                <div style={{ fontFamily: mono, fontSize: 10.5, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: "#ff8a55", marginBottom: 10 }}>
+                <div style={{ fontFamily: mono, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: LS.caps, textTransform: "uppercase", color: CLR.accentLight, marginBottom: 10 }}>
                   Elite · {billing === "annual" ? "Annuel" : "Mensuel"}
                 </div>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+                <div style={{ fontFamily: FONT.display, fontSize: FS["5xl"], fontWeight: FW.bold, letterSpacing: LS.tight, lineHeight: 1.2 }}>
                   {mode === "coach" ? "Tes sportifs, une décision chaque jour." : "Chaque séance ajustée à ta forme."}
                 </div>
               </div>

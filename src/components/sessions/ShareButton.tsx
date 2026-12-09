@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { createShare, type ShareResourceType } from "@/lib/share";
+import { CLR, FS, FW, RADIUS, alpha } from "@/lib/theme";
 
 /* Icône de partage générique, réutilisée sur tous les types partageables (Wellness, Séance, Charge,
    Récupération, Coach Control).
@@ -173,7 +174,7 @@ export default function ShareButton({ resourceType, buildSnapshot, getShareUrl, 
   const label = copyStatus === "copied" ? "✓" : copyStatus === "error" ? "!" : null;
   const rect = btnRef.current?.getBoundingClientRect();
   const waHref = url ? `https://wa.me/?text=${encodeURIComponent([title, text].filter(Boolean).join(" · ") + " " + url)}` : undefined;
-  const rowStyle: React.CSSProperties = { width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "10px 13px", border: "none", background: "#fff", cursor: "pointer", textAlign: "left", fontSize: 13, fontWeight: 700, color: "#171b1f", textDecoration: "none" };
+  const rowStyle: React.CSSProperties = { width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "10px 13px", border: "none", background: "#fff", cursor: "pointer", textAlign: "left", fontSize: FS.base, fontWeight: FW.bold, color: CLR.ink, textDecoration: "none" };
 
   const labelDisplay = copyStatus === "copied" ? "✓ Copié !" : copyStatus === "error" ? "Erreur, réessaie" : (buttonLabel ?? linkLabel);
 
@@ -186,8 +187,8 @@ export default function ShareButton({ resourceType, buildSnapshot, getShareUrl, 
           disabled={sharing}
           style={{
             background: "none", border: "none", padding: 0, cursor: sharing ? "default" : "pointer",
-            fontSize: 13, fontWeight: 800, textDecoration: "underline",
-            color: dark ? "#ff8a55" : "#d44000", opacity: sharing ? 0.6 : 1,
+            fontSize: FS.base, fontWeight: FW.heavy, textDecoration: "underline",
+            color: dark ? CLR.accentLight : CLR.accent, opacity: sharing ? 0.6 : 1,
           }}
         >
           {sharing ? "…" : labelDisplay}
@@ -198,8 +199,8 @@ export default function ShareButton({ resourceType, buildSnapshot, getShareUrl, 
           onClick={handleClick}
           disabled={sharing}
           style={{
-            width: "100%", height: 42, borderRadius: 12, border: "1px solid rgba(255,255,255,.22)",
-            background: "rgba(255,255,255,.06)", color: "#fff", fontSize: 13, fontWeight: 800,
+            width: "100%", height: 42, borderRadius: RADIUS.control, border: "1px solid rgba(255,255,255,.22)",
+            background: "rgba(255,255,255,.06)", color: "#fff", fontSize: FS.base, fontWeight: FW.heavy,
             cursor: sharing ? "default" : "pointer", opacity: sharing ? 0.6 : 1,
           }}
         >
@@ -215,9 +216,9 @@ export default function ShareButton({ resourceType, buildSnapshot, getShareUrl, 
           style={{
             width: size, height: size, borderRadius: Math.round(size * 0.32), flexShrink: 0, border: "none", cursor: sharing ? "default" : "pointer",
             display: "flex", alignItems: "center", justifyContent: "center", opacity: sharing ? 0.5 : 1,
-            background: dark ? "rgba(255,255,255,.1)" : "rgba(212,64,0,.09)",
-            color: dark ? "rgba(255,255,255,.85)" : "#d44000",
-            fontSize: 12, fontWeight: 900,
+            background: dark ? "rgba(255,255,255,.1)" : alpha(CLR.accent, 0.09),
+            color: dark ? "rgba(255,255,255,.85)" : CLR.accent,
+            fontSize: FS.sm, fontWeight: FW.black,
           }}
         >
           {label ?? <ShareIcon />}
@@ -229,20 +230,20 @@ export default function ShareButton({ resourceType, buildSnapshot, getShareUrl, 
           <div onClick={e => { e.stopPropagation(); setMenuOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 2147483150 }} />
           <div style={{
             position: "fixed", top: rect.bottom + 6, right: Math.max(8, window.innerWidth - rect.right),
-            width: 190, background: "#fff", border: "1px solid #e8e8e8", borderRadius: 12,
+            width: 190, background: "#fff", border: `1px solid ${CLR.line}`, borderRadius: RADIUS.control,
             boxShadow: "0 10px 32px rgba(0,0,0,.18)", zIndex: 2147483200, overflow: "hidden",
           }}>
             {resolveError ? (
-              <div style={{ padding: "12px 13px", fontSize: 12, color: "#c81e1e", fontWeight: 600 }}>Échec de la création du lien.</div>
+              <div style={{ padding: "12px 13px", fontSize: FS.sm, color: CLR.danger, fontWeight: FW.semibold }}>Échec de la création du lien.</div>
             ) : !url ? (
-              <div style={{ padding: "12px 13px", fontSize: 12, color: "#8a8f94", fontWeight: 600 }}>Création du lien…</div>
+              <div style={{ padding: "12px 13px", fontSize: FS.sm, color: CLR.muted, fontWeight: FW.semibold }}>Création du lien…</div>
             ) : (
               <>
                 <button onClick={handleCopy} style={rowStyle}>📋 Copier le lien</button>
                 <a
                   href={waHref} target="_blank" rel="noopener noreferrer"
                   onClick={e => { e.stopPropagation(); setMenuOpen(false); }}
-                  style={{ ...rowStyle, borderTop: "1px solid #f0f0f0" }}
+                  style={{ ...rowStyle, borderTop: `1px solid ${CLR.page}` }}
                 >
                   💬 WhatsApp
                 </a>

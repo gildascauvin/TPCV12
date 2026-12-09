@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CLR, FS, RADIUS } from "@/lib/theme";
 
 /* Pilule « ‹ période › » : sélecteur de date du Planning (CalendarHeader, fond sombre) et sélecteur
    de semaine de l'éditeur de programme (fond clair). Même composant, même gabarit. */
@@ -17,13 +18,13 @@ export default function PeriodPill({ children, onPrev, onNext, prevDisabled, nex
   const dark = tone === "dark";
   const arrow = (disabled?: boolean): React.CSSProperties => ({
     width: 28, height: "100%", display: "flex", alignItems: "center", justifyContent: "center",
-    color: dark ? "rgba(255,255,255,.6)" : "#62686e", fontSize: 17, cursor: disabled ? "default" : "pointer",
+    color: dark ? "rgba(255,255,255,.6)" : CLR.text2, fontSize: FS["2xl"], cursor: disabled ? "default" : "pointer",
     opacity: disabled ? .3 : 1, background: "transparent", border: "none", padding: 0,
   });
   return (
     <div style={{
-      display: "flex", alignItems: "center", height: 36, borderRadius: 999,
-      background: bare ? "transparent" : dark ? "rgba(255,255,255,.08)" : "#f0efed",
+      display: "flex", alignItems: "center", height: 36, borderRadius: RADIUS.pill,
+      background: bare ? "transparent" : dark ? "rgba(255,255,255,.08)" : CLR.page,
       border: bare ? "none" : dark ? "1px solid rgba(255,255,255,.14)" : "1px solid rgba(0,0,0,.08)",
     }}>
       {!bare && onPrev && <button onClick={onPrev} disabled={prevDisabled} aria-label="Précédent" style={arrow(prevDisabled)}>‹</button>}

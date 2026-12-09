@@ -21,29 +21,30 @@ import { Chips, Columns, WeekBars, WeekCurve, miniCard, type MiniSlide } from "@
 import { RecupRing, ScoreRing } from "@/components/wellness/PointFormeRing";
 import { sessionLoad } from "@/lib/sessionLoad";
 import { braiseColor, mixLab } from "@/lib/ringColors";
+import { CLR, FS } from "@/lib/theme";
 
 export const diffWord = (d: number) => (d >= 7.5 ? "Très dure" : d >= 4.5 ? "Dure" : d >= 2.5 ? "Modérée" : "Légère"); // mots de Foster, voir qualitativeDifficulty
 const lw = (d: number) => diffWord(d).toLowerCase();
-const GREEN = "#9ff0ad", ORANGE = "#ffb08a", BLUE = "#9fcbff", YELLOW = "#ffd27a";
+const GREEN = "#9ff0ad", ORANGE = CLR.accentPale, BLUE = CLR.infoLight, YELLOW = "#ffd27a";
 /* Couleurs des onglets (2026-11-04, Gildas : « tes graphiques et les couleurs des onglets ») :
    récupération = teintes de bleu (AGG_BANDS.recup : plus foncé = plus frais), séance = vert / orange / rouge
    de la jauge de difficulté. Le grand chiffre prend la même teinte un cran plus clair (lisible sur fond noir). */
-const RECUP_BLUE = (score: number) => (score >= 58 ? "#2368bc" : score >= 42 ? "#6da7ec" : "#bbd6f7");
-const RECUP_TEXT = (score: number) => (score >= 58 ? "#6da7ec" : score >= 42 ? "#a8caf4" : "#cde2fb");
+const RECUP_BLUE = (score: number) => (score >= 58 ? CLR.infoDeep : score >= 42 ? CLR.info : "#bbd6f7");
+const RECUP_TEXT = (score: number) => (score >= 58 ? CLR.info : score >= 42 ? CLR.infoLight : "#cde2fb");
 /* Difficulté d'une séance : les couleurs et seuils de la jauge des cartes de séance (facile < 5 vert,
    modérée < 8 orange, dure rouge ; AddSessionModal, CLAUDE.md). */
-const LOAD_COLOR = (rpe: number) => (rpe >= 8 ? "#d44000" : rpe >= 5 ? "#f28a00" : "#2f9e44");
+const LOAD_COLOR = (rpe: number) => (rpe >= 8 ? CLR.accent : rpe >= 5 ? CLR.warn : CLR.success);
 /* Séance du jour face à sa séance moyenne (sessionQualifier de l'onglet Charge) : légère vert, habituelle
    orange, plus dure rouge. */
-const REL_COLOR: Record<string, string> = { "Légère": "#2f9e44", "Modérée": "#f28a00", "Dure": "#d44000" };
-const REL_TEXT: Record<string, string> = { "Légère": "#6ede8a", "Modérée": "#ffb35c", "Dure": "#ff8a55" };
+const REL_COLOR: Record<string, string> = { "Légère": CLR.success, "Modérée": CLR.warn, "Dure": CLR.accent };
+const REL_TEXT: Record<string, string> = { "Légère": "#6ede8a", "Modérée": "#ffb35c", "Dure": CLR.accentLight };
 const REL_WORD: Record<string, string> = { "Légère": "Légère", "Modérée": "Normale", "Dure": "Plus dure" };
-const LOAD_TEXT = (rpe: number) => (rpe >= 8 ? "#ff8a55" : rpe >= 5 ? "#ffb35c" : "#6ede8a");
+const LOAD_TEXT = (rpe: number) => (rpe >= 8 ? CLR.accentLight : rpe >= 5 ? "#ffb35c" : "#6ede8a");
 const DAY_LETTER = ["D", "L", "M", "M", "J", "V", "S"];
 const dayLetter = (iso: string) => DAY_LETTER[new Date(iso + "T12:00:00").getDay()];
 const MINUS = "−";
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? MINUS : ""}${Math.abs(n)}`;
-const small: React.CSSProperties = { fontSize: 13.5, lineHeight: 1.45, color: "rgba(255,255,255,0.7)" };
+const small: React.CSSProperties = { fontSize: FS.md, lineHeight: 1.45, color: "rgba(255,255,255,0.7)" };
 
 /* Photo du sport du sportif, teintée (même rendu que la slide Charge du bilan). */
 function sportPhoto(sport: string | null): { src: string; tint: [string, string] } | null {
@@ -108,7 +109,7 @@ export function wellnessSlides(w: WellnessInput, sport: string | null): MiniSlid
       /* Constat et conseil du jour en un seul paragraphe (06/11, Gildas : plus clean). */
       sub: c.advice ? `${c.insight} ${c.advice}` : c.insight,
       body: <>
-        {curve && <WeekCurve points={curve} color="#6da7ec" dotColor={RECUP_BLUE} />}
+        {curve && <WeekCurve points={curve} color={CLR.info} dotColor={RECUP_BLUE} />}
         <Chips items={chips} />
         {norm && <div style={{ ...miniCard, gap: 6 }}><div style={small}>{norm}</div></div>}
       </>,
@@ -133,7 +134,7 @@ export function wellnessSlides(w: WellnessInput, sport: string | null): MiniSlid
       hero: top ? { big: signed(top.delta), unit: top.unit, cap: `${what}, ${tail}.`, color } : { big: v.kind === "agree" ? "=" : "≠", cap: v.title, color },
       sub: w.mean,
       body: <>
-        <Columns feel={0.5 + v.zFeel / 5} measure={0.5 + v.zPhysio / 5} band={[0.4, 0.6]} labels={["Ressenti", "Mesuré"]} color="#6da7ec" gapColor="rgba(255,255,255,.75)"
+        <Columns feel={0.5 + v.zFeel / 5} measure={0.5 + v.zPhysio / 5} band={[0.4, 0.6]} labels={["Ressenti", "Mesuré"]} color={CLR.info} gapColor="rgba(255,255,255,.75)"
           aria={`Ressenti ${v.zFeel >= 0 ? "au-dessus" : "en dessous"} de ta norme, mesures ${v.zPhysio >= 0 ? "au-dessus" : "en dessous"} de ta norme`} />
         <Chips items={ms.map(m => ({ value: `${signed(m.delta)} ${m.unit}`, label: m.label }))} />
       </>,
@@ -180,7 +181,7 @@ function resultPhoto(sp: { src: string; tint: [string, string] } | null, s: Resu
   const z = sp && s.rpe != null ? sessionZone(s) : null;
   if (!sp || !z) return sp;
   const c = braiseColor(s.rpe, z.low, z.high);
-  return { src: sp.src, tint: [mixLab("#05070a", c, 0.22), mixLab(c, "#ffffff", 0.4)] as [string, string] };
+  return { src: sp.src, tint: [mixLab(CLR.night, c, 0.22), mixLab(c, "#ffffff", 0.4)] as [string, string] };
 }
 
 /* `subject` = prénom du sportif : écran côté coach, 3e personne (2026-11-04). */
@@ -295,7 +296,7 @@ export function onboardingSlides(o: { date: string; score: number; answers: { sl
       : kind === "more" ? "Ton corps a mieux récupéré que tu ne le sens : ta nuit est meilleure que ton ressenti."
       : "Tes deux signaux vont dans le même sens : tu peux te fier à ce que tu ressens.",
     body: <>
-      <Columns feel={c.score / 100} measure={0.5 + m / 2} band={[0.4, 0.6]} labels={["Ressenti", "Mesuré"]} color="#6da7ec" gapColor="rgba(255,255,255,.75)" aria={`Ressenti ${feelGood ? "bon" : "bas"}, mesures ${top.worse ? "sous" : "au-dessus de"} ta norme`} />
+      <Columns feel={c.score / 100} measure={0.5 + m / 2} band={[0.4, 0.6]} labels={["Ressenti", "Mesuré"]} color={CLR.info} gapColor="rgba(255,255,255,.75)" aria={`Ressenti ${feelGood ? "bon" : "bas"}, mesures ${top.worse ? "sous" : "au-dessus de"} ta norme`} />
       <Chips items={ms.map(x => ({ value: `${signed(x.delta)} ${x.unit}`, label: x.label }))} />
     </>,
   };

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthBackground from "@/components/auth/AuthBackground";
 import BrandLogoStacked from "@/components/brand/BrandLogo";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -53,8 +55,8 @@ export default function ResetPasswordPage() {
         placeholder={placeholder}
         required
         style={{
-          width: "100%", background: "#f7f8f9", border: "1px solid rgba(0,0,0,.10)",
-          borderRadius: 16, padding: "14px 48px 14px 16px", fontSize: 15, color: "#171b1f",
+          width: "100%", background: CLR.surfaceAlt, border: "1px solid rgba(0,0,0,.10)",
+          borderRadius: RADIUS.block, padding: "14px 48px 14px 16px", fontSize: FS.lg, color: CLR.ink,
           fontFamily: "inherit", outline: "none", boxSizing: "border-box" as const,
         }}
       />
@@ -64,7 +66,7 @@ export default function ResetPasswordPage() {
         style={{
           position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)",
           background: "none", border: "none", cursor: "pointer", padding: 0,
-          color: "#8a8f94", display: "flex", alignItems: "center",
+          color: CLR.muted, display: "flex", alignItems: "center",
         }}
         aria-label={show ? "Masquer" : "Afficher"}
       >
@@ -80,43 +82,43 @@ export default function ResetPasswordPage() {
           <BrandLogoStacked size={104} theme="dark" />
         </div>
 
-        <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: 24, padding: 28, boxShadow: "0 28px 72px rgba(0,0,0,.10)" }}>
+        <div style={{ background: "#fff", border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.card, padding: 28, boxShadow: "0 28px 72px rgba(0,0,0,.10)" }}>
           {done ? (
             <div style={{ textAlign: "center", padding: "20px 0" }}>
-              <div style={{ fontSize: 40, marginBottom: 12 }}>✅</div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "#171b1f", marginBottom: 8 }}>Mot de passe mis à jour !</div>
-              <div style={{ fontSize: 14, color: "#62686e" }}>Redirection en cours…</div>
+              <div style={{ fontSize: FS.d1, marginBottom: 12 }}>✅</div>
+              <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: CLR.ink, marginBottom: 8 }}>Mot de passe mis à jour !</div>
+              <div style={{ fontSize: FS.md, color: CLR.text2 }}>Redirection en cours…</div>
             </div>
           ) : (
             <form onSubmit={handleReset} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "#171b1f", marginBottom: 4 }}>
+              <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: CLR.ink, marginBottom: 4 }}>
                 {isFirstTime ? "Crée ton mot de passe" : "Nouveau mot de passe"}
               </div>
-              <div style={{ fontSize: 14, color: "#62686e", marginBottom: 4 }}>
+              <div style={{ fontSize: FS.md, color: CLR.text2, marginBottom: 4 }}>
                 {isFirstTime
                   ? "Choisis un mot de passe sécurisé d'au moins 8 caractères pour sécuriser ton compte."
                   : "Choisis un mot de passe sécurisé d'au moins 8 caractères."}
               </div>
 
               {error && (
-                <div style={{ fontSize: 13, color: "#c81e1e", background: "rgba(200,30,30,.08)", border: "1px solid rgba(200,30,30,.18)", borderRadius: 12, padding: "10px 14px" }}>
+                <div style={{ fontSize: FS.base, color: CLR.danger, background: alpha(CLR.danger, 0.08), border: `1px solid ${alpha(CLR.danger, 0.18)}`, borderRadius: RADIUS.control, padding: "10px 14px" }}>
                   {error}
                 </div>
               )}
 
               <div>
-                <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Nouveau mot de passe</div>
+                <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Nouveau mot de passe</div>
                 {inputWrap(password, setPassword, showPassword, setShowPassword, "8 caractères minimum")}
               </div>
 
               <div>
-                <div style={{ fontSize: 11, fontFamily: "var(--font-mono), monospace", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "#8a8f94", marginBottom: 7 }}>Confirmer</div>
+                <div style={{ ...TYPE.eyebrow, color: CLR.muted, marginBottom: 7 }}>Confirmer</div>
                 {inputWrap(confirm, setConfirm, showConfirm, setShowConfirm, "Répète le mot de passe")}
               </div>
 
               <button
                 type="submit" disabled={loading}
-                style={{ height: 50, borderRadius: 16, border: "none", background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 10px 24px rgba(212,64,0,.24)", marginTop: 4 }}
+                style={{ ...buttonStyle("primary", "lg"), marginTop: 4 }}
               >
                 {loading ? "..." : "Enregistrer →"}
               </button>

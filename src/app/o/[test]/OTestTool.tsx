@@ -7,11 +7,13 @@ import { CMJ_NORMS, CMJ_SPORTS_WITHOUT_NORM } from "@/lib/cmjNorms";
 import { TestLine, previewTestRow } from "@/components/tests/TestsPanel";
 import { RETEST_DAYS } from "@/lib/testProfile";
 import type { Sexe } from "@/lib/testNorms";
+import { CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT, TYPE } from "@/lib/theme";
+import { buttonStyle } from "@/components/ui/Button";
 
-const INK = "#171b1f";
-const SOFT = "#8a8f94";
-const ACCENT = "#d44000";
-const CARD: CSSProperties = { background: "#fff", borderRadius: 18, border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 6px 18px rgba(0,0,0,0.05)", padding: "16px 16px 18px", minWidth: 0 };
+const INK = CLR.ink;
+const SOFT = CLR.muted;
+const ACCENT = CLR.accent;
+const CARD: CSSProperties = { background: "#fff", borderRadius: RADIUS.card, border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 6px 18px rgba(0,0,0,0.05)", padding: "16px 16px 18px", minWidth: 0 };
 
 function num(v: string) { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : NaN; }
 function isoDate(d: Date) {
@@ -21,13 +23,13 @@ function isoDate(d: Date) {
 function Field({ id, label, value, unit, onChange }: { id: string; label: string; value: string; unit: string; onChange: (v: string) => void }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, minWidth: 0 }}>
-      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 700, color: INK }}>{label}</label>
-      <div style={{ display: "flex", alignItems: "center", border: "1.5px solid rgba(0,0,0,.12)", borderRadius: 12, background: "#fff", padding: "0 12px" }}>
+      <label htmlFor={id} style={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{label}</label>
+      <div style={{ display: "flex", alignItems: "center", border: "1.5px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, background: "#fff", padding: "0 12px" }}>
         <input
           id={id} inputMode="decimal" size={1} value={value} onChange={e => onChange(e.target.value)}
-          style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", padding: "12px 0", fontSize: 16, fontWeight: 700, color: INK, fontFamily: "var(--font-mono), monospace" }}
+          style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", padding: "12px 0", fontSize: FS.xl, fontWeight: FW.bold, color: INK, fontFamily: FONT.mono }}
         />
-        <span style={{ fontSize: 13, fontWeight: 700, color: SOFT }}>{unit}</span>
+        <span style={{ fontSize: FS.base, fontWeight: FW.bold, color: SOFT }}>{unit}</span>
       </div>
     </div>
   );
@@ -35,13 +37,13 @@ function Field({ id, label, value, unit, onChange }: { id: string; label: string
 
 function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} style={{ display: "flex", gap: 4, padding: 4, borderRadius: 13, background: "#f1f0ee" }}>
+    <div role="group" aria-label={label} style={{ display: "flex", gap: 4, padding: 4, borderRadius: RADIUS.block, background: CLR.page }}>
       {options.map(o => {
         const pressed = value === o.value;
         return (
           <button
             key={o.value} type="button" aria-pressed={pressed} onClick={() => onChange(o.value)}
-            style={{ flex: "1 1 0", minWidth: 0, padding: "10px 6px", borderRadius: 10, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 700, lineHeight: 1.2, whiteSpace: "normal", background: pressed ? "#fff" : "transparent", color: pressed ? INK : SOFT, boxShadow: pressed ? "0 1px 4px rgba(0,0,0,.12)" : "none" }}
+            style={{ flex: "1 1 0", minWidth: 0, padding: "10px 6px", borderRadius: RADIUS.control, border: "none", cursor: "pointer", fontSize: FS.base, fontWeight: FW.bold, lineHeight: 1.2, whiteSpace: "normal", background: pressed ? "#fff" : "transparent", color: pressed ? INK : SOFT, boxShadow: pressed ? "0 1px 4px rgba(0,0,0,.12)" : "none" }}
           >
             {pressed && <span aria-hidden style={{ color: ACCENT, marginRight: 5 }}>✓</span>}{o.label}
           </button>
@@ -131,12 +133,12 @@ export default function OTestTool({ testKey }: { testKey: string }) {
         {def.choice && <Seg label={def.choice.label} value={choice} options={def.choice.options} onChange={setChoice} />}
         {def.grid && (
           <div role="group" aria-label="Tes sauts" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
-            {def.grid(mode).map(h => <div key={h} style={{ fontSize: 12, fontWeight: 700, color: SOFT }}>{h}</div>)}
+            {def.grid(mode).map(h => <div key={h} style={{ fontSize: FS.sm, fontWeight: FW.bold, color: SOFT }}>{h}</div>)}
             {fields.map(f => (
               <input
                 key={`${mode}-${f.id}`} id={`o-${f.id}`} aria-label={`${f.label} (${f.unit})`} inputMode="decimal" size={1}
                 value={vals[f.id] ?? ""} onChange={e => setVals(s => ({ ...s, [f.id]: e.target.value }))}
-                style={{ minWidth: 0, border: "1.5px solid rgba(0,0,0,.12)", borderRadius: 10, padding: "9px 8px", fontSize: 16, fontWeight: 700, color: INK, fontFamily: "var(--font-mono), monospace", background: "#fff" }}
+                style={{ minWidth: 0, border: "1.5px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "9px 8px", fontSize: FS.xl, fontWeight: FW.bold, color: INK, fontFamily: FONT.mono, background: "#fff" }}
               />
             ))}
           </div>
@@ -144,10 +146,10 @@ export default function OTestTool({ testKey }: { testKey: string }) {
         <div style={{ display: def.grid ? "none" : "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 12 }}>
           {!def.grid && fields.map(f => f.options ? (
             <div key={`${mode}-${f.id}`} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, gridColumn: "1 / -1" }}>
-              <label htmlFor={`o-${f.id}`} style={{ fontSize: 13, fontWeight: 700, color: INK }}>{f.label}</label>
+              <label htmlFor={`o-${f.id}`} style={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{f.label}</label>
               <select
                 id={`o-${f.id}`} value={vals[f.id] ?? f.def} onChange={e => setVals(s => ({ ...s, [f.id]: e.target.value }))}
-                style={{ width: "100%", padding: "11px 12px", borderRadius: 12, border: "1.5px solid rgba(0,0,0,.12)", background: "#fff", fontSize: 15, fontWeight: 600, color: INK }}
+                style={{ width: "100%", padding: "11px 12px", borderRadius: RADIUS.control, border: "1.5px solid rgba(0,0,0,.12)", background: "#fff", fontSize: FS.lg, fontWeight: FW.semibold, color: INK }}
               >
                 {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
@@ -161,7 +163,7 @@ export default function OTestTool({ testKey }: { testKey: string }) {
           <select
             aria-label="Ton sport" value={sport}
             onChange={e => { setSport(e.target.value); posthog.capture("tool_sport_selected", { tool: testKey, sport: e.target.value, is_embedded: isEmbedded }); }}
-            style={{ width: "100%", padding: "11px 12px", borderRadius: 12, border: "1.5px solid rgba(0,0,0,.12)", background: "#fff", fontSize: 15, fontWeight: 600, color: sport ? INK : SOFT }}
+            style={{ width: "100%", padding: "11px 12px", borderRadius: RADIUS.control, border: "1.5px solid rgba(0,0,0,.12)", background: "#fff", fontSize: FS.lg, fontWeight: FW.semibold, color: sport ? INK : SOFT }}
           >
             <option value="">Ton sport</option>
             {CMJ_NORMS.map(x => <option key={x.sport} value={x.sport}>{x.sport}</option>)}
@@ -172,39 +174,39 @@ export default function OTestTool({ testKey }: { testKey: string }) {
         {def.ask.sexe && (
           <Seg label="Catégorie" value={sexe} options={[{ value: "homme", label: "Homme" }, { value: "femme", label: "Femme" }]} onChange={v => setSexe(v)} />
         )}
-        <div style={{ fontSize: 12, color: SOFT, fontFamily: "var(--font-mono), monospace" }}>{def.formula(mode)}</div>
+        <div style={{ fontSize: FS.sm, color: SOFT, fontFamily: FONT.mono }}>{def.formula(mode)}</div>
       </div>
     </section>
   );
 
   const result = (
-    <section style={{ background: "linear-gradient(135deg,#161616,#282828 64%,#111)", borderRadius: 18, padding: "14px 16px 16px", color: "#fff", minWidth: 0 }}>
+    <section style={{ background: `linear-gradient(135deg,${CLR.ink},${CLR.slate} 64%,${CLR.ink})`, borderRadius: RADIUS.card, padding: "14px 16px 16px", color: "#fff", minWidth: 0 }}>
       {def.plain && detail?.big ? (
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,.7)" }}>{detail.big.label}</div>
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 30, fontWeight: 700, letterSpacing: "-0.01em", color: "#fff", marginTop: 4, lineHeight: 1.1 }}>{detail.big.value}</div>
-          {detail.big.note && <div style={{ fontSize: 12, color: "rgba(255,255,255,.55)", marginTop: 4 }}>{detail.big.note}</div>}
+          <div style={{ fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.7)" }}>{detail.big.label}</div>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS["6xl"], fontWeight: FW.bold, letterSpacing: LS.snug, color: "#fff", marginTop: 4, lineHeight: 1.1 }}>{detail.big.value}</div>
+          {detail.big.note && <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.55)", marginTop: 4 }}>{detail.big.note}</div>}
         </div>
       ) : row ? (
         <>
           {/* Un seul point pour le visiteur : la ligne seule (valeur, jauge, badge, repère), sans historique ni courbe. */}
           <TestLine row={row} expanded={false} onToggle={() => {}} onQuickAdd={() => {}} bare hideDate hideNoReference={needsSexe || !!def.plain} />
-          {needsSexe && <div style={{ marginTop: 8, fontSize: 12, color: "rgba(255,255,255,.6)" }}>Choisis Homme ou Femme pour te situer.</div>}
+          {needsSexe && <div style={{ marginTop: 8, fontSize: FS.sm, color: "rgba(255,255,255,.6)" }}>Choisis Homme ou Femme pour te situer.</div>}
         </>
       ) : (
-        <div style={{ fontSize: 13, color: "rgba(255,255,255,.6)", padding: "8px 0" }}>Entre ta mesure pour voir ton résultat.</div>
+        <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.6)", padding: "8px 0" }}>Entre ta mesure pour voir ton résultat.</div>
       )}
       {detail && (
         <details open style={{ marginTop: 12, borderTop: "1px solid rgba(255,255,255,.10)", paddingTop: 10 }}>
-          <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 700, color: "#fff" }}>{detail.summary}</summary>
-          {detail.lines?.map(l => <div key={l} style={{ marginTop: 8, fontSize: 12.5, color: "rgba(255,255,255,.7)" }}>{l}</div>)}
+          <summary style={{ cursor: "pointer", fontSize: FS.base, fontWeight: FW.bold, color: "#fff" }}>{detail.summary}</summary>
+          {detail.lines?.map(l => <div key={l} style={{ marginTop: 8, fontSize: FS.base, color: "rgba(255,255,255,.7)" }}>{l}</div>)}
           {detail.table && (
             <div style={{ overflowX: "auto", marginTop: 8 }}>
-              <table style={{ borderCollapse: "collapse", fontSize: 12.5, width: "100%", fontVariantNumeric: "tabular-nums" }}>
-                <thead><tr>{detail.table.head.map(h => <th key={h} style={{ textAlign: "left", padding: "5px 8px", color: "rgba(255,255,255,.5)", fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>)}</tr></thead>
+              <table style={{ borderCollapse: "collapse", fontSize: FS.base, width: "100%", fontVariantNumeric: "tabular-nums" }}>
+                <thead><tr>{detail.table.head.map(h => <th key={h} style={{ textAlign: "left", padding: "5px 8px", color: "rgba(255,255,255,.5)", fontWeight: FW.bold, whiteSpace: "nowrap" }}>{h}</th>)}</tr></thead>
                 <tbody>
                   {detail.table.rows.map((r, i) => (
-                    <tr key={i} style={i === detail.table!.hl ? { background: "rgba(240,74,8,.18)" } : undefined}>
+                    <tr key={i} style={i === detail.table!.hl ? { background: alpha(CLR.accentStrong, 0.18) } : undefined}>
                       {r.map((c, j) => <td key={j} style={{ padding: "5px 8px", color: "#fff", whiteSpace: "nowrap", borderTop: "1px solid rgba(255,255,255,.06)" }}>{j === 0 && i === detail.table!.hl ? "● " : ""}{c}</td>)}
                     </tr>
                   ))}
@@ -218,25 +220,25 @@ export default function OTestTool({ testKey }: { testKey: string }) {
         <a
           href={ctaHref} target="_top"
           onClick={() => posthog.capture("tool_cta_clicked", { tool: testKey, metric, value: values[metric] ?? null, sport: sport || null, sexe, is_embedded: isEmbedded })}
-          style={{ display: "block", marginTop: 14, textAlign: "center", padding: "14px 20px", borderRadius: 12, background: "linear-gradient(180deg,#f04a08,#d44000)", color: "#fff", fontWeight: 800, fontSize: 15, textDecoration: "none" }}
+          style={{ ...buttonStyle("primary", "lg"), marginTop: 14 }}
         >
           {def.cta}
         </a>
       ) : (
-        <span aria-disabled style={{ display: "block", marginTop: 14, textAlign: "center", padding: "14px 20px", borderRadius: 12, background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.4)", fontWeight: 800, fontSize: 15 }}>
+        <span aria-disabled style={{ display: "block", marginTop: 14, textAlign: "center", padding: "14px 20px", borderRadius: RADIUS.control, background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.4)", fontWeight: FW.heavy, fontSize: FS.lg }}>
           {def.cta}
         </span>
       )}
-      {(hasSaved || !values) && <div style={{ marginTop: 6, textAlign: "center", fontSize: 11.5, color: "rgba(255,255,255,.55)" }}>Ton résultat est gardé, on te dit quoi travailler.</div>}
+      {(hasSaved || !values) && <div style={{ marginTop: 6, textAlign: "center", fontSize: FS.sm, color: "rgba(255,255,255,.55)" }}>Ton résultat est gardé, on te dit quoi travailler.</div>}
     </section>
   );
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#f1f0ee", display: "flex", flexDirection: "column" }}>
+    <div style={{ position: "fixed", inset: 0, background: CLR.page, display: "flex", flexDirection: "column" }}>
       {!isEmbedded && (
         <div style={{ background: "#fff", borderBottom: "1px solid rgba(0,0,0,.08)", height: 56, padding: "0 18px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 15, fontWeight: 700, color: INK, letterSpacing: "-0.02em" }}>{def.heading}</div>
-          <div style={{ fontSize: 11, fontWeight: 800, color: ACCENT, fontFamily: "var(--font-mono), monospace", textTransform: "uppercase", letterSpacing: "0.05em" }}>ThePerfClub</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS.lg, fontWeight: FW.bold, color: INK, letterSpacing: LS.tight }}>{def.heading}</div>
+          <div style={{ ...TYPE.eyebrow, color: ACCENT }}>ThePerfClub</div>
         </div>
       )}
       <div style={{ flex: 1, overflowY: "auto", scrollbarWidth: "thin" }}>

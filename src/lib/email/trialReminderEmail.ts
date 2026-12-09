@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { CLR, GRAD } from "@/lib/theme";
 
 /* Rappel avant la fin de l'essai (2026-11-15, onboarding vécu : « On te prévient avant la fin »).
    Le webhook Stripe `customer.subscription.trial_will_end` arrive 3 jours avant `trial_end` : rappel tout de
@@ -6,7 +7,7 @@ import { Resend } from "resend";
 function buildHtml(first: string | null, endLabel: string, priceLabel: string, daysLeft: number) {
   return `<!doctype html>
 <html>
-<body style="margin:0;padding:0;background:#f1f0ee;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+<body style="margin:0;padding:0;background:${CLR.page};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
     <tr>
       <td align="center" style="padding:40px 16px;">
@@ -20,25 +21,25 @@ function buildHtml(first: string | null, endLabel: string, priceLabel: string, d
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:#171b1f;padding-bottom:10px;">
+                  <td align="center" style="font-size:22px;font-weight:900;letter-spacing:-0.03em;color:${CLR.ink};padding-bottom:10px;">
                     ${first ? `${first}, il` : "Il"} te reste ${daysLeft} jours d'essai
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:14px;color:#62686e;line-height:1.6;padding-bottom:26px;">
+                  <td align="center" style="font-size:14px;color:${CLR.text2};line-height:1.6;padding-bottom:26px;">
                     Premier prélèvement le ${endLabel} : ${priceLabel}.<br />
                     Pour continuer, tu n'as rien à faire. Pour arrêter, annule avant cette date depuis ton profil, en 1 clic.
                   </td>
                 </tr>
                 <tr>
                   <td>
-                    <a href="https://go.theperfclub.com/today" style="display:block;text-align:center;background:linear-gradient(180deg,#f04a08,#d44000);color:#ffffff;font-weight:800;font-size:15px;text-decoration:none;padding:14px;border-radius:16px;">
+                    <a href="https://go.theperfclub.com/today" style="display:block;text-align:center;background:${GRAD.cta};color:#ffffff;font-weight:800;font-size:15px;text-decoration:none;padding:14px;border-radius:16px;">
                       Ouvrir ThePerfClub
                     </a>
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="font-size:11px;color:#8a8f94;padding-top:22px;line-height:1.5;">
+                  <td align="center" style="font-size:11px;color:${CLR.muted};padding-top:22px;line-height:1.5;">
                     Tu reçois cet email parce que tu as commencé un essai de 14 jours sur ThePerfClub.
                   </td>
                 </tr>

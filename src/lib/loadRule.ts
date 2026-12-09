@@ -1,3 +1,4 @@
+import { CLR } from "@/lib/theme";
 export interface LoadContext {
   prevMax: number;
   nextMax: number;
@@ -11,10 +12,10 @@ export interface LoadRule {
 }
 
 export const ruleTagColors: Record<string, { bg: string; color: string }> = {
-  hard:     { bg: "#ffe9df", color: "#d44000" },
-  moderate: { bg: "#fff1d8", color: "#b96500" },
-  easy:     { bg: "#e4f3e8", color: "#166534" },
-  rest:     { bg: "#e7e7e7", color: "#666" },
+  hard:     { bg: CLR.accentTint, color: CLR.accent },
+  moderate: { bg: CLR.warnTint, color: CLR.warnDeep },
+  easy:     { bg: CLR.successTint, color: "#166534" },
+  rest:     { bg: CLR.line, color: CLR.text2 },
 };
 
 /* Ancien découpage (06/11, Gildas : « Dur + », « maîtrisable », « Dure » dans le même

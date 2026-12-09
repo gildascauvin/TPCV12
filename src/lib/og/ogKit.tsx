@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import path from "path";
 import { braiseColor } from "@/lib/ringColors";
+import { CLR, FS, FW, RADIUS, alpha } from "@/lib/theme";
 
 /* Kit des images d'aperçu (OG) des liens de l'app (08/11/2026) : racine, programme /p/[id], invitation
    /join/[code]. Rendu satori (next/og) : pas de hooks ni de canvas, l'anneau de décision est redessiné en
@@ -103,29 +104,29 @@ export function OgRing({ size, value, zone, title, glow, recup, charge }: { size
       <div style={{ position: "absolute", left: cx - size * 0.575, top: cy - size * 0.575, width: size * 1.15, height: size * 1.15, borderRadius: "50%", backgroundImage: `radial-gradient(circle, ${glow}70 0%, ${glow}28 40%, transparent 68%)` }} />
       <svg width={size} height={h} viewBox={`0 0 ${size} ${h}`} style={{ position: "absolute", left: 0, top: 0 }}>
         <path d={arc(cx, cy, Rorb, A0, A1)} fill="none" stroke="rgba(255,255,255,.06)" strokeWidth={1} />
-        <path d={arc(cx, cy, r, A0, A1)} fill="none" stroke="#1d2226" strokeWidth={sw} strokeLinecap="round" />
+        <path d={arc(cx, cy, r, A0, A1)} fill="none" stroke={CLR.ink} strokeWidth={sw} strokeLinecap="round" />
         {fills.map((f, i) => <path key={i} d={f.d} fill="none" stroke={f.c} strokeWidth={sw} />)}
         <circle cx={sx} cy={sy} r={sw / 2} fill={braiseColor(MIN, lo, hi)} />
         <circle cx={mx} cy={my} r={sw / 2} fill={braiseColor(value, lo, hi)} />
         {dots.map((d, i) => <circle key={`d${i}`} cx={d.x} cy={d.y} r={d.sz} fill={d.ty ? `rgba(246,128,64,${d.al.toFixed(2)})` : `rgba(128,184,204,${d.al.toFixed(2)})`} />)}
         <path d={sector(cx, cy, rIn, rOut, za0, za1)} fill="none" stroke="rgba(255,255,255,.75)" strokeWidth={2} strokeDasharray="3 3" />
         <g transform={`translate(${mx.toFixed(2)} ${my.toFixed(2)}) scale(${knob.toFixed(2)})`}>
-          <circle r={12.5} fill={inZone ? "rgba(42,128,69,.25)" : "rgba(255,255,255,.14)"} />
-          <circle r={9.5} fill={inZone ? "#2a8045" : "#18181b"} stroke="rgba(255,255,255,.9)" strokeWidth={1.5} />
+          <circle r={12.5} fill={inZone ? alpha(CLR.successDeep, 0.25) : "rgba(255,255,255,.14)"} />
+          <circle r={9.5} fill={inZone ? CLR.successDeep : CLR.ink} stroke="rgba(255,255,255,.9)" strokeWidth={1.5} />
           {[-3, 0, 3].map(dy => <line key={dy} x1={-3.5} x2={3.5} y1={dy} y2={dy} stroke="#fff" strokeWidth={2} strokeLinecap="round" />)}
         </g>
       </svg>
-      <div style={{ position: "absolute", left: lx - 60, top: ly - 9, width: 120, display: "flex", justifyContent: "center", transform: `rotate(${mid.toFixed(1)}deg)`, fontSize: Math.round(size * 0.03), fontWeight: 700, letterSpacing: 2.4, color: "rgba(255,255,255,.8)" }}>OPTIMAL</div>
+      <div style={{ position: "absolute", left: lx - 60, top: ly - 9, width: 120, display: "flex", justifyContent: "center", transform: `rotate(${mid.toFixed(1)}deg)`, fontSize: Math.round(size * 0.03), fontWeight: FW.bold, letterSpacing: 2.4, color: "rgba(255,255,255,.8)" }}>OPTIMAL</div>
       {/* Pastilles de la légende (RÉCUP / CHARGE), comme sous l'anneau de l'Accueil. */}
       <div style={{ position: "absolute", left: 0, top: h - 4, width: size, display: "flex", justifyContent: "center", gap: 12 }}>
-        {([["Récup", recup, "#80b8cc"], ["Charge", charge, "#f6803f"]] as const).map(([lab, v, c]) => (
-          <div key={lab} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 14px", borderRadius: 999, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.1)", fontSize: 15, fontWeight: 700, letterSpacing: 1.6, color: "rgba(255,255,255,.75)" }}>
-            <div style={{ display: "flex", width: 9, height: 9, borderRadius: 5, background: c }} />{lab.toUpperCase()}<div style={{ display: "flex", color: "#fff", fontSize: 17 }}>{v}</div>
+        {([["Récup", recup, "#80b8cc"], ["Charge", charge, CLR.accentLight]] as const).map(([lab, v, c]) => (
+          <div key={lab} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 14px", borderRadius: RADIUS.pill, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.1)", fontSize: FS.lg, fontWeight: FW.bold, letterSpacing: 1.6, color: "rgba(255,255,255,.75)" }}>
+            <div style={{ display: "flex", width: 9, height: 9, borderRadius: RADIUS.chip, background: c }} />{lab.toUpperCase()}<div style={{ display: "flex", color: "#fff", fontSize: FS["2xl"] }}>{v}</div>
           </div>
         ))}
       </div>
       <div style={{ position: "absolute", left: 0, top: cy - Math.round(r * 0.12), width: size, display: "flex", justifyContent: "center", transform: "translateY(-50%)" }}>
-        <div style={{ display: "flex", whiteSpace: "pre-wrap", textAlign: "center", justifyContent: "center", fontSize: titleSize, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1, color: "#fff", width: Math.round(rIn * 1.85) }}>{title}</div>
+        <div style={{ display: "flex", whiteSpace: "pre-wrap", textAlign: "center", justifyContent: "center", fontSize: titleSize, fontWeight: FW.black, lineHeight: 1.05, letterSpacing: -1, color: "#fff", width: Math.round(rIn * 1.85) }}>{title}</div>
       </div>
     </div>
   );
@@ -134,19 +135,19 @@ export function OgRing({ size, value, zone, title, glow, recup, charge }: { size
 /* Cadre commun : photo assombrie, texte à gauche, anneau à droite, marque en bas à gauche. */
 export function OgFrame({ photo, icon, eyebrow, title, sub, ring }: { photo: string | null; icon: string; eyebrow: string; title: string; sub: string; ring: React.ReactNode }) {
   return (
-    <div style={{ display: "flex", width: OG_SIZE.width, height: OG_SIZE.height, position: "relative", background: "#070a0d", fontFamily: "DM Sans", color: "#fff" }}>
+    <div style={{ display: "flex", width: OG_SIZE.width, height: OG_SIZE.height, position: "relative", background: CLR.night, fontFamily: "DM Sans", color: "#fff" }}>
       {photo && <img src={photo} width={OG_SIZE.width} height={OG_SIZE.height} style={{ position: "absolute", left: 0, top: 0, width: OG_SIZE.width, height: OG_SIZE.height, objectFit: "cover" }} />}
-      <div style={{ position: "absolute", left: 0, top: 0, width: OG_SIZE.width, height: OG_SIZE.height, display: "flex", backgroundImage: "linear-gradient(90deg, rgba(7,10,13,.96) 0%, rgba(7,10,13,.86) 48%, rgba(7,10,13,.62) 100%)" }} />
+      <div style={{ position: "absolute", left: 0, top: 0, width: OG_SIZE.width, height: OG_SIZE.height, display: "flex", backgroundImage: `linear-gradient(90deg, ${alpha(CLR.night, 0.96)} 0%, ${alpha(CLR.night, 0.86)} 48%, ${alpha(CLR.night, 0.62)} 100%)` }} />
       <div style={{ position: "relative", display: "flex", width: "100%", height: "100%", padding: "56px 56px 48px 64px", alignItems: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 24, height: "100%", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 22, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase", color: "#ffb08a", marginBottom: 18 }}>{eyebrow}</div>
-            <div style={{ display: "flex", fontSize: title.length > 60 ? 50 : 58, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1.5 }}>{title}</div>
-            <div style={{ display: "flex", fontSize: 27, fontWeight: 500, lineHeight: 1.35, color: "rgba(255,255,255,.8)", marginTop: 22 }}>{sub}</div>
+            <div style={{ display: "flex", fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: 3, textTransform: "uppercase", color: CLR.accentPale, marginBottom: 18 }}>{eyebrow}</div>
+            <div style={{ display: "flex", fontSize: title.length > 60 ? 50 : FS.d3, fontWeight: FW.black, lineHeight: 1.05, letterSpacing: -1.5 }}>{title}</div>
+            <div style={{ display: "flex", fontSize: FS["5xl"], fontWeight: FW.semibold, lineHeight: 1.35, color: "rgba(255,255,255,.8)", marginTop: 22 }}>{sub}</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <img src={icon} width={48} height={48} style={{ borderRadius: 12 }} />
-            <div style={{ display: "flex", fontSize: 26, fontWeight: 900, letterSpacing: -0.5 }}>ThePerfClub</div>
+            <img src={icon} width={48} height={48} style={{ borderRadius: RADIUS.control }} />
+            <div style={{ display: "flex", fontSize: FS["5xl"], fontWeight: FW.black, letterSpacing: -0.5 }}>ThePerfClub</div>
           </div>
         </div>
         <div style={{ display: "flex", width: 470, justifyContent: "center", alignItems: "center" }}>{ring}</div>

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   GARMIN_NOT_CONFIGURED, exchangeCode, fetchGarminPermissions, fetchGarminUserId, garminConfig, tokenColumns,
 } from "@/lib/garmin";
+import { CLR } from "@/lib/theme";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,7 @@ function resultPage(status: keyof typeof RESULT_TEXT) {
   const t = RESULT_TEXT[status];
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${t.title} · ThePerfClub</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070a0d;color:#fff;font-family:-apple-system,system-ui,sans-serif;padding:24px;box-sizing:border-box;text-align:center}
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:${CLR.night};color:#fff;font-family:-apple-system,system-ui,sans-serif;padding:24px;box-sizing:border-box;text-align:center}
 .c{max-width:340px}h1{font-size:22px;margin:0 0 10px}p{font-size:15px;line-height:1.5;color:rgba(255,255,255,.75);margin:0}.i{font-size:40px;margin-bottom:14px}</style></head>
 <body><div class="c"><div class="i">${status === "connected" ? "⌚" : "↩︎"}</div><h1>${t.title}</h1><p>${t.body}</p></div></body></html>`;
   return new NextResponse(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });

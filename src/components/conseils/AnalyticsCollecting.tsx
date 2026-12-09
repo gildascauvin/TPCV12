@@ -5,6 +5,7 @@ import type { MetricGroup, MetricKey } from "@/lib/metricCards";
 import { METRICS, METRIC_GROUPS } from "@/lib/metricCards";
 import type { Perspective } from "@/lib/fatigueSignature";
 import { WELLNESS_BASELINE_PROVISIONAL_MIN_DAYS } from "@/lib/wellnessBaseline";
+import { CLR, FS, FW, LS, RADIUS, GRAD, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* Collecte (2026-10-02, POC https://claude.ai/artifact/GBoj2wydy4kK8N8skjTAwW) : un compte qui a
    accès aux analyses (Premium, ou gratuit le jour de sa 1re décision) mais pas encore assez
@@ -57,8 +58,8 @@ export function CollectChecks({ p }: { p: CollectProgress }) {
         return (
           <span key={i} style={{
             width: 24, height: 24, borderRadius: "50%", display: "grid", placeItems: "center",
-            fontSize: 12, fontWeight: 900,
-            background: done ? "linear-gradient(180deg,#f04a08,#d44000)" : "transparent",
+            fontSize: FS.sm, fontWeight: FW.black,
+            background: done ? GRAD.cta : "transparent",
             border: done ? "none" : "1.5px dashed rgba(255,255,255,.25)",
             color: "#fff",
           }}>{done ? "✓" : ""}</span>
@@ -73,7 +74,7 @@ export function PhaseCollecting({ p, perspective = "athlete" }: { p: CollectProg
   return (
     <div style={{ textAlign: "center" }}>
       {/* Pas de titre « Phase » ici : le dos de la carte (FlipBlock) l'affiche déjà (06/11). */}
-      <div style={{ fontSize: 13, lineHeight: 1.5, fontWeight: 600, color: "rgba(255,255,255,.8)", marginBottom: 10 }}>
+      <div style={{ fontSize: FS.base, lineHeight: 1.5, fontWeight: FW.semibold, color: "rgba(255,255,255,.8)", marginBottom: 10 }}>
         {perspective === "coach" ? "Ses" : "Tes"} analyses arrivent dans {inDays(p.remaining)} de suivi. {p.done} sur {p.total}.
       </div>
       <CollectChecks p={p} />
@@ -119,28 +120,28 @@ export default function AnalyticsCollecting({ data, group, perspective = "athlet
 
   return (
     <div>
-      <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 20, padding: "16px 14px", textAlign: "center", marginBottom: 12 }}>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 700, letterSpacing: "-.02em", color: "#fff", marginBottom: 4, textWrap: "balance" as React.CSSProperties["textWrap"] }}>
+      <div style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: "16px 14px", textAlign: "center", marginBottom: 12 }}>
+        <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, letterSpacing: LS.tight, color: "#fff", marginBottom: 4, textWrap: "balance" as React.CSSProperties["textWrap"] }}>
           {coach ? "Ses" : "Tes"} analyses arrivent dans {inDays(p.remaining)} de suivi
         </div>
-        <div style={{ fontSize: 12, color: "rgba(255,255,255,.6)", lineHeight: 1.4, marginBottom: 12 }}>
+        <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.6)", lineHeight: 1.4, marginBottom: 12 }}>
           {sub} {p.done} sur {p.total}.
         </div>
         <CollectChecks p={p} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 9 }}>
         {cards.map((c, i) => (
-          <div key={c.key} style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 13, padding: "13px 15px" }}>
+          <div key={c.key} style={{ background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.block, padding: "13px 15px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#fff" }}>{c.label}</span>
-              <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "#ffb08a", background: "rgba(255,138,85,.12)", border: "1px solid rgba(255,138,85,.3)", borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap" }}>⏳ En construction</span>
+              <span style={{ ...TYPE.eyebrow, color: "#fff" }}>{c.label}</span>
+              <span style={{ ...TYPE.eyebrowSm, color: CLR.accentPale, background: alpha(CLR.accentLight, 0.12), border: `1px solid ${alpha(CLR.accentLight, 0.3)}`, borderRadius: RADIUS.pill, padding: "3px 8px", whiteSpace: "nowrap" }}>⏳ En construction</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 9 }}>
               <i className="tpc-skel" style={{ width: "62%", height: 14 }} />
               <i className="tpc-skel" style={{ width: "88%", height: 10 }} />
             </div>
             <MockChart kind={c.kind} delay={i * 0.35} />
-            <div style={{ fontSize: 11.5, color: "rgba(255,255,255,.5)", marginTop: 8 }}>
+            <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.5)", marginTop: 8 }}>
               {c.ready === null ? `Prête après ~${BEHAVIOR_DAYS} jours de ressenti` : c.ready <= 0 ? "Prête dès les prochaines données" : `Prête dans ${inDays(c.ready)}`}
             </div>
           </div>

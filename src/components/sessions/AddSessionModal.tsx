@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { useExitAnimation } from "@/hooks/useExitAnimation";
 import { DateChip } from "@/components/sessions/SeriesModals";
+import { CLR, FS, FW, LS, RADIUS, alpha } from "@/lib/theme";
 
 interface AddSessionModalProps {
   date: string;
@@ -113,9 +114,9 @@ export default function AddSessionModal({ date, session, initialName, hideDate, 
   const diffCls = targetDiff >= 8 ? "hard" : targetDiff >= 5 ? "moderate" : "easy";
   // Mot de l'échelle de Foster pour la note (le même que la jauge RPE de fin de séance).
   const diffLabel = CR10_LABELS[targetDiff] ?? "";
-  const diffBg = { hard: "#fff0ed", moderate: "#fff7e6", easy: "#edf9f0" }[diffCls];
-  const diffColor = { hard: "#d44000", moderate: "#b96500", easy: "#2f9e44" }[diffCls];
-  const diffBorder = { hard: "rgba(212,64,0,.18)", moderate: "rgba(249,138,0,.22)", easy: "rgba(47,158,68,.18)" }[diffCls];
+  const diffBg = { hard: CLR.dangerTint, moderate: CLR.warnTint, easy: CLR.successTint }[diffCls];
+  const diffColor = { hard: CLR.accent, moderate: CLR.warnDeep, easy: CLR.success }[diffCls];
+  const diffBorder = { hard: alpha(CLR.accent, 0.18), moderate: alpha(CLR.warn, 0.22), easy: alpha(CLR.success, 0.18) }[diffCls];
 
   function buildPayload() {
     const notes = exercisesText.split("\n").map(l => l.trim()).filter(Boolean).join("\n");
@@ -216,7 +217,7 @@ export default function AddSessionModal({ date, session, initialName, hideDate, 
       onClick={e => { if (e.target === e.currentTarget) flushAndClose(); }}
     >
       <div style={{
-        background: "#fff", color: "#171b1f",
+        background: "#fff", color: CLR.ink,
         boxShadow: isMd ? "-32px 0 80px rgba(0,0,0,.30)" : "none",
         borderRadius: isMd ? "24px 0 0 24px" : 0,
         width: isMd ? "50vw" : "100%", maxWidth: isMd ? "50vw" : "100%",
@@ -228,7 +229,7 @@ export default function AddSessionModal({ date, session, initialName, hideDate, 
         <div style={{ flex: 1, overflowY: "auto", padding: isMd ? 28 : "max(20px, env(safe-area-inset-top)) 22px 28px", overscrollBehavior: "contain", scrollbarWidth: "thin" as const }}>
           {/* Séance épurée v6 (09/12/2026, POC XxwMJvJgipRH6igFTPPhmS) : date et répétition en pastilles de
               contexte, titre en grand, difficulté juste dessous, puis les exercices. */}
-          <style>{`.asm-title::placeholder{color:#c4c8cc;opacity:1}`}</style>
+          <style>{`.asm-title::placeholder{color:${CLR.faint};opacity:1}`}</style>
           {(!hideDate || belowTitle) && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {!hideDate && <DateChip value={selectedDate} onChange={setSelectedDate} />}
@@ -238,9 +239,9 @@ export default function AddSessionModal({ date, session, initialName, hideDate, 
           <input
             type="text" value={name} onChange={e => setName(e.target.value)}
             placeholder="Nom de la séance" className="asm-title"
-            style={{ display: "block", width: "100%", minWidth: 0, margin: "16px 0 4px", fontSize: 32, fontWeight: 900, letterSpacing: "-0.03em", lineHeight: 1.08, color: "#171b1f", background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit" }}
+            style={{ display: "block", width: "100%", minWidth: 0, margin: "16px 0 4px", fontSize: FS["7xl"], fontWeight: FW.black, letterSpacing: LS.tighter, lineHeight: 1.08, color: CLR.ink, background: "transparent", border: "none", outline: "none", padding: 0, fontFamily: "inherit" }}
           />
-          <div style={{ margin: "12px 0 16px", padding: "12px 14px", borderRadius: 16, background: "#f7f8f9" }}>
+          <div style={{ margin: "12px 0 16px", padding: "12px 14px", borderRadius: RADIUS.block, background: CLR.surfaceAlt }}>
             <DifficultyCrans compact value={targetDiff} onChange={setTargetDiff} labels={CR10_LABELS} />
           </div>
 
@@ -290,14 +291,14 @@ export default function AddSessionModal({ date, session, initialName, hideDate, 
               {!confirmDelete ? (
                 <button
                   onClick={() => setConfirmDelete(true)}
-                  style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: 16, border: "1px solid rgba(200,30,30,.22)", background: "#fff8f8", color: "#c81e1e", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" as const, display: "flex", alignItems: "center", gap: 5 }}
+                  style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.block, border: `1px solid ${alpha(CLR.danger, 0.22)}`, background: CLR.surfaceAlt, color: CLR.danger, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", whiteSpace: "nowrap" as const, display: "flex", alignItems: "center", gap: 5 }}
                 >
                   🗑
                 </button>
               ) : (
                 <button
                   onClick={handleDelete} disabled={deleting}
-                  style={{ height: 46, paddingLeft: 10, paddingRight: 10, borderRadius: 16, border: "1px solid rgba(200,30,30,.36)", background: "#fee2e2", color: "#c81e1e", fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, minWidth: 104 }}
+                  style={{ height: 46, paddingLeft: 10, paddingRight: 10, borderRadius: RADIUS.block, border: `1px solid ${alpha(CLR.danger, 0.36)}`, background: "#fee2e2", color: CLR.danger, fontSize: FS.sm, fontWeight: FW.heavy, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, minWidth: 104 }}
                 >
                   {deleting ? "..." : "Confirmer 🗑"}
                 </button>
@@ -307,7 +308,7 @@ export default function AddSessionModal({ date, session, initialName, hideDate, 
           {isEdit && onDuplicate && (
             <button
             onClick={handleDuplicate}
-            style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: 16, border: "1px solid rgba(0,0,0,.12)", background: "#f7f8f9", color: "#30363b", fontSize: 13, fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap" as const }}
+            style={{ height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: RADIUS.block, border: "1px solid rgba(0,0,0,.12)", background: CLR.surfaceAlt, color: CLR.slate, fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer", whiteSpace: "nowrap" as const }}
           >
             ⎘ Dupliquer
           </button>

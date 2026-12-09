@@ -9,6 +9,7 @@ import { SPORT_CATEGORIES, guessSportChip, WEAKNESSES_BY_SPORT } from "@/lib/spo
 import { findCatalogEntry, weaknessKeyFor } from "@/lib/sportCatalog";
 import SportPicker from "@/components/programs/SportPicker";
 import { getSessionTemplates } from "@/lib/sessionTemplates";
+import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* Créer une séance en 30 secondes (2026-10-02, POC seance-live section « Créer une séance ») :
    au-dessus de l'éditeur vide, 3 raccourcis qui REMPLISSENT la séance, sans 2e éditeur — le résultat
@@ -27,10 +28,10 @@ const ROW_TEXT: Record<QuickMode, [string, string]> = {
   import: ["Coller ou photographier", "Ta séance écrite, on la lit pour toi"],
   generate: ["Générer", "Selon ton sport et ce que tu veux travailler"],
 };
-const rowIcon = (d: React.ReactNode) => <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke="#30363b" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const rowIcon = (d: React.ReactNode) => <svg width={22} height={22} viewBox="0 0 22 22" fill="none" stroke={CLR.slate} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const ROW_ICON: Record<QuickMode, React.ReactNode> = {
   model: rowIcon(<><rect x="3" y="4" width="4" height="14" rx="1.2" /><rect x="9" y="4" width="4" height="14" rx="1.2" /><path d="M13 5.2l3.4-.9 3 12.6-3.4.9z" /></>),
-  import: rowIcon(<><rect x="5" y="4" width="12" height="15" rx="2.5" /><path d="M8.5 9h5M8.5 12h5M8.5 15h3" /><rect x="8" y="2.5" width="6" height="3" rx="1.2" fill="#f2f3f4" /></>),
+  import: rowIcon(<><rect x="5" y="4" width="12" height="15" rx="2.5" /><path d="M8.5 9h5M8.5 12h5M8.5 15h3" /><rect x="8" y="2.5" width="6" height="3" rx="1.2" fill={CLR.page} /></>),
   generate: rowIcon(<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z" />),
 };
 
@@ -60,21 +61,20 @@ function sessionsOfFirstWeek(t: ProgramTemplate | null | undefined): SessionTemp
 }
 
 const chip = (on: boolean): React.CSSProperties => ({
-  fontSize: 12.5, fontWeight: 700, borderRadius: 999, padding: "7px 12px", cursor: "pointer", fontFamily: "inherit",
-  border: on ? "1px solid #d44000" : "1px solid rgba(0,0,0,.12)", background: on ? "rgba(212,64,0,.07)" : "#fff",
-  color: on ? "#d44000" : "#30363b",
+  fontSize: FS.base, fontWeight: FW.bold, borderRadius: RADIUS.pill, padding: "7px 12px", cursor: "pointer", fontFamily: "inherit",
+  border: on ? `1px solid ${CLR.accent}` : "1px solid rgba(0,0,0,.12)", background: on ? alpha(CLR.accent, 0.07) : "#fff",
+  color: on ? CLR.accent : CLR.slate,
 });
 const label: React.CSSProperties = {
-  fontFamily: "var(--font-mono), monospace", fontSize: 10, fontWeight: 700, letterSpacing: ".08em",
-  textTransform: "uppercase", color: "#8a8f94", margin: "4px 0 8px",
+  ...TYPE.eyebrowSm, color: CLR.muted, margin: "4px 0 8px",
 };
 const primary: React.CSSProperties = {
-  width: "100%", height: 46, borderRadius: 16, border: "none", cursor: "pointer", color: "#fff", fontSize: 14,
-  fontWeight: 800, background: "linear-gradient(180deg,#f04a08,#d44000)", boxShadow: "0 8px 20px rgba(212,64,0,.22)",
+  width: "100%", height: 46, borderRadius: RADIUS.block, border: "none", cursor: "pointer", color: "#fff", fontSize: FS.md,
+  fontWeight: FW.heavy, background: GRAD.cta, boxShadow: SHADOW.cta,
 };
 const rowBtn: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", fontFamily: "inherit",
-  background: "#fff", border: "1px solid rgba(0,0,0,.09)", borderRadius: 16, padding: "12px 14px", cursor: "pointer", color: "#171b1f",
+  background: "#fff", border: "1px solid rgba(0,0,0,.09)", borderRadius: RADIUS.block, padding: "12px 14px", cursor: "pointer", color: CLR.ink,
 };
 
 export default function SessionQuickFill({ sport, initialMode, onFill }: {
@@ -91,7 +91,7 @@ export default function SessionQuickFill({ sport, initialMode, onFill }: {
   }
 
   const back = (
-    <button onClick={() => setMode(null)} style={{ border: "none", background: "none", color: "#62686e", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: 0, marginBottom: 10 }}>
+    <button onClick={() => setMode(null)} style={{ border: "none", background: "none", color: CLR.text2, fontSize: FS.base, fontWeight: FW.bold, cursor: "pointer", padding: 0, marginBottom: 10 }}>
       ‹ Autres façons de créer
     </button>
   );
@@ -102,11 +102,11 @@ export default function SessionQuickFill({ sport, initialMode, onFill }: {
       <div style={{ marginBottom: 6 }}>
         {(Object.keys(LABEL) as QuickMode[]).map((k, n) => (
           <button key={k} onClick={() => { setMode(k); posthog.capture("session_quick_fill_opened", { source: k }); }}
-            style={{ width: "100%", display: "grid", gridTemplateColumns: "44px minmax(0,1fr) 16px", gap: 12, alignItems: "center", padding: "12px 0", border: "none", borderTop: n ? "1px solid rgba(0,0,0,.08)" : "none", background: "none", cursor: "pointer", fontFamily: "inherit", color: "#171b1f", textAlign: "left" }}>
-            <span style={{ width: 44, height: 44, borderRadius: 13, background: "#f2f3f4", display: "grid", placeItems: "center" }}>{ROW_ICON[k]}</span>
+            style={{ width: "100%", display: "grid", gridTemplateColumns: "44px minmax(0,1fr) 16px", gap: 12, alignItems: "center", padding: "12px 0", border: "none", borderTop: n ? "1px solid rgba(0,0,0,.08)" : "none", background: "none", cursor: "pointer", fontFamily: "inherit", color: CLR.ink, textAlign: "left" }}>
+            <span style={{ width: 44, height: 44, borderRadius: RADIUS.block, background: CLR.page, display: "grid", placeItems: "center" }}>{ROW_ICON[k]}</span>
             <span>
-              <b style={{ display: "block", fontSize: 16, letterSpacing: "-0.01em" }}>{ROW_TEXT[k][0]}</b>
-              <span style={{ fontSize: 13.5, color: "#62686e" }}>{ROW_TEXT[k][1]}</span>
+              <b style={{ display: "block", fontSize: FS.xl, letterSpacing: LS.snug }}>{ROW_TEXT[k][0]}</b>
+              <span style={{ fontSize: FS.md, color: CLR.text2 }}>{ROW_TEXT[k][1]}</span>
             </span>
             <svg width={8} height={12} viewBox="0 0 8 12" aria-hidden="true"><path d="M2 2l4 4-4 4" fill="none" stroke="#b5babe" strokeWidth={1.8} strokeLinecap="round" /></svg>
           </button>
@@ -116,7 +116,7 @@ export default function SessionQuickFill({ sport, initialMode, onFill }: {
   }
 
   return (
-    <div style={{ marginBottom: 14, border: "1px solid rgba(0,0,0,.08)", borderRadius: 16, padding: 14, background: "#fafafa" }}>
+    <div style={{ marginBottom: 14, border: "1px solid rgba(0,0,0,.08)", borderRadius: RADIUS.block, padding: 14, background: CLR.surfaceAlt }}>
       {back}
       {mode === "model" && <ModelPicker userChip={userChip} onPick={fill} />}
       {mode === "import" && <ImportSession onPick={fill} />}
@@ -161,13 +161,13 @@ function ModelPicker({ userChip, onPick }: { userChip: string | null; onPick: (r
   return (
     <div>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Chercher : squat, fractionné, mobilité…"
-        style={{ width: "100%", fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 12, padding: "10px 12px", marginBottom: 10, fontFamily: "inherit", background: "#fff" }} />
+        style={{ width: "100%", fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: "10px 12px", marginBottom: 10, fontFamily: "inherit", background: "#fff" }} />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
         <button onClick={() => setFilter(null)} style={chip(filter === null)}>Tous</button>
         {chips.map(c => <button key={c.id} onClick={() => setFilter(c.id)} style={chip(filter === c.id)}>{c.icon} {c.id}</button>)}
       </div>
       <div style={{ display: "grid", gap: 8, maxHeight: 360, overflowY: "auto" }}>
-        {list.length === 0 && <div style={{ fontSize: 13, color: "#8a8f94" }}>Aucune séance ne correspond.</div>}
+        {list.length === 0 && <div style={{ fontSize: FS.base, color: CLR.muted }}>Aucune séance ne correspond.</div>}
         {list.map((i, k) => {
           const lines = (i.s.notes ?? "").split("\n").filter(Boolean);
           return (
@@ -175,8 +175,8 @@ function ModelPicker({ userChip, onPick }: { userChip: string | null; onPick: (r
               onClick={() => onPick({ name: i.s.name, notes: lines.join("\n"), target_difficulty: i.s.target_difficulty, source: "model" })}
               onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick({ name: i.s.name, notes: lines.join("\n"), target_difficulty: i.s.target_difficulty, source: "model" }); } }}
               style={{ ...rowBtn, display: "block" }}>
-              <span style={{ display: "block", fontFamily: "var(--font-mono), monospace", fontSize: 9.5, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "#8a8f94" }}>{i.program}</span>
-              <span style={{ display: "block", fontSize: 14, fontWeight: 800, marginTop: 2 }}>{i.s.name}</span>
+              <span style={{ ...TYPE.eyebrowSm, display: "block", color: CLR.muted }}>{i.program}</span>
+              <span style={{ display: "block", fontSize: FS.md, fontWeight: FW.heavy, marginTop: 2 }}>{i.s.name}</span>
               <ExerciseLinesBox lines={lines} max={3} style={{ marginTop: 8 }} />
             </div>
           );
@@ -222,7 +222,7 @@ function ImportSession({ onPick }: { onPick: (r: QuickFillResult) => void }) {
             <div key={k} role="button" tabIndex={0} onClick={() => pick(s)}
               onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(s); } }}
               style={{ ...rowBtn, display: "block" }}>
-              <span style={{ display: "block", fontSize: 14, fontWeight: 800 }}>{s.name}</span>
+              <span style={{ display: "block", fontSize: FS.md, fontWeight: FW.heavy }}>{s.name}</span>
               <ExerciseLinesBox lines={(s.notes ?? "").split("\n").filter(Boolean)} max={3} style={{ marginTop: 8 }} />
             </div>
           ))}
@@ -234,12 +234,12 @@ function ImportSession({ onPick }: { onPick: (r: QuickFillResult) => void }) {
     <div>
       <div style={label}>Colle ta séance</div>
       <textarea value={text} onChange={e => { setText(e.target.value); setFile(null); }} placeholder={"Ex :\nBack squat 4x6 80kg\nDéveloppé couché 4x8 60kg\nGainage 3x45s"}
-        style={{ width: "100%", minHeight: 120, fontSize: 16, border: "1px solid rgba(0,0,0,.12)", borderRadius: 12, padding: 12, fontFamily: "inherit", resize: "vertical", background: "#fff" }} />
-      <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, border: "1px dashed rgba(212,64,0,.35)", borderRadius: 12, padding: 12, color: "#d44000", fontWeight: 800, fontSize: 13, marginTop: 8, cursor: "pointer", background: "#fff" }}>
+        style={{ width: "100%", minHeight: 120, fontSize: FS.xl, border: "1px solid rgba(0,0,0,.12)", borderRadius: RADIUS.control, padding: 12, fontFamily: "inherit", resize: "vertical", background: "#fff" }} />
+      <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, border: `1px dashed ${alpha(CLR.accent, 0.35)}`, borderRadius: RADIUS.control, padding: 12, color: CLR.accent, fontWeight: FW.heavy, fontSize: FS.base, marginTop: 8, cursor: "pointer", background: "#fff" }}>
         📷 {file ? file.name : "Ou prendre / choisir une photo"}
         <input type="file" accept="image/*" style={{ display: "none" }} onChange={e => { const f = e.target.files?.[0] ?? null; setFile(f); if (f) setText(""); }} />
       </label>
-      {error && <div style={{ fontSize: 12.5, color: "#b42318", marginTop: 8 }}>{error}</div>}
+      {error && <div style={{ fontSize: FS.base, color: CLR.danger, marginTop: 8 }}>{error}</div>}
       <button onClick={run} disabled={busy || (!text.trim() && !file)} style={{ ...primary, marginTop: 12, opacity: busy || (!text.trim() && !file) ? 0.5 : 1 }}>
         {busy ? "Analyse en cours…" : "Analyser ma séance"}
       </button>

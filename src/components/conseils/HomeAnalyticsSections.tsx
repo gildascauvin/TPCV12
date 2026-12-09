@@ -23,6 +23,7 @@ import { markPrimingSource } from "@/lib/primingSource";
 import type { ConseilsData, BehaviorCorrelation } from "@/lib/conseilsData";
 import type { CoachAthlete } from "@/types";
 import { AthleteRing } from "@/components/coach/AthleteRing";
+import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 const rangeDays = (m: RangeMode) => (m === "quarter" ? 90 : m === "month" ? 28 : 7);
 
@@ -122,8 +123,8 @@ function BehaviorGauge({ c, maxAbs }: { c: BehaviorCorrelation; maxAbs: number }
   return (
     <div style={{ marginTop: 6 }}>
       <ImpactBar impact={c.impact} maxAbs={maxAbs} />
-      <div style={{ marginTop: 6, textAlign: "center" as const, fontSize: 10.5, color: "rgba(255,255,255,.45)" }}>
-        loggué <b style={{ color: "#fff", fontWeight: 700 }}>{c.occurrences}×</b> sur la période
+      <div style={{ marginTop: 6, textAlign: "center" as const, fontSize: FS.xs, color: "rgba(255,255,255,.45)" }}>
+        loggué <b style={{ color: "#fff", fontWeight: FW.bold }}>{c.occurrences}×</b> sur la période
       </div>
     </div>
   );
@@ -155,7 +156,7 @@ function MiniBars({ points, height = 26 }: { points: { value: number | null; col
     <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height }}>
       {points.map((p, i) => (
         <div key={i} style={{
-          width: 5, borderRadius: 2,
+          width: 5, borderRadius: RADIUS.chip,
           height: p.value === null ? 3 : Math.max(3, Math.round((p.value / max) * height)),
           background: p.value === null ? "rgba(255,255,255,.12)" : p.color,
         }} />
@@ -172,7 +173,7 @@ function metricStatusColor(metric: Metric, data: ConseilsData): string {
   if (metric === "charge") return data.loadInfo.color;
   if (metric === "recuperation") return data.recoveryInfo.color;
   const { bestHelper, worstHurt } = topBehaviors(data.correlations);
-  return worstHurt ? "#d10000" : bestHelper ? "#2f9e44" : "#8a8f94";
+  return worstHurt ? CLR.alert : bestHelper ? CLR.success : CLR.muted;
 }
 
 /* Regroupement en sections façon POC ("À surveiller"/"Optimal"/"Sous-charge") — dérivé des mêmes
@@ -231,7 +232,7 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
   const { isMd } = useBreakpoint();
 
   if (rows.length === 0) {
-    return <div style={{ color: "#8a8f94", fontSize: 13, padding: "24px 0" }}>Aucun sportif à afficher.</div>;
+    return <div style={{ color: CLR.muted, fontSize: FS.base, padding: "24px 0" }}>Aucun sportif à afficher.</div>;
   }
 
   /* Le score agrégé de l'onglet pilote le tri, les sections ET le liseré (2026-09-29, Gildas :
@@ -285,12 +286,10 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
       {orderedBuckets.map(([title, { rows: bucketRows }]) => (
         <div key={title}>
           <div style={{
-            display: "flex", alignItems: "center", gap: 8, marginBottom: 8,
-            fontFamily: "var(--font-mono), monospace", fontSize: 11, fontWeight: 800,
-            letterSpacing: "0.06em", textTransform: "uppercase" as const, color: "rgba(255,255,255,.5)",
+            ...TYPE.eyebrow, display: "flex", alignItems: "center", gap: 8, marginBottom: 8, color: "rgba(255,255,255,.5)",
           }}>
             {title}
-            <span style={{ background: "rgba(255,255,255,.10)", color: "rgba(255,255,255,.7)", borderRadius: 999, padding: "1px 8px", fontSize: 10.5 }}>{bucketRows.length}</span>
+            <span style={{ background: "rgba(255,255,255,.10)", color: "rgba(255,255,255,.7)", borderRadius: RADIUS.pill, padding: "1px 8px", fontSize: FS.xs }}>{bucketRows.length}</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column" as const, gap: 8 }}>
             {bucketRows.map(({ athlete: a, data, agg: rowAggPos }) => {
@@ -332,10 +331,10 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
                 const tr = trendFor(headKey, window7, 7, metric === "recuperation" ? relWindow : undefined);
                 trendLine = `${TREND_ARROW[tr.dir]} ${tr.text}`;
                 mainLine = (
-                  <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-.01em", lineHeight: 1.25, color: statusDisplayColor(headKey, info.color) }}>
+                  <span style={{ fontSize: FS["2xl"], fontWeight: FW.heavy, letterSpacing: LS.snug, lineHeight: 1.25, color: statusDisplayColor(headKey, info.color) }}>
                     {prettyStatus(headKey, info.label) || "—"}
                     {headValue !== null && (
-                      <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: "rgba(255,255,255,.55)" }}>{` · ${METRICS[headKey].fmt(headValue)}`}</span>
+                      <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: "rgba(255,255,255,.55)" }}>{` · ${METRICS[headKey].fmt(headValue)}`}</span>
                     )}
                   </span>
                 );
@@ -370,41 +369,41 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
                 : metric === "recuperation" ? data.recoveryInsight : null;
               if (headKey && tabInsight) {
                 insightBox = (
-                  <div style={{ marginTop: 6, fontSize: 12.5, color: "rgba(255,255,255,.72)", lineHeight: 1.45 }}>
+                  <div style={{ marginTop: 6, fontSize: FS.base, color: "rgba(255,255,255,.72)", lineHeight: 1.45 }}>
                     {tabInsight}
                   </div>
                 );
               } else if (metric === "comportements") {
                 const { bestHelper, worstHurt } = topBehaviors(data.correlations);
                 insightBox = bestHelper || worstHurt ? (
-                  <div style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 12, padding: "10px 12px", marginTop: 10, fontSize: 12.5, color: "rgba(255,255,255,.88)", lineHeight: 1.5 }}>
+                  <div style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.control, padding: "10px 12px", marginTop: 10, fontSize: FS.base, color: "rgba(255,255,255,.88)", lineHeight: 1.5 }}>
                     {worstHurt && (
                       <div>
-                        <span style={{ fontWeight: 900, color: "#ff6b6b" }}>✗ </span>
-                        <span style={{ fontWeight: 700 }}>{worstHurt.emoji} {worstHurt.label}</span> pénalise sa récupération de{" "}
-                        <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: "#ff6b6b" }}>{worstHurt.impact.toFixed(1)} pts</span>.
+                        <span style={{ fontWeight: FW.black, color: CLR.dangerLight }}>✗ </span>
+                        <span style={{ fontWeight: FW.bold }}>{worstHurt.emoji} {worstHurt.label}</span> pénalise sa récupération de{" "}
+                        <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: CLR.dangerLight }}>{worstHurt.impact.toFixed(1)} pts</span>.
                       </div>
                     )}
                     {bestHelper && (
                       <div style={worstHurt ? { marginTop: 4 } : undefined}>
-                        <span style={{ fontWeight: 900, color: "#4ade80" }}>✓ </span>
-                        <span style={{ fontWeight: 700 }}>{bestHelper.emoji} {bestHelper.label}</span> améliore sa récupération de{" "}
-                        <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: "#4ade80" }}>+{bestHelper.impact.toFixed(1)} pts</span>.
+                        <span style={{ fontWeight: FW.black, color: "#4ade80" }}>✓ </span>
+                        <span style={{ fontWeight: FW.bold }}>{bestHelper.emoji} {bestHelper.label}</span> améliore sa récupération de{" "}
+                        <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: "#4ade80" }}>+{bestHelper.impact.toFixed(1)} pts</span>.
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,.5)", marginTop: 10 }}>Pas assez de données pour identifier un effet marqué.</div>
+                  <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.5)", marginTop: 10 }}>Pas assez de données pour identifier un effet marqué.</div>
                 );
               }
 
               const pancarte = a.id === firstLockedId && onUnlock ? (
                 <div style={{ position: "absolute", inset: "-4px 0", zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center", padding: "0 12px" }}>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: "#fff", lineHeight: 1.25, textShadow: "0 2px 12px rgba(0,0,0,.6)" }}>
+                  <div style={{ fontSize: FS.lg, fontWeight: FW.heavy, color: "#fff", lineHeight: 1.25, textShadow: "0 2px 12px rgba(0,0,0,.6)" }}>
                     {metric === "charge" ? "Leur analyse de charge est prête" : "Leur analyse de récupération est prête"}
                   </div>
                   {/* span : la pancarte vit dans le bouton de la ligne, pas de bouton imbriqué. */}
-                  <span role="button" tabIndex={0} onClick={e => { e.stopPropagation(); markPrimingSource("insight", { athleteName: a.name.split(" ")[0] }); onUnlock(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); markPrimingSource("insight", { athleteName: a.name.split(" ")[0] }); onUnlock(); } }} style={{ cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 800, borderRadius: 999, padding: "9px 16px", background: "#D44000" }}>
+                  <span role="button" tabIndex={0} onClick={e => { e.stopPropagation(); markPrimingSource("insight", { athleteName: a.name.split(" ")[0] }); onUnlock(); }} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); e.preventDefault(); markPrimingSource("insight", { athleteName: a.name.split(" ")[0] }); onUnlock(); } }} style={{ cursor: "pointer", color: "#fff", fontSize: FS.base, fontWeight: FW.heavy, borderRadius: RADIUS.pill, padding: "9px 16px", background: CLR.accent }}>
                     Activer le Coach Control
                   </span>
                 </div>
@@ -419,7 +418,7 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
                     // couleur que les coachcontrol cards, pas blanche") — voile blanc translucide
                     // sur le fond sombre de la page, jamais une carte blanche.
                     background: "rgba(255,255,255,.055)", border: "1px solid rgba(255,255,255,.10)", borderLeft: `3px solid ${statusColor}`,
-                    borderRadius: 16, cursor: "pointer", textAlign: "left" as const, width: "100%",
+                    borderRadius: RADIUS.block, cursor: "pointer", textAlign: "left" as const, width: "100%",
                     boxShadow: "0 10px 26px rgba(0,0,0,.22)",
                   }}
                 >
@@ -442,7 +441,7 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
                           En blanc et en casse normale, c'est lui qu'on balaye ; le statut reste
                           au-dessus en taille, mais il est coloré, donc les deux ne se concurrencent
                           pas. */}
-                      <span style={{ fontSize: 15, fontWeight: 800, color: "#fff", letterSpacing: "-.01em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>
+                      <span style={{ fontSize: FS.lg, fontWeight: FW.heavy, color: "#fff", letterSpacing: LS.snug, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>
                         {a.name}
                       </span>
                       {mainLine}
@@ -453,7 +452,7 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
                         {isExample && <ExampleNote compact top="40%" />}
                         <MiniBars points={sparklinePoints} />
                         {trendLine && (
-                          <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 600, color: "rgba(255,255,255,.5)", whiteSpace: "nowrap" as const }}>{trendLine}</span>
+                          <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.semibold, color: "rgba(255,255,255,.5)", whiteSpace: "nowrap" as const }}>{trendLine}</span>
                         )}
                       </div>
                     )}
@@ -481,24 +480,24 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
     const remaining = Math.max(0, MIN_DAYS - filledDays);
     return (
       <div data-tour="conseils-chart" style={{ padding: embedded ? "2px 0 0" : "18px 0", color: "#fff", position: "relative" as const }}>
-        <div style={{ position: "absolute", right: -60, top: -60, width: 180, height: 180, background: "rgba(212,64,0,.12)", borderRadius: "50%", filter: "blur(28px)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", right: -60, top: -60, width: 180, height: 180, background: alpha(CLR.accent, 0.12), borderRadius: "50%", filter: "blur(28px)", pointerEvents: "none" }} />
         <div style={{ position: "relative", zIndex: 2 }}>
-          <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase" as const, color: "rgba(255,255,255,.45)", marginBottom: 6 }}>Impact comportements</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 8 }}>Données en cours de collecte</div>
-          <div style={{ fontSize: 14, color: "rgba(255,255,255,.60)", lineHeight: 1.5, marginBottom: 18 }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase" as const, color: "rgba(255,255,255,.45)", marginBottom: 6 }}>Impact comportements</div>
+          <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight, marginBottom: 8 }}>Données en cours de collecte</div>
+          <div style={{ fontSize: FS.md, color: "rgba(255,255,255,.60)", lineHeight: 1.5, marginBottom: 18 }}>
             {remaining > 0
               ? `Renseigne ta récupération ${remaining} jour${remaining > 1 ? "s" : ""} de plus pour voir l'impact réel de tes comportements.`
               : "Continue à renseigner ta récupération — les corrélations apparaîtront bientôt."}
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" as const }}>
             {["🧘 Stretching", "🧊 Douche froide", "📖 Lecture", "💧 Hydratation", "🍷 Alcool", "📱 Écran tard"].map(b => (
-              <div key={b} style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 24, padding: "5px 11px", fontSize: 13, color: "rgba(255,255,255,.50)" }}>{b}</div>
+              <div key={b} style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.card, padding: "5px 11px", fontSize: FS.base, color: "rgba(255,255,255,.50)" }}>{b}</div>
             ))}
           </div>
-          <div style={{ marginTop: 14, height: 4, background: "rgba(255,255,255,.08)", borderRadius: 2, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min(filledDays / MIN_DAYS * 100, 100)}%`, background: "#d44000", borderRadius: 2 }} />
+          <div style={{ marginTop: 14, height: 4, background: "rgba(255,255,255,.08)", borderRadius: RADIUS.chip, overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${Math.min(filledDays / MIN_DAYS * 100, 100)}%`, background: CLR.accent, borderRadius: RADIUS.chip }} />
           </div>
-          <div style={{ fontSize: 12, color: "rgba(255,255,255,.35)", marginTop: 6 }}>{filledDays}/{MIN_DAYS} jours collectés</div>
+          <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.35)", marginTop: 6 }}>{filledDays}/{MIN_DAYS} jours collectés</div>
         </div>
       </div>
     );
@@ -509,31 +508,31 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
 
   return (
     <div data-tour="conseils-chart" style={{ padding: embedded ? "2px 0 0" : "18px 0", color: "#fff", position: "relative" as const }}>
-      {!embedded && <div style={{ position: "absolute", right: -60, top: -60, width: 180, height: 180, background: "rgba(212,64,0,.12)", borderRadius: "50%", filter: "blur(28px)", pointerEvents: "none" }} />}
+      {!embedded && <div style={{ position: "absolute", right: -60, top: -60, width: 180, height: 180, background: alpha(CLR.accent, 0.12), borderRadius: "50%", filter: "blur(28px)", pointerEvents: "none" }} />}
       <div style={{ position: "relative", zIndex: 2 }}>
         {!embedded && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
           <div>
-            <div style={{ fontFamily: "var(--font-mono), monospace", fontSize: 13, fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase" as const, color: "rgba(255,255,255,.45)", marginBottom: 4 }}>Impact comportements</div>
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>Ce qui t&apos;aide ou te pénalise</div>
+            <div style={{ fontFamily: FONT.mono, fontSize: FS.base, fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase" as const, color: "rgba(255,255,255,.45)", marginBottom: 4 }}>Impact comportements</div>
+            <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.bold, letterSpacing: LS.tight }}>Ce qui t&apos;aide ou te pénalise</div>
           </div>
-          <div style={{ fontFamily: "var(--font-mono), monospace", background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.60)", borderRadius: 999, padding: "5px 11px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" as const, flexShrink: 0 }}>{filledDays}j de données</div>
+          <div style={{ fontFamily: FONT.mono, background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.60)", borderRadius: RADIUS.pill, padding: "5px 11px", fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" as const, flexShrink: 0 }}>{filledDays}j de données</div>
         </div>}
 
-        <div style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: 12, padding: "10px 12px", fontSize: 13, color: "rgba(255,255,255,.85)", lineHeight: 1.5, marginBottom: 16, display: "flex", flexDirection: "column" as const, gap: 6 }}>
+        <div style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.control, padding: "10px 12px", fontSize: FS.base, color: "rgba(255,255,255,.85)", lineHeight: 1.5, marginBottom: 16, display: "flex", flexDirection: "column" as const, gap: 6 }}>
           {bestHelper && (
             <div>
-              <span style={{ fontWeight: 900, color: "#2f9e44" }}>✓ Continue : </span>
-              <span style={{ fontWeight: 700 }}>{bestHelper.emoji} {bestHelper.label}</span>
+              <span style={{ fontWeight: FW.black, color: CLR.success }}>✓ Continue : </span>
+              <span style={{ fontWeight: FW.bold }}>{bestHelper.emoji} {bestHelper.label}</span>
               {" "}améliore ta récupération de{" "}
-              <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: "#2f9e44" }}>+{bestHelper.impact.toFixed(1)} pts</span> en moyenne.
+              <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: CLR.success }}>+{bestHelper.impact.toFixed(1)} pts</span> en moyenne.
             </div>
           )}
           {worstHurt && (
             <div>
-              <span style={{ fontWeight: 900, color: "#d10000" }}>✗ Évite : </span>
-              <span style={{ fontWeight: 700 }}>{worstHurt.emoji} {worstHurt.label}</span>
+              <span style={{ fontWeight: FW.black, color: CLR.alert }}>✗ Évite : </span>
+              <span style={{ fontWeight: FW.bold }}>{worstHurt.emoji} {worstHurt.label}</span>
               {" "}pénalise ta récupération de{" "}
-              <span style={{ fontFamily: "var(--font-mono), monospace", fontWeight: 700, color: "#d10000" }}>{worstHurt.impact.toFixed(1)} pts</span> en moyenne.
+              <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: CLR.alert }}>{worstHurt.impact.toFixed(1)} pts</span> en moyenne.
             </div>
           )}
           {!bestHelper && !worstHurt && (
@@ -548,16 +547,16 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
             const showDominant = dd && Math.abs(dd.impact) >= 0.3;
             return (
               <div key={c.key} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,.06)" }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>{c.emoji}</div>
+                <div style={{ width: 32, height: 32, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.xl, flexShrink: 0 }}>{c.emoji}</div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 800, color: "#fff", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>{c.label}</div>
-                    <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 10.5, fontWeight: 700, padding: "4px 9px", borderRadius: 24, flexShrink: 0, whiteSpace: "nowrap" as const, color, background: `${color}26` }}>
+                    <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: "#fff", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>{c.label}</div>
+                    <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, padding: "4px 9px", borderRadius: RADIUS.card, flexShrink: 0, whiteSpace: "nowrap" as const, color, background: `${color}26` }}>
                       {statusLabel} {impactStr}
                     </span>
                   </div>
                   {showDominant && (
-                    <div style={{ fontSize: 11, color: "rgba(255,255,255,.4)", marginTop: 2 }}>
+                    <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.4)", marginTop: 2 }}>
                       Impacte {dd!.impact > 0 ? "positivement" : "négativement"} <b style={{ color: "rgba(255,255,255,.65)" }}>{DIMENSION_PHRASE[dd!.key]}</b> ({dd!.impact > 0 ? "+" : ""}{dd!.impact.toFixed(1)})
                     </div>
                   )}
@@ -568,7 +567,7 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
           })}
         </div>
 
-        <div style={{ marginTop: 12, fontSize: 12, color: "rgba(255,255,255,.28)", lineHeight: 1.5 }}>Basé sur tes {filledDays} derniers jours · veille → jour même</div>
+        <div style={{ marginTop: 12, fontSize: FS.sm, color: "rgba(255,255,255,.28)", lineHeight: 1.5 }}>Basé sur tes {filledDays} derniers jours · veille → jour même</div>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { MetadataRoute } from "next";
+import { CLR } from "@/lib/theme";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -7,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Ton espace d'entraînement intelligent",
     start_url: "/today",
     display: "standalone",
-    background_color: "#070a0d",
-    theme_color: "#070a0d",
+    background_color: CLR.night,
+    theme_color: CLR.night,
     orientation: "portrait",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

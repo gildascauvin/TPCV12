@@ -18,6 +18,7 @@ import { sessionSlides, todaySlide } from "@/components/physio/miniSlides";
 import { loadBilanRaw } from "@/lib/bilanData";
 import type { TodaySession } from "@/lib/resultContext";
 import { sessionResult, type ResultSession, type WeekSession } from "@/lib/sessionInsight";
+import { FS, FW, RADIUS } from "@/lib/theme";
 
 export const COACH_RESULT = "tpc-coach-result";
 export type CoachResultDetail = { session: ResultSession; week: WeekSession[]; subject: string; onEdit?: () => void };
@@ -136,7 +137,7 @@ export default function CoachResultHost() {
   if (!slides.length) return null;
   const edit = shown.onEdit ? (
     <button onClick={() => { const fn = shown.onEdit; close(); fn?.(); }}
-      style={{ height: 46, borderRadius: 14, border: "1px solid rgba(255,255,255,.25)", background: "transparent", color: "#fff", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Modifier la séance</button>
+      style={{ height: 46, borderRadius: RADIUS.block, border: "1px solid rgba(255,255,255,.25)", background: "transparent", color: "#fff", fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.bold, cursor: "pointer" }}>Modifier la séance</button>
   ) : null;
   return (
     <MiniBilan slides={slides} title={`SÉANCE DE ${first.toUpperCase()}`} alt={false} onClose={dismiss} exitClass={exitClass} actions={edit}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readOfflineQueue, syncOffline } from "@/lib/offlineStore";
 import { OFFLINE_QUEUED_EVENT } from "@/lib/offlineSessions";
+import { CLR, FS, FW, RADIUS, alpha } from "@/lib/theme";
 
 /* Mode hors ligne (2026-10-02) : envoie les actions faites hors ligne puis enregistre l'instantané
    des 7 prochains jours sur l'appareil — à l'ouverture, au retour au premier plan et au retour du
@@ -52,8 +53,8 @@ export default function OfflineSync() {
   return (
     <div style={{
       position: "fixed", top: "calc(env(safe-area-inset-top,0px) + 8px)", left: "50%", transform: "translateX(-50%)", zIndex: 2147483000,
-      background: "rgba(20,20,22,.92)", color: "#fdba74", border: "1px solid rgba(253,186,116,.35)", borderRadius: 999,
-      padding: "6px 14px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis",
+      background: alpha(CLR.ink, 0.92), color: "#fdba74", border: "1px solid rgba(253,186,116,.35)", borderRadius: RADIUS.pill,
+      padding: "6px 14px", fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap", maxWidth: "calc(100vw - 24px)", overflow: "hidden", textOverflow: "ellipsis",
       pointerEvents: "none",
     }}>
       ● {text}
