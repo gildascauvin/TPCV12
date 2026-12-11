@@ -14,7 +14,8 @@ import type { PersonalDim } from "@/lib/autoregPersonal";
 import { loadBilanRaw, type BilanRaw } from "@/lib/bilanData";
 import { outcomeRight } from "@/lib/adviceJudge";
 import { requestPhysioReplay } from "@/lib/physioData";
-import { Dots, Legend, DayCurve, DayFrise } from "@/components/bilan/BilanViz";
+import { Dots, Legend, DayCurve, DayFrise, ZoneLine } from "@/components/bilan/BilanViz";
+import { impactFor } from "@/lib/metricCards";
 import { ImpactBar, impactPill } from "@/components/conseils/ImpactBar";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import LockedBlur from "@/components/paywall/LockedBlur";
@@ -48,14 +49,14 @@ type AnySlide = BilanSlide | GroupSlide;
 
 export const GLOW: Record<AnySlide["kind"], string> = {
   g_decroche: alpha(CLR.accent, 0.45), g_seances: alpha(CLR.warn, 0.40), g_appris: alpha(CLR.violet, 0.38), g_conseils: alpha(CLR.success, 0.38), g_charge: "rgba(56,189,248,0.36)",
-  regularite: alpha(CLR.accent, 0.45), charge: alpha(CLR.success, 0.40), ressenti: "rgba(56,189,248,0.38)",
+  regularite: alpha(CLR.accent, 0.45), charge: alpha(CLR.success, 0.40), fitness: "rgba(56,189,248,0.36)", ressenti: "rgba(56,189,248,0.38)",
   envie: alpha(CLR.warn, 0.40), recup: "rgba(56,189,248,0.36)", rythmes: alpha(CLR.accent, 0.40), prochaine: alpha(CLR.success, 0.38), apercu: alpha(CLR.accent, 0.42),
   predit: alpha(CLR.accent, 0.40), biais: alpha(CLR.warn, 0.40), fatigue: alpha(CLR.violet, 0.38),
   leviers: alpha(CLR.success, 0.38), tendance: "rgba(56,189,248,0.36)", tests: alpha(CLR.accent, 0.45), conseils: alpha(CLR.success, 0.38), suivre: alpha(CLR.violet, 0.36), partage: "rgba(56,189,248,0.20)",
 };
 export const KICKER: Record<AnySlide["kind"], string> = {
   g_decroche: "QUI DÉCROCHE", g_seances: "TES SÉANCES", g_appris: "APPRIS SUR CHACUN", g_conseils: "CONSEILS VÉRIFIÉS", g_charge: "CHARGE",
-  regularite: "RÉGULARITÉ", charge: "CHARGE", ressenti: "RESSENTI VS MONTRE", predit: "CE QUI DURCIT TES SÉANCES",
+  regularite: "RÉGULARITÉ", charge: "CHARGE", fitness: "FITNESS ET FATIGUE", ressenti: "RESSENTI VS MONTRE", predit: "CE QUI DURCIT TES SÉANCES",
   biais: "TES BIAIS", fatigue: "CE QUI TE FATIGUE", leviers: "TES LEVIERS", tendance: "TENDANCE", tests: "TESTS", conseils: "L'APP AVAIT-ELLE RAISON ?", suivre: "SUIVRE OU PAS", partage: "EN UNE CARTE",
   envie: "TA TÊTE OU TON CORPS", recup: "TA RÉCUPÉRATION", rythmes: "TES RYTHMES", prochaine: "LA SEMAINE QUI VIENT", apercu: "TON PREMIER BILAN",
 };
@@ -91,7 +92,7 @@ export const LEVER_PHOTO: Record<string, string> = { alcohol: "soiree", social_o
 const BLUE = CLR.infoLight, GREEN = "#9ff0ad";
 export const PHOTO_ACCENT: Record<string, string> = {
   raison: "#f3e2bb", stress: CLR.accentPale, sommeil: CLR.infoLight, soiree: "#d8b4ff", envie: "#ffd27a", recup: "#9be8f0",
-  regularite: CLR.accentPale, charge: "#a0ebcd", ressenti: BLUE, biais: "#ffd27a", tendance: BLUE, tests: CLR.accentPale, suivre: "#d8b4ff", prochaine: "#a0ebcd",
+  regularite: CLR.accentPale, charge: "#a0ebcd", fitness: BLUE, ressenti: BLUE, biais: "#ffd27a", tendance: BLUE, tests: CLR.accentPale, suivre: "#d8b4ff", prochaine: "#a0ebcd",
   groupe_decroche: CLR.accentPale, groupe_seances: "#ffd27a", groupe_conseils: "#f3e2bb",
   ecran: BLUE, cafeine: BLUE, repas: BLUE, tabac: CLR.lineStrong, voyage: CLR.lineStrong, stretch: GREEN, marche: GREEN, lecture: GREEN, meditation: GREEN, douche: GREEN, hydratation: GREEN, reveil: GREEN,
 };
@@ -105,6 +106,7 @@ export function photoFor(s: AnySlide): string {
     case "envie": return "envie";
     case "recup": return "recup";
     case "rythmes": return "sommeil";
+    case "fitness": return "tendance";
     case "apercu": return photoFor(s.inner);
     case "g_decroche": return "groupe_decroche";
     case "g_seances": return "groupe_seances";
@@ -117,7 +119,7 @@ export function photoFor(s: AnySlide): string {
 /* Régularité et Charge (2026-11-03, Gildas) : la photo du sport du sportif (même image que son
    onboarding), passée en bichromie en CSS : gris × couleur claire (multiply), puis éclairci vers la
    couleur sombre (lighten). */
-export const SPORT_TINT: Partial<Record<AnySlide["kind"], [string, string]>> = { regularite: ["#280c02", "#ffa578"], charge: ["#041c16", "#a0ebcd"], tests: ["#280c02", "#ffa578"] };
+export const SPORT_TINT: Partial<Record<AnySlide["kind"], [string, string]>> = { regularite: ["#280c02", "#ffa578"], charge: ["#041c16", "#a0ebcd"], fitness: ["#04101f", "#9fd0ff"], tests: ["#280c02", "#ffa578"] };
 /* Tests : la photo suit le test affiché (2026-11-03, Gildas : « Épaulé-jeté +13 % avec un sprinter derrière »). */
 const TEST_ILLU: [RegExp, string][] = [
   [/2 000 m|aviron/, "aviron"], [/vitesse|sprint|\d+\s?m\b/, "sprint"], [/d[ée]tente|saut|cmj|m[ée]decine|lancer/, "pliometrie"], [/vma|l[ée]ger|cooper/, "course"],
@@ -290,24 +292,65 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
     }
     case "charge": {
       /* 2026-11-03 : trop basse, dans ta zone, montée trop vite, comptés à part (avant : un seul « sortie
-         de ta zone » qui se lisait comme un danger). Le titre suit la plus grosse catégorie. */
+         de ta zone » qui se lisait comme un danger). Le titre suit la plus grosse catégorie.
+         2026-12-11 (POC UNSXQgRjrYW3SVZgkaj9sz) : l'ACWR jour par jour et la monotonie en une phrase ; une
+         semaine de monotonie ≥ 2 prend le grand chiffre, sauf charge montée trop vite. */
       const total = s.daysCounted, above = s.daysAbove ?? s.daysHigh, low = s.daysLow ?? 0, inZone = Math.max(0, total - above - low);
-      const tooFast = above / total >= 0.15, margin = !tooFast && low / total >= 0.25 && above / total < 0.1;
+      const tooFast = above / total >= 0.15, monoHigh = !tooFast && !!s.mono?.high, margin = !tooFast && !monoHigh && low / total >= 0.25 && above / total < 0.1;
+      const j = (d: number) => `${d} jour${d > 1 ? "s" : ""}`;
       const Row = ({ label, days, color }: { label: string; days: number; color: string }) => (<>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.base, color: "rgba(255,255,255,0.8)" }}><span>{label}</span><b style={{ color: "#fff" }}>{days} jour{days > 1 ? "s" : ""}</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.base, color: "rgba(255,255,255,0.8)" }}><span>{label}</span><b style={{ color: "#fff" }}>{j(days)}</b></div>
         <div style={{ height: 10, borderRadius: RADIUS.chip, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}><div style={{ width: `${Math.max(2, (days / total) * 100)}%`, height: "100%", borderRadius: RADIUS.chip, background: color }} /></div>
       </>);
+      const fr2 = (v: number) => v.toFixed(1).replace(".", ",");
       return (<>
         {tooFast
           ? <Hero big={above} unit={`jour${above > 1 ? "s" : ""}`} cap={`où ${T("ta", "sa")} charge est montée trop vite.`} color={CLR.accentPale} />
+          : monoHigh ? <Hero big={s.mono!.high} unit={`semaine${s.mono!.high > 1 ? "s" : ""}`} cap={`où ${T("tes", "ses")} séances se sont trop ressemblé : même dose, tous les jours.`} color={CLR.accentPale} />
           : margin ? <Hero big={low} unit={`sur ${total}`} cap={`jours sous ${T("ta", "sa")} zone : pas de risque de blessure, ${T("tu as", `${n} a`)} de la marge.`} color={PHOTO_ACCENT.charge} />
           : <Hero big={inZone} unit={`sur ${total}`} cap={`jours dans ${T("ta", "sa")} zone de charge : ${T("tu t'entraînes", `${n} s'entraîne`)} dur, sans ${T("t'enterrer", "s'enterrer")}.`} color={PHOTO_ACCENT.charge} />}
         {(tooFast || margin) && <p style={sub}>{tooFast ? T("Avant d'ajouter du volume, laisse ta charge se stabiliser une semaine.", "Avant d'ajouter du volume, laisse sa charge se stabiliser une semaine.") : T("Tu peux ajouter une séance légère par semaine.", `${n} peut ajouter une séance légère par semaine.`)}</p>}
+        {s.points
+          ? <div style={card}>
+              <div style={small}>ACWR · {T("ta", "sa")} semaine comparée à {T("ton", "son")} mois</div>
+              <ZoneLine points={s.points} lo={0.5} hi={1.6} band={[0.8, 1.3]} colors={{ below: CLR.infoLight, in: "#fff", above: CLR.accentBright }} fmt={fr2}
+                label={`ACWR jour par jour : ${j(inZone)} entre 0,8 et 1,3, ${j(low)} en dessous, ${j(above)} au-dessus`} />
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: FS.sm, color: "rgba(255,255,255,0.7)" }}>
+                <span><b style={{ color: "#fff" }}>{low} j</b> trop basse</span><span><b style={{ color: "#fff" }}>{inZone} j</b> dans {T("ta", "sa")} zone</span><span><b style={{ color: "#fff" }}>{above} j</b> trop vite</span>
+              </div>
+              {s.mono && <>
+                <div style={{ height: 1, background: "rgba(255,255,255,0.1)" }} />
+                <p style={{ margin: 0, fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,0.85)" }}>
+                  <b style={{ color: s.mono.high ? CLR.accentPale : "#fff" }}>{s.mono.high ? "Monotonie élevée" : "Monotonie basse"}</b>{" · "}
+                  {s.mono.high ? "alterne jours durs et jours légers, c'est la répétition qui use." : `${T("tes", "ses")} jours durs et légers alternent bien${s.mono.weeks > 1 ? ", semaine après semaine" : ""}.`}
+                </p>
+              </>}
+            </div>
+          : <div style={card}>
+              <div style={small}>{T("Ta", "Sa")} dernière semaine, comparée à {T("ton", "son")} mois · {total} jours</div>
+              <Row label="Trop basse" days={low} color={CLR.infoLight} />
+              <Row label={T("Dans ta zone", "Dans sa zone")} days={inZone} color="#fff" />
+              <Row label="Montée trop vite" days={above} color={CLR.accentBright} />
+            </div>}
+      </>);
+    }
+    case "fitness": {
+      const total = s.points.length, top = Math.max(s.balanced, s.tired, s.fresh);
+      const persp = n ? "coach" : "athlete";
+      const line = { margin: 0, fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,0.85)" } as const;
+      return (<>
+        {top === s.balanced
+          ? <Hero big={s.balanced} unit={`sur ${total}`} cap={`jours équilibrés : ${T("ta", "sa")} fatigue suit ${T("ta", "sa")} charge, sans déborder.`} color={PHOTO_ACCENT.fitness} />
+          : top === s.tired
+          ? <Hero big={s.tired} unit={`sur ${total}`} cap={`jours en fatigue accumulée : ${T("ta", "sa")} charge récente dépasse ${T("ton", "son")} habitude.`} color={CLR.accentPale} />
+          : <Hero big={s.fresh} unit={`sur ${total}`} cap={`jours frais : ${T("tu as", `${n} a`)} de la marge pour charger.`} color={PHOTO_ACCENT.fitness} />}
         <div style={card}>
-          <div style={small}>{T("Ta", "Sa")} dernière semaine, comparée à {T("ton", "son")} mois · {total} jours</div>
-          <Row label="Trop basse" days={low} color={CLR.infoLight} />
-          <Row label={T("Dans ta zone", "Dans sa zone")} days={inZone} color="#fff" />
-          <Row label="Montée trop vite" days={above} color={CLR.accentBright} />
+          <div style={small}>{T("Ta", "Sa")} forme jour par jour</div>
+          <ZoneLine points={s.points} lo={-30} hi={20} band={[-8, 8]} colors={{ below: CLR.accentBright, in: "#fff", above: CLR.infoLight }} fmt={v => String(v)}
+            zones={[{ at: 14, text: "Frais", color: CLR.infoLight }, { at: 0, text: "Équilibré", color: "#fff" }, { at: -19, text: "Fatigué", color: CLR.accentBright }]}
+            label={`Forme jour par jour : ${s.balanced} jours équilibrés, ${s.tired} fatigués, ${s.fresh} frais`} />
+          <p style={line}><b style={{ color: "#fff" }}>Fitness</b> · {impactFor("fitness", null, s.fitDir, false, persp)}</p>
+          <p style={line}><b style={{ color: "#fff" }}>Fatigue</b> · {impactFor("fatigue", null, s.fatDir, false, persp)}</p>
         </div>
       </>);
     }

@@ -13,7 +13,7 @@
 
    Wording validé par Gildas : « soirée (alcool ou sortie) », « se paie le lendemain ». */
 
-import { acwrSeries, sessionLoad, type LoadPoint } from "@/lib/trainingLoad";
+import { acwrSeries, formPercentSeries, monotony, sessionLoad, type LoadPoint } from "@/lib/trainingLoad";
 import { qualitativeDifficulty, computeAutoregSuggestion, type DifficultyWord, type AutoregDir } from "@/lib/autoregulation";
 import { computeWellnessBaselineAt } from "@/lib/wellnessBaseline";
 import { chronicPenaltyFor } from "@/lib/decisionCard";
@@ -46,7 +46,10 @@ export type BilanSlide = BaseSlide & { today?: TodayTag };
 export type TodayTag = { chip: string; key?: string };
 type BaseSlide =
   | { kind: "regularite"; sessions: number; checkins: number; days: number; noGap: boolean; bars: Bar[] }
-  | { kind: "charge"; pctInZone: number; daysHigh: number; daysCounted: number; daysLow?: number; daysAbove?: number }
+  | { kind: "charge"; pctInZone: number; daysHigh: number; daysCounted: number; daysLow?: number; daysAbove?: number; points?: { date: string; v: number }[]; mono?: { weeks: number; high: number } }
+  /* Fitness et fatigue (2026-12-11, POC UNSXQgRjrYW3SVZgkaj9sz) : courbe de forme (Banister, ±8 %) seule ;
+     fitness et fatigue dites en mots (MOVE_TEXT de metricCards.ts) selon leur direction sur la période. */
+  | { kind: "fitness"; points: { date: string; v: number }[]; fresh: number; balanced: number; tired: number; fitDir: "up" | "down" | "flat"; fatDir: "up" | "down" | "flat" }
   | { kind: "ressenti"; sleepBars: Bar[]; crashes: number; crashesSeen: number }
   | { kind: "predit"; blocks: { title: string; rows: Compare[] }[]; lead?: { dim: PersonalDim; noun: string } }
   | { kind: "biais"; planned: DifficultyWord; feltWord: DifficultyWord; harder: number; total: number; points: { label: string; planned: number; felt: number }[]; accurate: { planned: DifficultyWord; ok: number; total: number } | null }
@@ -141,27 +144,67 @@ function regularite(period: BilanPeriod, sessions: BilanSession[], checkins: Bil
   return { kind: "regularite", sessions: ss.length, checkins: cs.length, days, noGap, bars };
 }
 
-function charge(period: BilanPeriod, sessions: BilanSession[], today: string): BilanSlide | null {
+/* Série de charge quotidienne pour les écrans Charge et Fitness : part de la 1re séance, jamais avant (des
+   jours vides avant l'inscription tiraient la charge chronique vers 0, corrigé le 2026-10-24), et remonte
+   42 jours avant la période pour que les moyennes soient construites dès son premier jour ; `full` = tout
+   l'historique, comme l'onglet Récupération (la fitness pèse jusqu'à 252 jours en arrière). */
+function loadSeries(period: BilanPeriod, sessions: BilanSession[], today: string, full = false) {
   const end = period.end < today ? period.end : today;
-  // Pas avant 28 jours d'historique : avant, la charge chronique n'est pas encore construite et l'ACWR sort de la zone pour rien.
   const first = sessions.reduce((m, s) => (s.date < m ? s.date : m), "9999-12-31");
-  const mature = addDays(first, 28);
-  // La série part de la 1re séance, jamais avant : des jours vides avant l'inscription comptaient comme
-  // « pas entraîné », tiraient la charge chronique vers 0 et gonflaient l'ACWR (corrigé le 2026-10-24).
   const lead = addDays(period.start, -42);
-  const from = lead > first ? lead : first;
+  const from = full || lead < first ? first : lead;
+  const byDay = new Map<string, number>();
+  for (const s of sessions) byDay.set(s.date, (byDay.get(s.date) ?? 0) + sessionLoad(s));
   const series: LoadPoint[] = [];
-  for (let d = from; d <= end; d = addDays(d, 1)) {
-    series.push({ date: d, load: sessions.filter(s => s.date === d).reduce((a, s) => a + sessionLoad(s), 0) });
-  }
+  for (let d = from; d <= end; d = addDays(d, 1)) series.push({ date: d, load: byDay.get(d) ?? 0 });
+  // Pas avant 28 jours d'historique : avant, la charge chronique n'est pas encore construite et les indices sortent de leur zone pour rien.
+  return { series, end, mature: addDays(first, 28) };
+}
+
+function charge(period: BilanPeriod, sessions: BilanSession[], today: string): BilanSlide | null {
+  const { series, end, mature } = loadSeries(period, sessions, today);
   const ac = acwrSeries(series);
-  const inPeriod = ac.filter((_, i) => series[i].date >= period.start && series[i].date >= mature && ac[i].value !== null);
+  const idx = ac.map((_, i) => i).filter(i => series[i].date >= period.start && series[i].date >= mature && ac[i].value !== null);
+  const inPeriod = idx.map(i => ac[i]);
   if (inPeriod.length < (period.kind === "week" ? 5 : 10)) return null;
   const inZone = inPeriod.filter(p => p.value! >= 0.8 && p.value! <= 1.3).length;
   const high = inPeriod.filter(p => p.value! > 1.5).length;
   /* 2026-11-03 : « sortie de ta zone » mélangeait trop chargé et pas assez ; les deux sont comptés à part. */
   const above = inPeriod.filter(p => p.value! > 1.3).length, below = inPeriod.filter(p => p.value! < 0.8).length;
-  return { kind: "charge", pctInZone: Math.round(100 * inZone / inPeriod.length), daysHigh: high, daysCounted: inPeriod.length, daysLow: below, daysAbove: above };
+  /* Monotonie de Foster par semaine complète (lundi-dimanche) de la période, seuil 2 (ÉLEVÉE dans metricCards). */
+  let weeks = 0, monoHigh = 0;
+  for (let m = mondayOf(period.start); addDays(m, 6) <= end; m = addDays(m, 7)) {
+    if (m < period.start) continue;
+    const i = series.findIndex(p => p.date === m);
+    if (i < 0) continue;
+    const v = monotony(series.slice(i, i + 7));
+    if (v === null) continue;
+    weeks++;
+    if (v >= 2) monoHigh++;
+  }
+  // Semaine en cours (bilan de la semaine, pas encore de semaine complète) : les 7 derniers jours.
+  if (!weeks && series.length >= 7) { const v = monotony(series.slice(-7)); if (v !== null) { weeks = 1; if (v >= 2) monoHigh = 1; } }
+  return { kind: "charge", pctInZone: Math.round(100 * inZone / inPeriod.length), daysHigh: high, daysCounted: inPeriod.length, daysLow: below, daysAbove: above,
+    points: idx.map(i => ({ date: series[i].date, v: ac[i].value! })), mono: weeks ? { weeks, high: monoHigh } : undefined };
+}
+
+/* Direction de la fitness sur la période (veille du 1er jour → dernier jour) et de la fatigue face à la
+   fitness sur les 7 derniers jours : ±5 %, le seuil « stable » de fitnessFatigueTrend. */
+function fitness(period: BilanPeriod, sessions: BilanSession[], today: string): BilanSlide | null {
+  const { series, mature } = loadSeries(period, sessions, today, true);
+  const ff = formPercentSeries(series);
+  const idx = ff.map((_, i) => i).filter(i => series[i].date >= period.start && series[i].date >= mature && ff[i].value !== null);
+  if (idx.length < (period.kind === "week" ? 5 : 10)) return null;
+  const pts = idx.map(i => ({ date: series[i].date, v: ff[i].value! }));
+  const dir = (cur: number, ref: number): "up" | "down" | "flat" => { const d = ref ? (cur - ref) / ref : 0; return d > 0.05 ? "up" : d < -0.05 ? "down" : "flat"; };
+  const firstI = idx[0] > 0 && ff[idx[0] - 1].fitness !== null ? idx[0] - 1 : idx[0], lastI = idx[idx.length - 1];
+  const last7 = idx.slice(-7);
+  const fatDir = dir(mean(last7.map(i => ff[i].fatigue!)), mean(last7.map(i => ff[i].fitness!)));
+  return {
+    kind: "fitness", points: pts,
+    fresh: pts.filter(p => p.v >= 8).length, tired: pts.filter(p => p.v <= -8).length, balanced: pts.filter(p => p.v > -8 && p.v < 8).length,
+    fitDir: dir(ff[lastI].fitness!, ff[firstI].fitness!), fatDir,
+  };
 }
 
 function ressenti(checkins: BilanCheckin[]): BilanSlide | null {
@@ -703,7 +746,7 @@ export function computeBilan(input: {
   const byDate = new Map(checkins.map(c => [c.date, c]));
   const joined: Joined[] = [...sessions].sort((x, y) => x.date.localeCompare(y.date)).filter(s => s.target_difficulty).map(s => ({ s, c: byDate.get(s.date), gap: s.rpe! - s.target_difficulty! }));
 
-  const periodSlides = [regularite(period, sessions, checkins, today), charge(period, sessions, today)];
+  const periodSlides = [regularite(period, sessions, checkins, today), charge(period, sessions, today), fitness(period, sessions, today)];
   const rows = replay(sessions, checkins);
   const shift = input.currentShift ?? 0, shiftHigh = input.currentShiftHigh ?? 0;
   const learned = [conseils(rows, shift, shiftHigh, input.recalEvents ?? []), ressenti(checkins), predit(sessions, checkins), biais(joined), fatigue(checkins, sessions), envie(joined), recup(sessions, checkins), rythmes(joined, checkins), suivre(rows, checkins, shift), leviers(checkins)].filter((x): x is BilanSlide => !!x);

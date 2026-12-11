@@ -286,7 +286,7 @@ const MOVE_TEXT: Partial<Record<MetricKey, Partial<Record<TrendDir, Voiced>>>> =
           c: "Sa fatigue accumulée monte : normal après une période chargée, à surveiller si ça s'installe." },
     down: { a: "Ta fatigue redescend : tu récupères de la période chargée.",
             c: "Sa fatigue redescend : il récupère de la période chargée." },
-    flat: { a: "Tu n'accumules pas : ta charge récente reste au niveau de d'habitude.",
+    flat: { a: "Tu n'accumules pas : ta charge récente reste à son niveau d'habitude.",
             c: "Il n'accumule pas : sa charge récente reste à son niveau habituel." },
   },
 };

@@ -72,3 +72,34 @@ export function DayFrise({ steps, color }: { steps: { back: boolean }[]; color: 
     </div>
   );
 }
+
+/* Courbe d'un indice jour par jour dans sa bande (ACWR 0,8-1,3, forme ±8 %), 2026-12-11 : point rond dans la
+   bande, losange plus gros au-dessus ou en dessous (lisible sans la couleur). `zones` = mots à droite. */
+export function ZoneLine({ points, lo, hi, band, colors, zones, label, fmt }: {
+  points: { date: string; v: number }[]; lo: number; hi: number; band: [number, number];
+  colors: { below: string; in: string; above: string }; zones?: { at: number; text: string; color: string }[];
+  label: string; fmt: (v: number) => string;
+}) {
+  const W = 320, H = zones ? 120 : 78, right = zones ? 64 : 30, plotW = W - right;
+  const x = (i: number) => 6 + (i / Math.max(1, points.length - 1)) * (plotW - 12);
+  const y = (v: number) => 4 + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (H - 8);
+  const day = (iso: string) => `${Number(iso.slice(8))}/${Number(iso.slice(5, 7))}`;
+  const ticks = points.length > 2 ? [0, Math.floor((points.length - 1) / 2), points.length - 1] : [0, points.length - 1];
+  const dots = points.length <= 45;
+  return (
+    <svg viewBox={`0 0 ${W} ${H + 18}`} width="100%" style={{ display: "block", overflow: "visible" }} role="img" aria-label={label}>
+      <rect x="0" y={y(band[1])} width={plotW} height={y(band[0]) - y(band[1])} rx="6" fill="#fff" opacity=".07" />
+      {band.map(b => <line key={b} x1="0" x2={plotW} y1={y(b)} y2={y(b)} stroke="rgba(255,255,255,.28)" strokeDasharray="3 3" />)}
+      {zones
+        ? zones.map(z => <text key={z.text} x={plotW + 6} y={y(z.at) + 4} fill={z.color} fontSize={FS.xs} fontWeight={FW.bold}>{z.text}</text>)
+        : band.map(b => <text key={b} x={plotW + 6} y={y(b) + 4} fill={DIM} fontSize={FS.xs}>{fmt(b)}</text>)}
+      <polyline points={points.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")} fill="none" stroke="rgba(255,255,255,.4)" strokeWidth="1.5" strokeLinejoin="round" />
+      {points.map((p, i) => {
+        const out = p.v < band[0] ? "below" : p.v > band[1] ? "above" : "in";
+        if (out === "in") return dots ? <circle key={i} cx={x(i)} cy={y(p.v)} r="2.6" fill={colors.in} /> : null;
+        return <rect key={i} x={x(i) - 4} y={y(p.v) - 4} width="8" height="8" fill={colors[out]} transform={`rotate(45 ${x(i)} ${y(p.v)})`} />;
+      })}
+      {ticks.map(i => <text key={i} x={x(i)} y={H + 16} fill={DIM} fontSize={FS.xs} textAnchor="middle">{day(points[i].date)}</text>)}
+    </svg>
+  );
+}
