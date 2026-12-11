@@ -54,7 +54,7 @@ export const FORME: ObjectiveDef = { id: "forme", label: "Arriver au top le jour
 
 /* Famille WEAKNESSES_BY_SPORT → point faible (clé) → objectif. */
 const BY_WEAKNESS: Record<string, Record<string, ObjectiveDef>> = {
-  "Haltérophilie": { arrache: M("snatch", "Arraché plus lourd", 3, 8), epaule_jete: M("cleanJerk", "Épaulé-jeté plus lourd", 3, 8), mobilite: MA("kneeToWall", "Chevilles plus mobiles", 2, 6), explosivite: M("cmjHeight", "Sauter plus haut", 6, 6), recuperation: RECOVERY },
+  "Haltérophilie": { jambes: M("backSquat", "Squat plus lourd", 3, 8), arrache: M("snatch", "Arraché plus lourd", 3, 8), epaule_jete: M("cleanJerk", "Épaulé-jeté plus lourd", 3, 8), mobilite: MA("kneeToWall", "Chevilles plus mobiles", 2, 6), explosivite: M("cmjHeight", "Sauter plus haut", 6, 6), recuperation: RECOVERY },
   "Powerlifting": { jambes: M("backSquat", "Squat plus lourd", 3, 8), dos_bras: M("deadlift", "Soulevé de terre plus lourd", 3, 8), pecs_epaules: M("bench", "Développé couché plus lourd", 2.5, 8), technique: M("backSquat", "Squat plus lourd", 2.5, 8), recuperation: RECOVERY },
   "Musculation / Hypertrophie": { jambes: M("backSquat", "Squat plus lourd", 4, 8), dos: M("deadlift", "Soulevé de terre plus lourd", 4, 8), pectoraux: M("bench", "Développé couché plus lourd", 3, 8), epaules: M("pressOh", "Développé militaire plus lourd", 3, 8), bras: M("pressOh", "Développé militaire plus lourd", 3, 8) },
   "Athlétisme & vitesse": { vitesse: M("sprint10m", "Partir plus vite", 2, 6), endurance_vitesse: M("sprint100m", "Tenir ta vitesse", 1.5, 8), explosivite: M("cmjHeight", "Sauter plus haut", 6, 6), technique_course: M("fly30m", "Vitesse lancée", 1.5, 8), recuperation: RECOVERY },
@@ -64,6 +64,32 @@ const BY_WEAKNESS: Record<string, Record<string, ObjectiveDef>> = {
   "Arts martiaux & combat": { frappe: M("squatJumpHeight", "Frapper plus fort", 6, 6), cardio: M("time5k", "Tenir tout le combat", 3, 8), explosivite: M("cmjHeight", "Être plus explosif", 5, 6), gainage: REGULARITY, recuperation: RECOVERY },
   "Autre": { force_generale: M("backSquat", "Gagner en force", 4, 8), cardio: M("time5k", "Tenir plus longtemps", 3, 8), technique: REGULARITY, recuperation: RECOVERY },
 };
+
+/* Le test qui mesure un point faible (onboarding, 08/12/2026 : sa réponse met ce test en tête des objectifs « Pour toi »). */
+export function weaknessMetric(sport: string | null | undefined, key: string | null | undefined): MetricKey | null {
+  const d = key ? BY_WEAKNESS[familyFor(sport)]?.[key] : null;
+  return d && d.measure.kind === "metric" ? d.measure.metric : null;
+}
+
+/* « Tu t'entraînes pour quoi ? » (visite des onglets, 09/12/2026) : la question d'objectif de la prod (goalOptionsFor,
+   sans « Préparer une échéance » tant que la date et la préparation ne sont pas gérées). Sa réponse met en tête des
+   objectifs « Pour toi » le test qui la mesure, comme le faisait le point faible. */
+type GoalMetrics = { volume: MetricKey; intensite: MetricKey };
+const GOAL_METRIC_BY_FAMILY: Record<string, GoalMetrics> = {
+  "Haltérophilie": { volume: "backSquat", intensite: "cleanJerk" },
+  "Powerlifting": { volume: "bench", intensite: "backSquat" },
+  "Musculation / Hypertrophie": { volume: "bench", intensite: "backSquat" },
+  "Athlétisme & vitesse": { volume: "sprint100m", intensite: "sprint10m" },
+  "Endurance": { volume: "time10k", intensite: "vma" },
+  "Sports collectifs": { volume: "bronco", intensite: "cmjHeight" },
+  "Fitness / CrossFit": { volume: "time5k", intensite: "backSquat" },
+  "Arts martiaux & combat": { volume: "time5k", intensite: "squatJumpHeight" },
+  "Autre": { volume: "time5k", intensite: "backSquat" },
+};
+export function goalMetric(sport: string | null | undefined, goal: string | null | undefined): MetricKey | null {
+  if (goal !== "volume" && goal !== "intensite") return null;
+  return (GOAL_METRIC_BY_FAMILY[familyFor(sport)] ?? GOAL_METRIC_BY_FAMILY.Autre)[goal];
+}
 
 export function familyFor(sport: string | null | undefined): string {
   const k = weaknessKeyFor(sport ?? null);

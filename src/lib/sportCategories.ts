@@ -127,6 +127,8 @@ export function guessSportChip(raw: string): string | null {
 // génération sur 2 niveaux (voir route.ts pour le détail) : jamais juste décoratif.
 export const WEAKNESSES_BY_SPORT: Record<string, { key: string; label: string }[]> = {
   "Haltérophilie": [
+    /* 08/12/2026 (Gildas : « sur haltéro ça propose même pas force ou squat »). */
+    { key: "jambes", label: "Force des jambes (squat)" },
     { key: "arrache", label: "Technique arraché" },
     { key: "epaule_jete", label: "Technique épaulé-jeté" },
     { key: "mobilite", label: "Mobilité hanches/chevilles" },

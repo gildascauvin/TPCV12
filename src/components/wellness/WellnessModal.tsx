@@ -172,6 +172,8 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
      d'une vraie réponse. Une note tapée passe à la question suivante (ScaleBars). */
   const [sleep, setSleep] = useState<number | null>(null);
   const [bedtime, setBedtime] = useState<string | null>(null);
+  const [askBed, setAskBed] = useState(false);
+  useEffect(() => { setAskBed(false); }, [step]);
   const [stress, setStress] = useState<number | null>(null);
   const [recovery, setRecovery] = useState<number | null>(null);
   const [behaviors, setBehaviors] = useState<string[]>([]);
@@ -340,7 +342,7 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
       </div>
     );
   }
-  function ringScale(key: ScaleKey, title: string, sub: string, value: number | null, onPick: (n: number) => void, onRelease: (n: number) => void) {
+  function ringScale(key: ScaleKey, title: string, sub: string, value: number | null, onPick: (n: number) => void, onRelease: (n: number) => void, alt?: React.ReactNode) {
     const w = SCALE_WORDS[key];
     return (
       <div key={key} style={{ animation: "modalIn 0.25s cubic-bezier(0.2,0,0,1)" }}>
@@ -348,7 +350,7 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
         <div style={{ marginTop: 4 }}>
           <PointFormeRing value={value} labels={w.labels} kicker={RING_KICKER[key]} placeholder="Touche ou glisse sur l'anneau" sheet="seg"
             sheetTitle={title} sheetSub={sub} centerScore={{ label: who ? "Sa forme" : "Ta forme", value: ringScore }}
-            score={ringScore} pulse={ringPulse}
+            score={ringScore} pulse={ringPulse} sheetAlt={alt}
             better={n => (w.inverted ? 11 - n : n)}
             onChange={n => { if (advanceTimer.current) { window.clearTimeout(advanceTimer.current); advanceTimer.current = null; } onPick(n); }}
             onRelease={n => {
@@ -404,24 +406,29 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
     } else if (rq === 0) {
       content = (
         <div>
+          {/* 12/12 (Gildas : « l'heure de coucher se voit pas ») : la note du sommeil, puis la feuille passe à l'heure de
+              coucher ; le tap sur l'heure mène à la question suivante. */}
           {ringScale("sleep", who ? `😴 Comment a dormi ${who} ?` : "😴 Comment as-tu dormi ?", "Qualité et récupération pendant le sommeil", sleep, setSleep, () => {
             if (bedtime != null) { ringAdvance(); return; }
-            setTimeout(() => document.getElementById("wq-bedtime")?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 200);
-          })}
-          <div id="wq-bedtime" style={{ marginTop: 16, scrollMarginBottom: 24 }}>
-            <div style={{ ...monoKicker, marginBottom: 8, textAlign: "center" }}>Heure de coucher</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 7, justifyContent: "center" }}>
-              {BEDTIME_OPTIONS.map(o => {
-                const on = bedtime === o.value;
-                return (
-                  <button key={o.value} type="button" onClick={() => { hapticTick(0, 1); setBedtime(o.value); if (sleep != null) ringAdvance(); }}
-                    style={{ padding: "9px 12px", borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semibold, border: on ? "1.5px solid #8cc3d4" : "1.5px solid rgba(255,255,255,.14)", background: on ? "rgba(140,195,212,.16)" : "rgba(255,255,255,.04)", color: on ? "#fff" : "rgba(255,255,255,.72)" }}>
-                    {on ? "✓ " : ""}{o.label}
-                  </button>
-                );
-              })}
+            window.setTimeout(() => setAskBed(true), advanceDelay.current ?? 350);
+          }, askBed ? (
+            <div>
+              <div style={{ fontSize: FS["5xl"], fontWeight: FW.black, lineHeight: 1.12, letterSpacing: LS.tight }}>🛏️ Heure du coucher</div>
+              <div style={{ fontSize: FS.lg, lineHeight: 1.4, color: CLR.text2, marginTop: 4 }}>Hier soir, à peu près.</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 16 }}>
+                {BEDTIME_OPTIONS.map((o, k) => {
+                  const on = bedtime === o.value;
+                  return (
+                    <button key={o.value} type="button" aria-pressed={on} onClick={() => { hapticTick(0, 1); setBedtime(o.value); window.setTimeout(() => { setAskBed(false); ringAdvance(); }, 220); }}
+                      style={{ gridColumn: k === BEDTIME_OPTIONS.length - 1 ? "1 / -1" : undefined, height: 52, borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.bold,
+                        border: `1.5px solid ${on ? CLR.ink : CLR.line}`, background: on ? CLR.ink : "#fff", color: on ? "#fff" : CLR.ink }}>
+                      {on ? "✓ " : ""}{o.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : undefined)}
         </div>
       );
     } else if (rq === 1) {

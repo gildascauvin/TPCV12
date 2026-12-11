@@ -1,6 +1,8 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { metricLabel, weaknessMetric, goalMetric, metricOfName, fmtValue } from "@/lib/objectives";
+import { METRIC_DISPLAY, type MetricKey } from "@/lib/testNorms";
 import { programCover, sportCover, DEFAULT_ONBOARDING_COVER } from "@/lib/programCovers";
 import { catalogEntry, findCatalogEntry, weaknessKeyFor } from "@/lib/sportCatalog";
 import { WEAKNESSES_BY_SPORT } from "@/lib/sportCategories";
@@ -17,7 +19,7 @@ import { plannedSession, PLANNED_RPE, type PlannedIntensity } from "@/lib/planne
 import { createClient } from "@/lib/supabase/client";
 import { getSessionTemplates } from "@/lib/sessionTemplates";
 import { buildCoachDemoSessions } from "@/lib/coachDemoSessions";
-import { stashPendingOTest, savePendingOTest } from "@/lib/oTestPending";
+import { stashPendingOTest, savePendingOTest, pendingOTestValues } from "@/lib/oTestPending";
 import type { ProgramTemplate, ProgramFocus, SessionTemplate } from "@/types";
 import Link from "next/link";
 import Image from "next/image";
@@ -27,11 +29,14 @@ import { AhaMorningCard, type DemoSession } from "@/components/onboarding/AhaPre
 import { PAYWALL_AVATARS } from "@/components/paywall/paywallAvatars";
 import Actions from "@/components/onboarding/Actions";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
-import { buildOnboardingPath, isInvitedAthlete, readEliteFlag, readVecuFlag, ELITE_STEPS, PROGRAM_QUESTION_STEPS, type Role, type StepId } from "@/lib/onboardingPath";
+import { buildOnboardingPath, isInvitedAthlete, readEliteFlag, readVecuFlag, readTourFlag, ELITE_STEPS, PROGRAM_QUESTION_STEPS, type Role, type StepId } from "@/lib/onboardingPath";
 import { COUNT_OPTIONS, HealthStepBody, WeekStepBody, PlannedWeekBody, NOTIF_HOURS, type ObCount, type WeekSession } from "@/components/onboarding/EliteSteps";
 import { requestStoreReview } from "@/lib/storeReview";
 import type { HealthRow } from "@/lib/deviceWellness";
 import { onboardingSlides } from "@/components/physio/miniSlides";
+import MiniBilan from "@/components/physio/MiniBilan";
+import { sportIllustration } from "@/lib/sportPhoto";
+import { ObjectivesTourScreen, ProgramTourScreen, HourTourScreen, TrajectoryVisual, TourSerieScreen, TourBilanScreen, TourCompareScreen, DaysTourScreen, TourQuestion, TourGenerating, TourFeed, FeedInput, DaysBand, DayPills, type FeedPast } from "@/components/onboarding/TourSteps";
 import { fetchReplay, demoReplay, replayUsable, replayDownCount, replayUpCount, type Replay } from "@/lib/healthReplay";
 import { InsightStepBody, ReplayStepBody, payHeadline, payHeadlineCoach, decideOptions, decideLead, decideOptionsCoach, decideLeadCoach, contrastTitle, contrastTitleCoach, weekCostLine, pickWords, pickWordsCoach, lowestAnswer, lowWords, sportFamily, testFor, type Answers, type Pick, type PickCoach } from "@/components/onboarding/InsightSteps";
 import { SessionTemplateCard } from "@/components/programs/SessionTemplateCard";
@@ -52,11 +57,12 @@ import {
   VecuPresignup, VecuAccount, QuestionScreen, FactScreen, SessScreen, NoteScreen, AvapScreen, PathScreen, TrialScreen, PayScreen,
   HealthScreen, AppSheet, EffortScreen, IllusReaction, GoalIllus, DaysIllus, goodDays, type VecuSession,
   RoutineScreen, coachMessage, CoachBlindScreen, CoachHabitsScreen, CoachFactScreen, CoachPathScreen, CoachPayScreen, VecuFrame, Sheet, Pill,
+  DarkOption, PlateauIllus,
 } from "@/components/onboarding/VecuSteps";
 import ExitFeedback, { exitFeedbackDue, markExitFeedbackSeen } from "@/components/paywall/ExitFeedback";
 import { NativePurchasePanel } from "@/components/paywall/NativeCheckout";
 import {
-  FREQ_OPTIONS, STAG_OPTIONS, FREQ_REACTIONS, STAG_REACTIONS, sportReaction, goalReaction, coachGoalReaction, goalPhrase as vecuGoalPhrase, habitsScore, effortHours, demoLoads, trameSessionFrom, daysReaction,
+  FREQ_OPTIONS, STAG_OPTIONS, FREQ_REACTIONS, STAG_REACTIONS, stagPeriod, sportReaction, goalReaction, coachGoalReaction, goalPhrase as vecuGoalPhrase, habitsScore, effortHours, demoLoads, demoAdjustLines, trameSessionFrom, daysReaction,
   type VecuHabits,
 } from "@/lib/vecuModel";
 import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
@@ -521,11 +527,33 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   /* Rappels en feuille du bas, posée sur le bilan (08/11, Gildas : plus léger qu'un écran dédié). */
   const [obNotifSheet, setObNotifSheet] = useState(false);
   const [obPayStage, setObPayStage] = useState<"priming" | "paywall">("priming");
+  /* Visite (11/12) : ob_pay en 2 temps, comparatif puis offre (12/12 : plus de « Passer à Elite » dans la démo). */
+  const [tourPay, setTourPay] = useState<"compare" | "offer">("compare");
+  /* 11/12 soir : les séries en 2e temps de la séance (ob_sess), comme « Voir la suite » en prod. */
+  const [tourSerie, setTourSerie] = useState(false);
+  /* Séries de la visite (12/12) : la séance de la décision, ajustée du même pourcentage. */
+  const [declicPct, setDeclicPct] = useState(0);
   const [obBilling, setObBilling] = useState<"monthly" | "annual">("annual");
   const builtRef = useRef<{ name: string; sport: string; template: ProgramTemplate } | null>(null);
 
   /* Onboarding vécu (2026-11-15, src/components/onboarding/VecuSteps.tsx), derrière ?vecu=1. */
   const [vecu] = useState(readVecuFlag);
+  /* Visite des 3 onglets (06/12/2026, LOCAL, ?tour=1) : TourSteps.tsx. */
+  const [tour] = useState(readTourFlag);
+  const [tourWeeks, setTourWeeks] = useState<number | null>(null);
+  /* Visite : le programme est généré dès la date du test (écran de génération), puis repris tel quel par la préparation. */
+  const [tourGen, setTourGen] = useState(false);
+  const tourBuildRef = useRef<ReturnType<typeof obBuildProgram> | null>(null);
+  const [tourHour, setTourHour] = useState<number | null>(null);
+  /* 11/12 (POC « Version actuelle ») : objectif puis trajectoire sur le même écran (ob_goal), sans changer d'étape. */
+  const [goalTraj, setGoalTraj] = useState(false);
+  /* Fil de conversation de la visite (09/12) : « Tu t'entraînes pour quoi ? », l'accueil déjà dit, l'étape du compte
+     par email (prénom puis email), et la pulsation de l'essaim à chaque réponse. */
+  const [tourHello, setTourHello] = useState(false);
+  const [feedAcct, setFeedAcct] = useState<"name" | "email">("name");
+  const [feedPulse, setFeedPulse] = useState(0);
+  const [tourObjective, setTourObjective] = useState<string | null>(null);
+  const [obMotivation, setObMotivation] = useState<number | null>(null);
   const [vcPicked, setVcPicked] = useState(false);
   const [obFreq, setObFreq] = useState<number | null>(null);
   /* Jours d'entraînement (0 = lundi), à la place du nombre de séances (16/11, Gildas) : fréquence, récupération entre
@@ -645,7 +673,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   const getPath = (r: Role, has: ObHas = obHas, programOk: boolean | null = obProgramOk): StepId[] => buildOnboardingPath({
     role: r, has, claimed: !!hasClaimedProgram, invited: !!hasCoachInvite,
     elite, coachPaying, healthAvailable, pushAvailable, programReady: programOk === false ? false : undefined,
-    vecu,
+    vecu, tour,
   });
   const path         = getPath(role);
   // Tout parcours sauf celui du sportif invité (ni profil généré ni sportif démo).
@@ -675,7 +703,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     /* Sans compte (?dbgstep, ou si la préparation n'a pas tourné) : le programme est généré pour la démo du déclic
        seulement, rien n'est enregistré. Le générateur ne demande pas de compte. */
     if (!uid) {
-      if ((currentStep === "ob_habits" || currentStep === "ob_fact" || currentStep === "ob_sess") && !vcBuilt && !demoGenRef.current) {
+      if ((currentStep === "ob_prog" || currentStep === "ob_habits" || currentStep === "ob_fact" || currentStep === "ob_sess") && !vcBuilt && !demoGenRef.current) {
         demoGenRef.current = true;
         obBuildProgram().then(b => { if (b) setVcBuilt(b.template); else demoGenRef.current = false; }).catch(() => { demoGenRef.current = false; });
       }
@@ -700,11 +728,11 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   const [obHealthRows, setObHealthRows] = useState<HealthRow[] | null>(null);
   const healthUid = userId || newUserId;
   useEffect(() => {
-    if (currentStep !== "ob_insight" || !obReplay || !healthUid || obHealthRows) return;
+    if (!((currentStep === "ob_insight" && obReplay) || (currentStep === "ob_mini" && healthAvailable)) || !healthUid || obHealthRows) return;
     const since = new Date(); since.setDate(since.getDate() - 60);
     supabase.from("health_daily").select("date, resting_hr, sleep_minutes, hrv_ms").eq("user_id", healthUid).gte("date", since.toISOString().slice(0, 10))
       .then(({ data, error }) => { if (error) { console.error("[ob_insight] health_daily", error.message); return; } setObHealthRows((data ?? []) as HealthRow[]); });
-  }, [currentStep, obReplay, healthUid, obHealthRows]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentStep, obReplay, healthUid, obHealthRows, healthAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
   const isLast       = safeStepIdx === path.length - 1;
 
   useEffect(() => {
@@ -1164,22 +1192,25 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
 
   /* Programme à créer en fin d'onboarding : claimé, importé ou généré. null = pas de programme
      (question passée, ou génération en échec : on n'empêche jamais d'entrer). */
-  async function obBuildProgram(): Promise<{ template: ProgramTemplate; name: string; sport: string; focus: ProgramFocus; origin: "template" | "generated" | "imported" } | null> {
-    if (hasClaimedProgram && wizardTemplate) return { template: wizardTemplate, name: wizardProgramName, sport: sport || "Autre", focus: "mixte", origin: "template" };
+  async function obBuildProgram(over?: { deadline?: string; focus?: ProgramFocus; weaknesses?: string[] }): Promise<{ template: ProgramTemplate; name: string; sport: string; focus: ProgramFocus; origin: "template" | "generated" | "imported" } | null> {
+    /* Visite (11/12 soir, Gildas) : /p/ aussi passe par le générateur (version sur mesure) ; le programme claimé est
+       enregistré à part dans sa bibliothèque (prepareOnboarding). */
+    const tourClaim = tour && path.includes("ob_prog");
+    if (hasClaimedProgram && wizardTemplate && !tourClaim) return { template: wizardTemplate, name: wizardProgramName, sport: sport || "Autre", focus: "mixte", origin: "template" };
     const label = obSportLabel();
     if (obHas === "import" && obImportTemplate) return { template: obImportTemplate, name: label ? `Mon programme ${label}` : "Mon programme", sport: obChosenSport() || "Programme importé", focus: "mixte", origin: "imported" };
     /* Vécu (18/11, Gildas) : le programme est toujours généré, sur ses réponses (sport, objectif, point faible, jours),
        enregistré puis assigné ; ses séances de semaine 1 servent de séances de démo au déclic. */
     const vecuGen = vecu && path.includes("ob_habits");
     if (obHas !== "generate" && !vecuGen) return null;
-    const focus: ProgramFocus = obGoal ?? "mixte";
+    const focus: ProgramFocus = over?.focus ?? obGoal ?? "mixte";
     try {
       const days = [...(vecuGen ? vcDays : obDays)].sort((a, b) => a - b).map(d => WEEK_DAY_LABELS[d]);
       const res = await fetchWithTimeout("/api/programs/generate", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sport: obChosenSport() || "Autre", level: "intermediaire", days: days.length ? days : ["Lun", "Mer", "Ven"],
-          duration: durationFromDeadline(focus === "competition" ? obDeadline : ""), focus, weaknesses: obWeak,
+          duration: durationFromDeadline(focus === "competition" ? (over?.deadline ?? obDeadline) : ""), focus, weaknesses: over?.weaknesses ?? obWeak,
           ...(obCustom?.status === "generated" ? { customExercises: obCustom.exercises, customWeaknessMeta: obCustom.weaknessMeta, customSessionLabels: obCustom.sessionLabels } : {}),
         }),
       });
@@ -1206,7 +1237,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   }
   async function prepareOnboarding(uid: string): Promise<string | null> {
     {
-      const built = isFullPath ? await obBuildProgram() : null;
+      const built = isFullPath ? ((tourBuildRef.current ? await tourBuildRef.current.catch(() => null) : null) ?? await obBuildProgram()) : null;
       if (built) builtRef.current = { name: built.name, sport: built.sport, template: built.template };
       const claimForBrevo = hasClaimedProgram ? localStorage.getItem("claim_program_id") : null;
       let demoAthleteId: string | null = null;
@@ -1215,6 +1246,16 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         demoAthleteId = await completeProfile(uid, { skipDemoProgram: role === "coach" && !!built });
       }
       await savePendingOTest(uid, role, demoAthleteId).catch(e => console.error("[prepareOnboarding] test /o/ :", e));
+      /* Visite + /p/ : le programme claimé va dans sa bibliothèque (non assigné), la version sur mesure est assignée. */
+      if (hasClaimedProgram && wizardTemplate && tour && path.includes("ob_prog") && built?.origin !== "template") {
+        const w1 = wizardTemplate.weeks[0] ?? {};
+        const r = await fetchWithTimeout("/api/programs", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: wizardProgramName, sport: sport || "Autre", level: "intermediaire", focus: "mixte", weeks_count: wizardTemplate.weeks.length,
+            sessions_per_week: Object.values(w1).filter(x => (x as unknown[]).length > 0).length, template: wizardTemplate, origin: "template" }),
+        }).catch(() => null);
+        if (!r?.ok) console.error("[prepareOnboarding] programme claimé :", r ? await r.text().catch(() => "") : "réseau");
+      }
       if (built) {
         const week1 = built.template.weeks[0] ?? {};
         const res = await fetchWithTimeout("/api/programs", {
@@ -2041,7 +2082,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
   }
   /* Programme choisi sur /p/ (31/10, Gildas : personnaliser l'AHA) : une vraie séance chargée du programme
      (hors tests, difficulté 6 à 9, la plus riche en charges), le type de séance et le test de son sport. */
-  const claimDemo: DemoSession | null = (() => {
+  const claimDemoAll: DemoSession | null = (() => {
     if (!hasClaimedProgram || !wizardTemplate) return null;
     const pool = wizardTemplate.weeks.slice(0, 2).flatMap(w => Object.values(w).flat() as SessionTemplate[])
       .filter(x => x.type !== "test" && x.target_difficulty >= 6 && x.target_difficulty <= 9 && (x.notes ?? "").includes(" — "));
@@ -2116,11 +2157,30 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       : claimedShort ? `Ton programme : ${claimedShort}` : null;
     return (
       <VecuPresignup key={role} coach={role === "coach"} picked={vcPicked} onPick={pickRole} onRepick={() => setVcPicked(false)}
-        kicker={kicker} lockRole={vecuInvited} session={hasClaimedProgram ? trameSessionFrom(wizardTemplate) : null}
+        kicker={kicker} lockRole={vecuInvited} session={hasClaimedProgram ? trameSessionFrom(wizardTemplate) : null} orb={tour && !vecuInvited && role !== "coach" && !hasClaimedProgram}
         onGoogle={() => { setRoleChosen(true); handleGoogleRegister(); }}
         onApple={nativeShell && !isAndroidApp() ? () => { setRoleChosen(true); handleAppleRegister(); } : undefined}
         onEmail={() => { setRoleChosen(true); posthog.setPersonProperties({ role }); next(); }}
         busy={saving} error={error} onStep={k => posthog.capture("onboarding_trame_step", { step: k })} />
+    );
+  }
+  if (vecuPath && currentStep === "account" && !emailSent && tour && path.includes("ob_prog")) {
+    /* Visite (09/12, Gildas) : par email, le prénom puis l'email dans le fil ; Google / Apple donnent le prénom. */
+    const emailOk = EMAIL_RE.test(email.trim());
+    const toEmail = () => { if (name.trim().length < 1) return; setFeedPulse(x => x + 1); setFeedAcct("email"); };
+    const submit = () => { if (!emailOk || saving) return; setFeedPulse(x => x + 1); void handleFinish(); };
+    const acctBack = feedAcct === "email" ? () => setFeedAcct("name") : canGoBack ? goBack : undefined;
+    return feedAcct === "name" ? (
+      <TourFeed past={[]} q="Ton prénom ?" say={null} onBack={acctBack} progress={[0.04, 0, 0]} pulse={feedPulse}
+        cta={<Pill disabled={name.trim().length < 1} onClick={toEmail}>C&apos;est moi</Pill>}>
+        <FeedInput value={name} onChange={setName} onEnter={toEmail} placeholder="Ton prénom" autoComplete="given-name" />
+      </TourFeed>
+    ) : (
+      <TourFeed past={[{ q: "Ton prénom ?", a: name.trim() }]} q="Et ton email ?" say={null} onBack={acctBack} progress={[0.08, 0, 0]} pulse={feedPulse}
+        cta={<Pill disabled={!emailOk || saving} onClick={submit}>{saving ? "Un instant…" : "Créer mon compte"}</Pill>}>
+        <FeedInput value={email} onChange={setEmail} onEnter={submit} placeholder="ton@email.com" type="email" autoComplete="email" />
+        {error && <div style={{ marginTop: 10, fontSize: FS.base, color: CLR.dangerPale, textAlign: "center" }}>{error}</div>}
+      </TourFeed>
     );
   }
   if (vecuPath && currentStep === "account" && !emailSent) {
@@ -2137,7 +2197,9 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     const prev = k > 0 ? post[k - 1] : null;
     const back = prev ? () => { vcReactOn.current = false; setVcReact(null); setVcReactNode(null); setStepIdx(path.indexOf(prev)); } : undefined;
     const THEMES: StepId[][] = [["ob_sport", "ob_count", "ob_goal", "ob_weak", "ob_days", "ob_freq", "ob_stag", "ob_know", "ob_habits", "ob_health"], ["ob_fact", "ob_sess", "ob_note"], ["ob_avap", "ob_path", "ob_trial"]] /* ob_note / ob_avap hors parcours depuis le 17/11, gardés pour la frise si on les remet */;
-    const themeSteps = THEMES.map(t => post.filter(st => t.includes(st)));
+    /* Visite des 3 onglets : la douleur, puis l'app (Objectifs, Programme, Aujourd'hui), puis l'offre. */
+    const TOUR_THEMES: StepId[][] = [["ob_sport", "ob_days", "ob_weak", "ob_stag"], ["ob_goal", "ob_traj", "ob_prog", "ob_health", "ob_habits"], ["ob_sess", "ob_avap", "ob_insight", "ob_hour", "ob_pay"]];
+    const themeSteps = (tour && path.includes("ob_prog") ? TOUR_THEMES : THEMES).map(t => post.filter(st => t.includes(st)));
     const cur = themeSteps.findIndex(t => t.includes(currentStep));
     const progress = themeSteps.map((t, j) => j < cur ? 1 : j > cur ? 0 : (t.indexOf(currentStep) + 1) / Math.max(1, t.length)) as [number, number, number];
     const sportValue = obChosenSport() || sport;
@@ -2169,10 +2231,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         /* Plusieurs sports (18/11, Gildas : préparateurs et clubs multi-disciplines). Le programme du sportif démo se
            génère sur le premier. */
         const toggleSport = (v: string) => setVcSports(prev => prev.includes(v) ? prev.filter(x => x !== v) : [...prev, v]);
-        return (
-          <QuestionScreen photo={photo} onBack={back} progress={progress} title="Tu entraînes quel sport ?" sub="Plusieurs choix possibles." reaction={vcReact}
-            onContinue={() => { setObSport(vcSports[0] ?? obSport); posthog.capture("onboarding_sports_answered", { count: vcSports.length }); liveNext(); }}
-            body={
+        const sportNext = () => { setObSport(vcSports[0] ?? obSport); posthog.capture("onboarding_sports_answered", { count: vcSports.length }); liveNext(); };
+        const sportBody = (
               <div style={{ marginTop: 14 }}>
                 <SportStepBody dark value={vcSports[vcSports.length - 1] ?? ""} customLabel={obCustom && obCustom.status !== "failed" ? obCustom.sportLabel : null}
                   analyzing={obAnalyzing} analysisFailed={obCustom?.status === "failed"}
@@ -2194,13 +2254,21 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                   </div>
                 )}
               </div>
-            } />
+        );
+        /* Visite (09/12) : le gabarit commun des questions, la réaction s'écrit sous le titre. */
+        if (tour && path.includes("ob_prog")) return (
+          <TourQuestion kicker="Ton sport" title="Tu entraînes quel sport ?" sub="Plusieurs choix possibles." say={vcReact}
+            canNext={vcSports.length > 0} onNext={sportNext} onBack={back} progress={progress}>{sportBody}</TourQuestion>
+        );
+        return (
+          <QuestionScreen photo={photo} onBack={back} progress={progress} title="Tu entraînes quel sport ?" sub="Plusieurs choix possibles." reaction={vcReact}
+            onContinue={sportNext} body={sportBody} />
         );
       }
       if (currentStep === "ob_count") {
         return (
           <QuestionScreen photo={photo} onBack={back} progress={progress} title="Combien de sportifs suis-tu ?" reaction={vcReact} onContinue={liveNext}
-            options={COUNT_OPTIONS.map(c => ({ key: c.value, label: `${c.label} sportifs`, on: obCount === c.value,
+            options={COUNT_OPTIONS.map(c => ({ key: c.value, label: c.value === "30+" ? "Plus de 30 sportifs" : c.label, on: obCount === c.value,
               onPick: () => { setObCount(c.value); posthog.capture("onboarding_count_answered", { answer: c.value }); posthog.setPersonProperties({ team_size: c.value });
                 liveReact(c.n <= 5 ? "Un petit groupe. Chaque sportif compte, chaque mauvais jour aussi." : c.n <= 15 ? "Une dizaine de sportifs. Impossible de deviner la forme de chacun à l'œil." : `${c.label} sportifs. Leur forme varie chaque jour, tes séances non.`); } }))} />
         );
@@ -2316,17 +2384,223 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         );
       }
     }
+    /* ── Visite des 3 onglets (06/12/2026, TourSteps.tsx) ── */
+    /* « Demain, on se retrouve à quelle heure ? » (11/12, Gildas) : remplace le rappel d'essai dans le parcours sportif.
+       Le rappel n'avait qu'un bouton : 13 sportifs web sur 24 s'y arrêtaient sans cliquer (PostHog, 20/11 → 11/12).
+       Ici, chaque réponse fait avancer et engage pour demain. */
+    if (currentStep === "ob_hour") {
+      return <HourTourScreen hour={tourHour} notif={tour && path.includes("ob_prog")} sport={obChosenSport() || sport} onBack={back} progress={progress}
+        onSkip={tour && path.includes("ob_prog") ? () => { posthog.capture("onboarding_hour_skipped", { role }); obAdvance(); } : undefined}
+        onHour={h => {
+          setTourHour(h); setObNotifHour(h); posthog.capture("onboarding_hour_answered", { hour: h });
+          /* L'heure choisie déclenche la demande d'autorisation des notifications (06/12, Gildas), dans le geste. */
+          /* Sans l'attendre (07/12 : la promesse ne se résout pas toujours, l'écran restait bloqué). */
+          if (notificationSupport() === "native" || notificationSupport() === "web") {
+            enableNotifications(h).catch(() => false).then(ok => posthog.capture("notif_prompt_enabled", { role, ok, surface: "onboarding_hour" }));
+          }
+          window.setTimeout(() => obAdvance(), 420);
+        }} />;
+    }
+    if (tour && path.includes("ob_prog")) {
+      const today = localTodayStr();
+      const stagJ = STAG_OPTIONS.findIndex(o => o.months === obStag);
+      /* Objectif posé = un vrai objectif de l'onglet Objectifs (table 049), échéance = date du test. */
+      const saveObjective = async (id: string, deadline: string) => {
+        const uid = userId || newUserId;
+        if (!uid) return;
+        const { error: delErr } = await supabase.from("objectives").delete().eq("user_id", uid).eq("objective_id", id);
+        if (delErr) console.error("[tour] objectif (nettoyage)", delErr.message);
+        const { error } = await supabase.from("objectives").insert({ user_id: uid, objective_id: id, start_date: today, deadline });
+        if (error) console.error("[tour] objectif", error.message);
+      };
+      /* ── Fil de conversation (09/12, POC hf-chat ; 10/12 façon Opal) : accueil, sport, pour quoi, jours, depuis quand.
+         Chaque échange = la question, sa réponse (en vert), la réaction. Questions et réponses = celles de la prod. ── */
+      const fn = name.trim().split(/\s+/)[0] ?? "";
+      /* /p/ (11/12 soir, Gildas) : honnête, le programme claimé est rangé, la version sur mesure se construit sur ses réponses. */
+      const claimShort = hasClaimedProgram && claimedProgramName ? claimedProgramName.split(/\s[—–-]\s/)[0].trim() : "";
+      const hello = claimShort
+        ? `Reçu${fn ? `, ${fn}` : ""}. Ton ${claimShort.replace(/^Programme\b/, "programme")} est dans ta bibliothèque. Quatre questions, et on te construit une version sur mesure : ton sport, tes jours, ta forme.`
+        : `Reçu${fn ? `, ${fn}` : ""}. Quatre questions, puis on construit ton entraînement.`;
+      const aims = goalOptionsFor(sportValue, fam);
+      const goalOpt = aims.find(g => g.value === obGoal);
+      const deadlineWords = obDeadline ? new Date(`${obDeadline}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
+      const nD = vcDays.length;
+      const daysSay = nD ? `${nD} séance${nD > 1 ? "s" : ""} par semaine, c'est ${nD * 52} séances par an. ${daysReaction(vcDays) ?? ""}`.trim() : "";
+      const sj0 = STAG_OPTIONS.findIndex(o => o.months === obStag);
+      const FEED: { id: StepId; q: string; a: string; say: string }[] = [
+        { id: "ob_sport", q: "Tu t'entraînes à quoi ?", a: obSportLabel() || (catalogEntry(sportValue)?.label ?? ""), say: sportValue ? sportReaction(obSportLabel() || sportValue, fam) : "" },
+        { id: "ob_weak", q: "Tu t'entraînes pour quoi ?", a: goalOpt ? (obGoal === "competition" && deadlineWords ? `${goalOpt.label}, le ${deadlineWords}` : goalOpt.label) : "", say: obGoal ? goalReaction(obGoal, fam) : "" },
+        { id: "ob_days", q: "Tes jours d'entraînement ?", a: vcDays.map(k => WEEK_DAY_LABELS[k]).join(", "), say: daysSay },
+        { id: "ob_stag", q: "Tes perfs n'ont pas bougé depuis quand ?", a: sj0 >= 0 ? STAG_OPTIONS[sj0].label : "", say: sj0 >= 0 ? STAG_REACTIONS[sj0] : "" },
+      ];
+      const fk = FEED.findIndex(f => f.id === currentStep);
+      if (fk >= 0 && !(currentStep === "ob_stag" && vcEffort)) {
+        const past: FeedPast[] = [{ q: "", say: hello }, ...FEED.slice(0, fk)];
+        const answer = (t: string) => { setFeedPulse(x => x + 1); setVcReact(t); };
+        const feedNext = () => { setVcReact(null); vcReactOn.current = false; obAdvance(); };
+        const cur = FEED[fk];
+        const common = { progress, pulse: feedPulse, onBack: back, say: vcReact, a: vcReact != null ? cur.a : null };
+        if (currentStep === "ob_sport" && !tourHello) {
+          return <TourFeed {...common} a={null} past={[]} q="" say={hello} onSaid={() => setTourHello(true)} />;
+        }
+        if (currentStep === "ob_sport") {
+          const custom = obCustom && obCustom.status !== "failed" ? obCustom : null;
+          const pickTourSport = (v: string) => { setObSport(v); setObCustom(null); setObWeak([]); setObGoal(null); posthog.capture("onboarding_sport_answered", { sport: v, surface: "tour" }); answer(sportReaction(catalogEntry(v)?.label ?? v, sportFamily(v))); };
+          return (
+            <TourFeed {...common} past={[{ q: "", say: hello }]} q={cur.q} onSaid={feedNext}
+              cta={custom ? <Pill onClick={() => answer(sportReaction(custom.sportLabel, fam))}>C&apos;est mon sport</Pill> : undefined}>
+              {/* Le sélecteur de sports de la prod (celui du générateur), dans le fil. */}
+              <div style={{ maxHeight: "46dvh", overflowY: "auto" }}>
+                <SportStepBody dark value={obSport} customLabel={custom ? custom.sportLabel : null}
+                  analyzing={obAnalyzing} analysisFailed={obCustom?.status === "failed"}
+                  onSelect={v => pickTourSport(v)} onAnalyze={t => { obAnalyzeSport(t); }} />
+              </div>
+            </TourFeed>
+          );
+        }
+        if (currentStep === "ob_weak") {
+          /* Comme la prod : « Préparer une échéance » demande sa date (la durée du programme se cale dessus). */
+          const comp = obGoal === "competition";
+          const pickGoal = (g: ObGoal) => { setObGoal(g); posthog.capture("onboarding_goal_answered", { goal: g, surface: "tour_feed" }); if (g !== "competition") answer(goalReaction(g, fam)); };
+          return (
+            <TourFeed {...common} past={past} q={cur.q} onSaid={feedNext}
+              cta={comp ? <Pill disabled={!obDeadline} onClick={() => answer(goalReaction("competition", fam))}>C&apos;est ma date</Pill> : undefined}>
+              <div style={{ display: "grid", gap: 10 }}>
+                {aims.map(g => <DarkOption key={g.value} icon={g.icon} hint={g.hint} on={obGoal === g.value} onClick={() => pickGoal(g.value)}>{g.label}</DarkOption>)}
+                {comp && <DeadlineField value={obDeadline} onChange={setObDeadline} />}
+              </div>
+            </TourFeed>
+          );
+        }
+        if (currentStep === "ob_days") {
+          const toggle = (k: number) => setVcDays(d => d.includes(k) ? d.filter(x => x !== k) : [...d, k].sort((a, b) => a - b));
+          return (
+            <TourFeed {...common} past={past} q={cur.q} onSaid={feedNext} sayIllus={<DaysBand days={vcDays} />}
+              cta={<Pill disabled={!nD} onClick={() => { posthog.capture("onboarding_days_answered", { count: nD }); answer(daysSay); }}>C&apos;est ma semaine</Pill>}>
+              <DayPills days={vcDays} onToggle={toggle} />
+            </TourFeed>
+          );
+        }
+        return (
+          <TourFeed {...common} past={past} q={cur.q} onSaid={() => { setVcReact(null); setVcEffort(true); }}>
+            <div style={{ display: "grid", gap: 10 }}>
+              {STAG_OPTIONS.map((o, k) => <DarkOption key={o.months} icon={["📈", "⏳", "📉", "🧱"][k]} on={obStag === o.months}
+                onClick={() => { setObStag(o.months); posthog.capture("onboarding_stag_answered", { months: o.months, surface: "tour" }); answer(STAG_REACTIONS[k]); }}>{o.label}</DarkOption>)}
+            </div>
+          </TourFeed>
+        );
+      }
+      const objStage = currentStep === "ob_stag" ? "effort" : currentStep === "ob_goal" ? (goalTraj ? "traj" : "goal") : currentStep === "ob_date" ? "date" : currentStep === "ob_traj" ? "traj" : null;
+      if (currentStep === "ob_stag" && !vcEffort) {
+        /* 09/12 : gabarit commun ; son choix dessine la courbe qui plafonne et la réaction s'écrit, puis « Continuer »
+           mène au résultat (ses heures). */
+        const sj = STAG_OPTIONS.findIndex(o => o.months === obStag);
+        return (
+          <TourQuestion cta="Voir où j'en suis" kicker="Ta progression" title="Tes perfs n'ont pas bougé depuis quand ?" sub="Un seul choix." say={sj >= 0 ? STAG_REACTIONS[sj] : null}
+            illus={sj >= 0 ? <div key={sj} className="vc-rise" style={{ width: "100%" }}><PlateauIllus months={obStag || null} /></div> : null}
+            canNext={sj >= 0} onNext={() => setVcEffort(true)} onBack={back} progress={progress}>
+            <div style={{ display: "grid", gap: 10 }}>
+              {STAG_OPTIONS.map((o, k) => <DarkOption key={o.months} icon={["📈", "⏳", "📉", "🧱"][k]} on={obStag === o.months} onClick={() => setObStag(o.months)}>{o.label}</DarkOption>)}
+            </div>
+          </TourQuestion>
+        );
+      }
+      if (currentStep === "ob_traj" && tourGen) {
+        /* Génération (08/12) : le vrai générateur tourne (sport, jours) pendant que ses étapes s'écrivent. */
+        const n = vcDays.length || factInput.freq || 3;
+        const spl = catalogEntry(sportValue)?.label ?? obSportLabel();
+        return <TourGenerating progress={progress} wait={tourBuildRef.current}
+          steps={[spl ? `Ton sport : ${spl.toLowerCase()}` : "Ton sport", `Répartition sur tes ${n} jours`, "Acclimatation dès cette semaine"]}
+          onDone={() => { setTourGen(false); obAdvance(); }} />;
+      }
+      if (objStage) {
+        /* 11/12 soir (Gildas) : /p/ = les objectifs du programme claimé d'abord (ses séances de test) ; /o/ = le test qu'il
+           vient de faire, avec son résultat. Puis les tests de son sport. Rien de présélectionné. */
+        const claimLines = hasClaimedProgram && wizardTemplate
+          ? Array.from(new Set(wizardTemplate.weeks.flatMap(w => Object.values(w).flat() as SessionTemplate[]).filter(x => x.type === "test")
+              .flatMap(x => (x.notes ?? "").split("\n")).map(l => l.split(" — ")[0].trim()).filter(Boolean)))
+          : [];
+        const claimMetrics: MetricKey[] = Array.from(new Set(claimLines.map(metricOfName).filter((m): m is MetricKey => !!m)));
+        const oVals = oTestKey ? pendingOTestValues() : null;
+        const oMetrics = oVals ? (Object.keys(oVals) as MetricKey[]) : [];
+        const oText = (m: MetricKey) => oVals?.[m] != null ? fmtValue(oVals[m]!, METRIC_DISPLAY[m].unit).trim() : null;
+        const baseP = goalMetric(obChosenSport() || sportValue, obGoal) ?? weaknessMetric(obChosenSport() || sportValue, obWeak[0]);
+        const prioList = [...oMetrics, ...claimMetrics, ...(baseP ? [baseP] : [])];
+        const pickedM = tourObjective ? tourObjective.replace(/^metric:/, "") as MetricKey : null;
+        return <ObjectivesTourScreen stage={objStage} today={today} sportWord={(obSportLabel() || "sport").toLowerCase()}
+          hours={effortHours(factInput.freq, obStag ?? 0, fam)} stagLabel={obStag ? stagPeriod(obStag) : null} reaction={STAG_REACTIONS[Math.max(0, stagJ)]}
+          sport={sportValue || (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("dbgsport") : null)} sexe={null} poidsKg={null} freq={factInput.freq} days={vcDays} goal={tourObjective} date={tourWeeks ? obDeadline || null : null} progress={progress}
+          onBack={currentStep === "ob_stag" ? () => setVcEffort(false) : currentStep === "ob_goal" && goalTraj ? () => setGoalTraj(false) : back}
+          priority={prioList.length ? prioList : null}
+          priorityTag={goalMetric(obChosenSport() || sportValue, obGoal) ? "Ta priorité" : undefined}
+          priorityTagFor={m => oText(m) ? `Ton résultat : ${oText(m)}` : claimMetrics.includes(m) ? "Ton programme" : undefined}
+          priorityNames={claimLines.length ? { names: claimLines.filter(l => !metricOfName(l)), tag: "Ton programme" } : undefined}
+          startValue={pickedM ? oText(pickedM) : null}
+          onSkipGoal={() => { setTourObjective(null); posthog.capture("onboarding_goal_answered", { goal: "skip", surface: "tour" }); setGoalTraj(true); }}
+          onGoal={id => {
+            /* Objectif sans date (08/12, Gildas) : le test tombe à la fin du programme (8 semaines après le lundi qui
+               suit l'acclimatation), date modifiable dans l'app. */
+            const d0 = new Date(`${today}T12:00:00`), dow = (d0.getDay() + 6) % 7;
+            d0.setDate(d0.getDate() + (dow === 0 ? 0 : 7 - dow) + 8 * 7 - 1);
+            const end = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}-${String(d0.getDate()).padStart(2, "0")}`;
+            /* Échéance donnée dans le fil (« Préparer une échéance ») : le test tombe ce jour-là. */
+            const dl = obGoal === "competition" && obDeadline ? obDeadline : end;
+            /* 09/12 : l'objectif du fil (volume / intensité / un peu de tout) reste celui du générateur ; le test tombe à la
+               fin du programme, pas besoin d'en faire une échéance. */
+            setTourObjective(id); setObDeadline(dl); void saveObjective(id, dl);
+            posthog.capture("onboarding_goal_answered", { goal: id, surface: "tour" }); setGoalTraj(true);
+          }}
+          onDate={(d, w) => {
+            setTourWeeks(w); setObDeadline(d); if (tourObjective) void saveObjective(tourObjective, d); posthog.capture("onboarding_test_date_answered", { weeks: w });
+            tourBuildRef.current = obBuildProgram({ deadline: d, focus: "competition" });
+            tourBuildRef.current.then(b => { if (b) setVcBuilt(b.template); }).catch(() => null);
+            setTourGen(true);
+          }}
+          onNext={() => {
+            if (currentStep === "ob_stag") { posthog.capture("onboarding_effort_cta"); setVcEffort(false); }
+            /* Trajectoire → génération de son programme (sans question de faiblesse depuis le 08/12, Gildas). */
+            if (currentStep === "ob_traj" || (currentStep === "ob_goal" && goalTraj)) {
+              /* POC hf-chat (09/12) : la construction se voit sur l'écran du Programme. */
+              tourBuildRef.current = obBuildProgram();
+              tourBuildRef.current.then(b => { if (b) setVcBuilt(b.template); }).catch(() => null);
+              obAdvance();
+              return;
+            }
+            obAdvance();
+          }} />;
+      }
+      if (currentStep === "ob_prog") {
+        return <ProgramTourScreen from={hasClaimedProgram && claimedProgramName ? claimedProgramName.split(/\s[—–-]\s/)[0].trim() : null} today={today} days={vcDays} sport={catalogEntry(sportValue)?.label ?? (obSportLabel() || "Ton sport")} template={vcBuilt} progress={progress}
+          emoji={catalogEntry(sportValue)?.icon ?? "🏋️"} goal={tourObjective ? metricLabel(tourObjective.replace(/^metric:/, "") as MetricKey) : null} testDate={tourObjective ? obDeadline || null : null}
+          wait={tourBuildRef.current} accent={aims.find(g => g.value === obGoal)?.label ?? null}
+          onNext={() => obAdvance()} onBack={back} />;
+      }
+      if (currentStep === "ob_mini") {
+        /* Le mini bilan clôt le point forme, comme dans l'app (06/12, Gildas), avant l'anneau de décision. */
+        const answers = { sleep: obHabits.sleep ?? 3, stress: obHabits.stress ?? 3, recovery: obHabits.recovery ?? 3, motivation: obMotivation ?? 3, behaviors: obBeh };
+        const slides = onboardingSlides({ date: today, score: obTodayScore ?? habitsScore(obHabits) ?? 60, answers, health: obHealthRows }, sportValue);
+        return (
+          <div style={{ position: "fixed", inset: 0, zIndex: 10, background: CLR.night }}>
+            <MiniBilan slides={slides} title="POINT FORME" alt={false} onClose={() => obAdvance()} lastLabel="Voir ma séance" onLast={() => obAdvance()} />
+          </div>
+        );
+      }
+    }
     if (currentStep === "ob_sport") {
+      const sportPick = (
+        <SportStepBody dark value={obSport} customLabel={obCustom && obCustom.status !== "failed" ? obCustom.sportLabel : null}
+          analyzing={obAnalyzing} analysisFailed={obCustom?.status === "failed"}
+          onSelect={v => { setObSport(v); setObCustom(null); setObWeak([]); liveReact(sportReaction(catalogEntry(v)?.label ?? v, sportFamily(v))); }}
+          onAnalyze={t => { obAnalyzeSport(t); }} />
+      );
+      /* Visite (09/12) : le gabarit commun des questions, la réaction s'écrit sous le titre. */
+      if (tour && path.includes("ob_prog")) return (
+        <TourQuestion cta="C'est mon sport" kicker="Ton sport" title="Tu t'entraînes à quoi ?" sub="Ton sport principal." say={vcReact}
+          canNext={!!vcReact} onNext={liveNext} onBack={back} progress={progress}>{sportPick}</TourQuestion>
+      );
       return (
         <QuestionScreen photo={photo} onBack={back} progress={progress} title="Tu t'entraînes à quoi ?" reaction={vcReact} onContinue={liveNext}
-          body={
-            <div style={{ marginTop: 14 }}>
-              <SportStepBody dark value={obSport} customLabel={obCustom && obCustom.status !== "failed" ? obCustom.sportLabel : null}
-                analyzing={obAnalyzing} analysisFailed={obCustom?.status === "failed"}
-                onSelect={v => { setObSport(v); setObCustom(null); setObWeak([]); liveReact(sportReaction(catalogEntry(v)?.label ?? v, sportFamily(v))); }}
-                onAnalyze={t => { obAnalyzeSport(t); }} />
-            </div>
-          } />
+          body={<div style={{ marginTop: 14 }}>{sportPick}</div>} />
       );
     }
     if (currentStep === "ob_goal") {
@@ -2339,6 +2613,17 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
     if (currentStep === "ob_weak") {
       /* Un tap (règle des écrans de choix vécu) ; la clé sert à la séance de démo du déclic et au générateur. */
       const opts = obCustom?.status === "generated" ? obCustom.weaknessOptions : WEAKNESSES_BY_SPORT[weaknessKeyFor(obChosenSport() || sportValue)] ?? WEAKNESSES_BY_SPORT["Autre"] ?? [];
+      if (tour && path.includes("ob_prog")) {
+        const wl = opts.find(w => w.key === obWeak[0])?.label;
+        return (
+          <TourQuestion cta="C'est ma priorité" kicker="Ta priorité" title="Ton point à travailler en priorité" sub="Il oriente tes objectifs et ton programme."
+            say={wl ? `${wl}. On l'ajoute à tes séances, dès la première.` : null} canNext={!!wl} onNext={() => obAdvance()} onBack={back} progress={progress}>
+            <div style={{ display: "grid", gap: 10 }}>
+              {opts.map(w => <DarkOption key={w.key} on={obWeak[0] === w.key} onClick={() => { setObWeak([w.key]); posthog.capture("onboarding_weak_answered", { weak: w.key }); }}>{w.label}</DarkOption>)}
+            </div>
+          </TourQuestion>
+        );
+      }
       return (
         <QuestionScreen photo={photo} onBack={back} progress={progress} title="Ton point à travailler en priorité" reaction={vcReact} onReactTap={skipReact}
           options={opts.map(w => ({ key: w.key, label: w.label, on: obWeak[0] === w.key,
@@ -2360,6 +2645,9 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         const t = daysReaction(next);
         liveReact(t, <IllusReaction text={t}><DaysIllus days={next} /></IllusReaction>);
       };
+      if (tour && path.includes("ob_prog")) return <DaysTourScreen days={vcDays} progress={progress} onBack={back}
+        onToggle={k => setVcDays(vcDays.includes(k) ? vcDays.filter(x => x !== k) : [...vcDays, k].sort((a, b) => a - b))}
+        onNext={() => { posthog.capture("onboarding_days_answered", { count: vcDays.length }); obAdvance(); }} />;
       return (
         <QuestionScreen photo={photo} onBack={back} progress={progress} title="Tes jours d'entraînement" reaction={vcReact} reactionNode={vcReactNode}
           onContinue={() => { posthog.capture("onboarding_days_answered", { count: vcDays.length }); liveNext(); }}
@@ -2388,8 +2676,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
          et l'anneau du déclic. */
       const uidPf = userId || newUserId;
       const todayStr = localTodayStr();
-      const keep = (d: { sleep: number; stress: number; recovery: number; behaviors: string[]; score: number; plannedIntensity?: PlannedIntensity | null }) => {
-        setObHabits({ sleep: d.sleep, stress: d.stress, recovery: d.recovery }); setObBeh(d.behaviors);
+      const keep = (d: { sleep: number; stress: number; recovery: number; motivation?: number; behaviors: string[]; score: number; plannedIntensity?: PlannedIntensity | null }) => {
+        setObHabits({ sleep: d.sleep, stress: d.stress, recovery: d.recovery }); setObBeh(d.behaviors); setObMotivation(d.motivation ?? null);
         setObPlanned(d.plannedIntensity ?? null); setObTodayScore(d.score);
       };
       return (
@@ -2453,6 +2741,8 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       })();
     };
     if (currentStep === "ob_sess") {
+      /* Visite + /p/ : la séance vient de sa version sur mesure (assignée), pas du programme claimé. */
+      const claimDemo = tour && path.includes("ob_prog") ? null : claimDemoAll;
       const sessions: VecuSession[] = claimDemo
         ? [{ name: claimDemo.name, lines: claimDemo.lines, planned: 7 }]
         : (() => {
@@ -2495,13 +2785,16 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       const pickOne = claimDemo || !sessions.length ? sessions[0] : (adjusting.length ? adjusting : sessions).reduce(near);
       const honestOk = !!pickOne && moves(pickOne);
       const today1 = pickOne ? [{ ...pickOne, name: pickOne.name.replace(/^(Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche) · /, "") }] : sessions;
+      if (tour && path.includes("ob_prog") && tourSerie) return <TourSerieScreen fam={factInput.fam} sport={obChosenSport() || sportValue} lines={today1[0] ? demoAdjustLines(today1[0].lines, declicPct) : null} more={sessions.flatMap(x => x.lines)} onBack={() => setTourSerie(false)} onNext={() => { if (isNativeApp()) requestStoreReview().then(asked => { if (asked) posthog.capture("store_review_requested", { role, surface: "onboarding" }); }); obAdvance(); }} progress={progress} />;
       return (
         <>
-        <SessScreen sessions={today1} score={dayScore} progress={progress} onBack={() => back?.()} fam={factInput.fam} habits={obHabits} behaviors={obBeh} honest={honestOk} dir={dir}
-          onShown={(inZone, pct) => posthog.capture("onboarding_declic_shown", { in_zone: inZone, pct, planned: obPlanned, surface: "vecu" })}
+        <SessScreen sessions={today1} score={dayScore} progress={progress} onBack={() => back?.()} fam={factInput.fam} habits={obHabits} behaviors={obBeh} honest={honestOk} dir={dir} staged={tour && path.includes("ob_prog")}
+          elite={tour && path.includes("ob_prog") ? { next: "Lancer la séance" } : undefined}
+          onShown={(inZone, pct) => { setDeclicPct(inZone ? 0 : pct); posthog.capture("onboarding_declic_shown", { in_zone: inZone, pct, planned: obPlanned, surface: "vecu" }); }}
           fromProgram={claimDemo && claimedProgramName ? claimedProgramName.split(/\s[—–-]\s/)[0].trim() : "Ta séance"}
           /* Fin du déclic : note du store dans l'app ; sur le web on avance (la feuille « l'app » vient après le paywall). */
           onNext={() => {
+            if (tour && path.includes("ob_prog") && !tourSerie) { setTourSerie(true); return; }
             if (isNativeApp()) requestStoreReview().then(asked => { if (asked) posthog.capture("store_review_requested", { role, surface: "onboarding" }); });
             obAdvance();
           }}
@@ -2510,6 +2803,11 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       );
     }
     if (currentStep === "ob_note") return <NoteScreen first={firstName} onBack={() => back?.()} onNext={() => obAdvance()} progress={progress} />;
+    if (currentStep === "ob_insight" && tour && path.includes("ob_prog")) {
+      /* Son programme, dans l'ordre de la semaine : la récup du bilan parle de ses séances. */
+      const bilanProg = vcBuilt?.weeks[0] ? WEEK_DAY_LABELS.flatMap(d => ((vcBuilt.weeks[0] as Record<string, SessionTemplate[]>)[d] ?? []).filter(x => x.type !== "test" && x.notes).map(x => ({ notes: x.notes ?? "", target: x.target_difficulty ?? 6 }))) : [];
+      return <TourBilanScreen today={localTodayStr()} days={vcDays} sport={obChosenSport() || sportValue || (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("dbgsport") : null)} fam={factInput.fam} behaviors={obBeh} program={bilanProg} onBack={() => back?.()} onNext={() => obAdvance()} progress={progress} />;
+    }
     if (currentStep === "ob_avap") return <AvapScreen photo={photo} fam={factInput.fam} onBack={() => back?.()} onNext={() => obAdvance()} progress={progress} />;
     if (currentStep === "ob_path") return <PathScreen first={firstName} input={factInput} onBack={() => back?.()} onNext={() => obAdvance()} progress={progress} />;
     if (currentStep === "ob_trial") {
@@ -2517,7 +2815,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       const save = (days: 2 | 3) => supabase.auth.updateUser({ data: { trial_reminder_days: days } })
         .then(({ error: e }) => { if (e) console.error("[vecu] rappel", e.message); });
       return (
-        <TrialScreen onBack={() => back?.()} progress={progress} busy={vcBusy}
+        <TrialScreen onBack={() => back?.()} progress={progress} busy={vcBusy} photo={sportIllustration(obChosenSport() || sportValue)}
           /* « Me prévenir avant » seul (18/11, Gildas : plus de « Plus tard ») : la demande du système s'ouvre et on passe à
              l'écran suivant tout de suite, partout (sur desktop, la petite demande du navigateur ne bloque plus). */
           onEnable={days => {
@@ -2534,7 +2832,10 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
       const uid = userId || newUserId;
       const finish = () => { if (uid) finishOnboarding(uid); };
       /* Payé ou non : sur le web, la feuille « l'app » d'abord ; elle termine l'onboarding en se fermant. */
-      const done = () => { if (isNativeApp()) finish(); else openAppSheet(); };
+      const leave = () => { if (isNativeApp()) finish(); else openAppSheet(); };
+      /* Visite (11/12 soir, POC « Version actuelle ») : comparatif, puis le paiement de prod, puis l'app. */
+      const tourOn = tour && path.includes("ob_prog");
+      const done = () => leave();
       const appSheet = vcAppSheet && (
         <AppSheet phone={phone} qrSrc={PLAY_STORE_URL ? "/app-qr.svg" : "/app-store-qr.svg"} {...store}
           onStore={() => { posthog.capture("onboarding_app_push", { device: phone ?? "desktop", surface: "apres_paywall" }); if (store.storeHref) window.open(store.storeHref, "_blank"); setVcAppSheet(false); finish(); }}
@@ -2550,9 +2851,15 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
           </OnboardingBackground>
         );
       }
+      if (tourOn && tourPay === "compare") return <TourCompareScreen goal={tourObjective?.startsWith("metric:") ? metricLabel(tourObjective.slice(7) as MetricKey) : null} date={tourObjective ? obDeadline : null} onBack={() => back?.()} onNext={() => setTourPay("offer")} onView={() => posthog.capture("onboarding_compare_viewed", { platform: isNativeApp() ? (isAndroidApp() ? "android" : "ios") : "web" })} progress={progress} />;
       return (
         <>
-          <PayScreen first={firstName} stag={!!obStag} hours={obStag ? effortHours(factInput.freq, obStag, fam) : undefined} fit={goodDays(factInput).fit} billing={obBilling} setBilling={setObBilling}
+          <PayScreen tourLook={tourOn}
+            /* Visite des onglets : la trajectoire et son objectif à la place de l'anneau, 3 coches dont le bilan (06/12 soir). */
+            {...(tour && !tourOn ? {
+              visual: <TrajectoryVisual today={localTodayStr()} goal={tourObjective ? metricLabel(tourObjective.replace(/^metric:/, "") as MetricKey) : null} date={null} />,
+            } : {})}
+            first={firstName} stag={!!obStag} hours={obStag ? effortHours(factInput.freq, obStag, fam) : undefined} fit={goodDays(factInput).fit} billing={obBilling} setBilling={setObBilling}
             onView={() => posthog.capture("paywall_priming_viewed", { plan: "athlete", source: "onboarding_vecu", platform: isNativeApp() ? (isAndroidApp() ? "android" : "ios") : "web" })}
             /* Apps : l'achat du store directement dans la feuille (même écran que le web). */
             native={isNativeApp() ? <NativePurchasePanel key={obBilling} mode="athlete" billing={obBilling} ctaLabel="Démarrer mon essai gratuit"
@@ -3218,7 +3525,7 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
                 />
                 <div style={{ position: "absolute", left: 0, right: 0, top: colIsMd ? 72 : 56, padding: "0 20px", display: "flex", pointerEvents: "none" }}>
                   <div style={{ maxWidth: colMaxWidth, margin: "0 auto", width: "100%", display: "flex", justifyContent: "flex-end" }}>
-                    <AhaMorningCard isMd={colIsMd} session={claimDemo} />
+                    <AhaMorningCard isMd={colIsMd} session={claimDemoAll} />
                   </div>
                 </div>
                 <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, ${alpha(CLR.night, 0.6)} 0%, ${alpha(CLR.night, 0.75)} 40%, ${alpha(CLR.night, 0.95)} 85%)` }} />
@@ -3312,12 +3619,12 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
              l'espace"). Accordéon+illustration (voir DecisionStep.tsx) — plein écran, son propre
              `onNext`/`onBack`, plus aucun lien avec le formulaire de compte. ── */}
         {currentStep === "decision_2a" && (
-          <DecisionStep demoHardest={demoHardest} demoLightest={demoLightest} demoMiddle={demoMiddle} sport={sport} role={role} athleteName={name} session={claimDemo} bilanSes={claimBilanSes} recordTest={claimRecord} onNext={next} onBack={canGoBack ? goBack : undefined} />
+          <DecisionStep demoHardest={demoHardest} demoLightest={demoLightest} demoMiddle={demoMiddle} sport={sport} role={role} athleteName={name} session={claimDemoAll} bilanSes={claimBilanSes} recordTest={claimRecord} onNext={next} onBack={canGoBack ? goBack : undefined} />
         )}
 
         {/* Même step propre que decision_2a ci-dessus, voir sa doc. */}
         {currentStep === "decision_2b" && (
-          <DecisionStep demoHardest={demoHardest} demoLightest={demoLightest} demoMiddle={demoMiddle} sport={sport} role={role} session={claimDemo} onNext={next} onBack={canGoBack ? goBack : undefined} />
+          <DecisionStep demoHardest={demoHardest} demoLightest={demoLightest} demoMiddle={demoMiddle} sport={sport} role={role} session={claimDemoAll} onNext={next} onBack={canGoBack ? goBack : undefined} />
         )}
 
 

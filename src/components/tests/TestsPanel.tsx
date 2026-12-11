@@ -1258,6 +1258,8 @@ export interface TestsObjectivesAdapter {
   onEdit?: (metric: MetricKey) => void;
   /** Planifier le test (objectif ou non) : une vraie séance dans le Programme (30/11). */
   onPlan?: (metric: MetricKey) => void;
+  /** Onboarding (visite des onglets, 07/12/2026) : le tap sur une carte choisit le test, sans ouvrir sa fiche. */
+  onCardPick?: (metric: MetricKey) => void;
   /** Prochain test planifié de cette mesure (séances du Programme). */
   plan?: (metric: MetricKey) => TestPlan | null;
   /** Ouvrir la séance du prochain test. */
@@ -1284,7 +1286,7 @@ export interface TestsObjectivesAdapter {
   coachWords?: boolean;
 }
 
-export default function TestsPanel({ layout = "list", objectives, ownerId, subject, linkedUserId, mergeCoach, emptyHint, sport, sexe, poidsKg, onEditProfile, fixture, onDarkPage = false, lockedAnalysis = null, example = false, examplePerspective = "athlete", initialData, light = false }: {
+export default function TestsPanel({ layout = "list", objectives, ownerId, subject, linkedUserId, mergeCoach, emptyHint, sport, sexe, poidsKg, onEditProfile, fixture, onDarkPage = false, onlyTop = false, topPriority, topPriorityTagFor, topPriorityNames, topPriorityTag = "▼ Point faible", topCard, onSkipTop, lockedAnalysis = null, example = false, examplePerspective = "athlete", initialData, light = false }: {
   ownerId: string;
   subject: TestSubject;
   linkedUserId?: string | null;
@@ -1316,6 +1318,22 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
      avec la card qui entoure le chart", retour de Gildas). Défaut false = comportement inchangé
      (carte dark sur page claire, /coach/athletes). */
   onDarkPage?: boolean;
+  /* Onboarding (07/12/2026) : seulement les tests « Pour toi », sans le catalogue. 08/12 (Gildas) : une rangée de 5
+     (le carrousel « Pour toi » de l'onglet), le test de son point faible en tête (topPriority), puis « Passer pour le
+     moment » (onSkipTop). */
+  onlyTop?: boolean;
+  /* Plusieurs (11/12 soir, visite /p/ et /o/) : les objectifs du programme claimé, ou son test /o/, en tête, dans l'ordre. */
+  topPriority?: MetricKey | MetricKey[] | null;
+  /* Étiquette par test en tête (son résultat /o/, « Ton programme »), sinon topPriorityTag. */
+  topPriorityTagFor?: (m: MetricKey) => string | undefined;
+  /* Tests du programme claimé sans métrique connue (« Test vitesse de frappe ») : reconnus par leur nom. */
+  topPriorityNames?: { names: string[]; tag: string };
+  /* Étiquette de ce test en tête (visite : « Ta priorité », il vient de « Tu t'entraînes pour quoi ? »). */
+  topPriorityTag?: string;
+  /* Taille des cartes « Pour toi » seules (onlyTop) ; la visite de l'onboarding les veut plus grandes (10/12). */
+  /* vivid (11/12, POC « Version actuelle ») : photo en couleur, coche ronde, sélection orange. */
+  topCard?: { w: number; h: number; vivid?: boolean };
+  onSkipTop?: () => void;
   /* Freemium (2026-09-30) : saisie libre (c'est une entrée), analyse floutée — verdict, profil de
      vitesse, signaux de force et jauges de chaque test. Absent = tout lisible. */
   lockedAnalysis?: { onUnlock: () => void } | null;
@@ -2133,6 +2151,15 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
       used.add(r.key); quals.add(r.group ?? "autres"); out.push({ row: r, tag });
     };
     const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "").toUpperCase();
+    for (const pm of (Array.isArray(topPriority) ? topPriority : topPriority ? [topPriority] : [])) {
+      const prio = objAll.find(r => rowMetric(r) === pm);
+      if (prio) { add(prio, topPriorityTagFor?.(pm) ?? topPriorityTag); quals.delete(prio.group ?? "autres"); }
+    }
+    for (const n of topPriorityNames?.names ?? []) {
+      const k = fold(n).replace(/^test\s+(de\s+)?/, "");
+      const r = k.length > 3 ? objAll.find(x => fold(x.name).replace(/^test\s+(de\s+)?/, "") === k) : undefined;
+      if (r) { add(r, topPriorityNames!.tag); quals.delete(r.group ?? "autres"); }
+    }
     objAll.map(r => ({ r, m: rowMetric(r) }))
       .map(x => ({ ...x, next: x.m ? objectives?.plan?.(x.m)?.next ?? null : null, on: !!x.m && !objectives?.noFollow && !!objectives?.isFollowed(x.m) }))
       .filter(x => x.next || x.on)
@@ -2159,24 +2186,28 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
     </span>
   );
   /* `tag` : carte compacte des 3 du haut de la feuille (07/12/2026), son étiquette remplace le statut. */
-  const objCard = (r: UnifiedRow, tag?: string) => {
+  const objCard = (r: UnifiedRow, tag?: string, hOver?: number, vivid = false) => {
     const m = rowMetric(r), on = !!m && !!objectives?.isFollowed(m), st = rowStatus(r), val = rowValue(r);
     const compact = tag != null;
     return (
-      <div key={r.key} style={{ position: "relative", height: compact ? 156 : 200, borderRadius: compact ? RADIUS.card : RADIUS.card, overflow: "hidden", border: `${on ? 2 : 1}px solid ${on ? "#fff" : "rgba(255,255,255,.1)"}`, background: CLR.ink }}>
-        <button type="button" onClick={() => setPageKey(r.key)} aria-label={r.name} style={{ position: "absolute", inset: 0, border: 0, padding: 0, background: "none", color: "#fff", textAlign: "left", cursor: "pointer" }}>
+      <div key={r.key} style={{ position: "relative", height: hOver ?? (compact ? 156 : 200), borderRadius: RADIUS.card, overflow: "hidden", border: vivid ? `1.5px solid ${on ? CLR.accentStrong : "rgba(255,255,255,.14)"}` : `${on ? 2 : 1}px solid ${on ? "#fff" : "rgba(255,255,255,.1)"}`, background: CLR.ink, transform: vivid && on ? "scale(1.02)" : undefined, transition: "transform .3s, border-color .3s" }}>
+        <button type="button" onClick={() => { if (m && objectives?.onCardPick) objectives.onCardPick(m); else setPageKey(r.key); }} aria-label={r.name} style={{ position: "absolute", inset: 0, border: 0, padding: 0, background: "none", color: "#fff", textAlign: "left", cursor: "pointer" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={rowImage(r)} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.1) brightness(.5)" }} />
+          {/* Vignette YouTube (hq2, 4:3) : bandes noires intégrées en haut et en bas autour de la vidéo 16:9 ; agrandie
+              d'un tiers pour qu'elles sortent de la carte (12/12, Gildas : « du noir en haut et en bas »). */}
+          <img src={rowImage(r)} alt="" loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: rowImage(r).includes("ytimg.com") ? "scale(1.34)" : undefined, filter: vivid ? "brightness(.72)" : "grayscale(1) contrast(1.1) brightness(.5)" }} />
           <span style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,${alpha(CLR.night, 0.05)},${alpha(CLR.night, 0.3)} 45%,${alpha(CLR.night, 0.94)})` }} />
           {compact
             ? tag && <span style={{ position: "absolute", top: 9, left: 9, right: 9, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: FS.xs, fontWeight: FW.heavy, padding: "3px 7px", borderRadius: RADIUS.pill, background: tag.startsWith("🏆") ? CLR.accentStrong : "rgba(0,0,0,.55)", color: "#fff", maxWidth: "fit-content" }}>{tag}</span>
             : st && <span style={{ position: "absolute", top: 12, left: 12 }}>{objChip(st, rowDelta(r))}</span>}
           {example && <span style={{ position: "absolute", top: 12, right: 12, fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, padding: "2px 6px", borderRadius: RADIUS.chip, background: "rgba(0,0,0,.55)", color: CLR.warnLight }}>EXEMPLE</span>}
-          <span style={{ position: "absolute", left: compact ? 10 : 14, right: compact ? 10 : 52, bottom: compact ? 10 : 14, display: "flex", flexDirection: "column", gap: compact ? 2 : 3 }}>
+          <span style={{ position: "absolute", left: compact ? (vivid ? 14 : 10) : 14, right: compact ? (vivid ? 46 : 10) : 52, bottom: compact ? (vivid ? 12 : 10) : 14, display: "flex", flexDirection: "column", gap: compact ? 2 : 3 }}>
             {val && <span style={{ fontSize: compact ? FS["2xl"] : FS["4xl"], fontWeight: FW.black, letterSpacing: LS.tight, fontVariantNumeric: "tabular-nums", lineHeight: 1.05 }}>{val}</span>}
-            <span style={{ fontSize: compact ? FS.base : FS.lg, fontWeight: FW.heavy, lineHeight: 1.2, ...(compact ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" } : {}) }}>{r.name}</span>
-            {!val && <span style={{ fontSize: compact ? FS.xs : FS.sm, color: "rgba(255,255,255,.6)" }}>Pas encore testé</span>}
+            <span style={{ fontSize: vivid ? FS["2xl"] : compact ? FS.base : FS.lg, fontWeight: FW.heavy, lineHeight: 1.15, ...(compact ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" } : {}) }}>{r.name}</span>
+            {!val && !tag?.startsWith("Ton résultat") && <span style={{ fontSize: vivid ? FS.sm : compact ? FS.xs : FS.sm, color: "rgba(255,255,255,.6)" }}>Pas encore testé</span>}
           </span>
+          {vivid && <span aria-hidden style={{ position: "absolute", right: 12, bottom: 12, width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: FS.md, fontWeight: FW.black,
+            border: `1.5px solid ${on ? CLR.accentStrong : "rgba(255,255,255,.55)"}`, background: on ? CLR.accentStrong : "transparent", color: "#fff", transform: on ? "scale(1.08)" : "none", transition: "all .25s" }}>{on ? "✓" : ""}</span>}
         </button>
         {!compact && m && objectives?.noFollow && on && objectives.plan?.(m)?.next && (
           <span style={{ position: "absolute", right: 12, top: 12, fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, padding: "3px 7px", borderRadius: RADIUS.pill, background: CLR.accentStrong, color: "#fff", pointerEvents: "none" }}>
@@ -2309,6 +2340,19 @@ export default function TestsPanel({ layout = "list", objectives, ownerId, subje
       </div>
     );
   })();
+
+  if (onlyTop) return (
+    <div role="list" aria-label="Pour toi" style={{ display: "flex", gap: 9, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -20px", padding: "0 20px 2px", scrollPaddingLeft: 20, scrollbarWidth: "none" }}>
+      {top3.slice(0, 5).map(t => <div key={t.row.key} role="listitem" style={{ flex: `0 0 ${topCard?.w ?? 132}px`, minWidth: 0, scrollSnapAlign: "start" }}>{objCard(t.row, t.tag, topCard?.h, !!topCard?.vivid)}</div>)}
+      {onSkipTop && (
+        <div role="listitem" style={{ flex: `0 0 ${topCard?.w ?? 132}px`, display: "flex", scrollSnapAlign: "start" }}>
+          <button type="button" onClick={onSkipTop} style={{ flex: 1, borderRadius: RADIUS.card, border: `1.5px dashed ${LT && !onDarkPage ? "rgba(0,0,0,.22)" : "rgba(255,255,255,.3)"}`, background: "transparent", color: onDarkPage ? "#fff" : ink, fontSize: FS.md, fontWeight: FW.heavy, lineHeight: 1.25, padding: 14, cursor: "pointer", fontFamily: "inherit" }}>
+            Choisir plus tard
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div style={onDarkPage ? { color: ink } : { background: `linear-gradient(135deg,${CLR.ink},${CLR.slate} 64%,${CLR.ink})`, borderRadius: RADIUS.card, padding: "18px 18px 16px", color: "#fff" }}>

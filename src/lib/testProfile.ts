@@ -109,6 +109,12 @@ const BATTERY_PATTERNS: [RegExp, string][] = [
   [/v[ée]lo|cyclisme/, "velo"], [/natation|nage/, "natation"], [/halt[ée]ro/, "haltero"], [/powerlift/, "powerlifting"],
   [/muscu|force|hypertroph/, "musculation"], [/sprint|athl[ée]tisme/, "sprint_athle"], [/crossfit|cross-training|hyrox|fitness/, "crossfit"],
   [/boxe|combat|judo|mma|lutte|karat|taekwondo/, "combat"], [/escalade|grimpe/, "escalade"],
+  /* 08/12/2026 (Gildas : les objectifs « Pour toi » selon le sport, jamais tout le catalogue) : les sports du
+     catalogue d'inscription qui n'avaient pas de batterie prennent la plus proche. */
+  [/calisthenics|street ?workout/, "musculation"], [/puissance|explosiv|pliom[ée]trie|bmx|baseball/, "sprint_athle"],
+  [/triathlon|aviron/, "endurance"], [/collectif|hockey/, "football"],
+  [/perte de poids|ski|voile|police|gendarmerie|pompier|gign|arm[ée]e/, "crossfit"],
+  [/golf|[ée]quitation|gymnastique|pr[ée]vention|r[ée][ée]ducation/, "mobilite"],
 ];
 export function batteryKeyForSport(sport: string | null | undefined): string | null {
   if (!sport) return null;

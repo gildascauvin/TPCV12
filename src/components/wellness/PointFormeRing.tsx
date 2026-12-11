@@ -165,6 +165,8 @@ type Props = {
   sheet?: "seg" | "slider";
   /* Contenu sous la commande, dans la feuille (ex. « Valider 52 min »). */
   sheetFooter?: React.ReactNode;
+  /* 12/12 : remplace le contenu de la feuille (titre + jauge) par une autre question, l'anneau garde sa valeur. */
+  sheetAlt?: React.ReactNode;
   /* En tête de la feuille, comme le POC : la question et son sous-titre. */
   sheetTitle?: string;
   sheetSub?: string;
@@ -173,7 +175,7 @@ type Props = {
   centerScore?: { label: string; value: number | null };
 };
 
-export default function PointFormeRing({ value, min = MIN, max = MAX, ticks = 10, wordOf, ends, tickEvery = 1, palette = "recup", labels, kicker, placeholder, score, better = n => n, onChange, onRelease, final = false, pulse = 0, width = ringWidth(), sheet, sheetFooter, sheetTitle, sheetSub, centerScore }: Props) {
+export default function PointFormeRing({ value, min = MIN, max = MAX, ticks = 10, wordOf, ends, tickEvery = 1, palette = "recup", labels, kicker, placeholder, score, better = n => n, onChange, onRelease, final = false, pulse = 0, width = ringWidth(), sheet, sheetFooter, sheetAlt, sheetTitle, sheetSub, centerScore }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
@@ -304,7 +306,7 @@ export default function PointFormeRing({ value, min = MIN, max = MAX, ticks = 10
         <AnswerSheet kind={sheet!} value={shown} min={min} max={max} palette={palette} ends={endTexts} label={kicker}
           valueText={value != null ? (wordOf ? wordOf(value) : labels?.[value]) : undefined}
           word={word} title={sheetTitle} sub={sheetSub}
-          onMove={set} onEnd={release} footer={sheetFooter} />
+          onMove={set} onEnd={release} footer={sheetFooter} alt={sheetAlt} />
       )}
     </div>
   );
@@ -312,11 +314,11 @@ export default function PointFormeRing({ value, min = MIN, max = MAX, ticks = 10
 
 /* Feuille blanche de notation (06/11, POC section 0 ter) : juste la hauteur de la commande, l'anneau reste
    visible au-dessus. Le geste passe par les mêmes set / release que l'anneau (sons, vibrations, onChange). */
-function AnswerSheet({ kind, value, min, max, palette, ends, label, valueText, word, title, sub, onMove, onEnd, footer }: {
+function AnswerSheet({ kind, value, min, max, palette, ends, label, valueText, word, title, sub, onMove, onEnd, footer, alt }: {
   kind: "seg" | "slider"; value: number | null; min: number; max: number; palette: RingPalette;
   ends: [string, string] | null; label: string; valueText?: string; word: string | null;
   title?: string; sub?: string;
-  onMove: (v: number) => void; onEnd: () => void; footer?: React.ReactNode;
+  onMove: (v: number) => void; onEnd: () => void; footer?: React.ReactNode; alt?: React.ReactNode;
 }) {
   const ctlRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -352,6 +354,7 @@ function AnswerSheet({ kind, value, min, max, palette, ends, label, valueText, w
       <div ref={boxRef} style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 2147483101, display: "flex", justifyContent: "center", pointerEvents: "none" }}>
         <div style={{ width: "100%", maxWidth: 440, background: "#fff", color: CLR.ink, borderRadius: "22px 22px 0 0", padding: "12px 20px max(16px, env(safe-area-inset-bottom))", boxShadow: "0 -10px 30px rgba(0,0,0,.35)", pointerEvents: "auto", boxSizing: "border-box" }}>
           <div style={{ width: 36, height: 4, borderRadius: RADIUS.control, background: "rgba(0,0,0,.14)", margin: "0 auto 10px" }} />
+          {alt ? <div key="alt" style={{ animation: "modalIn 0.25s cubic-bezier(0.2,0,0,1)" }}>{alt}</div> : <>
           {title && <div style={{ fontSize: FS["5xl"], fontWeight: FW.black, lineHeight: 1.12, letterSpacing: LS.tight, textWrap: "balance" } as React.CSSProperties}>{title}</div>}
           {sub && <div style={{ fontSize: FS.lg, lineHeight: 1.4, color: CLR.text2, marginTop: 4 }}>{sub}</div>}
           {/* Le mot de la réponse, qui change pendant le geste. */}
@@ -384,6 +387,7 @@ function AnswerSheet({ kind, value, min, max, palette, ends, label, valueText, w
             </div>
           )}
           {footer && <div style={{ marginTop: 12 }}>{footer}</div>}
+          </>}
         </div>
       </div>, document.body)}
     </>

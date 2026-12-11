@@ -44,6 +44,12 @@ type Props = {
   locked?: boolean;
   onUnlock?: () => void;
   onClose: () => void;
+  /* Onboarding (visite des onglets, 06/12/2026) : un bilan d'exemple déjà calculé par computeBilan, aucune lecture. */
+  preset?: { bilan: Bilan; sport: string | null };
+  /* Remplace le bouton du dernier écran / ajoute un bouton collé en bas (onboarding). */
+  footer?: React.ReactNode;
+  /** Écran d'ouverture (onboarding : la carte touchée dans l'aperçu). */
+  startAt?: number;
 };
 type AnySlide = BilanSlide | GroupSlide;
 
@@ -77,7 +83,7 @@ const PREDIT_WORDS: Record<PersonalDim, { subject: string; low: string; high: st
 };
 /* Retrouve la dimension d'un bloc depuis son titre (« Force maximale · ton stress mental »). */
 const DIM_HINT: Record<PersonalDim, string> = { stress: "stress", sleep: "sommeil", recovery: "état physique", motivation: "motivation" };
-const LEVER_WHEN: Record<string, string> = {
+export const LEVER_WHEN: Record<string, string> = {
   stretching: "Les soirs de stretching", screen_late: "Les soirs d'écran tard", walk: "Les jours de marche", hydration: "Les jours bien hydratés",
   reading: "Les soirs de lecture", meditation: "Les jours de méditation", cold_shower: "Les jours de douche froide", caffeine_late: "Les jours de caféine tard", heavy_meal: "Les soirs de repas lourd", tobacco: "Les jours de tabac", travel: "Les lendemains de voyage", late_sleep: "Les lendemains de coucher tardif",
 };
@@ -175,7 +181,7 @@ export function Hero({ big, unit, cap, color }: { big: string | number; unit?: s
   );
 }
 
-function Bars({ bars, height = 140, color = CLR.accentBright, dim = "rgba(255,255,255,0.28)", showValues = false }: { bars: { label: string; value: number; display: string; highlight?: boolean }[]; height?: number; color?: string; dim?: string; showValues?: boolean }) {
+export function Bars({ bars, height = 140, color = CLR.accentBright, dim = "rgba(255,255,255,0.28)", showValues = false }: { bars: { label: string; value: number; display: string; highlight?: boolean }[]; height?: number; color?: string; dim?: string; showValues?: boolean }) {
   const max = Math.max(1, ...bars.map(b => b.value));
   const min = showValues ? Math.min(...bars.map(b => b.value)) * 0.8 : 0;
   return (
@@ -208,7 +214,7 @@ function Rows({ rows, color }: { rows: { label: string; part: number; total: num
    « s » orphelin ni de « undefineds » à l'écran. */
 const plural = (w: string | null | undefined) => (w ? w.split(" ").map(x => (x === "très" ? x : `${x}s`)).join(" ") : null);
 
-type Recal = { state: "idle" | "saving" | "done" | "kept" | "error"; apply: (dir: "low" | "high", shift: number) => void; keep: () => void };
+export type Recal = { state: "idle" | "saving" | "done" | "kept" | "error"; apply: (dir: "low" | "high", shift: number) => void; keep: () => void };
 /* Bilan vu par le coach (2026-10-24) : `n` = prénom du sportif, tout passe à la 3e personne. Registre
    impersonnel des deux côtés (2026-10-24 soir) : ni « je » ni « l'app ». Le recalage reste au
    sportif : le coach voit l'état. */
@@ -677,7 +683,7 @@ function lockSlide(node: React.ReactNode, surface: string, coach: boolean, onUnl
 }
 const OPEN_SLIDES = new Set<string>(["regularite", "apercu"]);
 
-export default function BilanCarousel({ userId, kind, anchor, today, source, subject, group = false, locked = false, onUnlock, onClose }: Props) {
+export default function BilanCarousel({ userId, kind, anchor, today, source, subject, group = false, locked = false, onUnlock, onClose, preset, footer, startAt = 0 }: Props) {
   const router = useRouter();
   const n = subject?.name;
   const { close, exitClass } = useExitAnimation(onClose);
@@ -685,7 +691,7 @@ export default function BilanCarousel({ userId, kind, anchor, today, source, sub
   const [drill, setDrill] = useState<{ athleteId: string; name: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [sport, setSport] = useState<string | null>(null);
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(startAt);
   const [shared, setShared] = useState(false);
   const [recalState, setRecalState] = useState<Recal["state"]>("idle");
   const recal: Recal = {
@@ -726,6 +732,7 @@ export default function BilanCarousel({ userId, kind, anchor, today, source, sub
 
   useEffect(() => {
     if (group) return;
+    if (preset) { setSport(preset.sport); setBilan(preset.bilan); return; }
     let alive = true;
     (async () => {
       let raw: BilanRaw;
@@ -800,6 +807,12 @@ export default function BilanCarousel({ userId, kind, anchor, today, source, sub
       className={exitClass}
       role="dialog" aria-modal="true" aria-label={group ? "Bilan du groupe" : n ? `Bilan de ${n}` : "Ton bilan"}
       onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+      onPointerDown={e => { if (e.pointerType === "mouse") touchX.current = e.clientX; }}
+      onPointerUp={e => {
+        if (e.pointerType !== "mouse" || touchX.current === null) return;
+        const dx = e.clientX - touchX.current; touchX.current = null;
+        if (dx < -50) setIdx(i => Math.min(i + 1, slides.length - 1)); else if (dx > 50) setIdx(i => Math.max(i - 1, 0));
+      }}
       onTouchEnd={e => {
         if (touchX.current === null) return;
         const dx = e.changedTouches[0].clientX - touchX.current; touchX.current = null;
@@ -831,7 +844,19 @@ export default function BilanCarousel({ userId, kind, anchor, today, source, sub
           {slide && slideNode && (locked && !OPEN_SLIDES.has(slide.kind) ? lockSlide(slideNode, `bilan_${slide.kind}`, !!n || group, unlock) : slideNode)}
         </div>
 
-        {slides.length > 0 && (
+        {footer && slides.length > 0 && (
+          <div style={{ flexShrink: 0 }}>
+            {/* Points du carrousel (onboarding) : où on en est, et un tap pour y aller. */}
+            <div style={{ display: "flex", justifyContent: "center", gap: 6, margin: "0 0 12px" }}>
+              {slides.map((_, i) => (
+                <button key={i} type="button" onClick={() => setIdx(i)} aria-label={`Écran ${i + 1}`}
+                  style={{ width: i === idx ? 18 : 6, height: 6, padding: 0, border: 0, borderRadius: RADIUS.chip, background: i === idx ? "#fff" : "rgba(255,255,255,.3)", cursor: "pointer", transition: "width .25s ease" }} />
+              ))}
+            </div>
+            {footer}
+          </div>
+        )}
+        {!footer && slides.length > 0 && (
           <div style={{ flexShrink: 0, display: "flex", gap: 10 }}>
             {idx > 0 && <button onClick={() => setIdx(i => i - 1)} style={{ flex: 1, height: 52, borderRadius: RADIUS.block, border: 0, background: "rgba(255,255,255,0.1)", color: "#fff", fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.semibold, cursor: "pointer" }}>Précédent</button>}
             <button onClick={() => last ? close() : setIdx(i => i + 1)} style={{ flex: 1.6, height: 52, borderRadius: RADIUS.block, border: 0, background: "#fff", color: CLR.ink, fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.bold, cursor: "pointer" }}>{last ? "Fermer" : idx === 0 && !group ? (n ? "Voir ce que ses données ont appris" : "Voir ce que tes données ont appris") : "Suivant"}</button>

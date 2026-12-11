@@ -17,7 +17,7 @@ import { CLR, FS, FW, LS, RADIUS, FONT } from "@/lib/theme";
 const INK = CLR.ink, MUTED = CLR.muted;
 const day = (d: string) => format(new Date(`${d}T12:00:00`), "d MMM", { locale: fr }).replace(".", "");
 
-export default function ProgramPreview({ preview, emoji, title, tag, onRename, onReconduire, who }: {
+export default function ProgramPreview({ preview, emoji, title, tag, onRename, onReconduire, who, narrow = false }: {
   preview: ActivityPreview;
   emoji: string;
   title: string;
@@ -29,8 +29,11 @@ export default function ProgramPreview({ preview, emoji, title, tag, onRename, o
   onReconduire?: () => void;
   /** Côté coach : prénom du sportif. */
   who?: string | null;
+  /** Mise en page téléphone quelle que soit la fenêtre (feuille étroite de l'onboarding). */
+  narrow?: boolean;
 }) {
-  const { isMd } = useBreakpoint();
+  const bp = useBreakpoint();
+  const isMd = bp.isMd && !narrow;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(title);
   const input = useRef<HTMLInputElement>(null);

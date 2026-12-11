@@ -199,7 +199,9 @@ type BigRingProps = { fluid?: boolean; centerTitle?: string; titleLocked?: boole
      contenu autour, le cadre du canvas se voyait. */
   fieldFade?: boolean;
   /* Séance faite : zone issue d'un conseil (DoneDecisionRing), le titre dit « que conseillé ». */
-  zoneAdvised?: boolean };
+  zoneAdvised?: boolean;
+  /* Anneau seul, sans titre au centre (présignup et fil de la visite d'onboarding, 09/12/2026). */
+  bare?: boolean };
 export type RingLegend = { recup: { value: number | null; color?: string; onClick: () => void }; charge: { value: number | null; color?: string; onClick: () => void } };
 
 /* Jour de repos (08/11, Gildas) : même sens que les autres jours, la difficulté de la journée (« Repos », au
@@ -413,7 +415,7 @@ function useDecisionField(cvRef: React.RefObject<HTMLCanvasElement> | null, live
 
 export default function DecisionRing({
   zoneLow, zoneHigh, recoDir, value, onChange, readOnly, plannedMarker, hint: hintOverride, size: sizeProp = 188, light, centerLabel, hideZone = false, hideHint = false, onHint,
-  fluid = false, centerTitle, titleLocked = false, glow, introFrom, breath, ambient = false, zoneLabel, kicker, axis, locked = false, celebrate = false, neutralAt, legend, field = false, hideLegend = false, fieldFade = false, zoneAdvised = false,
+  fluid = false, centerTitle, titleLocked = false, glow, introFrom, breath, ambient = false, zoneLabel, kicker, axis, locked = false, celebrate = false, neutralAt, legend, field = false, hideLegend = false, fieldFade = false, zoneAdvised = false, bare = false,
 }: BigRingProps & {
   /* Gratuit (zone masquée) : couleur et essaim lus par rapport à la séance prévue, jamais au conseil. */
   neutralAt?: number;
@@ -692,7 +694,7 @@ export default function DecisionRing({
         </div>
         {/* Arc ouvert en bas : le centre du cercle n'est pas celui de la boîte, on ancre sur cy.
             Mêmes tailles relatives qu'AggregateGauge (.215 valeur, .063 libellé). */}
-        {fluid ? (() => {
+        {bare ? null : fluid ? (() => {
           const raw = centerTitle ?? hintText;
           const voice = titleLocked ? null : ringVoice(raw, centerLabel?.verb === "Faite", zoneAdvised);
           const t = voice ?? raw;

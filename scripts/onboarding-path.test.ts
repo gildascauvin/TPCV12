@@ -86,11 +86,25 @@ for (const claimed of bools) for (const healthAvailable of bools) for (const eli
   expect(!p.some(s => (["ob_program", "ob_plan", "ob_insight", "ob_decide", "ob_week", "decision_2a"] as StepId[]).includes(s)), `vécu : aucun ancien écran ${tag}`);
   expect(p.includes("ob_sport") === !claimed && p.includes("ob_days") === !claimed, `vécu : questions sport/jours hors claim ${tag}`);
   expect(p.includes("ob_health") === healthAvailable, `vécu : Santé seulement en app ${tag}`);
-  expect(p.indexOf("ob_habits") < p.indexOf("ob_sess") && p.indexOf("ob_sess") < p.indexOf("ob_fact") && p.indexOf("ob_fact") < p.indexOf("ob_trial") && !p.includes("ob_path") && !p.includes("ob_weak") && !p.includes("ob_note") && !p.includes("ob_avap"), `vécu v55 : point forme du jour, problème, déclic, essai ${tag}`);
+  expect(p.indexOf("ob_habits") < p.indexOf("ob_sess") && p.indexOf("ob_sess") < p.indexOf("ob_fact") && p.indexOf("ob_fact") < p.indexOf("ob_hour") && p.indexOf("ob_hour") === p.indexOf("ob_pay") - 1 && !p.includes("ob_trial") && !p.includes("ob_path") && !p.includes("ob_weak") && !p.includes("ob_note") && !p.includes("ob_avap"), `vécu v55 : point forme du jour, problème, déclic, heure de demain, essai ${tag}`);
 }
 expect(eq(buildOnboardingPath({ role: "athlete", has: null, claimed: false, invited: true, vecu: true, elite: true }), ["value_intro", "account"]), "vécu : invité inchangé");
 { const c = buildOnboardingPath({ role: "coach", has: null, claimed: false, invited: false, vecu: true, elite: true });
   expect(c[0] === "value_intro" && c[1] === "account" && c.includes("ob_count") && c.includes("ob_know") && c.indexOf("ob_pay") < c.indexOf("ob_invite") && !c.includes("decision_2b"), "vécu coach : présignup, groupe, miroir, déclic, offre puis invitation"); }
+
+// Visite (tour, 11/12) : paiement à la fin, carte + heure de demain juste avant, plus de rappel.
+for (const healthAvailable of bools) {
+  for (const claimed of bools) {
+  const p = buildOnboardingPath({ role: "athlete", has: null, claimed, invited: false, elite: true, healthAvailable, vecu: true, tour: true });
+  const tag = `tour ${healthAvailable} claimé ${claimed}`;
+  expect(p.includes("ob_sport") && p.includes("ob_days"), `tour : questions du fil même claimé (/p/) ${tag}`);
+  expect(p[p.length - 1] === "ob_pay" && !p.includes("ob_trial") && new Set(p).size === p.length, `tour : paiement en dernier, sans rappel ${tag}`);
+  expect(p.indexOf("ob_prog") < p.indexOf("ob_habits") && p.indexOf("ob_habits") + 1 === p.indexOf("ob_sess")
+    && p.indexOf("ob_sess") + 1 === p.indexOf("ob_insight") && p.indexOf("ob_insight") + 1 === p.indexOf("ob_hour") && p.indexOf("ob_hour") + 1 === p.indexOf("ob_pay")
+    && p.indexOf("ob_goal") + 1 === p.indexOf("ob_prog") && !p.includes("ob_traj") && !p.includes("ob_avap"), `tour : objectif + trajectoire, programme, point forme, séance + séries, bilan, heure, paiement ${tag}`);
+  expect(p.includes("ob_health") === healthAvailable, `tour : Santé seulement en app ${tag}`);
+  }
+}
 
 // Cas lisibles, pour l'œil.
 const show = (label: string, o: PathOptions) => console.log(label.padEnd(44), buildOnboardingPath(o).join(" → "));
@@ -104,6 +118,7 @@ show("Coach direct, généré, iOS", { role: "coach", has: "generate", claimed: 
 show("Coach claimé, ordinateur", { role: "coach", has: null, claimed: true, invited: false, elite: true });
 show("Vécu, sportif web", { role: "athlete", has: null, claimed: false, invited: false, elite: true, vecu: true });
 show("Vécu, claimé, iOS", { role: "athlete", has: null, claimed: true, invited: false, elite: true, vecu: true, healthAvailable: true });
+show("Visite, sportif web", { role: "athlete", has: null, claimed: false, invited: false, elite: true, vecu: true, tour: true });
 show("Génération ratée", { role: "athlete", has: "generate", claimed: false, invited: false, elite: true, programReady: false });
 
 console.log(`\n${checks - failures}/${checks} vérifications OK`);

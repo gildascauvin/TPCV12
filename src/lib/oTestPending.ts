@@ -49,6 +49,11 @@ function isoDay(ts: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Les valeurs du test /o/ en attente (visite, 11/12 soir : son test en tête des objectifs, avec son résultat). */
+export function pendingOTestValues(): Partial<Record<MetricKey, number>> | null {
+  return readPending()?.values ?? null;
+}
+
 /** Enregistre le résultat en attente. Ne bloque jamais l'onboarding (best effort, erreurs loguées). */
 export async function savePendingOTest(uid: string, role: "athlete" | "coach" | string | null, demoAthleteId: string | null): Promise<void> {
   const p = readPending();

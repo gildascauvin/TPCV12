@@ -15,6 +15,8 @@ import CoachRadar, { type RadarPoint } from "@/components/coach/CoachRadar";
 import PointFormeRing from "@/components/wellness/PointFormeRing";
 import TodaySessionCard from "@/components/sessions/TodaySessionCard";
 import { flyToken } from "@/lib/flyToken";
+import { haptic } from "@/lib/native";
+import { isNativeApp } from "@/lib/nativeGoogleAuth";
 import { breathForDir } from "@/lib/ringAmbience";
 import { PhotoBanner } from "@/components/bilan/BilanCarousel";
 import { DayCurve, DayFrise } from "@/components/bilan/BilanViz";
@@ -33,6 +35,7 @@ import {
   type VecuFamily, type VecuHabits,
 } from "@/lib/vecuModel";
 import { buttonStyle } from "@/components/ui/Button";
+import posthog from "@/lib/ph";
 
 const ACCENT = CLR.accent;
 const INK = CLR.ink;
@@ -62,8 +65,13 @@ const VECU_CSS = `
 .vc-ins-box{display:flex}
 .vc-ins-big{font-size:60px}
 @media (max-height:700px){.vc-lock{zoom:.78}.vc-ins-box{display:none}.vc-ins-gap{display:none}.vc-ins-big{font-size:46px}}
+@keyframes vcFadeIn{from{opacity:0}}
+@keyframes vcStamp{from{opacity:0;transform:rotate(-8deg) scale(2.2)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+@keyframes vcShine{to{transform:translateX(120%)}}
+.vc-fade{animation:vcFadeIn .9s cubic-bezier(.23,1,.32,1) both}
 @keyframes vcRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes vcPop{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes vcZoom{from{opacity:0;transform:scale(1.18);filter:blur(6px)}}
 @keyframes vcSheet{from{transform:translateY(100%)}}
 @keyframes vcGrow{from{transform:scaleY(0)}}
 @keyframes vcBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -74,15 +82,18 @@ const VECU_CSS = `
 @keyframes vcDraw{to{stroke-dashoffset:0}}
 .vc-rise{opacity:0;animation:vcRise .5s ${EASE} forwards}
 .vc-pop{animation:vcPop .55s ${EASE} both}
+.vc-zoom{animation:vcZoom .6s ${EASE} both}
+@keyframes vcGrow{from{transform:scaleY(0)}}
+.vc-grow{animation:vcGrow .8s ${EASE} backwards}
 .vc-press{transition:transform .16s ${EASE}}
 .vc-press:active{transform:scale(.97)}
 .vc-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .vc-car::-webkit-scrollbar{display:none}
 .vc-car>*{scroll-snap-align:center;flex-shrink:0}
-@media (prefers-reduced-motion:reduce){.vc-rise,.vc-pop{animation:none!important;opacity:1!important;transform:none!important}[style*=vcMarquee]{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.vc-rise,.vc-pop,.vc-zoom,.vc-grow{animation:none!important;opacity:1!important;transform:none!important}[style*=vcMarquee]{animation:none!important}}
 `;
 
-function useReducedMotion() {
+export function useReducedMotion() {
   const [r, setR] = useState(false);
   useEffect(() => { setR(!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches); }, []);
   return r;
@@ -165,13 +176,15 @@ export function Sheet({ title, sub, children, subInline }: { title?: string; sub
 
 export function Pill({ children, onClick, disabled, light }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; light?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="vc-press"
+    /* Finitions (12/12) : un tap léger sous le doigt à chaque bouton principal, dans les apps seulement. */
+    <button type="button" onClick={() => { if (isNativeApp()) haptic("light"); onClick(); }} disabled={disabled} className="vc-press"
       style={{ display: "block", width: "100%", padding: 16, borderRadius: RADIUS.pill, border: 0, cursor: disabled ? "default" : "pointer", fontWeight: FW.heavy, fontSize: FS.xl, fontFamily: "inherit",
         background: disabled ? (light ? CLR.line : "rgba(255,255,255,.12)") : GRAD.cta, color: disabled ? (light ? CLR.subtle : "rgba(255,255,255,.4)") : "#fff" }}>
       {children}
     </button>
   );
 }
+
 
 function Chip({ children, on, onClick }: { children: React.ReactNode; on?: boolean; onClick: () => void }) {
   return (
@@ -389,7 +402,7 @@ export function QuestionScreen({ photo, onBack, progress, title, sub, options = 
 
 /* Choix sur fond sombre (20/11), mêmes lignes que « Qu'as-tu prévu aujourd'hui ? » du point forme. Choisi : contour clair
    épais, fond orangé et ✓ (jamais la couleur seule). */
-function DarkOption({ children, onClick, on, icon, hint }: { children: React.ReactNode; onClick: () => void; on?: boolean; icon?: string; hint?: string }) {
+export function DarkOption({ children, onClick, on, icon, hint }: { children: React.ReactNode; onClick: () => void; on?: boolean; icon?: string; hint?: string }) {
   return (
     <button type="button" onClick={onClick} className="vc-press" aria-pressed={on}
       style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "14px 16px", borderRadius: RADIUS.block, cursor: "pointer", color: "#fff", fontFamily: "inherit", fontSize: FS.xl, fontWeight: FW.heavy,
@@ -412,7 +425,7 @@ function DarkChip({ children, on, noCheck, onClick }: { children: React.ReactNod
 
 /* ── Carte de membre : le prénom s'écrit pendant la saisie. ── */
 /* Numéro de membre (15/11, Gildas : quelques milliers, « il y a du monde ») : tiré une fois par appareil. */
-function memberNumber(): number {
+export function memberNumber(): number {
   try {
     const k = "tpc_member_no", v = Number(localStorage.getItem(k));
     if (v) return v;
@@ -421,20 +434,33 @@ function memberNumber(): number {
     return n;
   } catch { return 4817; }
 }
-export function MemberCard({ name, sport, typing }: { name: string; sport?: string | null; typing?: boolean }) {
+/* Visite (09/12/2026, POC hf-chat « Ta 1re séance est faite ») : avec `goal`, la ligne de l'objectif (ou du programme)
+   et le prénom en pied ; `seal` pose le tampon (« ✓ Séance 1 ») et fait briller la carte. */
+export function MemberCard({ name, sport, typing, goal, seal }: { name: string; sport?: string | null; typing?: boolean; goal?: { label: string; when: string } | null; seal?: string | null }) {
+  const [sealed, setSealed] = useState(false);
+  useEffect(() => { if (!seal) return; const t = window.setTimeout(() => setSealed(true), 500); return () => clearTimeout(t); }, [seal]);
   const [no, setNo] = useState<number | null>(null);
   useEffect(() => { setNo(memberNumber()); }, []);
   const [date] = useState(() => new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }).toUpperCase());
   return (
-    <div className="vc-pop" style={{ position: "relative", width: 296, maxWidth: "100%", aspectRatio: "1.586", borderRadius: RADIUS.card, padding: "18px 20px", overflow: "hidden", color: "#fff", boxSizing: "border-box",
-      background: `radial-gradient(120% 140% at 0% 0%,${CLR.slate} 0%,${CLR.ink} 55%,${CLR.night} 100%)`, boxShadow: "0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.12)",
+    <div className="vc-pop" style={{ position: "relative", width: goal ? "100%" : 296, maxWidth: goal ? 360 : "100%", aspectRatio: "1.586", borderRadius: RADIUS.card, padding: "18px 20px", overflow: "hidden", color: "#fff", boxSizing: "border-box",
+      background: `radial-gradient(120% 140% at 0% 0%,${CLR.slate} 0%,${CLR.ink} 55%,${CLR.night} 100%)`,
+      boxShadow: sealed ? `0 30px 80px ${alpha(CLR.accentLight, 0.35)},0 0 0 1.5px ${alpha(CLR.warnLight, 0.6)},inset 0 1px 0 rgba(255,255,255,.15)` : "0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.12)",
+      transform: sealed ? "scale(1.03)" : undefined, transition: "transform .6s cubic-bezier(.34,1.4,.5,1), box-shadow .6s",
       display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+      {seal && <div aria-hidden style={{ position: "absolute", right: 18, top: 44, padding: "5px 9px", borderRadius: RADIUS.control, border: `2px solid ${CLR.warnLight}`, color: CLR.warnLight, fontFamily: MONO, fontSize: FS.xs, fontWeight: FW.heavy, letterSpacing: LS.caps, textTransform: "uppercase", opacity: 0, animation: sealed ? "vcStamp .5s 1s cubic-bezier(.34,1.4,.5,1) forwards" : undefined }}>{seal}</div>}
+      {seal && <i aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%)", transform: "translateX(-120%)", pointerEvents: "none", animation: sealed ? "vcShine 1s 1.2s cubic-bezier(.23,1,.32,1) forwards" : undefined }} />}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <span style={{ fontFamily: MONO, fontSize: FS.xs, fontWeight: FW.bold, letterSpacing: ".2em", textTransform: "uppercase" }}>ThePerfClub</span>
         <span style={{ fontFamily: MONO, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.capsWide, textTransform: "uppercase", padding: "3px 8px", borderRadius: RADIUS.chip, background: "rgba(255,255,255,.12)" }}>Membre</span>
       </div>
-      <div>
-        <div style={{ fontFamily: DISPLAY, fontSize: FS["5xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1, minHeight: 26 }}>
+      {goal && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,.1)", fontSize: FS.md, fontWeight: FW.heavy }}>
+          <span>{goal.label}</span><span style={{ fontFamily: MONO, fontSize: FS.xs, color: CLR.warnLight, flexShrink: 0 }}>{goal.when}</span>
+        </div>
+      )}
+      <div style={goal ? { paddingTop: 10, borderTop: "1px solid rgba(255,255,255,.1)" } : undefined}>
+        <div style={{ fontFamily: DISPLAY, fontSize: goal ? FS.xl : FS["5xl"], fontWeight: FW.black, letterSpacing: LS.tight, lineHeight: 1, minHeight: goal ? 0 : 26 }}>
           {name.trim() || <span style={{ color: "rgba(255,255,255,.3)" }}>Ton prénom</span>}
           {typing && <span aria-hidden style={{ display: "inline-block", width: 2, height: 22, background: CLR.accentLight, marginLeft: 3, verticalAlign: -3, animation: "vcCaret 1s steps(1) infinite" }} />}
         </div>
@@ -442,7 +468,7 @@ export function MemberCard({ name, sport, typing }: { name: string; sport?: stri
           {no ? <>N° <b style={{ color: "#fff" }}>{no.toLocaleString("fr-FR")}</b> · </> : null}{sport ? `${sport.toUpperCase()} · ` : ""}{date}
         </div>
       </div>
-      <div />
+      {!goal && <div />}
     </div>
   );
 }
@@ -486,6 +512,8 @@ const TRAME_COACH: typeof TRAME = [
 ];
 /* Écran du compte : part d'un jour à lever le pied, puis l'anneau glisse dans la zone. */
 const ACCT_FROM: RingState = { v: 7, lo: 2, hi: 4 }, ACCT_TO: RingState = { v: 3, lo: 2, hi: 4 };
+/* Visite (09/12) : au compte, la zone optimale en haut de l'arc, le curseur dedans. */
+const ACCT_OPT: RingState = { v: 6, lo: 5, hi: 7 };
 /* Séance d'aperçu sous l'anneau (17/11, Gildas : « qu'on voie que c'est une app de sport ») : décor discret, fondu
    dans le fond. Le sport n'est pas encore connu : séance de force. Au compte, elle s'allège avec le vrai moteur
    (parseAndApply) et un jeton en kg part de l'anneau vers chaque ligne changée, comme sur /today. */
@@ -531,7 +559,7 @@ function GChip({ children, at, hot, delay = 0, emoji }: { children: React.ReactN
   );
 }
 
-export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy, error, onStep, coach = false, kicker, lockRole = false, session: sessionIn }: {
+export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy, error, onStep, coach = false, kicker, lockRole = false, session: sessionIn, orb = false }: {
   picked: boolean;
   onPick: (r: "athlete" | "coach") => void;
   onRepick: () => void;
@@ -550,6 +578,9 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
   lockRole?: boolean;
   /* Programme /p/ (21/11, Gildas) : une séance de SON programme (donc de son sport) remplace la séance de force. */
   session?: { name: string; lines: string[] } | null;
+  /* Visite des onglets (?tour=1, 09/12/2026, POC Xj5bDDG2 hf-chat) : l'anneau seul, sans séance d'aperçu ni titre au
+     centre ; au compte, il se pose en zone optimale (Gildas). */
+  orb?: boolean;
 }) {
   const TS = sessionIn?.lines.length ? sessionIn : TRAME_SESSION;
   const reduced = useReducedMotion();
@@ -563,14 +594,14 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
   useEffect(() => {
     setPhase(0);
     const ts: number[] = [];
-    if (acct) { ts.push(window.setTimeout(() => setPhase(1), reduced ? 0 : 900), window.setTimeout(() => setPhase(2), reduced ? 0 : 4300)); }
+    if (acct) { ts.push(window.setTimeout(() => setPhase(1), reduced ? 0 : 900), window.setTimeout(() => setPhase(2), reduced ? 0 : orb ? 2600 : 4300)); }
     else if (sc?.then) ts.push(window.setTimeout(() => setPhase(1), reduced ? 0 : sc.then.after));
     return () => ts.forEach(clearTimeout);
-  }, [i, acct, sc, reduced]);
-  const target: RingState = acct ? (phase >= 1 ? ACCT_TO : ACCT_FROM) : sc.then && phase >= 1 ? sc.then.ring : sc.ring;
+  }, [i, acct, sc, reduced, orb]);
+  const target: RingState = acct ? (phase >= 1 ? (orb ? ACCT_OPT : ACCT_TO) : ACCT_FROM) : sc.then && phase >= 1 ? sc.then.ring : sc.ring;
   const ring = useRingTween(target, acct && phase >= 1 ? 1100 : 750, reduced);
   const tags = acct ? [] : [...sc.tags, ...(sc.then && phase >= 1 ? sc.then.tags : [])];
-  const adjusted = acct && phase >= 1;
+  const adjusted = acct && phase >= 1 && !orb;
   const original = TS.lines.join("\n");
   const adjLines = demoAdjustLines(TS.lines, TRAME_PCT);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -613,7 +644,6 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
         {/* La plupart sont des sportifs (17/11, Gildas) : le compte part en sportif, le coach passe par ce lien. */}
         <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
           <Link href="/login" style={{ fontSize: FS.base, fontWeight: FW.bold, color: "rgba(255,255,255,.6)", textDecoration: "none", padding: "6px 2px" }}>Connexion</Link>
-          {!lockRole && <button type="button" onClick={() => { if (!busy) onPick(coach ? "athlete" : "coach"); }} style={{ border: "1px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.06)", color: "#fff", fontSize: FS.base, fontWeight: FW.heavy, padding: "7px 12px", borderRadius: RADIUS.pill, cursor: "pointer", fontFamily: "inherit" }}>{coach ? "Espace sportif" : "Espace coach"}</button>}
         </div>
       </div>
       {kicker && (
@@ -624,7 +654,8 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
       {/* Hauteur fixe (3 lignes) : l'anneau ne bouge pas quand le titre passe de 3 à 2 lignes (17/11, Gildas). */}
       <div style={{ position: "relative", zIndex: 4, height: 96, marginTop: 14, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
         <h1 key={`t${i}`} className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: FS["6xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.1, margin: 0, padding: "0 24px", maxWidth: 460, boxSizing: "border-box", textAlign: "center", textWrap: "balance" }}>
-          {acct ? (coach ? <>Chaque séance, réglée <em style={{ fontStyle: "normal", color: CLR.accentPale }}>sur la forme de tes sportifs.</em></>
+          {acct && orb ? <>ThePerfClub va t&apos;aider à <em style={{ fontStyle: "normal", color: CLR.accentPale }}>atteindre ton potentiel.</em></>
+            : acct ? (coach ? <>Chaque séance, réglée <em style={{ fontStyle: "normal", color: CLR.accentPale }}>sur la forme de tes sportifs.</em></>
             : <>Chaque séance dans ta zone.<br /><em style={{ fontStyle: "normal", color: CLR.accentPale }}>Même les mauvais jours.</em></>) : sc.title}
         </h1>
       </div>
@@ -640,7 +671,7 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
           <div style={{ width: "100%", position: "relative" }}>
             <DecisionRing readOnly onChange={() => {}} fluid field fieldFade ambient hideLegend hideHint
               value={ring.v} zoneLow={ring.lo} zoneHigh={ring.hi} recoDir={ringDirFor(ring)}
-              glow={ringGlowFor(ring)} breath={breathForDir(ringDirFor(ring))} celebrate={acct && phase >= 1} />
+              glow={ringGlowFor(ring)} breath={breathForDir(ringDirFor(ring))} celebrate={acct && phase >= 1} bare={orb} />
           </div>
           {tags.map(g => <GChip key={`${i}-${g.l}`} at={g.at} hot={g.hot} emoji={g.e} delay={reduced ? 0 : g.delay}>{g.l}</GChip>)}
         </div>
@@ -655,7 +686,7 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
       {/* Bas d'écran posé en absolu : la carte, l'invite ou les boutons ne déplacent jamais l'anneau. Au compte, la
           séance s'allège (jetons en kg) puis disparaît pour laisser la place aux boutons. */}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: acct ? 5 : 8, pointerEvents: acct ? "auto" : "none", display: "flex", flexDirection: "column", gap: 10, paddingBottom: acct ? "calc(26px + env(safe-area-inset-bottom, 0px))" : 0 }}>
-        <div ref={cardRef} aria-hidden style={{ width: "min(360px, calc(100% - 40px))", margin: "0 auto", height: acct ? (phase >= 2 ? 0 : room != null ? `min(310px, ${room}px)` : "min(150px, 17dvh)") : "min(150px, 17dvh)", overflow: "hidden", pointerEvents: "none",
+        {!orb && <div ref={cardRef} aria-hidden style={{ width: "min(360px, calc(100% - 40px))", margin: "0 auto", height: acct ? (phase >= 2 ? 0 : room != null ? `min(310px, ${room}px)` : "min(150px, 17dvh)") : "min(150px, 17dvh)", overflow: "hidden", pointerEvents: "none",
         position: "relative", opacity: acct && phase >= 2 ? 0 : 1, transition: `opacity .4s ${EASE}, height .5s ${EASE}` }}>
         {/* Voile opaque (18/11, Gildas : l'essaim ne doit jamais passer sur la séance) : la carte reste pleine, assombrie
             en retrait, et son bas se fond dans la couleur du fond au lieu de devenir transparent. */}
@@ -664,7 +695,7 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
         <TodaySessionCard hideGauge hideShare statusLabel="Séance prévue" authorName="Toi" onEdit={() => {}}
           session={{ id: "vc-trame", user_id: "", date: "", name: TS.name, notes: adjusted ? adjLines.join("\n") : original, target_difficulty: adjusted ? applyAutoregDifficulty(7, TRAME_PCT) : 7, duration: null, rpe: null, done: false, created_at: "" } as unknown as Session}
           flashOriginal={adjusted ? original : null} />
-        </div>
+        </div>}
         {!acct && (
           /* 20/11 (Gildas) : un vrai bouton plutôt que « Touche pour continuer », translucide pour laisser l'orange aux
              boutons du compte. Toute la surface reste touchable. */
@@ -673,6 +704,15 @@ export function VecuPresignup({ picked, onPick, onGoogle, onApple, onEmail, busy
               style={{ pointerEvents: "auto", display: "block", width: "100%", height: 52, borderRadius: RADIUS.pill, border: "1.5px solid rgba(255,255,255,.22)", background: "rgba(255,255,255,.1)", color: "#fff", fontSize: FS.xl, fontWeight: FW.heavy, fontFamily: "inherit", cursor: "pointer", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
               Continuer
             </button>
+            {/* 12/12 (Gildas : presque plus d'inscrits coach depuis le nouvel avant-inscription) : l'entrée coach visible
+                dès le 1er écran, sous le bouton, sans redemander le rôle à tout le monde. */}
+            {/* Et le parallèle côté coach (12/12) ; le bouton « Espace coach / sportif » de l'en-tête est retiré. */}
+            {i === 0 && !lockRole && (
+              <button type="button" onClick={e => { e.stopPropagation(); if (busy) return; posthog.capture(coach ? "onboarding_athlete_link_clicked" : "onboarding_coach_link_clicked", { surface: "trame_cta" }); onPick(coach ? "athlete" : "coach"); }}
+                style={{ pointerEvents: "auto", display: "block", margin: "10px auto 0", border: 0, background: "none", padding: 6, cursor: "pointer", fontFamily: "inherit", fontSize: FS.md, color: "rgba(255,255,255,.65)" }}>
+                {coach ? "Tu t'entraînes pour toi ? " : "Tu entraînes un groupe ? "}<span style={{ color: "#fff", fontWeight: FW.heavy, textDecoration: "underline", textUnderlineOffset: 3 }}>{coach ? "Espace sportif" : "Espace coach"}</span>
+              </button>
+            )}
           </div>
         )}
       {acct && (
@@ -962,7 +1002,7 @@ function InsightCardView({ c }: { c: InsightCard }) {
     </div>
   );
 }
-function InsightCarousel({ input, cards: given }: { input?: FactInput; cards?: InsightCard[] }) {
+export function InsightCarousel({ input, cards: given }: { input?: FactInput; cards?: InsightCard[] }) {
   const cards = given ?? insightCardsFor(input!);
   const [k, setK] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
@@ -1080,7 +1120,7 @@ function formTagsFor(habits: VecuHabits, behaviors: string[]): { e: string; l: s
    halo, ses tags autour, sa séance en aperçu fondu en bas) mais avec SES données : sa forme habituelle, ses tags, la
    séance de son sport que l'anneau change. « Lancer la séance » : l'anneau glisse dans la zone, la séance s'allège (ou
    monte) et un jeton en kg part vers chaque ligne changée. Temps 2 : la carte passe en séance en direct (LiveSetsDemo). */
-export function SessScreen({ sessions, score, onBack, onNext, progress, fromProgram, fam = "force", habits, behaviors = [], coachFor, message, honest, dir, onShown }: {
+export function SessScreen({ sessions, score, onBack, onNext, progress, fromProgram, fam = "force", habits, behaviors = [], coachFor, message, honest, dir, onShown, renderLive, staged = false, elite }: {
   sessions: VecuSession[]; score: number;
   onBack: () => void; onNext: () => void; progress: [number, number, number]; fromProgram?: string | null; fam?: VecuFamily;
   habits?: VecuHabits; behaviors?: string[];
@@ -1095,6 +1135,14 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
   /* Sens imposé par son point forme (20/11, Gildas : fatigué, on lui disait de pousser) : une suggestion du moteur dans
      l'autre sens est ignorée, l'ajustement part alors dans le bon sens. */
   dir?: "up" | "down";
+  /* Visite des onglets (08/12, Gildas : « c'est pas les nouveaux écrans ») : la mise en scène de l'ajustement en
+     séance, au visuel de la séance en direct de l'app (TourSteps LiveStage), sur sa séance ajustée. */
+  renderLive?: (x: { name: string; lines: string[] }) => React.ReactNode;
+  /* Visite (10/12, Gildas : « la ring passe sous la séance ») : décision mise en scène en 3 temps, l'anneau seul qui
+     tranche, puis il remonte et la séance monte dessous, puis les jetons vont de l'anneau aux lignes ajustées. */
+  staged?: boolean;
+  /* Visite (11/12) : écran Elite, sans séance en direct ; le bouton mène à l'écran suivant, le lien au paiement. */
+  elite?: { next: string };
 }) {
   const reduced = useReducedMotion();
   const [contrast, setContrast] = useState(false);
@@ -1131,8 +1179,32 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
   useEffect(() => { if (s) onShown?.(inZone, inZone ? 0 : pct); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const contrastNotes = inZone && contrast ? demoAdjustLines(s?.lines ?? [], -10).join("\n") : null;
   const cardRef = useRef<HTMLDivElement>(null);
+  const [beat, setBeat] = useState(0);
+  const stagedOn = staged && (!!renderLive || !!elite) && !coachFor;
+  useEffect(() => {
+    if (!stagedOn || pick == null || !s) return;
+    const ts: number[] = [];
+    const at = (ms: number, f: () => void) => { ts.push(window.setTimeout(f, reduced ? 0 : ms)); };
+    /* 1,8 s sur le titre d'avant (« Gère l'effort »), puis la décision. */
+    at(1800, () => { setApplied(true); setBeat(1); });
+    at(4800, () => setBeat(2));
+    const nTok = inZone || !pct ? 0 : 4;
+    at(5800, () => {
+      if (reduced || !nTok) return;
+      const knob = document.querySelector("[data-ring-knob]"), card = cardRef.current;
+      if (!knob || !card) return;
+      Array.from(card.querySelectorAll("[data-ex-line='changed']")).slice(0, nTok).forEach((el, n) => {
+        const i = Number((el as HTMLElement).dataset.exIdx ?? n), src = s.lines[i] ?? "";
+        const txt = loadDelta(src, demoAdjustLines(s.lines, pct)[i] ?? src) ?? `${pct < 0 ? "−" : "+"}${Math.abs(Math.round(pct))} %`;
+        window.setTimeout(() => flyToken(knob, el, txt, pct < 0 ? CLR.accent : CLR.success), n * 380);
+      });
+    });
+    at(nTok ? 5800 + nTok * 380 + 900 : 5600, () => setReadable(true));
+    return () => ts.forEach(clearTimeout);
+  }, [stagedOn, pick]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null;
   const original = s.lines.join("\n");
+  if (live && renderLive && !coachFor) return <>{renderLive({ name: s.name, lines: applied && !inZone ? demoAdjustLines(s.lines, pct) : s.lines })}</>;
   const DIFF = (d: number) => d >= 8 ? "Très dure" : d >= 5 ? "Dure" : d >= 3 ? "Modérée" : "Légère";
   const chooser = pick == null && !applied ? (
     <Sheet title="Choisis ta séance de démo">
@@ -1150,6 +1222,50 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
       </div>
     </Sheet>
   ) : null;
+  if (stagedOn && !live) {
+    /* Les mots de l'anneau de la prod (VOICE) : avant, « Gère l'effort » / « Pousse aujourd'hui » ; appliqué,
+       « Séance recalibrée » ; dans la zone, « Plan maintenu ». Sous l'anneau, seulement l'écart chiffré. */
+    const applyTitle = inZone ? "Difficulté maintenue" : pct < 0 ? "Allègement appliqué" : "Surcharge appliquée";
+    const delta = inZone || !pct ? "" : `${pct < 0 ? "−" : "+"}${Math.abs(Math.round(pct))} % sur ta séance`;
+    /* 11/12 soir (Gildas) : visite = les mots de l'anneau seuls (« Séance recalibrée »), sans « · −X % ». */
+    const verdict = elite ? (beat >= 2 ? (inZone ? "Plan maintenu" : "Séance recalibrée") : "") : beat >= 2 ? (inZone ? "Plan maintenu" : `Séance recalibrée${delta ? ` · ${delta.replace(" sur ta séance", "")}` : ""}`) : delta;
+    const small = beat >= 2;
+    return (
+      <VecuFrame onBack={beat ? () => {} : onBack} progress={progress} noScroll sheet={chooser}
+        foot={chooser ? undefined : <div style={{ opacity: readable ? 1 : 0, transform: readable ? "none" : "translateY(10px)", transition: `opacity .4s, transform .45s ${EASE}`, pointerEvents: readable ? "auto" : "none" }}>
+          {elite ? <Pill onClick={onNext}>{elite.next}</Pill> : <Pill onClick={() => setLive(true)}>Lancer la séance</Pill>}</div>}>
+        <h2 className="vc-rise" style={{ fontFamily: DISPLAY, fontSize: small ? FS["3xl"] : FS["5xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.12, margin: "6px 0 0", textAlign: "center", textWrap: "balance", transition: `font-size .7s ${EASE}` } as React.CSSProperties}>
+          {inZone ? <>Ta séance est bonne<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>telle quelle aujourd&apos;hui.</em></>
+            : <>Ta séance se règle sur ta forme,<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>avant l&apos;échauffement.</em></>}
+        </h2>
+        <div style={{ flex: small ? "0 0 auto" : 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", marginTop: small ? 10 : 0, transition: `flex .7s ${EASE}` }}>
+          <div style={{ position: "relative", width: small ? 150 : "min(320px, 80vw)", transition: `width .7s ${EASE}` }}>
+            <div aria-hidden style={{ position: "absolute", left: "50%", top: "50%", width: "170%", aspectRatio: "1", transform: "translate(-50%, -50%)", pointerEvents: "none",
+              backgroundColor: ringGlowFor(ring), opacity: 0.3, transition: `background-color .9s ${EASE}`,
+              maskImage: "radial-gradient(closest-side, #000 0%, rgba(0,0,0,.45) 45%, transparent 100%)", WebkitMaskImage: "radial-gradient(closest-side, #000 0%, rgba(0,0,0,.45) 45%, transparent 100%)" }} />
+            <div style={{ position: "relative" }}>
+              <DecisionRing readOnly onChange={() => {}} fluid ambient hideLegend hideHint bare={small && !elite} centerTitle={applied ? applyTitle : undefined}
+                value={ring.v} zoneLow={ring.lo} zoneHigh={ring.hi} recoDir={ringDirFor(ring)}
+                glow={ringGlowFor(ring)} breath={breathForDir(ringDirFor(ring))} celebrate={applied} />
+            </div>
+          </div>
+          <p role="status" style={{ margin: small ? "8px 0 0" : "18px 0 0", minHeight: "1.3em", fontSize: small ? FS.xl : FS["2xl"], fontWeight: FW.bold, color: small ? "#fff" : "rgba(255,255,255,.75)", textAlign: "center" }}>
+            {/* Visite (12/12, Gildas) : « Séance recalibrée » reste dans l'anneau, pas dessous. */}
+            {beat >= 1 && verdict && !(elite && small) && <TypeLine key={verdict} text={verdict} delay={small ? 0 : 1100} />}
+          </p>
+        </div>
+        {/* La séance monte du bas, toujours sous l'anneau (jamais dessous). */}
+        {/* 12/12 (Gildas) : un aperçu, comme la feuille de l'Accueil en prod, qui file sous le bouton dans un fondu ; on ne la fait plus défiler. */}
+        <div ref={cardRef} aria-hidden={!small} style={{ flex: small ? 1 : "0 0 0px", minHeight: 0, overflow: "hidden", marginTop: small ? 16 : 0, marginBottom: -24, opacity: small ? 1 : 0, transform: small ? "none" : "translateY(60px)",
+          maskImage: "linear-gradient(180deg, #000 72%, transparent 100%)", WebkitMaskImage: "linear-gradient(180deg, #000 72%, transparent 100%)",
+          transition: `opacity .5s ${EASE} .15s, transform .7s ${EASE}`, width: "100%", maxWidth: 380, alignSelf: "center" }}>
+          {pick != null && <TodaySessionCard hideGauge hideShare statusLabel={s.tag ? "Ton point faible" : fromProgram ? fromProgram : "Ta séance"} authorName="Toi" onEdit={() => {}}
+            session={{ id: "vc-sess", user_id: "", date: "", name: s.name, notes: applied && pct && !inZone ? demoAdjustLines(s.lines, pct).join("\n") : original, target_difficulty: applied ? to.v : s.planned, duration: null, rpe: null, done: false, created_at: "" } as unknown as Session}
+            flashOriginal={applied && pct && !inZone ? original : null} />}
+        </div>
+      </VecuFrame>
+    );
+  }
   const go = () => {
     if (applied) return;
     setApplied(true);
@@ -1227,6 +1343,18 @@ export function SessScreen({ sessions, score, onBack, onNext, progress, fromProg
       </>}
     </VecuFrame>
   );
+}
+
+function TypeLine({ text, delay = 0, speed = 34 }: { text: string; delay?: number; speed?: number }) {
+  const reduced = useReducedMotion();
+  const [n, setN] = useState(reduced ? text.length : 0);
+  useEffect(() => {
+    if (reduced) { setN(text.length); return; }
+    let i = 0, iv = 0;
+    const t = window.setTimeout(() => { iv = window.setInterval(() => { i++; setN(i); if (i >= text.length) clearInterval(iv); }, speed); }, delay);
+    return () => { clearTimeout(t); clearInterval(iv); };
+  }, [text, delay, speed, reduced]);
+  return <span aria-label={text}>{text.slice(0, n)}</span>;
 }
 
 /* ── Mot du fondateur, juste après le déclic. Texte du parcours à écrire par Gildas. ── */
@@ -1393,13 +1521,39 @@ export function PathScreen({ first, input, onBack, onNext, progress }: { first: 
 /* Écran verrouillé d'iPhone (17/11, Gildas : « simule un vrai téléphone ») : coque, Dynamic Island, barre d'état,
    cadenas, date et heure façon iOS, notification en verre dépoli avec la vraie icône de l'app. Le bas du téléphone
    se fond sous la feuille. */
-function LockPhone({ date, days, coach = false }: { date: string; days: number; coach?: boolean }) {
+/* Aussi l'écran de l'heure de demain (12/12, Gildas : « reprendre le modèle de l'écran des notifs de prod ») : son
+   heure, la notification de demain, la photo de son sport en fond d'écran. */
+export function LockPhone({ date, days = 0, coach = false, time = "9:41", text, photo, notifKey, notifOut = false }: { date: string; days?: number; coach?: boolean; time?: string; text?: string | null; photo?: string | null; notifOut?: boolean; notifKey?: string | number }) {
+  const notif = text === null ? null : (
+<div key={notifKey ?? days} className="vc-pop" style={{ position: "relative", margin: "26px 10px 0", display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: RADIUS.card, background: alpha(CLR.surfaceAlt, 0.28), backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 6px 20px rgba(0,0,0,.18)", animationDelay: ".5s" }}>
+            <img src="/apple-touch-icon.png" alt="" width={34} height={34} style={{ borderRadius: RADIUS.chip, flexShrink: 0 }} />
+            <div style={{ flex: 1, minWidth: 0, fontSize: FS.base, lineHeight: 1.3, textAlign: "left" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><b style={{ fontWeight: FW.semibold }}>ThePerfClub</b><span style={{ fontSize: FS.xs, opacity: 0.7 }}>maintenant</span></div>
+              <div style={{ opacity: 0.95 }}>{text ?? <>Il te reste {days} jours d&apos;essai. {coach ? "Ton groupe : 31 séances ajustées cette semaine." : "Ton bilan de la semaine t'attend."}</>}</div>
+            </div>
+          </div>
+  );
+  /* 12/12 (Gildas : « faire sortir la notif du téléphone ») : la notification déborde de l'écran, plus large que
+     lui, posée par-dessus avec une ombre portée (façon Opal). */
+  const out = notifOut && notif ? (
+    <div key={`o${notifKey ?? days}`} className="vc-pop" style={{ position: "absolute", left: -34, right: -34, top: 212, zIndex: 2, borderRadius: RADIUS.card, boxShadow: "0 18px 44px rgba(0,0,0,.55)", animationDelay: ".2s" }}>
+      <div style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "13px 14px", borderRadius: RADIUS.card, background: alpha(CLR.surfaceAlt, 0.9), color: CLR.ink, backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif" }}>
+        <img src="/apple-touch-icon.png" alt="" width={40} height={40} style={{ borderRadius: RADIUS.control, flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0, fontSize: FS.md, lineHeight: 1.3, textAlign: "left" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><b style={{ fontWeight: FW.bold }}>ThePerfClub</b><span style={{ fontSize: FS.xs, color: CLR.muted }}>maintenant</span></div>
+          <div>{text}</div>
+        </div>
+      </div>
+    </div>
+  ) : null;
   return (
+    <div aria-hidden style={{ position: "relative" }}>
+    {out}
     <div aria-hidden className="vc-lock" style={{ position: "relative", width: 250, height: 330, overflow: "hidden", maskImage: "linear-gradient(180deg,#000 72%,transparent)", WebkitMaskImage: "linear-gradient(180deg,#000 72%,transparent)" }}>
       <div style={{ position: "absolute", inset: "0 0 auto", height: 520, borderRadius: 46, padding: 7, background: `linear-gradient(145deg,${CLR.graphite},${CLR.ink} 38%,${CLR.slate})`, boxShadow: "0 30px 70px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.1)" }}>
         <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 39, overflow: "hidden", color: "#fff", fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif" }}>
           {/* Fond d'écran : la photo du présignup, floutée et assombrie. */}
-          <div style={{ position: "absolute", inset: -20, backgroundImage: "url(/onboarding/vecu/p_sprint.webp)", backgroundSize: "cover", backgroundPosition: "center", filter: "blur(2px) saturate(.9) brightness(.55)" }} />
+          <div style={{ position: "absolute", inset: -20, backgroundImage: `url(${photo || "/onboarding/vecu/p_sprint.webp"})`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(2px) saturate(.9) brightness(.55)" }} />
           <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg,rgba(20,30,48,.45),${alpha(CLR.accent, 0.22)} 70%,rgba(0,0,0,.5))` }} />
           <div style={{ position: "absolute", top: 9, left: "50%", transform: "translateX(-50%)", width: 74, height: 22, borderRadius: RADIUS.block, background: "#000" }} />
           <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 20px 0", fontSize: FS.xs, fontWeight: FW.semibold }}>
@@ -1412,24 +1566,19 @@ function LockPhone({ date, days, coach = false }: { date: string; days: number; 
           <div style={{ position: "relative", textAlign: "center", marginTop: 14 }}>
             <svg width="11" height="14" viewBox="0 0 11 14" style={{ display: "block", margin: "0 auto 6px", opacity: 0.9 }}><rect x="0.5" y="6" width="10" height="7.5" rx="2" fill="#fff" /><path d="M2.7 6V4.2a2.8 2.8 0 0 1 5.6 0V6" stroke="#fff" strokeWidth="1.4" fill="none" /></svg>
             <div style={{ fontSize: FS.md, fontWeight: FW.semibold, opacity: 0.92 }}>{date}</div>
-            <div style={{ fontSize: FS.d5, fontWeight: FW.bold, letterSpacing: LS.tighter, lineHeight: 1, marginTop: 2, fontVariantNumeric: "tabular-nums", textShadow: "0 2px 12px rgba(0,0,0,.25)" }}>9:41</div>
+            <div style={{ fontSize: FS.d5, fontWeight: FW.bold, letterSpacing: LS.tighter, lineHeight: 1, marginTop: 2, fontVariantNumeric: "tabular-nums", textShadow: "0 2px 12px rgba(0,0,0,.25)" }}>{time}</div>
           </div>
-          <div key={days} className="vc-pop" style={{ position: "relative", margin: "26px 10px 0", display: "flex", gap: 10, alignItems: "flex-start", padding: "10px 12px", borderRadius: RADIUS.card, background: alpha(CLR.surfaceAlt, 0.28), backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 6px 20px rgba(0,0,0,.18)", animationDelay: ".5s" }}>
-            <img src="/apple-touch-icon.png" alt="" width={34} height={34} style={{ borderRadius: RADIUS.chip, flexShrink: 0 }} />
-            <div style={{ flex: 1, minWidth: 0, fontSize: FS.base, lineHeight: 1.3, textAlign: "left" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}><b style={{ fontWeight: FW.semibold }}>ThePerfClub</b><span style={{ fontSize: FS.xs, opacity: 0.7 }}>maintenant</span></div>
-              <div style={{ opacity: 0.95 }}>Il te reste {days} jours d&apos;essai. {coach ? "Ton groupe : 31 séances ajustées cette semaine." : "Ton bilan de la semaine t'attend."}</div>
-            </div>
-          </div>
+          {!notifOut && notif}
         </div>
       </div>
+    </div>
     </div>
   );
 }
 
-export function TrialScreen({ onBack, progress, onEnable, busy, coach = false }: {
+export function TrialScreen({ onBack, progress, onEnable, busy, coach = false, photo }: {
   onBack: () => void; progress: [number, number, number];
-  onEnable: (days: 2 | 3) => void; busy?: boolean; coach?: boolean;
+  onEnable: (days: 2 | 3) => void; busy?: boolean; coach?: boolean; photo?: string | null;
 }) {
   const [days, setDays] = useState<2 | 3>(2);
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -1457,7 +1606,7 @@ export function TrialScreen({ onBack, progress, onEnable, busy, coach = false }:
           14 jours offerts.<br /><em style={{ fontStyle: "normal", color: CLR.accentLight }}>On te prévient avant la fin.</em>
         </h2>
         <div className="vc-rise" style={{ marginTop: 18, width: "100%", display: "flex", justifyContent: "center", animationDelay: ".1s" }}>
-          <LockPhone date={cap(dayLabel(14 - days))} days={days} coach={coach} />
+          <LockPhone date={cap(dayLabel(14 - days))} days={days} coach={coach} photo={photo} />
         </div>
       </div>
     </VecuFrame>
@@ -1527,7 +1676,11 @@ export function AppSheet({ phone, qrSrc, storeHref, badgeSrc, badgeAlt, badgeH, 
    les apps (achat App Store / Google Play intégré, prix facturé en gros, mentions 3.1.2). ── */
 /* Les gains de l'ancien « Ce que tu gagnes » (retiré le 20/11) portés ici, puis ce qui est inclus. */
 const PAY_CHECKS = ["Tu sors du plateau", "Fini de forcer à vide", "Chaque lundi, ce qui te freine", "Programmes, séances et tests inclus"];
-export function PayScreen({ first, stag = true, hours, fit, billing, setBilling, onPay, onClose, onView, native }: {
+export function PayScreen({ first, stag = true, hours, fit, billing, setBilling, onPay, onClose, onView, native, visual, checks, tourLook = false }: {
+  /* Visite (11/12 soir, POC « Version actuelle ») : le paiement de prod, sans les 4 coches (le comparatif vient de les dire). */
+  tourLook?: boolean;
+  /* Visite des onglets (06/12, Gildas) : la trajectoire et son objectif remplacent l'anneau ; 3 coches, dont une qui rouvre le bilan. */
+  visual?: React.ReactNode; checks?: { label: string; onTap?: () => void }[];
   first: string; goal?: string; stag?: boolean; hours?: number; fit: boolean; billing: "monthly" | "annual"; setBilling: (b: "monthly" | "annual") => void;
   onPay: () => void; onClose: () => void; onView?: () => void;
   /* Apps : le panneau d'achat du store remplace le bouton, onPay est appelé après l'achat. */
@@ -1581,7 +1734,7 @@ export function PayScreen({ first, stag = true, hours, fit, billing, setBilling,
         </div>
       }>
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ position: "relative", width: "100%", maxWidth: 340, display: "flex", justifyContent: "center" }}>
+        {visual ? <div style={{ position: "relative", width: "100%", maxWidth: 360 }}>{visual}</div> : <div style={{ position: "relative", width: "100%", maxWidth: 340, display: "flex", justifyContent: "center" }}>
           <div aria-hidden style={{ position: "absolute", left: "50%", top: "50%", width: "min(560px, 150vw)", aspectRatio: "1", transform: "translate(-50%, -50%)", pointerEvents: "none", zIndex: 0,
             backgroundColor: ringGlowFor(ring), opacity: 0.32, transition: `background-color .9s ${EASE}`,
             maskImage: "radial-gradient(closest-side, #000 0%, rgba(0,0,0,.45) 45%, transparent 100%)", WebkitMaskImage: "radial-gradient(closest-side, #000 0%, rgba(0,0,0,.45) 45%, transparent 100%)" }} />
@@ -1591,7 +1744,7 @@ export function PayScreen({ first, stag = true, hours, fit, billing, setBilling,
               value={ring.v} zoneLow={ring.lo} zoneHigh={ring.hi} recoDir={ringDirFor(ring)}
               glow={ringGlowFor(ring)} breath={breathForDir(ringDirFor(ring))} celebrate={arrived && !reduced} />
           </div>
-        </div>
+        </div>}
         <h1 style={{ position: "relative", zIndex: 3, fontFamily: DISPLAY, fontSize: FS["5xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.12, textAlign: "center", margin: "16px 0 0", textWrap: "balance",
           opacity: shown ? 1 : 0, transform: shown ? "none" : "translateY(8px)", transition: `opacity .6s ${EASE}, transform .6s ${EASE}` } as React.CSSProperties}>
           {/* Réponse à la frustration (18/11, Gildas) : son effort sans résultat, puis le mécanisme en une ligne. */}
@@ -1601,10 +1754,13 @@ export function PayScreen({ first, stag = true, hours, fit, billing, setBilling,
             ? <><em style={{ fontStyle: "normal", color: CLR.accentLight }}>{first ? "tes" : "Tes"} {hours ? `${hours} h` : "efforts"}</em>{hours ? " d'entraînement sans progrès" : ""} <em style={{ fontStyle: "normal", color: CLR.accentLight }}>vont enfin payer.</em></>
             : <>{first ? "ta progression" : "Ta progression"} <em style={{ fontStyle: "normal", color: CLR.accentLight }}>ne s&apos;arrête pas.</em></>}
         </h1>
-        <div style={{ position: "relative", zIndex: 3, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "7px 14px", marginTop: 14, width: "100%", maxWidth: 360,
+        {!tourLook && <div style={{ position: "relative", zIndex: 3, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "7px 14px", marginTop: 14, width: "100%", maxWidth: 360,
           opacity: shown ? 1 : 0, transition: `opacity .6s ${EASE} .25s` }}>
-          {PAY_CHECKS.map(c => <span key={c} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: FS.sm, lineHeight: 1.3, color: "rgba(255,255,255,.8)" }}><b style={{ color: CLR.successLight }}>✓</b>{c}</span>)}
-        </div>
+          {checks ? checks.map(c => c.onTap
+            ? <button key={c.label} type="button" onClick={c.onTap} style={{ gridColumn: "1 / -1", display: "flex", gap: 6, alignItems: "flex-start", fontSize: FS.base, lineHeight: 1.3, color: "#fff", background: "none", border: 0, padding: 0, cursor: "pointer", fontFamily: "inherit", textAlign: "left", fontWeight: FW.bold }}><b style={{ color: CLR.successLight }}>✓</b>{c.label} <span style={{ color: CLR.accentPale }}>›</span></button>
+            : <span key={c.label} style={{ gridColumn: "1 / -1", display: "flex", gap: 6, alignItems: "flex-start", fontSize: FS.base, lineHeight: 1.3, color: "rgba(255,255,255,.8)" }}><b style={{ color: CLR.successLight }}>✓</b>{c.label}</span>)
+            : PAY_CHECKS.map(c => <span key={c} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: FS.sm, lineHeight: 1.3, color: "rgba(255,255,255,.8)" }}><b style={{ color: CLR.successLight }}>✓</b>{c}</span>)}
+        </div>}
       </div>
     </VecuFrame>
   );

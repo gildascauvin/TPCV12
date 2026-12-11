@@ -19,9 +19,11 @@ export const COLLAPSED = "calc(228px + env(safe-area-inset-bottom,0px))";
 /** Marge à laisser sous le contenu de la page pour qu'il ne finisse pas sous la feuille repliée. */
 export const UNDER_SHEET = `calc(${COLLAPSED} - 80px)`;
 
-export default function DestinationSheet({ open, onOpenChange, title, sub, light = false, surface, scrollerRef, label, more = "tous les tests", collapsedH = COLLAPSED, children }: {
+export default function DestinationSheet({ open, onOpenChange, title, sub, light = false, surface, scrollerRef, label, more = "tous les tests", collapsedH = COLLAPSED, narrow = false, children }: {
   /** Fond de la feuille (défaut : blanc en clair). */
   surface?: string;
+  /** Largeur téléphone quelle que soit la fenêtre (onboarding, 07/12/2026). */
+  narrow?: boolean;
   /** Hauteur repliée (défaut : titre + une carte). */
   collapsedH?: string;
   open: boolean; onOpenChange: (open: boolean) => void;
@@ -148,7 +150,7 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
       <div ref={probe} aria-hidden style={{ position: "fixed", left: -9999, top: 0, width: 1, height: collapsedH, visibility: "hidden", pointerEvents: "none" }} />
       <section ref={section} aria-label={label} style={{
         position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto",
-        width: sheetWidth(isMd, isLg), maxWidth: "100vw", zIndex: 2147482990,
+        width: narrow ? "min(560px, 100vw)" : sheetWidth(isMd, isLg), maxWidth: "100vw", zIndex: 2147482990,
         height: dragH !== null ? dragH : open ? SHEET_OPEN_H : collapsedH, transition: dragH !== null ? "none" : "height .35s cubic-bezier(.32,.72,0,1)",
         borderRadius: SHEET_RADIUS, background: surface ?? (light ? "#fff" : CLR.ink), color: light ? CLR.ink : "#fff",
         boxShadow: SHEET_SHADOW, display: "flex", flexDirection: "column", overflow: "hidden",
@@ -160,7 +162,7 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
             <b style={{ fontSize: FS.lg, fontWeight: FW.black }}>{title}</b>
             <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <small style={{ fontSize: FS.sm, color: light ? CLR.muted : "rgba(255,255,255,.6)", whiteSpace: "nowrap" }}>{open ? sub : <>{sub} ▲ · {more}</>}</small>
+              <small style={{ fontSize: FS.sm, color: light ? CLR.muted : "rgba(255,255,255,.6)", whiteSpace: "nowrap" }}>{open || !more ? sub : <>{sub} ▲ · {more}</>}</small>
               {/* Feuille tirée : un retour visible (29/11, « il manque des retours »), en plus du tap sur l'en-tête et d'Échap. */}
               {open && (
                 <SheetClose onClose={() => onOpenChange(false)} dark={!light} floating={false} label="Replier" />

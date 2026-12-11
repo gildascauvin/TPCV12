@@ -36,7 +36,9 @@ export type StepId =
   // Argumentaire avant paywall (2026-10-29).
   | "ob_plan" | "ob_decide" | "ob_insight"
   // Onboarding vécu (2026-11-15, POC 61zkoU967UzqLb2dSTYGko v40) : questions de forme, problème, déclic, offre.
-  | "ob_freq" | "ob_stag" | "ob_habits" | "ob_fact" | "ob_sess" | "ob_note" | "ob_avap" | "ob_path" | "ob_trial";
+  | "ob_freq" | "ob_stag" | "ob_habits" | "ob_fact" | "ob_sess" | "ob_note" | "ob_avap" | "ob_path" | "ob_trial"
+  // Visite des 3 onglets (06/12/2026, POC « Se projeter » Xj5bDDG2NowLZeitdE2LiA) : Objectifs, Programme, mini bilan, heure de demain.
+  | "ob_date" | "ob_traj" | "ob_prog" | "ob_mini" | "ob_hour";
 
 export const ATHLETE_PATH: StepId[] = ["value_intro", "decision_2a", "account"];
 export const COACH_PATH: StepId[] = ["value_intro", "decision_2b", "account"];
@@ -68,6 +70,8 @@ export interface PathOptions {
   programReady?: boolean;
   /** Onboarding vécu (sportif direct seulement pour l'instant). */
   vecu?: boolean;
+  /** Visite des 3 onglets (06/12/2026), par défaut pour les sportifs depuis le 12/12/2026. */
+  tour?: boolean;
 }
 
 /* Onboarding vécu, sportif : value_intro = présignup, account = carte de membre. Pas de programme créé
@@ -78,7 +82,29 @@ export function vecuAthletePath(o: Pick<PathOptions, "claimed" | "healthAvailabl
   const q: StepId[] = o.claimed ? [] : ["ob_sport", "ob_goal", "ob_days"];
   /* Le point forme enchaîne sur le déclic (20/11) ; « Ce que tes réponses disent » vient après, personnalisé par lui. */
   return ["value_intro", "account", ...q, "ob_stag", "ob_habits", ...(o.healthAvailable ? ["ob_health" as StepId] : []),
-    "ob_sess", "ob_fact", "ob_trial", "ob_pay"];
+    "ob_sess", "ob_fact", "ob_hour", "ob_pay"];
+}
+
+/* Visite des 3 onglets (06/12/2026, POC « Se projeter », Gildas : « le produit EST l'onboarding, mis en scène »).
+   Douleur (questions et heures de la prod), puis l'app dans l'ordre de ses onglets : Objectifs (objectif, date du
+   test, trajectoire), Programme (ses barres), Aujourd'hui (Santé si lisible, le vrai point forme complet, le mini
+   bilan qui le clôt, l'anneau et la séance ajustée puis les séries), l'heure de demain, le rappel, le paiement.
+   Pas de point faible, pas de « Ce que tes réponses disent » (ses chiffres vont au paiement). Programme claimé :
+   le parcours vécu habituel. */
+export function vecuTourPath(o: Pick<PathOptions, "healthAvailable">): StepId[] {
+  /* 08/12 (Gildas) : plus de choix d'objectif ni de date (la trajectoire globale suffit), ni de question de faiblesse
+     (options génériques, casse le rythme) ; le point forme se clôt sur l'anneau, sans mini bilan. */
+  /* 08/12 soir (Gildas, « ça engage », règles façon Opal) : l'objectif revient, en un tap sur les 3 tests « Pour toi »,
+     sans date (fin du programme). Son point faible est posé avant ses heures (09/12, Gildas : toutes les questions avant le résultat de la frustration, la suite n'est que de la config/activation) : il met son test en tête des 5
+     suggestions et oriente le programme. */
+  /* 09/12 soir (POC hf-chat) : fil de conversation ; ob_weak porte désormais « Tu t'entraînes pour quoi ? ». */
+  /* 11/12 (POC « Version actuelle », Gildas : « paywall à la fin ») : programme, point forme, séance ajustée (Elite),
+     séries (ob_avap), bilan du lundi (ob_insight), puis ob_hour = carte de membre + heure de demain (fusion de la fête et
+     de l'heure), puis comparatif, paiement et « Rendez-vous demain » dans ob_pay. Plus de rappel d'essai (ob_trial). */
+  /* 11/12 soir (POC validé) : objectif + trajectoire sur un écran (ob_goal), séries en 2e temps de la séance (ob_sess,
+     comme la prod), heure de demain seule, comparatif en 1re phase d'ob_pay, puis le paiement de prod et l'app. */
+  return ["value_intro", "account", "ob_sport", "ob_weak", "ob_days", "ob_stag", "ob_goal", "ob_prog",
+    ...(o.healthAvailable ? ["ob_health" as StepId] : []), "ob_habits", "ob_sess", "ob_insight", "ob_hour", "ob_pay"];
 }
 
 /* Onboarding vécu, coach (18/11, parallèle du sportif) : même présignup (Trame, voix coach), questions du groupe,
@@ -97,6 +123,9 @@ export function isInvitedAthlete(o: Pick<PathOptions, "role" | "invited">): bool
 export function buildOnboardingPath(o: PathOptions): StepId[] {
   const invited = isInvitedAthlete(o);
   const coach = o.role === "coach";
+  /* 11/12 soir (Gildas) : /p/ (programme claimé) et /o/ passent par la même visite ; le programme claimé reste dans sa
+     bibliothèque, le générateur lui construit une version sur mesure. */
+  if (o.vecu && o.tour && !coach && !invited) return vecuTourPath(o);
   if (o.vecu && !coach && !invited) return vecuAthletePath(o);
   if (o.vecu && coach) return vecuCoachPath(o);
 
@@ -176,4 +205,16 @@ export function readVecuFlag(): boolean {
     if (s === "0") return false;
   } catch { /* stockage bloqué */ }
   return envOn;
+}
+
+/* Visite des 3 onglets : ALLUMÉE pour tous les sportifs depuis le 12/12/2026 (Gildas : « tu remplaces l'ancien
+   parcours »). `?tour=0` l'éteint sur un appareil (mémorisé, support), `?tour=1` la rallume. */
+const TOUR_KEY = "tpc_tour_onboarding";
+export function readTourFlag(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const p = new URLSearchParams(window.location.search).get("tour");
+    if (p === "1" || p === "0") localStorage.setItem(TOUR_KEY, p);
+    return localStorage.getItem(TOUR_KEY) !== "0";
+  } catch { return false; }
 }
