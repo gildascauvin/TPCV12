@@ -36,7 +36,7 @@ export const WELLNESS_BASELINE_MIN_DAYS = 12;
    écart-type intra-sportif observés sur l'historique réel le plus long en base (composite ~70 ± 8,
    dimensions ± 1,25), dimensions centrées sur les valeurs par défaut du formulaire. */
 export const WELLNESS_BASELINE_PROVISIONAL_MIN_DAYS = 5;
-const PRIOR_COMPOSITE = { mean: 70, stdDev: 8 };
+export const PRIOR_COMPOSITE = { mean: 70, stdDev: 8 };
 const PRIOR_DIM: Record<"sleep" | "stress" | "recovery" | "motivation", { mean: number; stdDev: number }> = {
   sleep: { mean: 7, stdDev: 1.25 }, stress: { mean: 5, stdDev: 1.25 }, recovery: { mean: 6, stdDev: 1.25 }, motivation: { mean: 7, stdDev: 1.25 },
 };

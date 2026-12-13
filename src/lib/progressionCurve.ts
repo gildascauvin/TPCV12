@@ -15,7 +15,7 @@ import { adviceOf, resolveFollow, type JudgedSession } from "@/lib/adviceJudge";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import { sessionZone, type ResultSession } from "@/lib/sessionInsight";
 import { zoneRange } from "@/lib/autoregulation";
-import { computeWellnessBaselineAt, WELLNESS_BASELINE_WINDOW_DAYS } from "@/lib/wellnessBaseline";
+import { computeWellnessBaselineAt, WELLNESS_BASELINE_WINDOW_DAYS, PRIOR_COMPOSITE, wellnessSignal } from "@/lib/wellnessBaseline";
 
 export type CurveSession = JudgedSession & { id?: string; done: boolean; duration?: number | null };
 export type SessionKind = "zone" | "lightened" | "kept_alert" | "harder" | "lighter" | "blind" | "skipped";
@@ -310,7 +310,11 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
     const row = wByDate.get(d); if (!row) return null;
     const hist = wSorted.filter(x => x.date < d && x.date >= addDaysIso(d, -WELLNESS_BASELINE_WINDOW_DAYS - 7));
     const b = computeWellnessBaselineAt(hist as never, row as never);
-    return b?.composite.z ?? null;
+    if (b?.composite.z != null) return b.composite.z;
+    /* J0 (13/12, Gildas) : moins de 5 points forme, l'anneau lit le score en absolu ; ici, même a priori que lui
+       (norme générale 70 ± 8, celle qui démarre le mélange progressif). Mal dormi ou stressé compte dès le 1er jour. */
+    const s = wellnessSignal(row as never);
+    return s == null ? null : (s - PRIOR_COMPOSITE.mean) / PRIOR_COMPOSITE.stdDev;
   };
   const formHist: { d: string; f: number; c: number }[] = [];
   const fatigueBy = new Map<string, { lag: number; z: number }>(), fitLagBy = new Map<string, number>();
@@ -327,14 +331,19 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
     const z = zOf(d);
     let excess: number;
     if (z != null) {
-      excess = ctl * Z_W * -Math.max(-3, Math.min(3, z));
+      /* Au démarrage (moins de 7 jours d'historique), la fitness est presque nulle : la fatigue se mesure à ta charge
+         habituelle (rythme × séance type), sinon une nuit à 3 h ne pèserait rien à J0. */
+      const scale = formHist.length >= 7 ? ctl : Math.max(ctl, dayUnit());
+      excess = scale * Z_W * -Math.max(-3, Math.min(3, z));
       if (d >= start && excess > 0) fatigueBy.set(d, { lag: TAU * K_FAT * excess / dayUnit(), z });
     } else excess = atl - ctl;
     /* Forme = fitness − fatigue / 3 (Banister). Référence = TA forme moyenne des 6 semaines d'avant : être dans les temps,
        c'est tenir ou améliorer ta forme. Rien n'est comparé au prévu (13/12, Gildas). */
     const f = ctl - K_FAT * excess;
     while (formHist.length && formHist[0].d < addDaysIso(d, -TAU)) formHist.shift();
-    const refF = formHist.length >= 7 ? formHist.reduce((a, x) => a + x.f, 0) / formHist.length : f;
+    /* Sans 7 jours d'historique : référence = ta fitness sans fatigue en trop (pas ta forme du jour, qui donnait
+       toujours 0 j de retard). Seul le point forme peut alors te sortir de la trajectoire, pas le repli de charge. */
+    const refF = formHist.length >= 7 ? formHist.reduce((a, x) => a + x.f, 0) / formHist.length : z != null ? ctl : f;
     const refC = formHist.length >= 7 ? formHist.reduce((a, x) => a + x.c, 0) / formHist.length : ctl;
     unit = Math.max(refC, typical * perWeek / 7, 1);
     if (d >= start) {
