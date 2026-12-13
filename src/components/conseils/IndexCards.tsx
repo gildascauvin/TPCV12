@@ -378,9 +378,6 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                       <CompareChip active={compareOpen} onPick={() => setCompareOpen(true)} />
                     </div>
                   )}
-                  <div style={{ marginBottom: 10, width: "fit-content" }}>
-                    <RangeToggle mode={rangeMode} onChange={onRangeModeChange} />
-                  </div>
                   {metric === "recovery" && subDim === null && scoreVerdict && !pairFor(null) && (
                     <div style={{ marginBottom: 10, ...blurChart }}>
                       <div style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "rgba(255,255,255,.55)" }}>RESSENTI VS PHYSIOLOGIE</div>
@@ -409,17 +406,15 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                     exampleNote={example ? exampleText : undefined}
                   />
                   )}
+                  {/* 13/12 : la période sous le graphique (légende cliquable, comme Coinbase). */}
+                  <RangeToggle mode={rangeMode} onChange={onRangeModeChange} />
                             </>
           ));
         })}
         {extraCards.map(c => renderCard(c.key, { ...c }, (
           <div style={{ position: "relative" }}>
-            {c.rangeToggle && (
-              <div style={{ marginBottom: 10, width: "fit-content" }} onClick={e => e.stopPropagation()}>
-                <RangeToggle mode={rangeMode} onChange={onRangeModeChange} />
-              </div>
-            )}
             <div style={blurChart}>{c.body}</div>
+            {c.rangeToggle && <RangeToggle mode={rangeMode} onChange={onRangeModeChange} />}
             {example && !locked && <ExampleNote text={exampleText} top="50%" />}
           </div>
         ), true))}

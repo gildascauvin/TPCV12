@@ -1,10 +1,13 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
+import { RangeLegend } from "@/components/calendar/RangeToggle";
 import FlipBlock from "@/components/today/FlipBlock";
 import AlertBox from "@/components/calendar/AlertBox";
 import { braiseColor } from "@/lib/ringColors";
-import { type Progression } from "@/lib/progressionCurve";
+import { type Progression, addDaysIso, ON_TRACK_DAYS, LATE_TRACK_DAYS } from "@/lib/progressionCurve";
+import { eveningEvents } from "@/lib/planningCurve";
+import type { WellnessDaily } from "@/types";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* L'en-tête de l'onglet Objectifs (02/12/2026, POC « Se projeter ») : le verdict, la courbe générale
@@ -16,9 +19,13 @@ export type CurveTrophy = { id: string; label: string; date: string; metric: str
 const MONO = FONT.mono;
 const FR_M = ["JANV.", "FÉVR.", "MARS", "AVR.", "MAI", "JUIN", "JUIL.", "AOÛT", "SEPT.", "OCT.", "NOV.", "DÉC."];
 const dLabel = (s: string) => { const d = new Date(`${s}T12:00:00`); return `${d.getDate()} ${FR_M[d.getMonth()]}`; };
+/* 13/12 (Gildas, légende façon Coinbase) : la profondeur du passé affiché. « Tout » = depuis le début de la courbe. */
+type PastRange = "week" | "month" | "quarter" | "all";
+const PAST: { key: PastRange; label: string }[] = [{ key: "week", label: "1 sem." }, { key: "month", label: "1 mois" }, { key: "quarter", label: "3 mois" }, { key: "all", label: "Tout" }];
+const PAST_WEEKS: Record<PastRange, number> = { week: 1, month: 4.3, quarter: 13, all: Infinity };
 const weeksBetween = (a: string, b: string) => (Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / (7 * 86400000);
 
-export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, onOpenBilan, he = false, wide = false, since }: {
+export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, onOpenBilan, he = false, wide = false, since, wellness = [] }: {
   prog: Progression;
   /** Jour d'inscription (04/12, Gildas) : avant, une ligne plate (la stagnation d'avant l'app, comme l'onboarding) ;
    *  la zone et ta ligne partent de ce jour. */
@@ -31,8 +38,15 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   onOpenBilan?: (monday: string) => void; onOpenMetric?: (metric: string) => void; he?: boolean;
   /** Desktop : la courbe dessinée plus large (pas agrandie), ce qui te freine ou t'aide dessous. */
   wide?: boolean;
+  /** Les points forme : la bulle liste les événements d'une soirée comme la timeline du Planning (13/12, Gildas). */
+  wellness?: Pick<WellnessDaily, "date" | "device_sleep_minutes" | "behaviors">[];
 }) {
+  const wBy = new Map(wellness.map(w => [w.date, w]));
+  const eveOf = (d: string) => eveningEvents(wBy.get(addDaysIso(d, 1)));
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const [range, setRange] = useState<PastRange>("month");
+  /* 13/12 (Gildas) : au survol (ou au doigt), l'explication du jour pointé. */
+  const [hx, setHx] = useState<number | null>(null);
   const past = prog.today < new Date().toISOString().slice(0, 10);
   const T = track ?? prog;
   const tro = trophies.filter(t => t.date >= T.today).sort((a, b) => a.date.localeCompare(b.date));
@@ -54,11 +68,13 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   /* 04/12 quater (Gildas : « zoomer encore ») : à gauche, la dernière semaine seulement, mobile comme desktop ;
      glisser pour remonter. À droite, la fenêtre s'arrête juste après le prochain test ; les tests suivants sont
      regroupés serrés au bord droit, sans échelle de temps (leur date est dans la feuille). */
-  const wS0 = Math.max(0, wView - 2);  // 04/12 : finalement 2 semaines passées (Gildas)
+  /* 13/12 : la légende sous la courbe choisit la profondeur (1 mois par défaut ; avant, 2 semaines fixes). */
+  const back = PAST_WEEKS[range], wS0 = Math.max(0, wView - back);
   /* Inscrit dans la fenêtre : on garde 2 semaines à gauche pour montrer l'« avant » (la stagnation), même sans données. */
   const wSince = since ? weeksBetween(T.start, since) : null;
-  const before = wSince !== null && wSince > wView - 2 - 0.01;
-  const wS = before ? Math.min(wS0, wView - 2) : wS0;
+  const keep = Math.min(2, back);
+  const before = wSince !== null && wSince > wView - keep - 0.01;
+  const wS = before ? Math.min(wS0, wView - keep) : wS0;
   const nextW = next ? weeksBetween(T.start, next.date) : null;
   const farPast = past && wToday > wView + 10;
   const later = farPast || !next ? [] : tro.slice(1, 4);
@@ -77,26 +93,42 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   const Gx = (x: number) => base - rise * ((x - x0) / (x1 - x0));
   const G = (w: number) => Gx(X(w));
   /* Retard au jour près (T.days, un point par jour) : un décrochage d'un jour se voit. */
+  /* 3 mois et Tout (13/12, Gildas : « sur 3 mois, au jour c'est illisible ») : la courbe à la semaine, la moyenne du
+     retard de chaque semaine, posée au milieu de la semaine. */
+  const weekly = range === "quarter" || range === "all";
+  const wkLag = (() => { const D = T.days, out: number[] = []; for (let k = 0; k * 7 < D.length; k++) { const sl = D.slice(k * 7, k * 7 + 7); out.push(sl.reduce((a, x) => a + x.lag, 0) / sl.length); } return out; })();
   const lagAt = (w: number) => {
     const d = Math.max(0, Math.min(w, wToday)) * 7, i = Math.floor(d), D = T.days; // retard en jours
     if (!D.length) return 0;
+    if (weekly && wkLag.length) {
+      const pos = Math.max(0, Math.min(wkLag.length - 1, d / 7 - 0.5)), k = Math.floor(pos), t = pos - k;
+      return wkLag[k] + ((wkLag[Math.min(k + 1, wkLag.length - 1)] ?? wkLag[k]) - wkLag[k]) * t;
+    }
     const a = D[Math.min(i, D.length - 1)].lag, b = D[Math.min(i + 1, D.length - 1)].lag;
-    return a + (b - a) * (d - i);
+    return Math.max(0, a + (b - a) * (d - i));
   };
+  /* 13/12 : la couleur ne change qu'au-delà de la tolérance (dans les temps = vert), mais la ligne bouge dès le
+     premier jour de retard, pour que chaque journée se voie. */
+  const overAt = (w: number) => Math.max(0, lagAt(w) - ON_TRACK_DAYS);
   /* Écart sous le prévu (02/12) : racine du retard en jours, pour qu'un tiers de journée se voie déjà (~10 px)
      sans qu'un gros retard sorte du cadre (plafond à 4 jours). */
   /* Écart plus visible (02/12, Gildas, sans changer le calcul) : ruban plus fin, amplitude plus grande, et l'écart
      entre le prévu et toi rempli en ambre. */
   /* Sortie de zone plus visible (04/12, Gildas) : jusqu'à 50 px sous la prévue sur mobile (70 en desktop), atteints à 4 jours. */
+  /* 13/12 (Gildas : « elle a l'air plate alors que les jours de retard varient ») : au-delà de 4 jours, tout touchait
+     le plafond. L'échelle s'ajuste maintenant au plus gros retard visible dans la fenêtre (comme un graphique de
+     cours), et l'écart est proportionnel : chaque variation se voit. La couleur reste absolue (4 jours = braise). */
   const HB = wide ? 11 : 8, MAX_OFF = wide ? 70 : 50, OFF_DAYS = 4;
-  const off = (w: number) => MAX_OFF * Math.min(1, Math.sqrt(lagAt(w) / OFF_DAYS));
+  const SCALE = (() => { let m = 0; for (let w = Math.max(0, wS); w <= Math.min(wE, wToday); w += 1 / 14) m = Math.max(m, lagAt(w)); return Math.max(LATE_TRACK_DAYS, m + prog.dip); })();
+  const offOf = (lag: number) => MAX_OFF * Math.min(1, lag / SCALE);
+  const off = (w: number) => offOf(lagAt(w));
   const offNow = off(wToday);
   const Yt = (w: number) => G(w) + off(Math.min(w, wToday));
   /* Style « primitive » (04/12, Gildas : l'anneau de prod est la référence) : la trajectoire prévue est la zone
      de l'anneau, bords blancs en pointillés sur le petit fond vert du POC (comme l'anneau et les barres) ; toi, un trait jusqu'à aujourd'hui. */
   /* Couleur du trait = celle du POC « Se projeter » (Gildas) : la couleur de l'anneau selon le retard, vert sur
      ta trajectoire, ambre puis braise quand tu décroches. */
-  const sc = (w: number) => braiseColor(6 + 3 * Math.min(1, Math.sqrt(lagAt(Math.min(w, wToday)) / OFF_DAYS)), 5.6, 6.4);
+  const sc = (w: number) => braiseColor(6 + 3 * Math.min(1, Math.sqrt(overAt(Math.min(w, wToday)) / OFF_DAYS)), 5.6, 6.4);
   const wY = before ? Math.max(wS, wSince!) : wS;
   const youSegs = (() => { if (wLive - wY < 0.02) return [] as { d: string; c: string }[]; const n = Math.max(24, Math.ceil((wLive - wY) * 14)), out: { d: string; c: string }[] = [];
     for (let i = 0; i < n; i++) { const a = wY + (wLive - wY) * i / n, b = wY + (wLive - wY) * (i + 1) / n; out.push({ d: `M${X(a).toFixed(1)} ${Yt(a).toFixed(1)} L${X(b).toFixed(1)} ${Yt(b).toFixed(1)}`, c: sc((a + b) / 2) }); }
@@ -110,7 +142,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
     for (let i = 0; i <= n; i++) {
       const w = wToday + dur * i / n;
       if (X(w) > x1) break;  // au-delà du prochain test, l'échelle continue jusqu'au bord
-      const lagW = lag0 * (1 - i / n), y = G(w) + MAX_OFF * Math.min(1, Math.sqrt(lagW / OFF_DAYS));
+      const lagW = lag0 * (1 - i / n), y = G(w) + offOf(lagW);
       d += `${i ? " L" : "M"}${X(w).toFixed(1)} ${y.toFixed(1)}`; xe = X(w);
     }
     return d ? { d, xe } : null;
@@ -127,6 +159,13 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   const ta = he ? "sa" : "ta";
   const startToday = since === prog.today;
   const big = prog.status === "start" ? (he ? (startToday ? "Sa trajectoire commence aujourd'hui." : "Sa trajectoire commence à sa première séance.") : (startToday ? "Ta trajectoire commence aujourd'hui." : "Ta trajectoire commence à ta première séance.")) : late || slight ? `En retard sur ${ta} progression.` : "Dans les temps.";
+  /* 12/12 (Gildas, l'heure d'arrivée du GPS) : avec un test daté, son arrivée estimée = sa date + ton retard ; elle
+     bouge chaque jour. Sans test, le retard en jours. Arrondi au jour, au moins 1 dès qu'on n'est plus dans les temps. */
+  const lagN = late || slight ? Math.max(1, Math.round(prog.lagDays)) : 0;
+  const arrival = next ? addDaysIso(next.date, lagN) : null;
+  const eta = prog.status === "start" ? ""
+    : next && arrival ? (lagN ? `Arrivée estimée le ${dLabel(arrival).toLowerCase()}, prévue le ${dLabel(next.date).toLowerCase()}.` : `Arrivée estimée le ${dLabel(next.date).toLowerCase()}.`)
+    : lagN ? `${lagN} jour${lagN > 1 ? "s" : ""} de retard.` : "";
   const color = prog.status === "start" ? "#fff" : late ? CLR.warnLight : slight ? "#ffd98a" : CLR.successLight;
   /* Sous le verdict, la synthèse de ce qu'on voit sur la courbe (02/12, Gildas), tout nommé. */
   /* En retard (04/12, Gildas : la cause faisait doublon avec l'encadré) : le sous-titre dit ce qu'il faut pour
@@ -135,6 +174,32 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   /* Un test près d'aujourd'hui (03/12) : son trophée monte au-dessus du prévu sur une tige, pour ne pas se poser sur
      toi ni sur le rond « PRÉVU » ; les emojis verts de cette colonne passent sous le ruban. */
   const nearX = (x: number) => showNow && Math.abs(x - xs) < (wide ? 60 : 44);
+  /* Survol (13/12) : x écran → semaine → jour ; on lit le retard du jour et ce qui l'a fait bouger. */
+  const toW = (x: number) => x <= SPLIT ? wS + ((x - x0) / (SPLIT - x0)) * (wSplit - wS) : wSplit + ((x - SPLIT) / (xEnd - SPLIT)) * (wE - wSplit);
+  const hov = (() => {
+    if (hx === null || wLive - wY < 0.02) return null;
+    const w = Math.max(wY, Math.min(wLive, toW(hx))), i = Math.round(w * 7), D = T.days;
+    if (!D.length) return null;
+    const day = D[Math.min(i, D.length - 1)], prev = D[Math.max(0, Math.min(i, D.length - 1) - 1)];
+    const ws = i / 7, x = X(Math.max(wY, Math.min(wLive, ws))), y = Yt(Math.max(wY, Math.min(wLive, ws)));
+    const fmt = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
+    /* Le chiffre de la bulle = ce que le retard a vraiment bougé ce jour-là (la fatigue pèse tout de suite). */
+    const delta = day.lag - prev.lag;
+    const lines = T.drops.filter(d => d.date === day.date).map(d => `${d.text}${d.life ? ` ${eveOf(addDaysIso(d.date, -1)).map(e => e.icon).join(" ")}` : ""} : −${fmt(Math.max(d.loss, delta))} j`);
+    if (!lines.length && delta < -0.05) lines.push(`Séance dans ta zone : ${fmt(-delta)} j rattrapé${-delta >= 2 ? "s" : ""}`);
+    if (!lines.length) lines.push(day.lag <= ON_TRACK_DAYS ? (he ? "Sur sa trajectoire" : "Sur ta trajectoire") : "Pas de changement ce jour-là");
+    if (weekly) {
+      /* À la semaine : la moyenne de la semaine pointée et ce qui l'a marquée. */
+      const k = Math.min(wkLag.length - 1, Math.floor(i / 7)), from = D[k * 7]?.date ?? day.date, to = D[Math.min(D.length - 1, k * 7 + 6)].date;
+      const wl = wkLag[k] ?? 0, inW = T.drops.filter(d => d.date >= from && d.date <= to);
+      const byText = new Map<string, number>(); inW.forEach(d => byText.set(d.text, (byText.get(d.text) ?? 0) + 1));
+      const wlines = Array.from(byText.entries()).map(([t, c]) => c > 1 ? `${t} (${c} fois)` : t);
+      return { x, y, date: `SEMAINE DU ${dLabel(from)}`, events: [], lag: wl <= ON_TRACK_DAYS ? "Dans les temps en moyenne" : `${fmt(wl)} jour${wl >= 2 ? "s" : ""} de retard en moyenne`, lines: wlines.length ? wlines : [he ? "Sur sa trajectoire" : "Sur ta trajectoire"] };
+    }
+    const dd = new Date(`${day.date}T12:00:00`), DOW = ["DIMANCHE", "LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI"];
+    return { x, y, date: `${DOW[dd.getDay()]} ${dLabel(day.date)}`, events: eveOf(day.date), lag: day.lag <= ON_TRACK_DAYS ? "Dans les temps" : `${fmt(day.lag)} jour${day.lag >= 2 ? "s" : ""} de retard`, lines };
+  })();
+  const pointAt = (e: React.PointerEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); setHx(((e.clientX - r.left) / r.width) * W); };
   const shown = farPast ? tro.filter(t => weeksBetween(T.start, t.date) <= wE) : next ? [next] : [];
 
   return (
@@ -143,12 +208,14 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
       <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "2px 4px 0", marginBottom: wide ? 34 : 26, textAlign: "center", alignItems: "center" }}>  {/* 04/12 : plus d'air sous le titre (Gildas). */}
         {/* 04/12 : plus de surtitre « Ta progression · au … » : la date est déjà dans le calendrier du haut. */}
         <h2 style={{ margin: 0, fontSize: FS["6xl"], fontWeight: FW.black, letterSpacing: LS.tighter, lineHeight: 1.1, color }}>{big}</h2>
+        {eta && <div style={{ fontSize: FS.sm, fontWeight: FW.bold, color: "rgba(255,255,255,.72)" }}>{eta}</div>}
       </div>
 
       {/* 04/12 : plus de glissement ni de remontage à chaque semaine (Gildas : « naviguer sans rafraîchir ») : le
           calendrier du haut change la semaine, la courbe se redessine en place ; l'animation d'arrivée ne joue qu'une fois. */}
       <div style={{ position: "relative" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ display: "block", width: "100%", height: "auto", overflow: "visible" }} role="img"
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ display: "block", width: "100%", height: "auto", overflow: "visible", touchAction: "pan-y" }} role="img"
+        onPointerMove={pointAt} onPointerDown={pointAt} onPointerLeave={e => { if (e.pointerType === "mouse") setHx(null); }}
         aria-label={`${big} Ruban : ${he ? "sa" : "ta"} progression, qui plonge quand ${he ? "il prend" : "tu prends"} du retard. Pointillé fin : la progression prévue, avec les tests datés.`}>
         <style>{`.tpc-pc-pulse{animation:tpcPcPulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0}}.tpc-pc-reveal{animation:tpcPcReveal 1.8s cubic-bezier(.4,0,.2,1) both;transform-box:fill-box;transform-origin:left center}@keyframes tpcPcReveal{from{transform:scaleX(0)}to{transform:scaleX(1)}}.tpc-pc-pop{animation:tpcPcPop .4s cubic-bezier(.3,1.4,.5,1) both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPop{from{opacity:0;transform:translateY(-8px) scale(.6)}to{opacity:1;transform:none}}.tpc-pc-in{animation:tpcPcIn .45s ease both}@keyframes tpcPcIn{from{opacity:0}to{opacity:1}}.tpc-pc-glow{animation:tpcPcGlow 1.1s ease-out 1.9s both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcGlow{0%{transform:scale(.4);opacity:0}35%{opacity:1}100%{transform:scale(1.9);opacity:0}}@media (prefers-reduced-motion:reduce){.tpc-pc-glow{animation:none;opacity:0}.tpc-pc-pulse{animation:none;opacity:0}.tpc-pc-reveal,.tpc-pc-pop,.tpc-pc-in{animation:none}}`}</style>
         {/* À l'arrivée (03/12, Gildas : « l'animation quand on arrive sur la courbe ») : ton ruban se dessine jusqu'à
@@ -203,7 +270,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
               <text x={x} y={y + b * 0.17} textAnchor="middle" fontSize={b * 0.48}>🏆</text>
               {/* Seul le prochain test porte son nom et sa date (04/12, comme le POC) : les suivants se chevauchaient. */}
               {k === 0 && <text x={lx} y={y - b / 2 - 21} textAnchor={anc} fontSize={12.5} fontWeight={800} fill="#fff">{name}</text>}
-              {k === 0 && <text x={lx} y={y - b / 2 - 8} textAnchor={anc} fontFamily={MONO} fontSize={10} fontWeight={700} fill={CLR.warnLight}>{dLabel(t.date)}</text>}
+              {k === 0 && <text x={lx} y={y - b / 2 - 8} textAnchor={anc} fontFamily={MONO} fontSize={10} fontWeight={700} fill={CLR.warnLight}>{t.id === next?.id && arrival && lagN ? `${dLabel(arrival)} · +${lagN} J` : dLabel(t.date)}</text>}
             </g>
           );
         })}
@@ -239,8 +306,8 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
         {showNow && !past && prog.dip > 0 && (() => {
           /* 04/12 (Gildas) : le pointillé plonge puis remonte dans la zone : « en allégeant, tu y restes ». Le point, lui, ne
              bouge pas : un point forme honnête ne coûte rien. */
-          const xd = xs + (wide ? 70 : 44), xr = xs + (wide ? 150 : 96), yr = Gx(xr), lagD = lagAt(wToday) + prog.dip, yd = Gx(xd) + MAX_OFF * Math.min(1, Math.sqrt(lagD / OFF_DAYS));
-          const cD = braiseColor(6 + 3 * Math.min(1, Math.sqrt(lagD / OFF_DAYS)), 5.6, 6.4);
+          const xd = xs + (wide ? 70 : 44), xr = xs + (wide ? 150 : 96), yr = Gx(xr), lagD = lagAt(wToday) + prog.dip, yd = Gx(xd) + offOf(lagD);
+          const cD = braiseColor(6 + 3 * Math.min(1, Math.sqrt(Math.max(0, lagD - ON_TRACK_DAYS) / OFF_DAYS)), 5.6, 6.4);
           return <g className="tpc-pc-in" style={{ animationDelay: "1.9s" }}>
             <defs><linearGradient id={`${uid}d`} gradientUnits="userSpaceOnUse" x1={xs} x2={xr} y1={0} y2={0}><stop offset="0" stopColor={sc(wToday)} /><stop offset=".45" stopColor={cD} /><stop offset="1" stopColor={braiseColor(6, 5.6, 6.4)} /></linearGradient></defs>
             <path d={`M${xs} ${ys} C${xs + (xd - xs) * 0.5} ${ys} ${xd - (xd - xs) * 0.4} ${yd} ${xd} ${yd} S${xr - (xr - xd) * 0.5} ${yr} ${xr} ${yr}`} fill="none" stroke={`url(#${uid}d)`} strokeWidth={2.6} strokeDasharray="3 4" strokeLinecap="round" />
@@ -248,10 +315,24 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
         })()}
         {/* Jour regardé : un simple curseur sur la courbe réelle. */}
         {past && <circle cx={xv} cy={yv} r={6} fill="#fff" stroke={CLR.night} strokeWidth={2.5} />}
+        {hov && <g pointerEvents="none">
+          <line x1={hov.x} x2={hov.x} y1={LANE + 14} y2={H - 16} stroke="rgba(255,255,255,.7)" strokeWidth={1} strokeDasharray="3 3" />
+          <circle cx={hov.x} cy={hov.y} r={5} fill="#fff" stroke={CLR.night} strokeWidth={2} />
+        </g>}
       </svg>
+      {hov && (
+        <div role="status" style={{ position: "absolute", top: -6, left: `${(hov.x / W) * 100}%`, transform: `translateX(${hov.x < W * 0.3 ? "-10%" : hov.x > W * 0.7 ? "-90%" : "-50%"}) translateY(-100%)`,
+          pointerEvents: "none", background: "rgba(23,27,31,.96)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14), 0 8px 24px rgba(0,0,0,.4)", borderRadius: RADIUS.block, padding: "8px 12px", minWidth: 150, maxWidth: 240, zIndex: 3 }}>
+          <div style={{ fontFamily: MONO, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "rgba(255,255,255,.6)" }}>{hov.date}</div>
+          {hov.events.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: FS.md, fontWeight: FW.bold, marginTop: 4 }}>{hov.events.map(e => <span key={e.label}>{e.icon} {e.label}</span>)}</div>}
+          <div style={{ fontSize: FS.sm, fontWeight: FW.heavy, marginTop: hov.events.length ? 8 : 2 }}>{hov.lag}</div>
+          {hov.lines.map(l => <div key={l} style={{ fontSize: FS.xs, fontWeight: FW.semibold, color: "rgba(255,255,255,.75)", marginTop: 2, lineHeight: 1.35 }}>{l}</div>)}
+        </div>
+      )}
       {/* Toi aujourd'hui : point d'arrivée du zoom depuis l'anneau ou la semaine (lib/tabZoom.ts). */}
       {showNow && <div data-zoom="dot" aria-hidden style={{ position: "absolute", left: `${(xs / W) * 100}%`, top: `${(ys / H) * 100}%`, width: 30, height: 30, transform: "translate(-50%, -50%)", pointerEvents: "none" }} />}
       </div>
+      <RangeLegend options={PAST} value={range} onChange={setRange} label="Période de la courbe" />
       </div>
 
       {/* L'encadré du conseil (04/12, Gildas) : le même gabarit que le « Conseil du jour » de /today (FlipBlock sans

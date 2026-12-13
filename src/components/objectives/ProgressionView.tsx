@@ -133,7 +133,7 @@ export default function ProgressionView({ items, sport, data, path, progression 
 
       {progression ? (
         <div style={{ margin: "6px 0 0", paddingBottom: 170 }}>
-          <ProgressionCurve prog={progression} track={progressionTrack ?? undefined} onOpenMetric={onOpenMetric} onOpenBilan={onOpenBilan} wide={isMd} he={he} since={since}
+          <ProgressionCurve prog={progression} track={progressionTrack ?? undefined} wellness={data.wellness} onOpenMetric={onOpenMetric} onOpenBilan={onOpenBilan} wide={isMd} he={he} since={since}
             trophies={trophies} />
         </div>
       ) : <>

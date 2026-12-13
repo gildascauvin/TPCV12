@@ -5,31 +5,35 @@
    de l'onglet (dans les temps / en retard) vient d'elle seule, jamais du record estimé. Les objectifs
    ne sont que des dates posées dessus.
 
-   Calcul EN JOURS, volontairement simple (02/12, Gildas : « voir les sorties de route, même petites, et
-   qu'il faut quelques jours pour rattraper ») : une séance vaut 7/n jours de progression (n = séances par
-   semaine du sportif) ; ce qu'elle perd (1 − score) s'ajoute aussitôt au retard. Chaque séance pleine en
-   rattrape CATCH_DAY (une journée depuis le 04/12). Verdict : dans les temps sous un quart de jour, léger retard
-   jusqu'à LATE_DAYS, en retard au-delà. Aucun bouton ne remet le compteur à zéro. */
+   Calcul (13/12/2026, Gildas) : modèle forme-fatigue de Banister, dont la fatigue intègre ton mode de vie déclaré au
+   point forme (voir LE MODÈLE plus bas). Ta forme face à celle que tu aurais eue avec tes séances dans ta zone et sans
+   écart ; retard = 42 j × la part qui te manque. Verdict : dans les temps jusqu'à ON_TRACK_DAYS, léger retard jusqu'à
+   LATE_TRACK_DAYS, en retard au-delà. Aucun bouton ne remet le compteur à zéro. */
 
 import type { WellnessDaily } from "@/types";
 import { adviceOf, resolveFollow, type JudgedSession } from "@/lib/adviceJudge";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import { sessionZone, type ResultSession } from "@/lib/sessionInsight";
 import { zoneRange } from "@/lib/autoregulation";
+import { computeWellnessBaselineAt, WELLNESS_BASELINE_WINDOW_DAYS } from "@/lib/wellnessBaseline";
 
-export type CurveSession = JudgedSession & { id?: string; done: boolean };
+export type CurveSession = JudgedSession & { id?: string; done: boolean; duration?: number | null };
 export type SessionKind = "zone" | "lightened" | "kept_alert" | "harder" | "lighter" | "blind" | "skipped";
 export type Cause = "night" | "travel" | "evening" | "recovery" | "none";
 
-export const LATE_DAYS = 2;
-export const CATCH_UP = 0.4;
-export const MAX_LAG_WEEKS = 2;
-export const CATCH_DAY = 1;  // 04/12 (Gildas) : une journée par séance dans ta zone (une sautée se rattrape en 2-3 séances)
+/* 13/12 (Gildas) : le mode de vie ne coûte plus par un tarif fixe : il coûte ce qu'il fait vraiment à ta récup du
+   lendemain, lue dans ton point forme (voir LE MODÈLE). Les comportements servent à expliquer une récup basse. */
+/** 13/12 : retard toléré (jours de ta charge de référence) : dans les temps jusqu'à 2, léger retard jusqu'à 4, en
+ *  retard au-delà ; plafonné à 2 semaines comme avant (on revient d'une pause sans montagne à gravir). */
+export const ON_TRACK_DAYS = 2, LATE_TRACK_DAYS = 4, MAX_LAG_DAYS = 14;
+const LIFE_KEYS = ["alcohol", "social_out", "late_sleep", "screen_late", "heavy_meal", "caffeine_late", "tobacco", "travel"];  // 04/12 (Gildas) : une journée par séance dans ta zone (une sautée se rattrape en 2-3 séances)
 const ON_TIME_DAYS = 0.25;
 const HISTORY_WEEKS = 12;
 /* Allégée et faite dans ta zone (04/12, Gildas) : presque pleine (une seule reste « dans les temps », même à 2 séances par semaine). Un point forme honnête ne doit rien coûter, sinon
    on pousse à se déclarer en forme. */
-const SCORE: Record<SessionKind, number> = { zone: 1, lightened: 0.94, kept_alert: 0.5, harder: 0.5, lighter: 0.5, blind: 0.5, skipped: 0 };
+/* 12/12 (Gildas, « la cause coûte, la décision protège ») : une séance allégée retire de vrais jours (0,94 avant :
+   0,1 jour, donc une soirée suivie d'un allègement ne coûtait rien). Forcer l'alerte (0,5) reste plus cher. */
+const SCORE: Record<SessionKind, number> = { zone: 1, lightened: 0.8, kept_alert: 0.5, harder: 0.5, lighter: 0.5, blind: 0.5, skipped: 0 };
 
 const DAY = 86400000;
 const ms = (d: string) => Date.parse(`${d}T12:00:00Z`);
@@ -86,6 +90,8 @@ const RARE_SHARE = 0.2;
 /** Pourquoi la semaine a décroché, posé sous le ruban (02/12) : ce qui a coûté le plus, en mots. */
 export type CurveReason = { icon: string; text: string; loss: number };
 export type CurveDay = { date: string; lag: number };
+/** Un jour du modèle (13/12, Banister sur charge efficace) : forme de fond (42 j), fatigue (7 j), forme du jour
+ *  (fond − fatigue), ce que le jour a ajouté à la forme de fond (en %) et pourquoi. */
 export type CurveWeek = { start: string; score: number | null; lag: number; cause: Cause | null; events: CurveEvent[]; reason: CurveReason | null };
 export type FreinRow = { icon: string; label: string; sub: string; value: string; good?: boolean };
 export type Progression = {
@@ -95,7 +101,8 @@ export type Progression = {
   /** Retard jour par jour, EN JOURS, pour dessiner les décrochages d'un jour. */
   days: CurveDay[];
   /** Chaque sortie de route (jour jugé sous 1) avec sa raison et ce qu'elle a coûté en jours. */
-  drops: { date: string; grp: string; icon: string; text: string; loss: number }[];
+  /** life : la fatigue d'une soirée de la veille (la bulle liste alors ses événements, comme le Planning). */
+  drops: { date: string; grp: string; icon: string; text: string; loss: number; life?: boolean }[];
   lagDays: number;
   line: string; title: string; rows: FreinRow[];
   /** Sous la courbe (02/12, Gildas : « lister davantage ce qui aide et ce qui pèche ») : séances des 4 dernières
@@ -112,6 +119,9 @@ export type Progression = {
   /** Fantôme du retour (04/12, POC « La piste ») : séances pleines dans ta zone pour effacer le retard, et ton rythme
    *  de séances par semaine (pour dessiner quand tu rejoins la trajectoire). */
   catchN: number; perWeek: number;
+  /** 12/12 (Gildas, « la décision protège ») : jours évités en 4 semaines en allégeant quand l'app le conseillait,
+   *  face à ce qu'aurait coûté l'alerte maintenue. */
+  saved: number;
   /** Récup basse aujourd'hui, séance pas encore faite (04/12, Gildas) : ce que coûterait la séance sans alléger, en
    *  jours. La courbe l'annonce en pointillé (plonge puis remonte dans la zone) ; le point, lui, ne bouge pas. */
   dip: number;
@@ -120,6 +130,9 @@ export type Progression = {
 export type RecoveryEffect = { key: string; emoji: string; label: string; impact: number; occurrences: number };
 const fmtPts = (x: number) => `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(1).replace(".", ",")} pts`;
 
+/** 12/12 : un coût en jours, signé (« −1,5 j »). */
+/** 13/12 : ce que tu as perdu de forme de fond, en % (« −1,2 % »). */
+const fmtDays = (x: number) => `${x > 0 ? "+" : "−"}${(Math.round(Math.abs(x) * 10) / 10).toString().replace(".", ",")} j`;
 const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? "s" : ""}`;
 
 type WRow = Pick<WellnessDaily, "sleep" | "stress" | "recovery" | "motivation" | "behaviors">;
@@ -179,7 +192,7 @@ export function phraseGood(groups: [string, number][]): string {
   return `${list(groups).replace(/^./, m => m.toUpperCase())} ${many ? "te gardent" : "te garde"} sur ta trajectoire.`;
 }
 
-export function computeProgression(sessions: CurveSession[], wellness: Pick<WellnessDaily, "date" | "sleep" | "stress" | "recovery" | "motivation" | "behaviors">[], today: string, effects: RecoveryEffect[] = [],
+export function computeProgression(sessions: CurveSession[], wellness: (Pick<WellnessDaily, "date" | "sleep" | "stress" | "recovery" | "motivation" | "behaviors"> & Partial<WellnessDaily>)[], today: string, effects: RecoveryEffect[] = [],
   /** Départ commun (02/12) : la courbe au jour regardé et la courbe entière partagent les mêmes semaines. */
   startFrom?: string,
   /** Ton rythme (séances par semaine, fixé à l'inscription) et ton jour d'inscription (04/12) : chaque semaine
@@ -246,31 +259,102 @@ export function computeProgression(sessions: CurveSession[], wellness: Pick<Well
   const held = Math.round(judged.filter(j => j.kind !== "skipped" && j.date >= from4 && j.date < lastMonday && j.date >= start).length / Math.max(1, Math.min(4, (ms(lastMonday) - ms(start < from4 ? from4 : start)) / (7 * DAY))));
   const rhythm = opts.freqTarget ? Math.min(7, Math.max(1, Math.round(opts.freqTarget), held)) : 0;
   const perWeek = rhythm || Math.min(7, Math.max(2, judged.length / spanWeeks)), perSession = 7 / perWeek;
-  /* Semaines terminées sous ton rythme : chaque séance manquante est posée sur un jour libre de la semaine (en
-     partant du dimanche) et coûte comme une sautée. La semaine de l'inscription (incomplète) ne compte pas. */
-  const target = rhythm;
-  if (opts.freqTarget) {
-    const firstFull = since ? (mondayOf(since) === since ? since : addDaysIso(mondayOf(since), 7)) : addDaysIso(start, 7);
-    for (let wk = firstFull < start ? start : firstFull; addDaysIso(wk, 7) <= today; wk = addDaysIso(wk, 7)) {
-      const end = addDaysIso(wk, 7), inW = judged.filter(j => j.date >= wk && j.date < end);
-      let miss = target - inW.length;
-      for (let d = addDaysIso(end, -1); miss > 0 && d >= wk; d = addDaysIso(d, -1)) {
-        if (inW.some(j => j.date === d)) continue;
-        judged.push({ date: d, kind: "skipped", score: 0, cause: "none", grp: "missed", why: { icon: GROUPS.missed.icon, text: GROUPS.missed.tip } });
-        miss--;
-      }
-    }
-    judged.sort((a, b) => a.date.localeCompare(b.date));
-  }
   const jByDate = new Map(judged.map(j => [j.date, j]));
-  const days: CurveDay[] = [];
-  let lag = 0;
-  for (let d = start; d <= today; d = addDaysIso(d, 1)) {
-    const j = jByDate.get(d);
-    /* Plafond (04/12, Gildas) : n'importe qui revient en 2 semaines d'entraînement à son rythme. */
-    if (j) lag = j.score >= 1 ? Math.max(0, lag - CATCH_DAY) : Math.min(MAX_LAG_WEEKS * perWeek * CATCH_DAY, lag + (1 - j.score) * perSession);
-    days.push({ date: d, lag });
+  /* Le mode de vie (13/12) : le comportement le plus coûteux pour TA récup ce jour-là, sinon le premier de la liste. */
+  const harmless = new Set(effects.filter(e => e.impact >= 0).map(e => e.key)), imp = new Map(effects.map(e => [e.key, e.impact]));
+  const lifeOf = (d: string): string | null => {
+    const w = wByDate.get(d); if (!w) return null;
+    const rare = (k: string) => (freq.get(k) ?? 0) <= RARE_SHARE;
+    const ks = (w.behaviors ?? []).filter(b => LIFE_KEYS.includes(b) && !harmless.has(b) && rare(b));
+    if (w.sleep < 5 && !(w.behaviors ?? []).includes("late_sleep") && rare("short_night")) ks.push("dim_sleep");
+    return ks.sort((a, b) => (imp.get(a) ?? 0) - (imp.get(b) ?? 0))[0] ?? null;
+  };
+  /* LE MODÈLE (13/12/2026, Gildas : « ce qui est positif c'est quand la forme monte ; la fatigue vient de la charge ET
+     du mode de vie ; un décrochage = pas assez, trop, ou le mode de vie qui ne suit pas ») : Banister (1975).
+     1. Charge d'une séance = RPE réel × durée (Foster 2001). Rien n'est comparé au prévu.
+     2. Fitness = moyenne sur 42 jours de la charge PLAFONNÉE à ta zone du jour : le surplus ne construit rien.
+     3. Fatigue = ton ressenti du point forme face à ta moyenne des 4 semaines (voir plus bas) ; un jour sans point
+        forme, la fatigue calculée de la charge entière (moyenne sur 7 jours, surplus compris) au-dessus de ta fitness.
+     4. Forme = fitness − fatigue en trop / 3 (Banister, k2/k1 = 2 sur des constantes 42/7). Une soirée, une mauvaise
+        nuit ou une charge mal encaissée se lisent dans le point forme du lendemain : elles coûtent ce qu'elles te font
+        vraiment. Les comportements déclarés servent à l'expliquer, sans tarif fixe.
+     5. Référence = TA forme moyenne des 6 semaines d'avant (13/12, Gildas : « ni Banister ni Hooper n'utilisent le
+        prévu ») : dans les temps = tu tiens ou améliores ta forme. Retard = 42 j × la forme qui te manque face à elle,
+        en jours de ta charge habituelle. PAS ASSEZ = ta fitness baisse ; TROP ou MODE DE VIE = ton point forme passe
+        sous ta norme ; un deload bien fait (fitness un peu plus basse, mais plus frais) ne coûte rien.
+     Départ au niveau de tes 4 premières semaines : juste dès J0. */
+  const durOf = (x: CurveSession) => Number(x.duration) > 0 ? Number(x.duration) : 60;
+  const TAU = 42, TAU_F = 7, K_FAT = 1 / 3;
+  const doneAll = sessions.filter(x => x.done && x.date <= today);
+  const loadOf = (x: CurveSession) => (x.rpe ?? x.target_difficulty ?? 5) * durOf(x);
+  const capOf = (x: CurveSession) => x.rpe == null ? loadOf(x) : Math.max(0, Number(x.rpe) - Math.max(0, zoneGap(x))) * durOf(x);
+  const median = (v: number[]) => { const o = [...v].sort((x, y) => x - y); return o[Math.floor(o.length / 2)]; };
+  const typical = median(doneAll.map(capOf)) ?? 300;
+  const capBy = new Map<string, number>(), rawBy = new Map<string, number>();
+  const add = (m: Map<string, number>, d: string, v: number) => m.set(d, (m.get(d) ?? 0) + v);
+  doneAll.forEach(x => { add(rawBy, x.date, loadOf(x)); add(capBy, x.date, capOf(x)); });
+  const firstDone = doneAll.map(x => x.date).sort()[0] ?? start;
+  let seedSum = 0; for (let i = 0; i < 28; i++) seedSum += capBy.get(addDaysIso(firstDone, i)) ?? 0;
+  let ctl = seedSum / 28, atl = ctl;
+  /* La fatigue (13/12, Gildas : « fitness de Banister, fatigue du point forme ») : ton ressenti du jour (sommeil,
+     stress, courbatures, envie, comme le questionnaire de Hooper ; Saw 2016 : le ressenti suit la charge mieux que les
+     mesures objectives) face à ta moyenne des 4 semaines d'avant. Fatigue en trop = fitness × (1 − ressenti / moyenne),
+     négative un jour où tu te sens mieux que d'habitude. Repli un jour sans point forme : la fatigue calculée de la
+     charge (Banister, 7 j) au-dessus de ta fitness. */
+  /* 13/12 (Gildas : « utiliser les mêmes calculs que l'anneau plutôt qu'en inventer ») : la récup du jour est le
+     z-score de l'anneau (wellnessBaseline : point forme face à ta moyenne et ta variabilité des 21 derniers jours, montre
+     comprise, comportements exclus). Un écart d'un écart-type sous ta norme = 10 % de ta fitness en fatigue en trop. */
+  const Z_W = 0.1;
+  const wSorted = [...wellness].sort((a, b) => a.date.localeCompare(b.date));
+  const zOf = (d: string): number | null => {
+    const row = wByDate.get(d); if (!row) return null;
+    const hist = wSorted.filter(x => x.date < d && x.date >= addDaysIso(d, -WELLNESS_BASELINE_WINDOW_DAYS - 7));
+    const b = computeWellnessBaselineAt(hist as never, row as never);
+    return b?.composite.z ?? null;
+  };
+  const formHist: { d: string; f: number; c: number }[] = [];
+  const fatigueBy = new Map<string, { lag: number; z: number }>(), fitLagBy = new Map<string, number>();
+  /* L'unité du retard : une journée de ta charge habituelle (fitness moyenne des 6 dernières semaines), jamais moins
+     que ton rythme × ta séance type (sinon, avec très peu d'historique, un jour compterait pour des centaines). */
+  let unit = Math.max(ctl, typical * perWeek / 7, 1);
+  const dayUnit = () => unit;
+  const dayLoss = new Map<string, number>(), days: CurveDay[] = [];
+  for (let d = firstDone < start ? firstDone : start; d <= today; d = addDaysIso(d, 1)) {
+    const raw = rawBy.get(d) ?? 0, cap = capBy.get(d) ?? 0;
+    ctl += (cap - ctl) / TAU; atl += (raw - atl) / TAU_F;
+    /* Au-delà de ta zone : la charge en trop ne construit rien (elle ne fait que fatiguer, ce que lit le point forme). */
+    if (raw > cap) dayLoss.set(d, (raw - cap) / dayUnit());
+    const z = zOf(d);
+    let excess: number;
+    if (z != null) {
+      excess = ctl * Z_W * -Math.max(-3, Math.min(3, z));
+      if (d >= start && excess > 0) fatigueBy.set(d, { lag: TAU * K_FAT * excess / dayUnit(), z });
+    } else excess = atl - ctl;
+    /* Forme = fitness − fatigue / 3 (Banister). Référence = TA forme moyenne des 6 semaines d'avant : être dans les temps,
+       c'est tenir ou améliorer ta forme. Rien n'est comparé au prévu (13/12, Gildas). */
+    const f = ctl - K_FAT * excess;
+    while (formHist.length && formHist[0].d < addDaysIso(d, -TAU)) formHist.shift();
+    const refF = formHist.length >= 7 ? formHist.reduce((a, x) => a + x.f, 0) / formHist.length : f;
+    const refC = formHist.length >= 7 ? formHist.reduce((a, x) => a + x.c, 0) / formHist.length : ctl;
+    unit = Math.max(refC, typical * perWeek / 7, 1);
+    if (d >= start) {
+      days.push({ date: d, lag: Math.min(MAX_LAG_DAYS, Math.max(0, TAU * (refF - f) / dayUnit())) });
+      if (refC > ctl) fitLagBy.set(d, TAU * (refC - ctl) / dayUnit());
+    }
+    formHist.push({ d, f, c: ctl });
   }
+  const lag = days[days.length - 1]?.lag ?? 0;
+  const lossOf = (d: string) => dayLoss.get(d) ?? 0;
+  /* Ce qui a fait bouger un jour : un geste d'entraînement (charge), ou ta récup basse (le point forme), expliquée par
+     la soirée de la veille quand tu en as déclaré une. */
+  const LOAD_GRPS = new Set(["harder", "kept_alert"]);
+  const drops: Progression["drops"] = [
+    ...judged.filter(j => j.grp && LOAD_GRPS.has(j.grp) && lossOf(j.date) > 0.05).map(j => ({ date: j.date, grp: j.grp!, ...j.why, loss: lossOf(j.date) })),
+    ...Array.from(fatigueBy.entries()).filter(([, x]) => x.z < -0.5).map(([d, x]) => {
+      const g = lifeOf(d), wd = wByDate.get(d), eve = (wd?.behaviors ?? []).some(b => BEHAVIOR_META[b] && !BEHAVIOR_META[b].positive);
+      return { date: d, grp: g ?? "recovery", icon: g ? GROUPS[g].icon : "🔋", text: eve ? "Récup basse après ta soirée d'hier" : "Récup basse", loss: x.lag, life: eve };
+    }),
+  ].sort((a, b) => a.date.localeCompare(b.date));
   const lagOn = (d: string) => days[Math.min(days.length - 1, Math.round((ms(d) - ms(start)) / DAY))]?.lag ?? 0;
 
   const weeks: CurveWeek[] = [];
@@ -304,29 +388,39 @@ export function computeProgression(sessions: CurveSession[], wellness: Pick<Well
   /* Ce qui te freine / ce qui t'aide : les 4 dernières semaines. */
   const from = addDaysIso(today, -28), recent = judged.filter(j => j.date >= from);
   const inZone = recent.filter(j => j.kind === "zone").length;
-  const byCause = new Map<Cause, { light: number; skip: number }>();
-  recent.forEach(j => {
-    if (!j.cause || j.kind === "kept_alert" || j.kind === "blind" || j.kind === "harder" || j.kind === "lighter") return;
-    const c = byCause.get(j.cause) ?? { light: 0, skip: 0 };
-    if (j.kind === "skipped") c.skip++; else c.light++;
-    byCause.set(j.cause, c);
-  });
-  const harder = recent.filter(j => j.kind === "harder").length, lighter = recent.filter(j => j.kind === "lighter").length;
-  const kept = recent.filter(j => j.kind === "kept_alert").length, blind = recent.filter(j => j.kind === "blind").length;
-  const causes = Array.from(byCause.entries()).sort((a, b) => (b[1].light + b[1].skip) - (a[1].light + a[1].skip));
+  const kept = recent.filter(j => j.kind === "kept_alert").length;
 
+  /* 12/12 (Gildas, « la cause coûte ») : une ligne par cause (la même que sous la courbe : comportement déclaré,
+     sinon le geste), avec ce qu'elle t'a coûté en jours sur 4 semaines, quel que soit ce que tu as fait ce jour-là. */
   const rows: FreinRow[] = [];
-  causes.forEach(([c, n]) => {
-    const parts = [n.light ? `${plural(n.light, "séance")} allégée${n.light > 1 ? "s" : ""}` : null, n.skip ? `${plural(n.skip, "séance")} sautée${n.skip > 1 ? "s" : ""}` : null].filter(Boolean);
-    rows.push({ icon: CAUSE_META[c].icon, label: CAUSE_META[c].label, sub: parts.join(", "), value: "" });
-  });
-  if (harder || lighter) rows.push({ icon: "↕️", label: "Hors de ta zone", sub: [harder ? `${plural(harder, "séance")} plus dure${harder > 1 ? "s" : ""}` : null, lighter ? `${plural(lighter, "séance")} plus légère${lighter > 1 ? "s" : ""}` : null].filter(Boolean).join(", ") + " que conseillé", value: "" });
-  if (kept) rows.push({ icon: "⚠️", label: "Alerte maintenue", sub: `${plural(kept, "séance")} faite${kept > 1 ? "s" : ""} hors de ta zone`, value: "" });
-  if (blind) rows.push({ icon: "❔", label: "Sans point forme", sub: `${plural(blind, "séance")} non ajustée${blind > 1 ? "s" : ""}`, value: "" });
+  const costBy = new Map<string, { n: number; loss: number }>();
+  recent.filter(j => j.grp && LOAD_GRPS.has(j.grp) && lossOf(j.date) > 0.05).forEach(j => { const g = costBy.get(j.grp!) ?? { n: 0, loss: 0 }; g.n++; g.loss += lossOf(j.date); costBy.set(j.grp!, g); });
+  Array.from(costBy.entries()).sort((a, b) => b[1].loss - a[1].loss).forEach(([g, v]) =>
+    rows.push({ icon: GROUPS[g].icon, label: GROUPS[g].tip, sub: say(g, v.n).replace(/^./, m => m.toUpperCase()), value: fmtDays(-v.loss) }));
+  /* Pas assez (13/12) : ta fitness sous sa moyenne des 6 dernières semaines, en jours. */
+  const fitLag = fitLagBy.get(today) ?? 0;
+  if (fitLag >= 0.5) rows.push({ icon: "📉", label: "Ta fitness baisse", sub: "Moins de charge que d'habitude ces dernières semaines", value: fmtDays(-fitLag) });
+  /* La décision protège (brief du 12/12, recalculé sur Banister le 13/12) : faire le prévu un jour où l'app conseillait
+     d'alléger, c'est dépasser ta zone ; ce surplus ne construit pas de fitness et ajoute de la fatigue. Allégée comme
+     conseillé, la séance évite ce coût (« X j évités ») ; maintenue, elle l'a payé (« X j évitables »). */
+  const recentDone = doneAll.filter(x => x.date >= from);
+  const surplusDays = (x: CurveSession, load: number) => K_FAT * Math.max(0, load - capOf(x)) / dayUnit();
+  const planOf = (x: CurveSession) => {
+    const o = Number((x.autoreg_proposal as { original_difficulty?: number } | null)?.original_difficulty ?? x.target_difficulty ?? 0);
+    const z = sessionZone(x as unknown as ResultSession);
+    return z ? Math.max(0, o - z.high) * durOf(x) + capOf(x) : capOf(x);
+  };
+  const keptS = recentDone.filter(x => classify(x, true) === "kept_alert");
+  const couldSave = Math.round(keptS.reduce((a, x) => a + surplusDays(x, loadOf(x)), 0) * 10) / 10;
+  if (couldSave >= 0.1) rows.push({ icon: "🛡️", label: "En suivant l'app", sub: `${say("kept_alert", keptS.length).replace(/^./, m => m.toUpperCase())}, allégée${keptS.length > 1 ? "s" : ""} elle${keptS.length > 1 ? "s" : ""} t'aurai${keptS.length > 1 ? "en" : ""}t coûté moins`, value: `${fmtDays(couldSave).slice(1)} évitable${couldSave >= 2 ? "s" : ""}` });
+  const lightS = recentDone.filter(x => classify(x, true) === "lightened");
+  const saved = Math.round(lightS.reduce((a, x) => a + surplusDays(x, planOf(x)), 0) * 10) / 10;
+  if (saved >= 0.1) rows.push({ icon: "🛡️", label: "Suivre l'app", sub: `${plural(lightS.length, "séance")} allégée${lightS.length > 1 ? "s" : ""} quand elle le conseillait`, value: `${fmtDays(saved).slice(1)} évité${saved >= 2 ? "s" : ""}`, good: true });
   if (recent.length) rows.push({ icon: "🎯", label: "Séances dans ta zone", sub: "C'est ce qui te fait avancer", value: `${inZone} sur ${recent.length}`, good: true });
 
   /* Verdict dès la 1re séance (04/12, Gildas) : « start » = aucune séance jugée encore. */
-  const status: Progression["status"] = judged.length < 1 ? "start" : lagDays > LATE_DAYS ? "late" : lagDays >= ON_TIME_DAYS ? "slight" : "ok";
+  /* 13/12 : le verdict suit ta forme de fond sur 4 semaines (± 2 % = elle se maintient). */
+  const status: Progression["status"] = !doneAll.length ? "start" : lag > LATE_TRACK_DAYS ? "late" : lag > ON_TRACK_DAYS ? "slight" : "ok";
   const grpLoss = new Map<string, { n: number; loss: number }>();
   recent.filter(j => j.score < 1 && j.grp).forEach(j => { const g = grpLoss.get(j.grp!) ?? { n: 0, loss: 0 }; g.n++; g.loss += 1 - j.score; grpLoss.set(j.grp!, g); });
   const topG = Array.from(grpLoss.entries()).sort((a, b) => b[1].loss - a[1].loss);
@@ -365,7 +459,8 @@ export function computeProgression(sessions: CurveSession[], wellness: Pick<Well
     (w.behaviors ?? []).forEach(b => { if (hurtKeys.has(b) && GROUPS[b]) m.set(b, (m.get(b) ?? 0) + 1); });
     return m;
   }, new Map<string, number>()).entries()).sort((a, b) => (hurtKeys.get(a[0]) ?? 0) * a[1] - (hurtKeys.get(b[0]) ?? 0) * b[1]);
-  const catchN = Math.ceil(lag / CATCH_DAY);
+  /* Séances dans ta zone pour effacer le retard : la moyenne glissante le ramène sous un quart de jour en 42 × ln(retard ÷ 0,25) jours. */
+  const catchN = 0;
   /* Départ (04/12, Gildas : l'état le plus vu ; le point forme est déjà obligatoire pour entrer dans l'app) : ta
      ligne avance avec les séances faites dans ta zone, en forme. Donc : t'entraîner et soigner ta récup. */
   const next = status === "start" ? { icon: "🎯", text: "Entraîne-toi dans ta zone et soigne ta récup.", sub: "Ta première séance dira si tu es dans les temps.", sessions: 0, week: lastMon }
@@ -391,5 +486,5 @@ export function computeProgression(sessions: CurveSession[], wellness: Pick<Well
     sub: `Ta récup ${e.impact > 0 ? "plus haute" : "plus basse"} les jours où tu le déclares (${plural(e.occurrences, "jour")})`, value: fmtPts(e.impact), good: e.impact > 0 });
   const helps = [...rows.filter(r => r.good), ...effects.filter(e => e.impact > 0.5).sort((a, b) => b.impact - a.impact).slice(0, 4).map(recov)];
   const hurts = [...rows.filter(r => !r.good), ...effects.filter(e => e.impact < -0.5).sort((a, b) => a.impact - b.impact).slice(0, 4).map(recov)];
-  return { status, start, today, weeks, days, drops: judged.filter(j => j.score < 1 && j.grp).map(j => ({ date: j.date, grp: j.grp!, ...j.why, loss: (1 - j.score) * perSession })), lagDays, next: nextOut, goods, catchN, perWeek, dip, line, title, rows: status === "start" ? [] : status === "ok" ? rows.filter(r => r.good) : rows, helps, hurts };
+  return { status, start, today, weeks, days, drops, lagDays, next: nextOut, goods, catchN, perWeek, saved, dip, line, title, rows: status === "start" ? [] : status === "ok" ? rows.filter(r => r.good) : rows, helps, hurts };
 }

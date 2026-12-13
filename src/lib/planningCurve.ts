@@ -95,7 +95,16 @@ export const lineValue = (d: CurveDay) => (d.missed ? 1 : d.value);
 export const isLived = (d: CurveDay) => d.when === "past" || (d.when === "today" && d.real);
 export const inZone = (d: CurveDay) => Math.round(d.value) >= d.zone.low && Math.round(d.value) <= d.zone.high;
 
-const fmtSleep = (min: number) => `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, "0")} de sommeil`;
+/* Les événements d'une soirée (et de sa nuit), tels que le point forme du lendemain les déclare : la même liste dans
+   la fenêtre de la timeline du Planning et dans la bulle de la courbe des objectifs (13/12, Gildas). */
+export function eveningEvents(w0: Pick<WellnessDaily, "device_sleep_minutes" | "behaviors"> | null | undefined): { icon: string; label: string }[] {
+  if (!w0) return [];
+  return [
+    ...(w0.device_sleep_minutes != null && w0.device_sleep_minutes < 420 ? [{ icon: "🌙", label: `Nuit courte · ${fmtSleep(w0.device_sleep_minutes)}` }] : []),
+    ...(w0.behaviors ?? []).map(b => BEHAVIOR_META[b]).filter(m => m && !m.positive).map(m => ({ icon: m.emoji, label: m.label })),
+  ];
+}
+function fmtSleep(min: number) { return `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, "0")} de sommeil`; }
 
 /* Bulles de contexte (01/12/2026, règle unique validée par Gildas) : une bulle seulement quand un jour
    s'écarte de ce que l'anneau attendait (zone déplacée par le point forme, réel hors zone, séance non
@@ -111,10 +120,7 @@ export function curveNotes(days: CurveDay[], wellnessOf: (date: string) => Welln
     /* Le point forme du lendemain déclare la soirée et la nuit de la veille : ses événements se posent ici. */
     const eve = addDaysIso(d.date, 1);
     const w0 = d.when === "future" || d.when === "today" ? null : wellnessOf(eve);
-    const events = !w0 ? [] : [
-      ...(w0.device_sleep_minutes != null && w0.device_sleep_minutes < 420 ? [{ icon: "🌙", label: `Nuit courte · ${fmtSleep(w0.device_sleep_minutes)}` }] : []),
-      ...(w0.behaviors ?? []).map(b => BEHAVIOR_META[b]).filter(m => m && !m.positive).map(m => ({ icon: m.emoji, label: m.label })),
-    ];
+    const events = eveningEvents(w0);
     d = { ...d, events };
     if (d.when === "future" || d.rest) return { ...d, note: null };
     const r = Math.round(d.value);
