@@ -7,7 +7,7 @@ import { hapticTick } from "@/lib/native";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { invalidatePhysio, requestPhysioReveal } from "@/lib/physioData";
-import { computeWellnessScore } from "@/lib/wellness";
+import { computeWellnessScore, BEDTIME_NONE } from "@/lib/wellness";
 import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 import { SCALE_WORDS, type ScaleKey } from "@/lib/wellnessWords";
 import { computeBehaviorCorrelations, CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
@@ -15,14 +15,6 @@ import type { WellnessDaily } from "@/types";
 import PointFormeRing from "@/components/wellness/PointFormeRing";
 import type { PlannedIntensity } from "@/lib/plannedIntensity";
 import { buttonStyle } from "@/components/ui/Button";
-
-const BEDTIME_OPTIONS = [
-  { value: "before22", label: "Avant 22h" },
-  { value: "22to23", label: "22h–23h" },
-  { value: "23to00", label: "23h–minuit" },
-  { value: "00to01", label: "Minuit–1h" },
-  { value: "after01", label: "Après 1h" },
-];
 
 const NEGATIVE_BEHAVIORS = [
   { key: "alcohol", emoji: "🍷", label: "Alcool" },
@@ -171,9 +163,6 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
      étaient enregistrés tels quels si le sportif validait sans toucher, impossible à distinguer
      d'une vraie réponse. Une note tapée passe à la question suivante (ScaleBars). */
   const [sleep, setSleep] = useState<number | null>(null);
-  const [bedtime, setBedtime] = useState<string | null>(null);
-  const [askBed, setAskBed] = useState(false);
-  useEffect(() => { setAskBed(false); }, [step]);
   const [stress, setStress] = useState<number | null>(null);
   const [recovery, setRecovery] = useState<number | null>(null);
   const [behaviors, setBehaviors] = useState<string[]>([]);
@@ -261,11 +250,11 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
 
   async function handleSave(override: { motivation?: number } = {}) {
     const m = override.motivation ?? motivation;
-    if (sleep == null || stress == null || recovery == null || m == null || bedtime == null) return;
+    if (sleep == null || stress == null || recovery == null || m == null) return;
     const motivation_ = m;
     setSaving(true);
     const { base_score, score } = computeWellnessScore(sleep, stress, recovery, motivation_, behaviors);
-    const ok = await onSave({ sleep, stress, recovery, motivation: motivation_, behaviors, bedtime, base_score, score, plannedIntensity: askPlan ? plannedIntensity : null });
+    const ok = await onSave({ sleep, stress, recovery, motivation: motivation_, behaviors, bedtime: BEDTIME_NONE, base_score, score, plannedIntensity: askPlan ? plannedIntensity : null });
     if (ok === false) { setSaving(false); return; }
     /* Reco du matin figée côté serveur (2026-10-23) ; le coach lié est prévenu depuis elle si elle dit
        d'alléger. Remplace /api/push/event, qui recalculait la reco avec le moteur générique. */
@@ -406,29 +395,9 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
     } else if (rq === 0) {
       content = (
         <div>
-          {/* 12/12 (Gildas : « l'heure de coucher se voit pas ») : la note du sommeil, puis la feuille passe à l'heure de
-              coucher ; le tap sur l'heure mène à la question suivante. */}
-          {ringScale("sleep", who ? `😴 Comment a dormi ${who} ?` : "😴 Comment as-tu dormi ?", "Qualité et récupération pendant le sommeil", sleep, setSleep, () => {
-            if (bedtime != null) { ringAdvance(); return; }
-            window.setTimeout(() => setAskBed(true), advanceDelay.current ?? 350);
-          }, askBed ? (
-            <div>
-              <div style={{ fontSize: FS["5xl"], fontWeight: FW.black, lineHeight: 1.12, letterSpacing: LS.tight }}>🛏️ Heure du coucher</div>
-              <div style={{ fontSize: FS.lg, lineHeight: 1.4, color: CLR.text2, marginTop: 4 }}>Hier soir, à peu près.</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 16 }}>
-                {BEDTIME_OPTIONS.map((o, k) => {
-                  const on = bedtime === o.value;
-                  return (
-                    <button key={o.value} type="button" aria-pressed={on} onClick={() => { hapticTick(0, 1); setBedtime(o.value); window.setTimeout(() => { setAskBed(false); ringAdvance(); }, 220); }}
-                      style={{ gridColumn: k === BEDTIME_OPTIONS.length - 1 ? "1 / -1" : undefined, height: 52, borderRadius: RADIUS.control, cursor: "pointer", fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.bold,
-                        border: `1.5px solid ${on ? CLR.ink : CLR.line}`, background: on ? CLR.ink : "#fff", color: on ? "#fff" : CLR.ink }}>
-                      {on ? "✓ " : ""}{o.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : undefined)}
+          {/* 13/12 : plus de question « Heure du coucher » (hors Hooper, doublon du comportement « Couché tardif »).
+              La colonne bedtime reçoit BEDTIME_NONE et reste le marqueur « point forme complet ». */}
+          {ringScale("sleep", who ? `😴 Comment a dormi ${who} ?` : "😴 Comment as-tu dormi ?", "Qualité et récupération pendant le sommeil", sleep, setSleep, () => ringAdvance())}
         </div>
       );
     } else if (rq === 1) {

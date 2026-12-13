@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const row = {
     sleep: data.sleep, stress: data.stress, recovery: data.recovery, motivation: data.motivation,
     behaviors: Array.isArray(data.behaviors) ? data.behaviors : [],
-    bedtime: data.bedtime ?? null, base_score: data.base_score, score: data.score,
+    bedtime: data.bedtime ?? "na", base_score: data.base_score, score: data.score,
   };
   // Montre du sportif (Apple Santé) intégrée au score comme dans son propre point forme.
   const payload = await withDeviceScore(admin, link.user_id, date, row);

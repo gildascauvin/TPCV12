@@ -452,7 +452,7 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       return (<>
         <Hero big={last.display} cap={`de forme moyenne en ${last.label.replace(".", "")} : ${s.direction === "down" ? `${T("ta", "sa")} forme baisse.${s.lateNights ? ` ${T("Tes", "Ses")} couchers reculent.` : ""}` : s.direction === "up" ? `${T("ta", "sa")} forme remonte.` : `${T("ta", "sa")} forme est stable.`}`} color={PHOTO_ACCENT.tendance} />
         <div style={card}><div style={small}>Forme moyenne par mois</div><Bars bars={s.months} height={90} color={CLR.info} dim={alpha(CLR.info, 0.45)} showValues /></div>
-        {s.lateNights && <div style={card}><div style={small}>Couchers après minuit</div><Bars bars={s.lateNights} height={50} color={CLR.warn} dim={alpha(CLR.info, 0.45)} showValues /></div>}
+        {s.lateNights && <div style={card}><div style={small}>Couchers tardifs</div><Bars bars={s.lateNights} height={50} color={CLR.warn} dim={alpha(CLR.info, 0.45)} showValues /></div>}
       </>);
     }
     case "tests": {

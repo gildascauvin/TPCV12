@@ -643,7 +643,7 @@ function tendance(period: BilanPeriod, checkins: BilanCheckin[]): BilanSlide | n
   const months: Bar[] = keys.map(k => ({ label: MONTHS[Number(k.slice(5)) - 1], value: Math.round(mean(by.get(k)!.map(c => felt(c)))), display: String(Math.round(mean(by.get(k)!.map(c => felt(c))))) }));
   const last = months[months.length - 1].value, peak = Math.max(...months.slice(0, -1).map(m => m.value)), prev = months[months.length - 2].value;
   const direction = last <= Math.min(peak, prev + 2) - 4 ? "down" : last >= prev + 4 ? "up" : "stable";
-  let lateNights: Bar[] | null = keys.map(k => { const n = by.get(k)!.filter(c => c.bedtime === "00to01" || c.bedtime === "after01").length; return { label: MONTHS[Number(k.slice(5)) - 1], value: n, display: String(n) }; });
+  let lateNights: Bar[] | null = keys.map(k => { const n = by.get(k)!.filter(c => c.bedtime === "00to01" || c.bedtime === "after01" || (c.behaviors ?? []).includes("late_sleep")).length; return { label: MONTHS[Number(k.slice(5)) - 1], value: n, display: String(n) }; });
   const lateFirst = lateNights[0].value, lateLast = lateNights[lateNights.length - 1].value;
   if (!(direction === "down" && lateLast >= lateFirst + 3)) lateNights = null;
   if (lateNights) lateNights[lateNights.length - 1].highlight = true;

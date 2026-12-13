@@ -14,7 +14,7 @@ import { OFFLINE_PATCH_FIELDS, type OfflineAction, type OfflineFlushResult } fro
      jamais écrasé → "skipped".
    Chaque action est traitée indépendamment ; le client retire de sa file les "ok" et "skipped". */
 
-const BEDTIMES = new Set(["before22", "22to23", "23to00", "00to01", "after01"]);
+const BEDTIMES = new Set(["na", "before22", "22to23", "23to00", "00to01", "after01"]);
 const clamp10 = (n: unknown) => Math.max(1, Math.min(10, Math.round(Number(n) || 0)));
 
 export async function POST(req: Request) {
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         const input = {
           sleep: clamp10(a.sleep), stress: clamp10(a.stress), recovery: clamp10(a.recovery), motivation: clamp10(a.motivation),
           behaviors: Array.isArray(a.behaviors) ? a.behaviors.filter(b => typeof b === "string").slice(0, 20) : [],
-          bedtime: BEDTIMES.has(a.bedtime) ? a.bedtime : "23to00",
+          bedtime: BEDTIMES.has(a.bedtime) ? a.bedtime : "na",
         };
         const { base_score, score } = computeWellnessScore(input.sleep, input.stress, input.recovery, input.motivation, input.behaviors);
         const payload = await withDeviceScore(supabase, user.id, a.date, { ...input, base_score, score });

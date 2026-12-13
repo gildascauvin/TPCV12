@@ -3,6 +3,11 @@ import { describeDrivingDimension, type WellnessBaselineResult } from "@/lib/wel
 import { effectiveSleep, rhrComponent, hrvComponent, type DeviceInputs } from "@/lib/deviceWellness";
 import { CLR } from "@/lib/theme";
 
+/* 13/12 : la question « Heure du coucher » a quitté le point forme. La colonne wellness_daily.bedtime
+   reste le marqueur « point forme complet » (null = ligne de base onboarding) : les nouveaux points forme
+   y écrivent cette valeur. Les anciennes plages (before22…after01) restent lues par les bilans. */
+export const BEDTIME_NONE = "na";
+
 export const POSITIVE_BEHAVIOR_KEYS = new Set([
   "stretching", "cold_shower", "reading", "meditation", "hydration", "walk",
 ]);
