@@ -323,6 +323,10 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
   let unit = Math.max(ctl, typical * perWeek / 7, 1);
   const dayUnit = () => unit;
   const dayLoss = new Map<string, number>(), days: CurveDay[] = [];
+  /* 14/12 (Gildas) : le retard venu du point forme monte tout de suite mais ne redescend que de 1 jour par jour au plus
+     (avant : il retombait à zéro dès le lendemain, 4-5 j rattrapés en une nuit). La fitness (Banister) n'est pas touchée. */
+  const FAT_RECOVERY_PER_DAY = 1;
+  let heldFat = 0;
   for (let d = firstDone < start ? firstDone : start; d <= today; d = addDaysIso(d, 1)) {
     const raw = rawBy.get(d) ?? 0, cap = capBy.get(d) ?? 0;
     ctl += (cap - ctl) / TAU; atl += (raw - atl) / TAU_F;
@@ -347,7 +351,10 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
     const refC = formHist.length >= 7 ? formHist.reduce((a, x) => a + x.c, 0) / formHist.length : ctl;
     unit = Math.max(refC, typical * perWeek / 7, 1);
     if (d >= start) {
-      days.push({ date: d, lag: Math.min(MAX_LAG_DAYS, Math.max(0, TAU * (refF - f) / dayUnit())) });
+      const fatToday = z != null ? TAU * K_FAT * excess / dayUnit() : 0;
+      heldFat = Math.max(fatToday, heldFat - FAT_RECOVERY_PER_DAY);
+      const base = TAU * (refF - f) / dayUnit() - fatToday;
+      days.push({ date: d, lag: Math.min(MAX_LAG_DAYS, Math.max(0, base + heldFat)) });
       if (refC > ctl) fitLagBy.set(d, TAU * (refC - ctl) / dayUnit());
     }
     formHist.push({ d, f, c: ctl });

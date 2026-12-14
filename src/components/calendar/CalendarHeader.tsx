@@ -219,15 +219,18 @@ export default function CalendarHeader({
     /* Un défilement DANS le calendrier (mois plus haut que l'écran) ne le ferme pas (01/12, bug : le bas du
        mois était inatteignable) ; seul le défilement de la page le ferme, comme avant. */
     function onScroll(e: Event) { if (popupNodeRef.current?.contains(e.target as Node)) return; setCalendarOpen(false); }
+    /* Mobile (14/12, bug : rien ne s'ouvrait si la page n'était pas tout en haut) : le plein écran verrouille la page
+       (lockBodyScroll fige le body, window.scrollY passe à 0), ce qui émet un scroll qui refermait aussitôt le
+       calendrier. Sur mobile la page derrière ne peut plus défiler : on ne ferme au défilement que sur desktop. */
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onScroll, true);
+    if (isMd) window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [calendarOpen]);
+  }, [calendarOpen, isMd]);
 
   useEffect(() => () => { if (closeTimerRef.current) clearTimeout(closeTimerRef.current); }, []);
 
