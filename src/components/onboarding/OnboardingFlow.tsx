@@ -2393,6 +2393,9 @@ export default function OnboardingFlow({ userId, pendingData, initialRole, resum
         onSkip={tour && path.includes("ob_prog") ? () => { posthog.capture("onboarding_hour_skipped", { role }); obAdvance(); } : undefined}
         onHour={h => {
           setTourHour(h); setObNotifHour(h); posthog.capture("onboarding_hour_answered", { hour: h });
+          /* 14/12 : l'heure est choisie et la permission demandée ici ; la bannière « Me prévenir » de l'Accueil ne la
+             redemande pas (même clé que NotificationPrompt, 14 jours). */
+          try { const uid = userId || newUserId; if (uid) localStorage.setItem(`tpc_notif_prompt_${uid}`, String(Date.now())); } catch { /* stockage bloqué */ }
           /* L'heure choisie déclenche la demande d'autorisation des notifications (06/12, Gildas), dans le geste. */
           /* Sans l'attendre (07/12 : la promesse ne se résout pas toujours, l'écran restait bloqué). */
           if (notificationSupport() === "native" || notificationSupport() === "web") {

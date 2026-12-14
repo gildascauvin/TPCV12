@@ -38,7 +38,7 @@ export default function StreakPill() {
   useEffect(() => { if (!sandbox) { refreshStreak(); refreshOnboardingProgress(); } }, [pathname, sandbox]);
 
   useEffect(() => {
-    if (!s?.enabled) return;
+    if (!s?.enabled || s.record === 0) return;
     const firstPending = s.rewards.some(r => FIRST_STEPS.has(r.key) && !r.earned);
     if (!firstPending || s.todayState.validated) return;
     const today = localToday();
@@ -70,7 +70,9 @@ export default function StreakPill() {
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
   }, [open]);
 
-  if (!s?.enabled) return null;
+  /* 14/12 (Gildas : « le streak qui commence à 0, autant pas le mettre dès l'arrivée ») : la série apparaît au
+     premier jour validé (séance faite), pas avant. */
+  if (!s?.enabled || s.record === 0) return null;
 
   function runReward(r: Reward) {
     posthog.capture("streak_next_reward_clicked", { reward: r.key });
