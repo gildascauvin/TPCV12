@@ -4,7 +4,7 @@ import { sendOnce } from "@/lib/pushSend";
 import { trialReminderPushes } from "@/lib/trialPush";
 import { qualitativeDifficulty } from "@/lib/autoregulation";
 import { progressionAt } from "@/lib/progressionAt";
-import type { ObjectiveData } from "@/lib/objectives";
+import { defById, type ObjectiveData } from "@/lib/objectives";
 
 /* Passage horaire des notifications (2026-10-14), déclenché par pg_cron (Supabase, gratuit) au lieu
    des 2 crons quotidiens Vercel. Chaque notif part à l'heure LOCALE de l'utilisateur
@@ -21,7 +21,7 @@ type Admin = ReturnType<typeof createAdminClient>;
 type Profile = {
   user_id: string; name: string | null; mode: string | null; subscription_status: string | null;
   push_hour: number | null; push_tz: string | null; last_winback_push_at: string | null; winback_push_count: number | null;
-  created_at: string | null; freq_target: number | null;
+  created_at: string | null; freq_target: number | null; sport: string | null;
 };
 
 const EVENING_HOUR = 20;
@@ -73,6 +73,12 @@ async function usualHour(admin: Admin, p: Profile, today: string, tz: string): P
   return rows.length >= 3 ? median(rows.map((r) => r.h)) : null;
 }
 
+async function firstObjective(admin: Admin, p: Profile): Promise<string | null> {
+  const { data } = await admin.from("objectives").select("objective_id").eq("user_id", p.user_id).order("created_at").limit(1).maybeSingle();
+  const label = data ? defById(data.objective_id as string, p.sport)?.label ?? null : null;
+  return label && label.length <= 30 ? label : null;
+}
+
 const firstName = (n: string | null | undefined) => (n ?? "").trim().split(/\s+/)[0] || "";
 
 async function athleteMorning(admin: Admin, p: Profile, today: string) {
@@ -87,11 +93,16 @@ async function athleteMorning(admin: Admin, p: Profile, today: string) {
   const main = planned[0];
   let title = "Comment tu te sens aujourd'hui ?";
   let body = "Ton point forme en 10 secondes, et ThePerfClub ajuste ta séance.";
-  let lag: number | null = null;
-  if (first?.date === shiftDate(today, -1) && main) {
+  const lag: number | null = main ? await lagOf(admin, p, today).catch(() => null) : null;
+  /* Trajectoire pas encore commencée (aucune séance faite) : l'objectif choisi à l'onboarding donne l'enjeu (14/12). */
+  const goal = main && lag == null ? await firstObjective(admin, p) : null;
+  if (goal) {
+    title = "Ta progression démarre aujourd'hui";
+    body = `${goal}. 10 s de point forme pour ajuster ta 1re séance.`;
+  } else if (first?.date === shiftDate(today, -1) && main) {
     title = "Ta 1re séance ajustée t'attend";
     body = "Fais ton point forme : ta séance s'ajuste en conséquence.";
-  } else if (main && (lag = await lagOf(admin, p, today).catch(() => null)) != null) {
+  } else if (main && lag != null) {
     title = lag ? `${lag} jour${lag > 1 ? "s" : ""} de retard sur ta progression` : "Dans les temps sur ta progression";
     body = "10 s de point forme pour ajuster ta séance.";
   } else if (main) {
@@ -99,7 +110,7 @@ async function athleteMorning(admin: Admin, p: Profile, today: string) {
     title = `Aujourd'hui : ${main.name || `séance ${main.target_difficulty ? qualitativeDifficulty(main.target_difficulty) : "prévue"}`}`;
     body = "10 secondes pour l'ajuster à ta forme.";
   }
-  return sendOnce(admin, p.user_id, "morning", today, { title, body, url: "/today?checkin=1", tag: "morning" });
+  return sendOnce(admin, p.user_id, "morning", today, { title, body, url: "/today?checkin=1&from=morning", tag: "morning" });
 }
 
 async function athletePreSession(admin: Admin, p: Profile, today: string, hour: number, tz: string, morningHour: number) {
@@ -122,7 +133,7 @@ async function athletePreSession(admin: Admin, p: Profile, today: string, hour: 
   return sendOnce(admin, p.user_id, "presession", today, {
     title: `${name} : ${dir === "low" ? "allège d'un cran" : dir === "high" ? "tu peux pousser" : "comme prévu"}`,
     body: dir === "low" || dir === "high" ? "Ouvre ta séance pour voir l'ajustement." : "Ta séance colle à ta forme du jour.",
-    url: "/today",
+    url: "/today?from=presession",
     tag: "presession",
   });
 }
@@ -136,7 +147,7 @@ async function athleteEvening(admin: Admin, p: Profile, today: string) {
   return sendOnce(admin, p.user_id, "evening", today, {
     title: dir ? `${dir === "low" ? "Alléger" : "Pousser"}, conseillé aujourd'hui` : "Ta séance du jour, c'est fait ?",
     body: dir ? "Note ta séance en 10 secondes pour vérifier le conseil." : "Note-la en 10 secondes pour ajuster la suite.",
-    url: "/today",
+    url: "/today?from=evening",
     tag: "evening",
   });
 }
@@ -205,7 +216,7 @@ async function runHourly(admin: Admin) {
   if (!userIds.length) return sent;
   const { data: profiles, error: pErr } = await admin
     .from("profiles")
-    .select("user_id, name, mode, subscription_status, push_hour, push_tz, last_winback_push_at, winback_push_count, created_at, freq_target")
+    .select("user_id, name, mode, subscription_status, push_hour, push_tz, last_winback_push_at, winback_push_count, created_at, freq_target, sport")
     .in("user_id", userIds);
   if (pErr) throw pErr;
   for (const p of (profiles ?? []) as Profile[]) {
