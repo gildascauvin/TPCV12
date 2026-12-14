@@ -506,6 +506,10 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   });
   // Tout le bloc décision, quel que soit le jour affiché ou son état (repos, séance faite, jours passés).
   const decisionLocked = !canDecide;
+  /* 14/12 (Gildas, POC « Accueil gratuit » écran 7) : plus de flou sur l'Accueil. Un gratuit voit l'anneau, son verdict
+     et le conseil ; ce qui se paie, c'est l'action (« ⬇ Alléger » / « ⬆ Pousser » ouvre le paywall, voir onApply). La
+     séance ne change qu'une fois l'ajustement appliqué, donc rien d'autre à cacher. Les historiques restent floutés. */
+  const decisionHidden = false;
   /* Message du jour 2 (freemium) : rappelle son jour 1, sans jamais dire dans quel sens irait la
      décision d'aujourd'hui. */
   const lockedSub = (() => {
@@ -551,16 +555,16 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     <AutoregButtons
       sessionId={autoregTargetTop.id}
       notes={autoregTargetTop.notes}
-      storedDecision={decisionLocked ? null : validDecision(autoregTargetTop)}
+      storedDecision={decisionHidden ? null : validDecision(autoregTargetTop)}
       /* Gratuit (2026-10-02) : réglage manuel sans zone ni reco, CTA sous l'anneau (la carte décision
          est floutée) ; c'est une entrée, donc enregistrée. */
-      free={decisionLocked}
+      free={decisionHidden}
       onSetDifficulty={async (target_difficulty) => {
         const saved = await updateOwnSession(supabase, autoregTargetTop, { target_difficulty });
         if (saved) setAllSessions(prev => prev.map(s => s.id === saved.id ? saved : s));
       }}
-      dir={decisionLocked ? undefined : decision.suggestion?.dir}
-      reco={decisionLocked ? undefined : decision.suggestion?.reco}
+      dir={decisionHidden ? undefined : decision.suggestion?.dir}
+      reco={decisionHidden ? undefined : decision.suggestion?.reco}
       advice=""
       plannedDifficulty={autoregTargetTop.target_difficulty ?? 6}
       sessionLabel={autoregTargetTop.name}
@@ -568,14 +572,15 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       shape="ring"
       ringFluid
       ringGlow={decisionColor}
-      ringBreath={breathForDir(decisionLocked ? null : decision.suggestion?.dir)}
+      ringBreath={breathForDir(decisionHidden ? null : decision.suggestion?.dir)}
       ringAmbient={ringAmbient}
       ringLegend={ringLegend}
       ringField
       onHint={setRingHint}
-      actionsSlot={decisionLocked ? undefined : autoregActionsSlot}
-      severityColor={decision.suggestion && !decisionLocked ? decisionColor : undefined}
-      isActive={canDecide || decisionLocked}
+      actionsSlot={decisionHidden ? undefined : autoregActionsSlot}
+      severityColor={decision.suggestion && !decisionHidden ? decisionColor : undefined}
+      /* 14/12 : un gratuit voit les vrais boutons ; son clic ouvre le paywall, rien n'est marqué « appliqué ». */
+      isActive={canDecide}
       onPreviewChange={pct => setAutoregPreview(pct != null ? { sessionId: autoregTargetTop.id, pct } : null)}
       onApply={async (pct) => {
         /* Aperçu (onPreviewChange) reste libre — seule la persistance de la décision
@@ -624,17 +629,17 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     /* Jour de repos (08/11, Gildas) : la difficulté de la journée (« Repos ») face à la forme, plus la charge
        des 7 jours (elle reste dans la légende « Charge »). */
     (() => {
-      const zh = decisionLocked ? null : restZoneFromFeel(decision.restFeel);
+      const zh = decisionHidden ? null : restZoneFromFeel(decision.restFeel);
       /* Repos qui dure (01/12/2026) : même règle que la courbe du Programme (planningCurve.restNudgeOn). */
       const todayIso = format(new Date(), "yyyy-MM-dd");
       const p = activeProgram?.program;
       const mondayIso = format(startOfWeek(new Date(selectedDate + "T12:00:00"), { weekStartsOn: 1 }), "yyyy-MM-dd");
       const inProgram = !!(activeProgram && p && findProgramForWeek([{ start_date: activeProgram.start_date, acclimatation: activeProgram.acclimatation, programs: p }], mondayIso));
-      const nudge = !decisionLocked && restNudgeOn(selectedDate, todayIso, new Set(allSessions.map(s => s.date)), usualRestRun(allSessions.filter(s => s.done).map(s => s.date), todayIso),
+      const nudge = !decisionHidden && restNudgeOn(selectedDate, todayIso, new Set(allSessions.map(s => s.date)), usualRestRun(allSessions.filter(s => s.done).map(s => s.date), todayIso),
         /* Même mesure de récup que la courbe du Programme : score relatif du jour, sinon score brut. */
         { program: inProgram, recup: relativeWellnessMap[selectedDate] ?? (wellnessFilledToday ? score : null) });
       return <RestDecisionRing hideHint fluid field glow={decisionColor} ambient={ringAmbient} breath="flat" legend={ringLegend} restZoneHigh={zh} restZone={nudge ? REST_NUDGE_ZONE : null}
-        centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]} titleLocked={decisionLocked} />;
+        centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]} titleLocked={decisionHidden} />;
     })()
   ) : (() => {
     /* Séance(s) déjà faite(s), aujourd'hui ou dans le passé : anneau en lecture seule sur le RPE
@@ -644,10 +649,10 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
        glisser jusqu'au ressenti (l'écart devient un mouvement). */
     const dz = decision.doneZone;
     const gap = doneTop.rpe != null && doneTop.target_difficulty != null ? doneTop.rpe - doneTop.target_difficulty : 0;
-    return <DoneDecisionRing rpe={doneTop.rpe ?? null} planned={doneTop.target_difficulty ?? null} hideZone={decisionLocked} hideHint zone={dz} fluid field glow={decisionColor} centerTitle={decision.title ?? decision.text.split("\n")[0]} titleLocked={decisionLocked}
+    return <DoneDecisionRing rpe={doneTop.rpe ?? null} planned={doneTop.target_difficulty ?? null} hideZone={decisionHidden} hideHint zone={dz} fluid field glow={decisionColor} centerTitle={decision.title ?? decision.text.split("\n")[0]} titleLocked={decisionHidden}
       ambient={ringAmbient} breath={gap >= 2 ? "low" : "flat"} legend={ringLegend}
-      zoneLabel={dz && !decisionLocked ? "Optimal" : undefined}
-      introFrom={dz && !decisionLocked ? (dz.low + dz.high) / 2 : undefined} />;
+      zoneLabel={dz && !decisionHidden ? "Optimal" : undefined}
+      introFrom={dz && !decisionHidden ? (dz.low + dz.high) / 2 : undefined} />;
   })();
 
   useEffect(() => {
@@ -962,7 +967,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const pointFormeRequired = !sandboxMode && selectedDate === initialDate && !wellnessFilledToday;
   /* « Démarrer la séance » sous le conseil : séance du jour à faire, décision prise (titre « … appliquée » /
      « Difficulté maintenue ») ou rien à décider. Pas en gratuit (bloc flouté), ni avant le point forme. */
-  const startFromRing = !sandboxMode && !decisionLocked && wellnessFilledToday && selectedDate === initialDate
+  const startFromRing = !sandboxMode && !decisionHidden && wellnessFilledToday && selectedDate === initialDate
     && !!autoregTargetTop && !autoregTargetTop.done
     && (!decision.suggestion || ["Allègement appliqué", "Surcharge appliquée", "Difficulté maintenue"].includes(ringHint ?? ""));
 
@@ -1154,7 +1159,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                   quels), seule la carte décision est floutée. */}
               {/* Sans abonnement (08/11, Gildas) : l'anneau de décision est flouté avec la carte, une seule action. */}
               <LockedBlur
-                locked={decisionLocked}
+                locked={decisionHidden}
                 surface="today_decision"
                 onUnlock={unlock}
                 title={autoregTargetTop ? "Ta décision du jour est prête" : "Ton analyse du jour est prête"}
