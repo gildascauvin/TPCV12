@@ -99,6 +99,9 @@ interface Props {
      absente = comportement historique inchangé (ancien code sans gating) ; tous les appelants
      réels doivent désormais la passer. */
   isActive?: boolean;
+  /** 14/12 (Accueil gratuit) : compte sans accès à l'ajustement. Glisser le curseur ou toucher Alléger/Pousser
+   *  appelle gate() (le paywall) à la place : ni déplacement, ni aperçu, ni décision. Maintenir reste libre. */
+  gate?: () => void;
   /* Variante claire, pour rester lisible quand le parent (AlertBox, CoachAthleteCard) passe en
      fond pastel plutôt que sombre. Toutes les couleurs codées en dur ici supposaient un parent
      sombre (texte blanc, boutons translucides blancs) — défaut "dark" pour les appelants pas
@@ -149,7 +152,7 @@ interface Props {
   demo?: boolean;
 }
 
-export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice, plannedDifficulty = 6, onPreviewChange, onApply, onMaintenir, onUndo, isActive, variant = "dark", severityColor, shape = "bar", actionsSlot, ringSize, ringFluid = false, ringGlow, ringBreath, ringAmbient = false, ringLegend, ringField = false, ringHideLegend = false, free = false, onHint, onSetDifficulty, storedDecision, viewer = { role: "athlete" }, actionRequest, demo = false }: Props) {
+export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice, plannedDifficulty = 6, onPreviewChange, onApply, onMaintenir, onUndo, isActive, variant = "dark", severityColor, shape = "bar", actionsSlot, ringSize, ringFluid = false, ringGlow, ringBreath, ringAmbient = false, ringLegend, ringField = false, ringHideLegend = false, free = false, gate, onHint, onSetDifficulty, storedDecision, viewer = { role: "athlete" }, actionRequest, demo = false }: Props) {
   const light = variant === "light";
   const hasSuggestion = dir !== undefined;
   // Neutre (ni rouge "Alléger" ni vert "Surcharger") en mode libre — il n'y a pas de recommandation
@@ -261,6 +264,7 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
   }, [free, selectedPct]);
 
   function selectChip(v: number) {
+    if (gate) { gate(); return; }
     setSelectedPct(v);
     // Gratuit : seul le RPE prévu change, jamais les exercices — donc pas d'aperçu barré.
     if (!free) onPreviewChange?.(v);
@@ -319,6 +323,7 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
 
   async function apply() {
     haptic("medium");
+    if (gate) { gate(); return; }
     if (!onApply) return;
     // Hors zone, AVEC une vraie suggestion système : un clic sur le CTA-verbe fait à la fois sauter
     // le curseur ET applique — fidèle au POC, pas une étape de confirmation séparée. Cible le RPE le

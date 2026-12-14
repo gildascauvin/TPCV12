@@ -581,6 +581,8 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       severityColor={decision.suggestion && !decisionHidden ? decisionColor : undefined}
       /* 14/12 : un gratuit voit les vrais boutons ; son clic ouvre le paywall, rien n'est marqué « appliqué ». */
       isActive={canDecide}
+      /* 14/12 (Gildas) : glisser le curseur ou toucher Alléger/Pousser ouvre le paywall, sans aperçu de la séance. */
+      gate={canDecide ? undefined : () => { markPrimingSource("decision"); setPaywallStep("priming"); }}
       onPreviewChange={pct => setAutoregPreview(pct != null ? { sessionId: autoregTargetTop.id, pct } : null)}
       onApply={async (pct) => {
         /* Aperçu (onPreviewChange) reste libre — seule la persistance de la décision
