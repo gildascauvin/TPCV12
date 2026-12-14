@@ -980,3 +980,8 @@ Brief de Gildas (12/12) : savoir, avec ou sans test daté, si on est dans les te
 - Fatigue : d'abord écarts déclarés cumulés, puis ressenti maison (moyenne des 4 réponses / moyenne 4 sem.) qui sous-estimait les soirées, puis le z-score de l'anneau (« utiliser les mêmes calculs que l'anneau plutôt qu'en inventer »).
 - Référence = sa propre forme moyenne des 6 semaines : supprime aussi l'artefact « fitness au-dessus du programme » (médiane vs moyenne) qui masquait les jours KO.
 Sur les données de Gildas (189 j depuis juin) : 139 dans les temps / 32 léger / 18 en retard ; soirées du 3, 10 et 12/12 → 1,8 / 4,5 / 5,3 j ; celle du 6 = 0 (récup de l'anneau à 76, sa norme). Seul réglage maison : 1 écart-type sous la norme = 10 % de la fitness en fatigue. À valider plus tard contre les tests (CMJ, 1RM). Discours : « inspiré du modèle forme-fatigue de Banister, fatigue lue dans ton point forme » ; jamais « prouvé ».
+
+## 14/12/2026 · Rattrapage du retard point forme + calendrier mobile (DÉPLOYÉ 59547fe)
+- Constat de Gildas : la courbe d'Objectifs rattrapait 4-5 j de retard en un jour. Cause : la fatigue du point forme n'avait aucune mémoire (z du jour seulement), retombée à 0 dès une récup normale ; une bonne journée (z > 0) effaçait même du retard de fitness.
+- Options discutées : lisser à 7 j façon Banister ; rattrapage par séance (refusé : Gildas préfère par jour, le repos est déjà payé par la fitness). Retenu : le retard point forme ne redescend que de 1 j/jour max (`FAT_RECOVERY_PER_DAY`). Banister/fitness inchangés. Testé en local par Gildas avant prod.
+- Bug calendrier mobile (`CalendarHeader`) : rien ne s'ouvrait si la page avait défilé. `lockBodyScroll` → scroll émis → fermeture. Fermeture au scroll réservée au desktop.
