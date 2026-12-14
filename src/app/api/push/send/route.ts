@@ -119,10 +119,9 @@ async function athletePreSession(admin: Admin, p: Profile, today: string, hour: 
   const dir = (main.autoreg_proposal as { proposed?: string | null; date?: string } | null)?.date === today ? (main.autoreg_proposal as { proposed?: string | null }).proposed : null;
   const raw = main.name || `Séance ${main.target_difficulty ? qualitativeDifficulty(main.target_difficulty) : "du jour"}`;
   const name = raw.length > 28 ? raw.slice(0, 27).trimEnd() + "…" : raw;
-  const when = usual != null ? "Dans 1 h. " : "";
   return sendOnce(admin, p.user_id, "presession", today, {
     title: `${name} : ${dir === "low" ? "allège d'un cran" : dir === "high" ? "tu peux pousser" : "comme prévu"}`,
-    body: dir === "low" || dir === "high" ? `${when}Ouvre-la pour voir l'ajustement.` : `${when}Elle colle à ta forme du jour.`,
+    body: dir === "low" || dir === "high" ? "Ouvre ta séance pour voir l'ajustement." : "Ta séance colle à ta forme du jour.",
     url: "/today",
     tag: "presession",
   });
