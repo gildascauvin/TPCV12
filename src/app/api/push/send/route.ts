@@ -55,17 +55,14 @@ async function lagOf(admin: Admin, p: Profile, today: string): Promise<number | 
   return prog.status === "ok" ? 0 : Math.max(1, Math.round(prog.lagDays));
 }
 
-/* Heure habituelle de séance (14/12) : médiane, à l'heure locale, des séances faites des 8 dernières semaines (début
-   en direct, sinon heure où elle a été notée moins sa durée), ce jour de la semaine d'abord. Null sous 3 séances. */
+/* Heure habituelle de séance (14/12) : médiane, à l'heure locale, du début des séances faites en direct (started_at, seul
+   horodatage d'une séance : la table n'a pas d'updated_at) des 8 dernières semaines, ce jour de la semaine d'abord.
+   Null sous 3 séances. */
 async function usualHour(admin: Admin, p: Profile, today: string, tz: string): Promise<number | null> {
-  const { data } = await admin.from("sessions").select("date, started_at, updated_at, duration").eq("user_id", p.user_id).eq("done", true).gte("date", shiftDate(today, -56)).lt("date", today);
+  const { data, error } = await admin.from("sessions").select("date, started_at").eq("user_id", p.user_id).eq("done", true).not("started_at", "is", null).gte("date", shiftDate(today, -56)).lt("date", today);
+  if (error) { console.error("[push] heure habituelle", error.message); return null; }
   const hourOf = (t: Date) => { try { return Number(new Intl.DateTimeFormat("en-CA", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(t)); } catch { return t.getUTCHours() + 1; } };
-  const rows = (data ?? []).flatMap((s) => {
-    const t = s.started_at ? new Date(s.started_at) : s.updated_at ? new Date(new Date(s.updated_at).getTime() - (s.duration ?? 60) * 60_000) : null;
-    // Une séance notée le lendemain ne dit rien de son heure.
-    if (!t || (!s.started_at && String(s.updated_at).slice(0, 10) !== s.date)) return [];
-    return [{ dow: new Date(s.date + "T12:00:00Z").getUTCDay(), h: hourOf(t) }];
-  });
+  const rows = (data ?? []).map((s) => ({ dow: new Date(s.date + "T12:00:00Z").getUTCDay(), h: hourOf(new Date(s.started_at as string)) }));
   const median = (xs: number[]) => { const a = xs.slice().sort((x, y) => x - y); return a[Math.floor((a.length - 1) / 2)]; };
   const dow = new Date(today + "T12:00:00Z").getUTCDay();
   const same = rows.filter((r) => r.dow === dow).map((r) => r.h);
