@@ -97,12 +97,21 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
      retard de chaque semaine, posée au milieu de la semaine. */
   const weekly = range === "quarter" || range === "all";
   const wkLag = (() => { const D = T.days, out: number[] = []; for (let k = 0; k * 7 < D.length; k++) { const sl = D.slice(k * 7, k * 7 + 7); out.push(sl.reduce((a, x) => a + x.lag, 0) / sl.length); } return out; })();
+  /* 15/12 (Gildas : verdict « dans les temps » mais courbe orange sur 3 mois) : seules les semaines TERMINÉES sont
+     moyennées ; la courbe finit sur le retard réel du jour, comme le verdict et les vues 1 sem. / 1 mois. */
+  const wkAnchors = (() => { const L = T.days.length; if (!L) return [] as { w: number; lag: number }[];
+    const out = wkLag.map((lag, k) => ({ w: k + 0.5, lag })).filter((_, k) => k * 7 + 6 < L - 1);
+    out.push({ w: (L - 1) / 7, lag: T.days[L - 1].lag }); return out; })();
   const lagAt = (w: number) => {
     const d = Math.max(0, Math.min(w, wToday)) * 7, i = Math.floor(d), D = T.days; // retard en jours
     if (!D.length) return 0;
-    if (weekly && wkLag.length) {
-      const pos = Math.max(0, Math.min(wkLag.length - 1, d / 7 - 0.5)), k = Math.floor(pos), t = pos - k;
-      return wkLag[k] + ((wkLag[Math.min(k + 1, wkLag.length - 1)] ?? wkLag[k]) - wkLag[k]) * t;
+    if (weekly && wkAnchors.length) {
+      const wd = d / 7, A = wkAnchors;
+      if (wd <= A[0].w) return A[0].lag;
+      const j = A.findIndex(a => a.w >= wd);
+      if (j < 0) return A[A.length - 1].lag;
+      const a = A[j - 1], b = A[j];
+      return a.lag + (b.lag - a.lag) * (wd - a.w) / Math.max(1e-6, b.w - a.w);
     }
     const a = D[Math.min(i, D.length - 1)].lag, b = D[Math.min(i + 1, D.length - 1)].lag;
     return Math.max(0, a + (b - a) * (d - i));
@@ -119,7 +128,9 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
      le plafond. L'échelle s'ajuste maintenant au plus gros retard visible dans la fenêtre (comme un graphique de
      cours), et l'écart est proportionnel : chaque variation se voit. La couleur reste absolue (4 jours = braise). */
   const HB = wide ? 11 : 8, MAX_OFF = wide ? 70 : 50, OFF_DAYS = 4;
-  const SCALE = (() => { let m = 0; for (let w = Math.max(0, wS); w <= Math.min(wE, wToday); w += 1 / 14) m = Math.max(m, lagAt(w)); return Math.max(LATE_TRACK_DAYS, m + prog.dip); })();
+  /* 15/12 (Gildas : « selon la période, des impressions différentes ») : échelle commune aux 4 périodes = le plus gros
+     retard de tout l'historique au jour près ; un même retard a la même profondeur dans toutes les vues. */
+  const SCALE = Math.max(LATE_TRACK_DAYS, T.days.reduce((m, x) => Math.max(m, x.lag), 0) + prog.dip);
   const offOf = (lag: number) => MAX_OFF * Math.min(1, lag / SCALE);
   const off = (w: number) => offOf(lagAt(w));
   const offNow = off(wToday);
@@ -191,10 +202,10 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
     if (weekly) {
       /* À la semaine : la moyenne de la semaine pointée et ce qui l'a marquée. */
       const k = Math.min(wkLag.length - 1, Math.floor(i / 7)), from = D[k * 7]?.date ?? day.date, to = D[Math.min(D.length - 1, k * 7 + 6)].date;
-      const wl = wkLag[k] ?? 0, inW = T.drops.filter(d => d.date >= from && d.date <= to);
+      const cur = k * 7 + 6 >= D.length - 1, wl = cur ? D[D.length - 1].lag : wkLag[k] ?? 0, inW = T.drops.filter(d => d.date >= from && d.date <= to);
       const byText = new Map<string, number>(); inW.forEach(d => byText.set(d.text, (byText.get(d.text) ?? 0) + 1));
       const wlines = Array.from(byText.entries()).map(([t, c]) => c > 1 ? `${t} (${c} fois)` : t);
-      return { x, y, date: `SEMAINE DU ${dLabel(from)}`, events: [], lag: wl <= ON_TRACK_DAYS ? "Dans les temps en moyenne" : `${fmt(wl)} jour${wl >= 2 ? "s" : ""} de retard en moyenne`, lines: wlines.length ? wlines : [he ? "Sur sa trajectoire" : "Sur ta trajectoire"] };
+      return { x, y, date: `SEMAINE DU ${dLabel(from)}`, events: [], lag: (wl <= ON_TRACK_DAYS ? "Dans les temps" : `${fmt(wl)} jour${wl >= 2 ? "s" : ""} de retard`) + (cur ? " aujourd'hui" : " en moyenne"), lines: wlines.length ? wlines : [he ? "Sur sa trajectoire" : "Sur ta trajectoire"] };
     }
     const dd = new Date(`${day.date}T12:00:00`), DOW = ["DIMANCHE", "LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI"];
     return { x, y, date: `${DOW[dd.getDay()]} ${dLabel(day.date)}`, events: eveOf(day.date), lag: day.lag <= ON_TRACK_DAYS ? "Dans les temps" : `${fmt(day.lag)} jour${day.lag >= 2 ? "s" : ""} de retard`, lines };
