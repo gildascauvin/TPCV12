@@ -135,7 +135,7 @@ export default function StreakPill() {
                   <span style={{ fontSize: FS["3xl"], flexShrink: 0 }} aria-hidden>🧭</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: "block", fontSize: FS.lg, fontWeight: FW.heavy }}>Ta progression</span>
-                    <span style={{ display: "block", fontSize: FS.base, color: "rgba(255,255,255,.62)", marginTop: 2 }}>Bien t&apos;entraîner, chapitre par chapitre</span>
+                    <span style={{ display: "block", fontSize: FS.base, color: "rgba(255,255,255,.62)", marginTop: 2 }}>Ta courbe, ta semaine et ton bilan</span>
                   </span>
                   <span style={{ opacity: .6 }} aria-hidden>›</span>
                 </button>

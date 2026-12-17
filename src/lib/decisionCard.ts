@@ -5,6 +5,7 @@ import { sigDimInfo, trendDimInfo, crossTrendInsight, type Severity as PhaseSeve
 import { CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
 import { Z_SWC, DIMENSION_KEYS, type WellnessBaselineResult, type DimensionKey } from "@/lib/wellnessBaseline";
 import { NEGATIVE_BEHAVIOR_TIPS } from "@/lib/wellness";
+import { recupLevel, type RecupLevel } from "@/lib/recupRing";
 import { computeAutoregSuggestion, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { CLR } from "@/lib/theme";
@@ -137,6 +138,7 @@ export interface DecisionCard {
      depuis le point forme), pour que l'anneau "Faite" situe le RPE réel par rapport à elle. */
   /* `advised` = zone issue d'un conseil (alléger/pousser) : l'anneau dit « que conseillé », pas « que prévu ». */
   doneZone?: { low: number; high: number; advised?: boolean } | null;
+  recup?: RecupLevel | null;
   /* Zone baissée par la charge seule (isChronicOnly) : nom court du signal (« Charge élevée »…), pour la
      bulle de la courbe du Programme à la place de « Récup basse ». */
   chronicReason?: string | null;
@@ -331,7 +333,14 @@ export function chronicPenaltyFor(sessions: Pick<Session, "date" | "rpe" | "dura
   return { chronicPenalty, worstChronic, worstShort: worstEntry?.short ?? null };
 }
 
-export function computeDecisionCard(params: {
+export function computeDecisionCard(params: DecisionCardParams): DecisionCard {
+  const card = computeDecisionCardInner(params);
+  /* Anneau récup × séance (16/12/2026) : niveau de récup du jour, même récup effective que la reco. */
+  const penalty = chronicPenaltyFor(params.sessions, params.anchor ?? new Date(), params.perspective).chronicPenalty + (params.personal?.penalty ?? 0);
+  return { ...card, recup: params.wellnessFilledToday ? recupLevel(params.wellnessScore, params.baseline, penalty, params.personal?.shift ?? 0) : null };
+}
+type DecisionCardParams = Parameters<typeof computeDecisionCardInner>[0];
+function computeDecisionCardInner(params: {
   wellnessScore: number | null; // absolu (score composite du jour) — pour le garde-fou de computeAutoregSuggestion
   plannedDifficulty: number | null;
   baseline?: WellnessBaselineResult | null;
@@ -347,6 +356,9 @@ export function computeDecisionCard(params: {
   // Plus consommé en interne (2026-09) — déjà porté par les chips de comportements affichées sur la
   // carte. Gardé dans l'interface pour ne pas casser les appelants qui le passent encore.
   behaviorTip?: string | null;
+  /* Carte « Pour demain » affichée sous le conseil (15/12, POC « Récupération × trajectoire » écran 6) : elle porte le
+     geste du soir et la séance de demain, le conseil ne les redit pas. */
+  forecastShown?: boolean;
   // Présent = carte avec ligne "Phase" (/today, Coach Control). Absent = comportement inchangé.
   day?: DecisionDay;
   /* Ce que dit la montre avant le point forme (2026-09-30, deviceSummary) : ajouté à "Plan à confirmer"
@@ -514,24 +526,10 @@ function doneAdvice(a: {
     : `Effort au-delà de ${ta} récup : ${coach ? "vérifie son ressenti au réveil" : "soigne ton sommeil"}.`;
 }
 
-function withPhase(
-  params: Parameters<typeof computeDecisionCard>[0] & { day: DecisionDay },
-  suggestion: AutoregSuggestion | null,
-  chronicPenalty: number,
-  personalLine: string | null = null,
-  shift = 0,
-  shiftHigh = 0,
-): DecisionCard {
-  const anchor = params.anchor ?? new Date();
-  const day = params.day;
-  const worstShort = chronicPenaltyFor(params.sessions, anchor, params.perspective).worstShort;
-  const voice: Voice = { coach: params.perspective === "coach", subject: params.subject };
+/* Les signaux de la Phase (charge aiguë/chronique, monotonie, contrainte, forme de fond, récup) : un seul calcul pour
+   la carte du jour et l'onglet Objectifs (15/12, la Phase quitte le dos de la carte de l'Accueil). */
+function phaseSignals(params: Parameters<typeof computeDecisionCard>[0], day: DecisionDay, anchor: Date) {
   const perspective = params.perspective;
-
-  /* Séance prévue pas encore faite (2026-10-07) : la charge du jour n'est pas connue, ce n'est pas
-     un 0. Sans ça, la fatigue récente (EWMA 7j) chutait artificiellement chaque jour de séance prévue
-     et un sportif fatigué lisait « ta charge récente se relâche pourtant » à tort. Les tendances de
-     charge de la Phase sont donc lues jusqu'à la veille tant qu'aucune séance n'est faite aujourd'hui. */
   const todayStr = daysAgoStr(0, anchor);
   const doneToday = params.sessions.some(s => s.date === todayStr && s.done);
   const loadAnchor = day.kind === "planned" && !doneToday ? new Date(anchor.getTime() - 86_400_000) : anchor;
@@ -555,6 +553,35 @@ function withPhase(
     : { label: ({ bad: "RÉCUP FRAGILE", mid: "RÉCUP STABLE", good: "BONNE RÉCUP" } as const)[absoluteFeel(scoreForPhase)], color: "", text: "" };
   const cross = crossTrendInsight(loadInfo, monotonyInfo, strainInfo, ff.fitness, fitnessTrendInfo, ff.fatigue, recoveryInfo, perspective);
   const feel = feelOf(recoveryInfo.label);
+  return { ff, acwrZone, relative, cross, feel };
+}
+
+/** La Phase seule (onglet Objectifs) : titre (« Accumulation »…) et texte, mêmes mots que l'ancienne face cachée. */
+export function computeTrainingPhase(params: Pick<Parameters<typeof computeDecisionCard>[0], "sessions" | "wellnessScore" | "baseline" | "wellnessFilledToday" | "perspective" | "subject" | "plannedDifficulty">, todayKind: DecisionDay["kind"]): { title: string | null; text: string; severity: PhaseSeverity | null } {
+  const day: DecisionDay = todayKind === "done" ? { kind: "done", rpe: null, planned: null } : { kind: todayKind };
+  const { cross } = phaseSignals({ ...params, day } as Parameters<typeof computeDecisionCard>[0], day, new Date());
+  return { title: params.wellnessFilledToday ? cross.title : null, text: cross.text, severity: cross.severity };
+}
+
+function withPhase(
+  params: Parameters<typeof computeDecisionCard>[0] & { day: DecisionDay },
+  suggestion: AutoregSuggestion | null,
+  chronicPenalty: number,
+  personalLine: string | null = null,
+  shift = 0,
+  shiftHigh = 0,
+): DecisionCard {
+  const anchor = params.anchor ?? new Date();
+  const day = params.day;
+  const worstShort = chronicPenaltyFor(params.sessions, anchor, params.perspective).worstShort;
+  const voice: Voice = { coach: params.perspective === "coach", subject: params.subject };
+  const perspective = params.perspective;
+
+  /* Séance prévue pas encore faite (2026-10-07) : la charge du jour n'est pas connue, ce n'est pas
+     un 0. Sans ça, la fatigue récente (EWMA 7j) chutait artificiellement chaque jour de séance prévue
+     et un sportif fatigué lisait « ta charge récente se relâche pourtant » à tort. Les tendances de
+     charge de la Phase sont donc lues jusqu'à la veille tant qu'aucune séance n'est faite aujourd'hui. */
+  const { ff, acwrZone, relative, cross, feel } = phaseSignals(params, day, anchor);
   const tomorrow = day.tomorrowDifficulty;
 
   const chronicOnly = !!suggestion && isChronicOnly(suggestion, chronicPenalty, params);
@@ -611,7 +638,8 @@ function withPhase(
     /* Plus de « Bonne récup » les jours de repos (06/11, Gildas) : pas de titre quand tout va bien. */
     const restTitle = !params.wellnessFilledToday ? "Récup à confirmer"
       : ({ bad: "Récup fragile", mid: "Récup stable", good: undefined } as const)[feel];
-    return { suggestion: null, icon: params.wellnessFilledToday ? "🟢" : "⚪", title: restTitle, restFeel: params.wellnessFilledToday ? feel : null, text: `Jour de repos\n${feelLine}${physioLine}${restNudge}${restTomorrow}`, phase };
+    const restTail = params.forecastShown ? "" : `${restNudge}${restTomorrow}`;
+    return { suggestion: null, icon: params.wellnessFilledToday ? "🟢" : "⚪", title: restTitle, restFeel: params.wellnessFilledToday ? feel : null, text: `Jour de repos\n${feelLine}${physioLine}${restTail}`, phase };
   }
   if (day.kind === "done") {
     /* Repère = la zone PROPOSÉE (2026-10-04, Gildas : "6 pour 5, plus dure que prévu" alors que la
@@ -648,17 +676,21 @@ function withPhase(
       : shownZone ? (r < shownZone.low ? "Sous la zone" : r > shownZone.high ? "Au-dessus de la zone" : "Dans la zone")
       : undefined;
     const outcome: Outcome | null = r === null || !shownZone ? null : r < shownZone.low ? "below" : r > shownZone.high ? "above" : "in";
+    const maintained = !rec || Math.round(rec.applied_difficulty) === Math.round(rec.original_difficulty);
     const advice = doneAdvice({
       outcome, coach: coachVoice, recoDir,
-      maintained: !rec || Math.round(rec.applied_difficulty) === Math.round(rec.original_difficulty),
+      maintained,
       signal: params.wellnessFilledToday ? morningSignal(params.baseline ?? null, params.behaviors ?? null) : null,
       feel: params.wellnessFilledToday ? feel : null, relative,
     });
     // Ligne 2 = ressenti vs prévu + conseil + demain (2026-10-13). RPE non noté : le conseil le dit déjà.
+    /* Avec « Pour demain » : seulement le ressenti, la reco justifiée ou non, et la montre ; le geste du soir et demain
+       sont dans « Pour demain ». */
+    const recoVerdict = outcome === null || (maintained && recoDir === "low" && outcome === "above") || (maintained && recoDir === "high" && outcome === "below");
     const doneLine = [
       feltVsPlanned(day.rpe, day.planned),
-      advice,
-    ].filter(Boolean).join(" ") + doneHeartLine + (r === null ? "" : afterText(params.wellnessFilledToday ? feel : null, day.rpe !== null && day.planned !== null ? day.rpe - day.planned : null, tomorrow, coachVoice));
+      params.forecastShown && !recoVerdict ? null : advice,
+    ].filter(Boolean).join(" ") + (params.forecastShown ? "" : doneHeartLine) + (r === null || params.forecastShown ? "" : afterText(params.wellnessFilledToday ? feel : null, day.rpe !== null && day.planned !== null ? day.rpe - day.planned : null, tomorrow, coachVoice));
     return { suggestion: null, icon: "🟢", title: doneTitle, titleDetail: doneTitle ? doneLine : undefined, text: `Séance faite\n${summary ? `${summary} ` : ""}${felt}${doneHeartLine}`, phase, doneZone: shownZone ? { ...shownZone, advised: zone !== null } : null };
   }
 

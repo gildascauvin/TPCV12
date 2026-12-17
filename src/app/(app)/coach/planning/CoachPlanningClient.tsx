@@ -6,6 +6,8 @@ import { openCoachSession } from "@/components/coach/CoachResultHost";
 import { proposalPersonal } from "@/lib/autoregPersonal";
 import { markPrimingSource } from "@/lib/primingSource";
 import { useState, useCallback, useEffect, useRef } from "react";
+import { usePendingBehaviorLogs } from "@/lib/behaviorLogs";
+import { mergeLoggedBehaviors } from "@/lib/behaviorMerge";
 import { validDecision } from "@/lib/autoregDecisionRecord";
 import { todayRingState, type SessionRingState } from "@/components/calendar/SessionRing";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -40,7 +42,7 @@ import ProgramBanner from "@/components/programs/ProgramBanner";
 import { scrollIntoViewX } from "@/lib/scrollIntoViewX";
 import { usePlanningScroll, PlanningScrollViews, PlanningLayoutToggle } from "@/components/calendar/PlanningScrollViews";
 import PlanningCurve, { PlanningCurveBand } from "@/components/calendar/PlanningCurve";
-import { curveDay, curveNotes, usualRestRun, withRestNudge, flashDayCard, type CurveDay } from "@/lib/planningCurve";
+import { curveDay, curveNotes, usualRestRun, withRestNudge, withRecupGauge, flashDayCard, type CurveDay } from "@/lib/planningCurve";
 import { ACTIVITY_RECONDUIRE, ACTIVITY_LABEL_CHANGED } from "@/components/layout/ActivityPill";
 import type { CoachAthlete, CoachViewSession, Session, CoachSession, SubscriptionStatus, Program, ExerciseAttachments, WellnessDaily } from "@/types";
 import { computeDecisionCard, decisionCardColor, type DecisionDay } from "@/lib/decisionCard";
@@ -279,6 +281,8 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
   }, [searchParams]);
 
   const athlete = selectedAthleteId === null ? null : (athletes.find(a => a.id === selectedAthleteId) ?? athletes[0] ?? null);
+  /* Comportements notés par le sportif sélectionné, en attente de son point forme (15/12, parité coach) : sa frise les montre. */
+  const athletePendingLogs = usePendingBehaviorLogs(athlete?.user_id, !sandboxMode);
 
   function freeLabelsFor(a: CoachAthlete): Record<string, string> {
     return freeLabelOverrides[a.id] ?? (a.free_training_label as Record<string, string> | undefined) ?? {};
@@ -894,12 +898,14 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
   /* Courbe du Programme côté coach (01/12/2026, même composant que /week, voix coach) : les 7 jours d'une
      semaine du sportif, lus comme son anneau. Calculée une fois par sportif et par semaine et par affichage. */
   const curveCache = new Map<string, CurveDay[]>();
+  const selectedUserId = athlete?.user_id ?? null;
   function coachCurveWeek(athlete: CoachAthlete, monday: Date): CurveDay[] {
     const key = `${athlete.id}:${format(monday, "yyyy-MM-dd")}`;
     const hit = curveCache.get(key);
     if (hit) return hit;
     const mine = sessions.filter(s => s.athlete_id === athlete.id);
-    const rows = athlete.user_id ? popupWellnessHistory[athlete.user_id] ?? [] : [];
+    const base = athlete.user_id ? popupWellnessHistory[athlete.user_id] ?? [] : [];
+    const rows = athletePendingLogs.length && athlete.user_id && athlete.user_id === selectedUserId ? mergeLoggedBehaviors(base, athletePendingLogs) : base;
     const wellnessOf = (d: string) => rows.find(w => w.date === d) ?? null;
     const recupOf = (d: string) => d > todayStr ? null : dayCtx(athlete, d).dayRelativeScore;
     const today = coachToday(athlete), todayRing = today.todayRing;
@@ -910,6 +916,8 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
       const dstr = format(addDays(monday, i), "yyyy-MM-dd");
       return curveDay(dstr, mine.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayRing : null, restRecup: recupOf(dstr) });
     }), wellnessOf, "coach", d => d === todayStr ? today.decision.chronicReason ?? null : null), todayStr, sessionDates, usual, { program, recupOf, voice: "coach" });
+    /* Jauges récup × séance (16/12/2026), comme le Programme du sportif. */
+    if (canDecideFor(athlete)) { const g = withRecupGauge(out, recupOf); curveCache.set(key, g); return g; }
     curveCache.set(key, out);
     return out;
   }

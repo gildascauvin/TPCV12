@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
+import { REL_COLOR, RECUP_NORM, recupBlue, seanceRel } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
@@ -57,7 +58,7 @@ function useGlidingDays(days: CurveDay[]): CurveDay[] {
   const shownRef = useRef(days);
   const raf = useRef(0);
   const sig = days.map(d => d.date).join();
-  const valSig = days.map(d => `${d.value}:${d.zone.low}-${d.zone.high}:${d.real}`).join();
+  const valSig = days.map(d => `${d.value}:${d.zone.low}-${d.zone.high}:${d.real}:${d.recup ?? ""}`).join();
   useEffect(() => {
     cancelAnimationFrame(raf.current);
     const from = shownRef.current;
@@ -69,7 +70,7 @@ function useGlidingDays(days: CurveDay[]): CurveDay[] {
       const mix = days.map((d, i) => {
         const a = from[i];
         const l = (x: number, y: number) => x + (y - x) * e;
-        return { ...d, value: l(a.value, d.value), zone: { low: l(a.zone.low, d.zone.low), high: l(a.zone.high, d.zone.high) } };
+        return { ...d, value: l(a.value, d.value), zone: { low: l(a.zone.low, d.zone.low), high: l(a.zone.high, d.zone.high) }, recup: d.recup != null && a.recup != null ? l(a.recup, d.recup) : d.recup };
       });
       shownRef.current = mix; setShown(mix);
       if (k < 1) raf.current = requestAnimationFrame(step); else { shownRef.current = days; setShown(days); }
@@ -271,6 +272,38 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
       </>
     );
 
+    /* Jauge récup × séance (16/12/2026, POC « récup × charge ») : une jauge par jour. La récup (bleue) la remplit, vive
+       quand elle est mesurée ; la zone de la séance se pose dessus, pointillée si prévue, pleine si faite, verte si la récup
+       tombe dedans, rouge si la séance est au-dessus, bleue si elle est en dessous. Ligne pointillée = ta norme. */
+    const recupMode = rawDays.some(d => d.recup !== undefined);
+    const recup_ = recupMode ? (
+      <>
+        <line x1={X(0) - zw / 2} x2={X(6) + zw / 2} y1={Y(RECUP_NORM)} y2={Y(RECUP_NORM)} stroke="rgba(255,255,255,.22)" strokeWidth={1} strokeDasharray="3 4" className="tpc-cv-fade" />
+        {days.map((d, i) => {
+          const x = X(i), grow = { animationDelay: `${(.15 + i * .05).toFixed(2)}s` }, gid = `${uid}r${i}`;
+          const rv = d.recup ?? null, y = rv != null ? Math.min(base - 3, Y(rv)) : base;
+          const track = <path d={barD(x, peak)} fill="rgba(255,255,255,.06)" />;
+          const bar = rv != null ? <>
+            <defs><linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={base} y2={y}>
+              {[0, .5, 1].map(t => <stop key={t} offset={t} stopColor={recupBlue(1 + (rv - 1) * t)} />)}
+            </linearGradient></defs>
+            <path d={barD(x, rv)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
+          </> : null;
+          if (d.rest) return <g key={i}>{track}{bar}</g>;
+          const sv = Math.round(d.missed ? d.plan : d.value), lo = sv - .5, hi = sv + .5;
+          const rel = rv != null && !d.missed ? seanceRel(rv, lo, hi) : null, c = rel ? REL_COLOR[rel] : null;
+          return (
+            <g key={i}>{track}{bar}
+              {d.when === "today" && <rect className="tpc-cv-pulse" x={x - zw / 2 - 3} y={Y(hi) - 3} width={zw + 6} height={Y(lo) - Y(hi) + 6} rx={desk ? 10 : 6} fill="none" stroke="#f0612a" strokeWidth={1.2} />}
+              <rect className="tpc-cv-fade" style={{ animationDelay: ".3s" }} x={x - zw / 2} y={(Y(lo) + Y(hi)) / 2 - Math.max(9, Y(lo) - Y(hi)) / 2} width={zw} height={Math.max(9, Y(lo) - Y(hi))} rx={desk ? 9 : 5}
+                fill={c ? c[d.real ? 2 : 1] : d.real ? "rgba(255,255,255,.3)" : "transparent"} stroke={c ? c[0] : "rgba(255,255,255,.7)"}
+                strokeWidth={variant === "compact" || variant === "mini" ? 1 : 1.5} strokeDasharray={d.real ? undefined : "3 2.5"} />
+            </g>
+          );
+        })}
+      </>
+    ) : null;
+
     body = (
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: "block", overflow: "visible" }} role="img" aria-label={summary}>
         {animate && <style>{CURVE_CSS}</style>}
@@ -286,13 +319,13 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
             <filter id={`${uid}b`}><feGaussianBlur stdDeviation="5" /></filter>
           </>}
         </defs>
-        {desk && labelDay >= 0 && <text x={X(labelDay) - zw / 2 + 2} y={Math.min(Y(days[labelDay].zone.high) - pad, Y(days[labelDay].value)) - 8} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(255,255,255,.8)" fontFamily={FONT.mono}>{zoneLabel}</text>}
+        {desk && !recupMode && labelDay >= 0 && <text x={X(labelDay) - zw / 2 + 2} y={Math.min(Y(days[labelDay].zone.high) - pad, Y(days[labelDay].value)) - 8} fontSize={10} fontWeight={700} letterSpacing=".12em" fill="rgba(255,255,255,.8)" fontFamily={FONT.mono}>{zoneLabel}</text>}
         {locked
           ? <>
-              <g clipPath={`url(#${uid}l)`} filter={`url(#${uid}b)`} opacity={.7}>{lived_}</g>
-              <g clipPath={`url(#${uid}r)`}>{lived_}</g>
+              <g clipPath={`url(#${uid}l)`} filter={`url(#${uid}b)`} opacity={.7}>{recup_ ?? lived_}</g>
+              <g clipPath={`url(#${uid}r)`}>{recup_ ?? lived_}</g>
             </>
-          : lived_}
+          : recup_ ?? lived_}
         {variant === "compact" && days.map((d, i) => {
           const dt = new Date(d.date + "T12:00:00"), today = d.when === "today";
           return (
@@ -331,7 +364,7 @@ const sameDays = (a: CurveDay[], b: CurveDay[]) => a === b || (a.length === b.le
   const e = b[i];
   return d.date === e.date && d.value === e.value && d.plan === e.plan && d.real === e.real && d.rest === e.rest && d.when === e.when
     && d.zone.low === e.zone.low && d.zone.high === e.zone.high && d.ghost === e.ghost && d.missed === e.missed && d.advise === e.advise
-    && (d.note?.text ?? null) === (e.note?.text ?? null) && (d.events ?? []).map(x => x.label).join() === (e.events ?? []).map(x => x.label).join();
+    && (d.note?.text ?? null) === (e.note?.text ?? null) && (d.events ?? []).map(x => x.label).join() === (e.events ?? []).map(x => x.label).join() && (d.recup ?? null) === (e.recup ?? null);
 }));
 /* `onTap` est une nouvelle fonction à chaque rendu de la page : on garde la dernière dans une référence, sans redessiner. */
 function PlanningCurveTap(props: CurveProps) {

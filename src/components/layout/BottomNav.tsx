@@ -36,7 +36,7 @@ const athleteTabs = [
   },
   {
     href: "/conseils",
-    label: "Objectifs",
+    label: "Progression",
     // "Analyses" → "Performance" (2026-09-24, "point 1" — voir POC poc-coach-context_4.html, NAV) :
     // Charge/Récupération/Comportements ont déménagé dans les onglets de l'accueil (HomeTabs.tsx),
     // cette page ("Analyses" avant) ne porte plus que le suivi de tests physiques.
@@ -90,7 +90,7 @@ const coachTabs = [
     // du sportif sélectionné via le sélecteur commun, plutôt que la liste complète, une fois qu'un
     // sportif précis est choisi.
     href: "/coach/athletes",
-    label: "Objectifs",
+    label: "Progression",
     matchExact: false,
     tourId: "coach-athletes-tab" as string | undefined,
     icon: () => (

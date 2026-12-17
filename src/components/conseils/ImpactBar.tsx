@@ -31,3 +31,24 @@ export function impactPill(impact: number, text: string) {
   return <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, padding: "4px 9px", borderRadius: RADIUS.card, flexShrink: 0, whiteSpace: "nowrap" as const, color, background: `${color}26` }}>{statusLabel} {text}</span>;
 }
 
+
+/* Une ligne « ce qui pèse / ce qui aide » avec sa jauge (15/12, Gildas : « reprendre ce type de jauge ») : pronostic de
+   l'Accueil et « Ce qui a compté » d'Objectifs, même gabarit que les leviers du bilan. Le côté de la barre et le mot
+   disent le sens, pas seulement la couleur. */
+export function ImpactRow({ icon, label, note, word, impact, maxAbs, trailing }: {
+  icon: string; label: string; note?: string | null; word: string; impact: number; maxAbs: number; trailing?: React.ReactNode;
+}) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0" }}>
+      <div aria-hidden style={{ width: 32, height: 32, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.08)", display: "grid", placeItems: "center", fontSize: FS.xl, flexShrink: 0 }}>{icon}</div>
+      <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ minWidth: 0, fontSize: FS.md, fontWeight: FW.heavy, color: "#fff" }}>{label}{note && <span style={{ marginLeft: 6, fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.semibold, color: "rgba(255,255,255,.45)" }}>{note}</span>}</span>
+          <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: "rgba(255,255,255,.6)", whiteSpace: "nowrap" }}>{word}</span>
+        </div>
+        <ImpactBar impact={impact} maxAbs={maxAbs} />
+      </div>
+      {trailing}
+    </div>
+  );
+}

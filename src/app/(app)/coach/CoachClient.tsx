@@ -8,6 +8,8 @@ import { openInvite } from "@/components/coach/InviteHost";
 import { validDecision } from "@/lib/autoregDecisionRecord";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { usePendingBehaviorLogs, localDate } from "@/lib/behaviorLogs";
+import { mergeLoggedBehaviors } from "@/lib/behaviorMerge";
 import { useRouter, useSearchParams } from "next/navigation";
 import { openProgramSheet } from "@/lib/programSheet";
 import dynamic from "next/dynamic";
@@ -34,7 +36,7 @@ import AggregateGauge from "@/components/conseils/AggregateGauge";
 import CoachRadar, { type RadarPoint } from "@/components/coach/CoachRadar";
 import NotificationPrompt from "@/components/notifications/NotificationPrompt";
 import type { DeckItem } from "@/components/coach/CoachDecisionDeck";
-import { aggregateFor, AGG_BANDS, bandFor, type AggBand } from "@/lib/metricCards";
+import { aggregateFor, AGG_BANDS, bandFor, pillStatus, type AggBand } from "@/lib/metricCards";
 import { analyticsReady } from "@/lib/demoAnalytics";
 import AnalyticsCollecting, { progressFromRaw } from "@/components/conseils/AnalyticsCollecting";
 import { ChargeSection, RecuperationSection, TeamAnalyticsList } from "@/components/conseils/HomeAnalyticsSections";
@@ -209,7 +211,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
     const d = athleteConseilsData[a.id] ?? legendData(a);
     const r = d && analyticsReady(d, "recup") ? aggregateFor("recup", d) : null, c = d && analyticsReady(d, "charge") ? aggregateFor("charge", d) : null;
     const open = (t: HomeTab) => () => { selectAthleteFilter(a.id); setHomeTab(t); window.scrollTo({ top: 0 }); };
-    return { recup: { value: r ? Math.round(r.pos * 100) : null, onClick: open("recuperation") }, charge: { value: c ? Math.round(c.pos * 100) : null, onClick: open("charge") } };
+    return { recup: { value: r ? Math.round(r.pos * 100) : null, status: r ? pillStatus(r.band) : undefined, onClick: open("recuperation") }, charge: { value: c ? Math.round(c.pos * 100) : null, status: c ? pillStatus(c.band) : undefined, onClick: open("charge") } };
   }
   function selectAthleteFilter(id: string | null) {
     setSelectedAthleteId(id);
@@ -765,6 +767,8 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
   // ~42j par sportif réel (voir /coach/page.tsx, sinceHistory) — un sportif démo (recentSessions
   // vide, aucune entrée wellnessBaselineHistory) retombe gracieusement sur un calendrier nu.
   const selectedAthleteForRings = selectedAthleteId ? athletes.find(a => a.id === selectedAthleteId) ?? null : null;
+  /* Comportements notés par le sportif sélectionné, en attente de son point forme (15/12, parité coach). */
+  const ringsPendingLogs = usePendingBehaviorLogs(selectedAthleteForRings?.user_id, !sandboxMode);
   const DOT_RANK: Record<"planned" | "done-light" | "done-med" | "done-high", number> = { planned: 0, "done-light": 1, "done-med": 2, "done-high": 3 };
   const headerDotMap: Record<string, "done-light" | "done-med" | "done-high" | "planned"> = {};
   // Score RELATIF (2026-09-25, fix — "les wellness ring dans le calendar expanded sont fausses") :
@@ -826,7 +830,8 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
         weekCurveFor={selectedAthleteForRings?.user_id && !sandboxMode ? (mondayIso => {
           const a = selectedAthleteForRings;
           const ap = activePrograms[a.id];
-          const rows = wellnessBaselineHistory[a.user_id!] ?? [];
+          const base = wellnessBaselineHistory[a.user_id!] ?? [];
+          const rows = ringsPendingLogs.length ? mergeLoggedBehaviors(base, ringsPendingLogs) : base;
           return buildWeekCurve({
             monday: mondayIso, sessions: (recentSessions[a.id] ?? []).filter(x => !isEstimated(x)), todayStr: today,
             wellnessOf: d => rows.find(w => w.date === d) ?? null,
@@ -906,7 +911,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
             const a = athletes.find(x => x.id === id);
             if (!a) return null;
             return (
-              <CoachCard ringLegend={legendFor(a)} showPhase athlete={a} sessions={sessions} isPriority={needsDecision(a) && !isReviewed(a)}
+              <CoachCard ringLegend={legendFor(a)} forecastHistory={a.user_id ? wellnessBaselineHistory[a.user_id] : undefined} isToday={selectedDate === today} isTomorrow={selectedDate === localDate(1)} showPhase athlete={a} sessions={sessions} isPriority={needsDecision(a) && !isReviewed(a)}
                 isReviewed={false}
                 actionRequest={action}
                 trend={trends[a.id]}
@@ -1033,7 +1038,7 @@ export default function CoachClient({ coachName, athletes: initialAthletes, toda
           const a = athletes.find(x => x.id === selectedAthleteId)!;
           return (
             <div style={{ maxWidth: 600, margin: "0 auto", paddingTop: 4 }}>
-              <CoachCard ringLegend={legendFor(a)} showPhase page athlete={a} sessions={sessions} isPriority={false}
+              <CoachCard ringLegend={legendFor(a)} forecastHistory={a.user_id ? wellnessBaselineHistory[a.user_id] : undefined} isToday={selectedDate === today} isTomorrow={selectedDate === localDate(1)} showPhase page athlete={a} sessions={sessions} isPriority={false}
                 isReviewed={false}
                 trend={trends[a.id]}
                 trendInput={trendInputs[a.id]}

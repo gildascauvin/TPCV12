@@ -12,6 +12,7 @@ import type { PathState } from "@/lib/trainingPath";
 import DestinationSheet from "@/components/objectives/DestinationSheet";
 import { toast } from "@/lib/toast";
 import ProgressionCurve from "@/components/objectives/ProgressionCurve";
+import type { ConseilsData } from "@/lib/conseilsData";
 import type { Progression } from "@/lib/progressionCurve";
 import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT } from "@/lib/theme";
 
@@ -36,19 +37,24 @@ type Card = {
   best: number | null; newRecord: boolean; chart: React.ReactElement | null;
 };
 
-export default function ProgressionView({ items, sport, data, path, progression = null, progressionTrack = null, since, onOpenMetric, onOpenBilan, onCollapse, tests, who }: {
+export default function ProgressionView({ items, sport, data, path, progression = null, progressionTrack = null, since, analytics = null, onOpenAnalysis, onOpenMetric, onOpenBilan, onCollapse, tests, who }: {
   items: ObjectiveItem[]; sport: string | null; data: ObjectiveData; path: PathState | null; paid: boolean;
   /** Onglet du sportif (02/12) : la courbe générale remplace les cartes ; les objectifs restent dans la feuille. */
   progression?: Progression | null;
   progressionTrack?: Progression | null;
   /** Jour d'inscription : l'« avant » en stagnation sur la courbe (04/12). */
   since?: string;
+  /** Tuiles Récup / Charge (16/12) : statuts du jour choisi (GET /api/conseils). */
+  analytics?: ConseilsData | null;
+  /** Tap sur une tuile : l'analyse de prod en pleine page. Absent = tuiles en lecture seule. */
+  onOpenAnalysis?: (k: "recup" | "charge") => void;
   onOpenMetric?: (metric: string) => void; onOpenBilan?: (monday: string) => void; onUnlock?: () => void; onCollapse?: () => void; tests?: React.ReactNode; light?: boolean;
   /** Vue coach : prénom du sportif (3e personne). */
   who?: string;
 }) {
   /* Aucun objectif : la feuille (le catalogue) est ouverte d'emblée (30/11). */
-  const [open, setOpen] = useState(items.length === 0);
+  /* Sportif (15/12, Gildas : « des feuilles partout ») : la feuille des objectifs est fermée, un bouton l'ouvre. */
+  const [open, setOpen] = useState(items.length === 0 && !progression);
   const [sel, setSel] = useState(0);
   const [removed, setRemoved] = useState<string[]>([]);
   /* Objectifs vivants : ceux de la page, puis chaque ajout ou retrait fait dans la feuille, sans attendre le serveur. */
@@ -132,9 +138,11 @@ export default function ProgressionView({ items, sport, data, path, progression 
       `}</style>
 
       {progression ? (
-        <div style={{ margin: "6px 0 0", paddingBottom: 170 }}>
-          <ProgressionCurve prog={progression} track={progressionTrack ?? undefined} wellness={data.wellness} onOpenMetric={onOpenMetric} onOpenBilan={onOpenBilan} wide={isMd} he={he} since={since}
-            trophies={trophies} />
+        <div style={{ margin: "6px 0 0", paddingBottom: 120 }}>
+          <ProgressionCurve prog={progression} track={progressionTrack ?? undefined} wellness={data.wellness} onOpenMetric={onOpenMetric} onOpenBilan={onOpenBilan} wide={isMd} he={he} who={who} since={since}
+            trophies={trophies} week={{ sessions: data.sessions as never, wellness: data.wellness, data: analytics,
+              onOpenStats: onOpenAnalysis }}
+            onAddTest={() => setSheet(true)} />
         </div>
       ) : <>
       {/* Mobile : carrousel. Desktop : les trois places côte à côte, il y a la place. */}
@@ -203,12 +211,15 @@ export default function ProgressionView({ items, sport, data, path, progression 
 
       </>}
 
+      {/* Fermée = cachée (sportif et coach, 15/12) ; toujours montée : la fiche d'un test et le retrait d'un objectif passent par elle. */}
+      <div style={{ display: progression && !open ? "none" : undefined }}>
       <DestinationSheet open={open} onOpenChange={setSheet} light scrollerRef={scroller} label={he ? "Ses objectifs" : "Tes objectifs"} more="tous les tests"
         collapsedH="calc(140px + env(safe-area-inset-bottom,0px))"
         title={he ? "Ses objectifs" : "Tes objectifs"} sub={progression ? (trophies.length ? `${trophies.length} test${trophies.length > 1 ? "s" : ""} daté${trophies.length > 1 ? "s" : ""}` : `Date un test pour le poser sur ${he ? "sa" : "ta"} courbe`) : `${cards.length} sur ${MAX_OBJECTIVES}`}>
         {/* Toujours monté : la fiche d'un test et le retrait d'un objectif passent par lui, feuille repliée aussi. */}
         <div style={{ display: open ? "block" : "none" }}>{tests}</div>
       </DestinationSheet>
+      </div>
     </div>
   );
 }

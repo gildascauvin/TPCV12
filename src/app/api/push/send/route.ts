@@ -5,6 +5,8 @@ import { trialReminderPushes } from "@/lib/trialPush";
 import { qualitativeDifficulty } from "@/lib/autoregulation";
 import { progressionAt } from "@/lib/progressionAt";
 import { defById, type ObjectiveData } from "@/lib/objectives";
+import { computeForecast, type BehaviorLog } from "@/lib/forecast";
+import { pronosticLevel } from "@/lib/pronosticZone";
 
 /* Passage horaire des notifications (2026-10-14), déclenché par pg_cron (Supabase, gratuit) au lieu
    des 2 crons quotidiens Vercel. Chaque notif part à l'heure LOCALE de l'utilisateur
@@ -21,7 +23,7 @@ type Admin = ReturnType<typeof createAdminClient>;
 type Profile = {
   user_id: string; name: string | null; mode: string | null; subscription_status: string | null;
   push_hour: number | null; push_tz: string | null; last_winback_push_at: string | null; winback_push_count: number | null;
-  created_at: string | null; freq_target: number | null; sport: string | null;
+  created_at: string | null; freq_target: number | null; sport: string | null; autoreg_shift?: number | null;
 };
 
 const EVENING_HOUR = 20;
@@ -78,7 +80,51 @@ async function firstObjective(admin: Admin, p: Profile): Promise<string | null> 
 
 const firstName = (n: string | null | undefined) => (n ?? "").trim().split(/\s+/)[0] || "";
 
-async function athleteMorning(admin: Admin, p: Profile, today: string) {
+/* Pronostic d'hier (15/12, POC « Récupération × trajectoire » écran 6) : recalculé sur ce que le sportif voyait hier
+   soir (point forme d'hier, séances d'hier, comportements notés pour aujourd'hui). « down » seulement : le matin,
+   la notif dit « vérifie », jamais « on avait raison ». */
+/* Pronostic posé un soir : tendance + statut de la jauge de demain (anneau récup × séance, 16/12/2026). */
+async function eveningForecast(admin: Admin, p: Profile, day: string): Promise<{ trend: "down" | "flat" | "up"; status: string } | null> {
+  const next = shiftDate(day, 1);
+  const [{ data: well, error: e1 }, { data: sess, error: e2 }, { data: logs, error: e3 }] = await Promise.all([
+    admin.from("wellness_daily").select("date, score, base_score, behaviors, bedtime, sleep, stress, recovery, motivation").eq("user_id", p.user_id).gte("date", shiftDate(day, -200)).lte("date", day).order("date"),
+    admin.from("sessions").select("done, rpe, target_difficulty").eq("user_id", p.user_id).eq("date", day),
+    admin.from("behavior_logs").select("key, logged_at, for_date").eq("user_id", p.user_id).eq("for_date", next),
+  ]);
+  if (e1 || e2 || e3) { console.error("[push] pronostic", (e1 ?? e2 ?? e3)?.message); return null; }
+  const row = (well ?? []).find((w) => w.date === day && w.bedtime != null);
+  if (!row) return null;
+  const f = computeForecast({
+    todayScore: (row.base_score ?? row.score) as number | null,
+    history: (well ?? []).filter((w) => w.date < day) as never,
+    sessions: (sess ?? []) as never, logs: (logs ?? []) as BehaviorLog[],
+    personal: p.subscription_status === "athlete" || p.subscription_status === "coach",
+  });
+  if (!f) return null;
+  const lvl = pronosticLevel(f, (well ?? []) as never, next, p.autoreg_shift ?? 0);
+  return { trend: f.trend, status: lvl?.status ?? "Équilibré" };
+}
+
+async function yesterdayForecast(admin: Admin, p: Profile, today: string): Promise<"down" | "flat" | "up" | null> {
+  const y = shiftDate(today, -1);
+  const [{ data: well, error: e1 }, { data: sess, error: e2 }, { data: logs, error: e3 }] = await Promise.all([
+    admin.from("wellness_daily").select("date, score, base_score, behaviors, bedtime").eq("user_id", p.user_id).gte("date", shiftDate(today, -200)).lte("date", y).order("date"),
+    admin.from("sessions").select("done, rpe, target_difficulty").eq("user_id", p.user_id).eq("date", y),
+    admin.from("behavior_logs").select("key, logged_at, for_date").eq("user_id", p.user_id).eq("for_date", today),
+  ]);
+  if (e1 || e2 || e3) { console.error("[push] pronostic d'hier", (e1 ?? e2 ?? e3)?.message); return null; }
+  const yRow = (well ?? []).find((w) => w.date === y && w.bedtime != null);
+  if (!yRow) return null;
+  const f = computeForecast({
+    todayScore: (yRow.score ?? yRow.base_score) as number | null,
+    history: (well ?? []).filter((w) => w.date < y) as never,
+    sessions: (sess ?? []) as never, logs: (logs ?? []) as BehaviorLog[],
+    personal: p.subscription_status === "athlete" || p.subscription_status === "coach",
+  });
+  return f?.trend ?? null;
+}
+
+async function athleteMorning(admin: Admin, p: Profile, today: string, tz: string) {
   const { data: todayWell } = await admin.from("wellness_daily").select("id").eq("user_id", p.user_id).eq("date", today).maybeSingle();
   if (todayWell) return false;
   const [{ data: first }, { data: sessions }] = await Promise.all([
@@ -92,8 +138,18 @@ async function athleteMorning(admin: Admin, p: Profile, today: string) {
   let body = "Ton point forme en 10 secondes, et ThePerfClub ajuste ta séance.";
   const lag: number | null = main ? await lagOf(admin, p, today).catch(() => null) : null;
   /* Trajectoire pas encore commencée (aucune séance faite) : l'objectif choisi à l'onboarding donne l'enjeu (14/12). */
-  const goal = main && lag == null ? await firstObjective(admin, p) : null;
-  if (goal) {
+  /* Le pronostic d'hier passe avant tout : c'est la raison de revenir au lendemain du J0 (15/12). */
+  const trend = await yesterdayForecast(admin, p, today).catch(() => null);
+  /* J+1 (15/12, Gildas) : le lendemain du 1er point forme, le pronostic part même stable ou en hausse ; ensuite,
+     seulement en baisse. */
+  const dayAfterFirst = first?.date === shiftDate(today, -1);
+  const forecastShown = trend === "down" || (dayAfterFirst && trend != null);
+  const goal = !forecastShown && main && lag == null ? await firstObjective(admin, p) : null;
+  if (forecastShown) {
+    const st = await eveningForecast(admin, p, shiftDate(today, -1)).catch(() => null);
+    title = st ? `Pronostic d'hier soir : ${st.status.toLowerCase()}` : `Pronostic d'hier soir : récup ${trend === "down" ? "en baisse" : trend === "up" ? "en hausse" : "stable"}`;
+    body = "Fais ton point forme pour vérifier.";
+  } else if (goal) {
     title = "Ta progression démarre aujourd'hui";
     body = `${goal}. 10 s de point forme pour ajuster ta 1re séance.`;
   } else if (first?.date === shiftDate(today, -1) && main) {
@@ -137,7 +193,17 @@ async function athletePreSession(admin: Admin, p: Profile, today: string, hour: 
 
 async function athleteEvening(admin: Admin, p: Profile, today: string) {
   const { data: sessions } = await admin.from("sessions").select("id, done, autoreg_proposal").eq("user_id", p.user_id).eq("date", today);
-  if (!sessions?.length || sessions.every((s) => s.done)) return false;
+  /* Séances faites ou repos (16/12/2026, POC « récup × charge ») : pronostic de demain, seulement s'il est sous ta norme. */
+  if (!sessions?.length || sessions.every((s) => s.done)) {
+    const fc = await eveningForecast(admin, p, today).catch(() => null);
+    if (!fc || fc.status !== "Fatigué") return false;
+    return sendOnce(admin, p.user_id, "evening", today, {
+      title: "Pronostic demain : fatigué",
+      body: "2 gestes pour être frais.",
+      url: "/today?from=evening",
+      tag: "evening",
+    });
+  }
   /* Jour de conseil (2026-10-24) : la notif annonce le verdict, qui n'existe que si la séance est
      notée. Registre impersonnel, comme l'écran post-séance. */
   const dir = sessions.map(s => s.autoreg_proposal as { proposed?: string | null; date?: string } | null).find(x => x?.date === today && (x.proposed === "low" || x.proposed === "high"))?.proposed;
@@ -213,7 +279,7 @@ async function runHourly(admin: Admin) {
   if (!userIds.length) return sent;
   const { data: profiles, error: pErr } = await admin
     .from("profiles")
-    .select("user_id, name, mode, subscription_status, push_hour, push_tz, last_winback_push_at, winback_push_count, created_at, freq_target, sport")
+    .select("user_id, name, mode, subscription_status, push_hour, push_tz, last_winback_push_at, winback_push_count, created_at, freq_target, sport, autoreg_shift")
     .in("user_id", userIds);
   if (pErr) throw pErr;
   for (const p of (profiles ?? []) as Profile[]) {
@@ -224,7 +290,7 @@ async function runHourly(admin: Admin) {
         if (hour === morningHour && await coachMorning(admin, p, date)) sent.coach_digest++;
         if (hour === EVENING_HOUR && await coachWinback(admin, p, date)) sent.winback++;
       } else {
-        if (hour === morningHour && await athleteMorning(admin, p, date)) sent.morning++;
+        if (hour === morningHour && await athleteMorning(admin, p, date, p.push_tz || "Europe/Paris")) sent.morning++;
         else if (hour !== morningHour && await athletePreSession(admin, p, date, hour, p.push_tz || "Europe/Paris", morningHour)) sent.presession++;
         if (hour === EVENING_HOUR && await athleteEvening(admin, p, date)) sent.evening++;
       }

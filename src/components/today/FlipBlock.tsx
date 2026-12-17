@@ -9,7 +9,11 @@ import { FS, FW, LS, RADIUS, FONT, TYPE } from "@/lib/theme";
    06/11 (Gildas, « cohérence de l'affichage ») : même gabarit sur les deux faces (étiquette en capitales,
    texte, indication « ↻ » au même endroit), texte calé en haut des deux côtés, surface légère pour qu'on
    lise une carte qui se retourne, et les boutons (`below`) hors du bloc : ils ne tournent jamais. */
-export default function FlipBlock({ front, back, backLabel, below, actions, frontLabel = "Conseil du jour" }: {
+export default function FlipBlock({ front, back, backLabel, below, actions, frontLabel = "Conseil du jour", align = "center", onLabelClick }: {
+  /* Étiquette touchable (15/12, « Snatch test · faite › ») : ouvre la séance faite, sortie de l'Accueil. */
+  onLabelClick?: () => void;
+  /* Texte aligné à gauche (15/12, carte du conseil de l'Accueil avec ses listes) ; les boutons restent centrés. */
+  align?: "center" | "left";
   /* Boutons de la décision (Maintenir / Alléger) : dans la carte, sous le conseil, au-dessus de « ↻ Voir la phase » (06/11, Gildas). */
   actions?: React.ReactNode;
   /* Étiquette de la face avant (repos, séance faite : ce n'est pas un conseil). */
@@ -27,7 +31,7 @@ export default function FlipBlock({ front, back, backLabel, below, actions, fron
   useEffect(() => { setReduce(!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches); }, []);
 
   const kicker = (txt: React.ReactNode) => (
-    <div style={{ ...TYPE.eyebrowSm, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 8, padding: "0 30px", color: "rgba(255,255,255,.55)" }}>{txt}</div>
+    <div style={{ ...TYPE.eyebrowSm, display: "flex", flexWrap: "wrap", justifyContent: align === "left" ? "flex-start" : "center", alignItems: "center", gap: 6, marginBottom: 8, padding: align === "left" ? "0 30px 0 0" : "0 30px", color: "rgba(255,255,255,.55)" }}>{txt}</div>
   );
   /* Icône boucle en haut à droite de la carte (06/11, Gildas) : à la place de « ↻ Voir la phase » en bas. */
   const flipIcon = (
@@ -38,7 +42,15 @@ export default function FlipBlock({ front, back, backLabel, below, actions, fron
     padding: "14px 18px 12px", borderRadius: RADIUS.card, background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)",
     backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden",
   };
-  const frontKicker = kicker(frontLabel);
+  /* En pilule (15/12, Gildas) : un lien dans l'en-tête se voyait mal. */
+  const frontKicker = onLabelClick
+    ? <div style={{ display: "flex", justifyContent: align === "left" ? "flex-start" : "center", marginBottom: 10, paddingRight: align === "left" ? 30 : 0 }}>
+        <button type="button" onClick={e => { e.stopPropagation(); onLabelClick(); }}
+          style={{ height: 32, maxWidth: "100%", padding: "0 14px", display: "inline-flex", alignItems: "center", gap: 6, border: "none", borderRadius: RADIUS.pill, background: "rgba(255,255,255,.1)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14)", color: "#fff", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span aria-hidden>✓</span>{frontLabel}<span aria-hidden style={{ opacity: 0.55 }}>›</span>
+        </button>
+      </div>
+    : kicker(frontLabel);
 
   if (!back) {
     return (

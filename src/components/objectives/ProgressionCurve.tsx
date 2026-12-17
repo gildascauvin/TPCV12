@@ -2,8 +2,7 @@
 
 import { useId, useState } from "react";
 import { RangeLegend } from "@/components/calendar/RangeToggle";
-import FlipBlock from "@/components/today/FlipBlock";
-import AlertBox from "@/components/calendar/AlertBox";
+import WeekCard from "@/components/objectives/WeekCard";
 import { braiseColor } from "@/lib/ringColors";
 import { type Progression, addDaysIso, ON_TRACK_DAYS, LATE_TRACK_DAYS } from "@/lib/progressionCurve";
 import { eveningEvents } from "@/lib/planningCurve";
@@ -25,7 +24,13 @@ const PAST: { key: PastRange; label: string }[] = [{ key: "week", label: "1 sem.
 const PAST_WEEKS: Record<PastRange, number> = { week: 1, month: 4.3, quarter: 13, all: Infinity };
 const weeksBetween = (a: string, b: string) => (Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / (7 * 86400000);
 
-export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, onOpenBilan, he = false, wide = false, since, wellness = [] }: {
+export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, onOpenBilan, he = false, wide = false, since, wellness = [], week, onAddTest, who }: {
+  /** Prénom du sportif (coach) pour la carte de la semaine. */
+  who?: string;
+  /** Trophée fantôme « ＋ Un test » au bout du pointillé (15/12, POC écran 7) : ouvre la feuille des objectifs. */
+  onAddTest?: () => void;
+  /** « Ta semaine » (sportif) : les séances chargées et si l'ajustement perso est actif. */
+  week?: { sessions: React.ComponentProps<typeof WeekCard>["sessions"]; wellness: WellnessDaily[]; data?: React.ComponentProps<typeof WeekCard>["data"]; onOpenStats?: React.ComponentProps<typeof WeekCard>["onOpenStats"] };
   prog: Progression;
   /** Jour d'inscription (04/12, Gildas) : avant, une ligne plate (la stagnation d'avant l'app, comme l'onboarding) ;
    *  la zone et ta ligne partent de ce jour. */
@@ -169,14 +174,15 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
   const slight = prog.status === "slight";
   const ta = he ? "sa" : "ta";
   const startToday = since === prog.today;
-  const big = prog.status === "start" ? (he ? (startToday ? "Sa trajectoire commence aujourd'hui." : "Sa trajectoire commence à sa première séance.") : (startToday ? "Ta trajectoire commence aujourd'hui." : "Ta trajectoire commence à ta première séance.")) : late || slight ? `En retard sur ${ta} progression.` : "Dans les temps.";
+  const lagN = late || slight ? Math.max(1, Math.round(prog.lagDays)) : 0;
+  /* 15/12 (Gildas) : le retard en grand, d'une traite, plutôt que « En retard » puis « 4 jours de retard ». */
+  const big = prog.status === "start" ? (he ? (startToday ? "Sa trajectoire commence aujourd'hui." : "Sa trajectoire commence à son premier point forme.") : (startToday ? "Ta trajectoire commence aujourd'hui." : "Ta trajectoire commence à ton premier point forme.")) : late || slight ? `${lagN} jour${lagN > 1 ? "s" : ""} de retard sur ${ta} progression` : "Dans les temps.";
   /* 12/12 (Gildas, l'heure d'arrivée du GPS) : avec un test daté, son arrivée estimée = sa date + ton retard ; elle
      bouge chaque jour. Sans test, le retard en jours. Arrondi au jour, au moins 1 dès qu'on n'est plus dans les temps. */
-  const lagN = late || slight ? Math.max(1, Math.round(prog.lagDays)) : 0;
   const arrival = next ? addDaysIso(next.date, lagN) : null;
   const eta = prog.status === "start" ? ""
     : next && arrival ? (lagN ? `Arrivée estimée le ${dLabel(arrival).toLowerCase()}, prévue le ${dLabel(next.date).toLowerCase()}.` : `Arrivée estimée le ${dLabel(next.date).toLowerCase()}.`)
-    : lagN ? `${lagN} jour${lagN > 1 ? "s" : ""} de retard.` : "";
+    : "";
   const color = prog.status === "start" ? "#fff" : late ? CLR.warnLight : slight ? "#ffd98a" : CLR.successLight;
   /* Sous le verdict, la synthèse de ce qu'on voit sur la courbe (02/12, Gildas), tout nommé. */
   /* En retard (04/12, Gildas : la cause faisait doublon avec l'encadré) : le sous-titre dit ce qu'il faut pour
@@ -228,7 +234,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
       <svg viewBox={`0 0 ${W} ${H}`} style={{ display: "block", width: "100%", height: "auto", overflow: "visible", touchAction: "pan-y" }} role="img"
         onPointerMove={pointAt} onPointerDown={pointAt} onPointerLeave={e => { if (e.pointerType === "mouse") setHx(null); }}
         aria-label={`${big} Ruban : ${he ? "sa" : "ta"} progression, qui plonge quand ${he ? "il prend" : "tu prends"} du retard. Pointillé fin : la progression prévue, avec les tests datés.`}>
-        <style>{`.tpc-pc-pulse{animation:tpcPcPulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0}}.tpc-pc-reveal{animation:tpcPcReveal 1.8s cubic-bezier(.4,0,.2,1) both;transform-box:fill-box;transform-origin:left center}@keyframes tpcPcReveal{from{transform:scaleX(0)}to{transform:scaleX(1)}}.tpc-pc-pop{animation:tpcPcPop .4s cubic-bezier(.3,1.4,.5,1) both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPop{from{opacity:0;transform:translateY(-8px) scale(.6)}to{opacity:1;transform:none}}.tpc-pc-in{animation:tpcPcIn .45s ease both}@keyframes tpcPcIn{from{opacity:0}to{opacity:1}}.tpc-pc-glow{animation:tpcPcGlow 1.1s ease-out 1.9s both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcGlow{0%{transform:scale(.4);opacity:0}35%{opacity:1}100%{transform:scale(1.9);opacity:0}}@media (prefers-reduced-motion:reduce){.tpc-pc-glow{animation:none;opacity:0}.tpc-pc-pulse{animation:none;opacity:0}.tpc-pc-reveal,.tpc-pc-pop,.tpc-pc-in{animation:none}}`}</style>
+        <style>{`.tpc-pc-ghost{animation:tpcPcGhost 2.4s ease-in-out infinite}@keyframes tpcPcGhost{0%,100%{opacity:.45}50%{opacity:1}}@media (prefers-reduced-motion: reduce){.tpc-pc-ghost{animation:none}}.tpc-pc-pulse{animation:tpcPcPulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0}}.tpc-pc-reveal{animation:tpcPcReveal 1.8s cubic-bezier(.4,0,.2,1) both;transform-box:fill-box;transform-origin:left center}@keyframes tpcPcReveal{from{transform:scaleX(0)}to{transform:scaleX(1)}}.tpc-pc-pop{animation:tpcPcPop .4s cubic-bezier(.3,1.4,.5,1) both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcPop{from{opacity:0;transform:translateY(-8px) scale(.6)}to{opacity:1;transform:none}}.tpc-pc-in{animation:tpcPcIn .45s ease both}@keyframes tpcPcIn{from{opacity:0}to{opacity:1}}.tpc-pc-glow{animation:tpcPcGlow 1.1s ease-out 1.9s both;transform-box:fill-box;transform-origin:center}@keyframes tpcPcGlow{0%{transform:scale(.4);opacity:0}35%{opacity:1}100%{transform:scale(1.9);opacity:0}}@media (prefers-reduced-motion:reduce){.tpc-pc-glow{animation:none;opacity:0}.tpc-pc-pulse{animation:none;opacity:0}.tpc-pc-reveal,.tpc-pc-pop,.tpc-pc-in{animation:none}}`}</style>
         {/* À l'arrivée (03/12, Gildas : « l'animation quand on arrive sur la courbe ») : ton ruban se dessine jusqu'à
             aujourd'hui, les emojis tombent dans l'ordre des jours, puis le rond « PRÉVU » et toi. */}
         <clipPath id={`${uid}r`}><rect className="tpc-pc-reveal" x={0} y={-40} width={xs + 30} height={H + 80} /></clipPath>
@@ -285,6 +291,22 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
             </g>
           );
         })}
+        {/* Ajouter un test (15/12, POC écran 7) : un trophée fantôme au bout du pointillé, là où le test daté se posera.
+            Décalé vers la gauche si le prochain test occupe déjà le bout. */}
+        {onAddTest && showNow && !past && (() => {
+          const taken = shown.some(t => Math.abs(X(weeksBetween(T.start, t.date)) - (x1 - 20)) < 70);
+          const x = taken ? x1 - 100 : x1 - 20, yLine = Gx(x), b = wide ? 26 : 22, y = yLine - (wide ? 52 : 44);
+          return (
+            <g onClick={onAddTest} style={{ cursor: "pointer" }} role="button" aria-label="Ajouter un test à ta courbe">
+              <line x1={x} x2={x} y1={y + b / 2 + 2} y2={yLine - 4} stroke="rgba(255,255,255,.5)" strokeWidth={1.4} strokeDasharray="2 3" />
+              <rect className="tpc-pc-ghost" x={x - b / 2} y={y - b / 2} width={b} height={b} rx={b * 0.28} fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.75)" strokeWidth={1.4} strokeDasharray="3 3" />
+              <text x={x} y={y + b * 0.17} textAnchor="middle" fontSize={b * 0.48}>🏆</text>
+              <rect x={x - 36} y={y - b / 2 - 26} width={72} height={20} rx={10} fill="#fff" />
+              <text x={x} y={y - b / 2 - 12} textAnchor="middle" fontSize={11.5} fontWeight={800} fill={CLR.ink}>＋ Un test</text>
+              <rect x={x - 40} y={y - b / 2 - 30} width={80} height={b + 40} fill="transparent" />
+            </g>
+          );
+        })()}
         {/* Les tests suivants, regroupés au bord droit : petits trophées serrés sur la prévue, sans texte. */}
         {later.map((t, k) => {
           const x = xEnd + 6 + STEP * (k + 0.5), y = Gx(x), b = wide ? 22 : 18;
@@ -333,7 +355,7 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
       </svg>
       {hov && (
         <div role="status" style={{ position: "absolute", top: -6, left: `${(hov.x / W) * 100}%`, transform: `translateX(${hov.x < W * 0.3 ? "-10%" : hov.x > W * 0.7 ? "-90%" : "-50%"}) translateY(-100%)`,
-          pointerEvents: "none", background: "rgba(23,27,31,.96)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14), 0 8px 24px rgba(0,0,0,.4)", borderRadius: RADIUS.block, padding: "8px 12px", minWidth: 150, maxWidth: 240, zIndex: 3 }}>
+          pointerEvents: "none", background: alpha(CLR.ink, 0.96), boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14), 0 8px 24px rgba(0,0,0,.4)", borderRadius: RADIUS.block, padding: "8px 12px", minWidth: 150, maxWidth: 240, zIndex: 3 }}>
           <div style={{ fontFamily: MONO, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "rgba(255,255,255,.6)" }}>{hov.date}</div>
           {hov.events.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", fontSize: FS.md, fontWeight: FW.bold, marginTop: 4 }}>{hov.events.map(e => <span key={e.label}>{e.icon} {e.label}</span>)}</div>}
           <div style={{ fontSize: FS.sm, fontWeight: FW.heavy, marginTop: hov.events.length ? 8 : 2 }}>{hov.lag}</div>
@@ -346,22 +368,9 @@ export default function ProgressionCurve({ prog, track, trophies, onOpenMetric, 
       <RangeLegend options={PAST} value={range} onChange={setRange} label="Période de la courbe" />
       </div>
 
-      {/* L'encadré du conseil (04/12, Gildas) : le même gabarit que le « Conseil du jour » de /today (FlipBlock sans
-          dos + AlertBox nue), centré. Aussi en remontant le calendrier : le conseil et le bilan de ce jour-là. */}
-      {prog.next && (
-        <div style={{ width: "100%", maxWidth: 560, margin: "4px auto 0" }}>
-          <FlipBlock
-            /* Coach (04/12) : le même encadré, c'est le conseil que son sportif lit. */
-            frontLabel={he ? "Le conseil qu'il reçoit" : prog.status === "start" && !prog.dip ? "Ton rendez-vous" : late || slight ? "Pour revenir sur ta trajectoire" : "Pour rester sur ta trajectoire"}
-            front={<AlertBox variant="bare" alert={{ border: "transparent", glow: "transparent", text: `\n${prog.next.text}\n${prog.next.sub}` }} />}
-            actions={onOpenBilan && prog.status !== "start" ? (
-              <div style={{ display: "flex", justifyContent: "center", marginBottom: 2 }}>
-                <button type="button" onClick={() => onOpenBilan(prog.next!.week)} style={{ padding: "9px 16px", borderRadius: RADIUS.control, border: "none", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy, cursor: "pointer" }}>Bilan détaillé ›</button>
-              </div>
-            ) : undefined}
-          />
-        </div>
-      )}
+      {/* Sportif et coach (15/12, POC « Récupération × trajectoire », parité coach) : la carte de la semaine remplace le cap ;
+          le conseil du jour vit sur Aujourd'hui (et sur la carte du sportif côté coach). */}
+      {week && <WeekCard prog={prog} sessions={week.sessions} wellness={week.wellness} data={week.data} onOpenStats={week.onOpenStats} onOpenBilan={onOpenBilan} he={he} who={who} />}
     </div>
   );
 }

@@ -24,13 +24,21 @@ import { qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulatio
 import { computeDecisionCard, decisionCardColor, withTitle, type DecisionDay } from "@/lib/decisionCard";
 import PhaseLine from "@/components/calendar/PhaseLine";
 import FlipBlock from "@/components/today/FlipBlock";
+import SheetModal from "@/components/ui/SheetModal";
+import EveningBlock from "@/components/today/EveningBlock";
+import { computeForecast } from "@/lib/forecast";
+import { wellnessSignal } from "@/lib/wellnessBaseline";
+import { pronosticZone, pronosticText, pronosticTitle, pronosticLevel } from "@/lib/pronosticZone";
+import { RECUP_NORM, seanceZone, statusFromValue } from "@/lib/recupRing";
+import DecisionRing from "@/components/sessions/DecisionRing";
+import { useBehaviorLogs, localDate } from "@/lib/behaviorLogs";
 import { PhaseCollecting, type CollectProgress } from "@/components/conseils/AnalyticsCollecting";
 import {
   Z_SWC, Z_MODERATE, relativeZoneLabel,
   type WellnessBaselineResult, type Perspective as BaselinePerspective,
 } from "@/lib/wellnessBaseline";
 import type { TrendCode, TrendInput } from "@/lib/trainingLoad";
-import type { CoachAthlete, CoachViewSession, Session } from "@/types";
+import type { CoachAthlete, CoachViewSession, Session, WellnessDaily } from "@/types";
 import DoneBurst, { useJustDone } from "@/components/sessions/DoneBurst";
 import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
 import { buttonStyle } from "@/components/ui/Button";
@@ -184,7 +192,12 @@ function zoneLabelFor(score: number | null, baseline: WellnessBaselineResult | n
   return zoneLabel(score);
 }
 
-export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide, onApplyAdjust, onUndoAdjust, onAutoregDecided, onAutoregUndone, tourId, trend, trendInput, recentSessions = [], coachName, selfView, isActive, baseline, externalPreviewPct, showPhase = false, onAddSession, onProgram, programPill, locked = false, onUnlock, lockedBare = false, collect = null, onSetDifficulty, page = false, onEditSession, actionRequest = null, onCheckin, onCompleteSession, ringLegend }: {
+export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide, onApplyAdjust, onUndoAdjust, onAutoregDecided, onAutoregUndone, tourId, trend, trendInput, recentSessions = [], coachName, selfView, isActive, baseline, externalPreviewPct, showPhase = false, onAddSession, onProgram, programPill, locked = false, onUnlock, lockedBare = false, collect = null, onSetDifficulty, page = false, onEditSession, actionRequest = null, onCheckin, onCompleteSession, ringLegend, forecastHistory, isToday = false, isTomorrow = false }: {
+  /** Vue de demain : l'anneau montre la zone pronostiquée d'après sa soirée (16/12). */
+  isTomorrow?: boolean;
+  /** Pronostic (15/12, parité coach) : historique point forme du sportif (celui des analyses coach) et vue du jour. */
+  forecastHistory?: WellnessDaily[];
+  isToday?: boolean;
   /* Lot 4 côté coach (06/11) : légende Récup / Charge sous l'anneau, ouvre le détail du sportif. */
   ringLegend?: RingLegend;
   athlete: CoachAthlete;
@@ -317,7 +330,25 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
       : todaySessions.some(s => !s.done) ? { kind: "planned", tomorrowDifficulty }
       : { kind: "done", rpe: doneTop?.rpe ?? null, planned: doneTop?.target_difficulty ?? null, tomorrowDifficulty, decision: validDecision(doneTop), proposal: proposalOfDay(doneTop) };
   }
+  /* Pronostic, comme l'Accueil du sportif (15/12) : point forme fait, séances du jour faites ou aucune, vue du jour. */
+  const forecastReady = isToday && !!athlete.user_id && !!forecastHistory && athlete.wellnessFilledToday !== false
+    && todaySessions.every(s => s.done) && !locked;
+  /* Vue de demain (16/12) : le pronostic de ce soir, recalculé sur sa ligne et ses séances d'aujourd'hui. */
+  const todayRowC = forecastHistory?.find(w => w.date === localDate(0) && w.bedtime != null) ?? null;
+  const todaySessC = recentSessions.filter(s => s.date === localDate(0));
+  const tonightBaseC = isTomorrow && !!athlete.user_id && !!todayRowC && todaySessC.every(s => s.done) && !locked;
+  const tomorrowLogs = useBehaviorLogs(athlete.user_id, localDate(1), forecastReady || tonightBaseC);
+  const forecast = forecastReady
+    ? computeForecast({ todayScore: absoluteScore, history: forecastHistory!.filter(w => w.date < localDate(0)), sessions: todaySessions as never, logs: tomorrowLogs, personal: isActive !== false })
+    : null;
+  const tonightC = tonightBaseC && todayRowC
+    ? computeForecast({ todayScore: wellnessSignal(todayRowC), history: forecastHistory!.filter(w => w.date < localDate(0)), sessions: todaySessC as never, logs: tomorrowLogs, personal: isActive !== false })
+    : null;
+  const pronostic = tonightC && athlete.wellnessFilledToday === false && topSession && !topSession.done
+    ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1))
+    : null;
   const decision = computeDecisionCard({
+    forecastShown: !!forecast,
     day: phaseDay,
     wellnessScore: absoluteScore,
     plannedDifficulty: topSession && !topSession.done ? topSession.target_difficulty : null,
@@ -337,6 +368,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
     ? (collect ? <PhaseCollecting p={collect} perspective={selfView ? "athlete" : "coach"} /> : null)
     : decision.phase ? <PhaseLine inCard phase={decision.phase} /> : null;
   const [previewPct, setPreviewPct] = useState<number | null>(null);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
   /* Nœud des CTA d'ajustement dans la carte décision (portail d'AutoregButtons, 2026-09-30). */
   const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
   /* Texte vivant de l'anneau, titre de la carte décision — comme /today (2026-10-12). */
@@ -353,6 +385,14 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
   const ringAmbient = true;
   const ringBreath = breathForDir(decision.suggestion?.dir);
   const doneGap = topSession && topSession.rpe != null && topSession.target_difficulty != null ? topSession.rpe - topSession.target_difficulty : 0;
+  /* Anneau récup × séance (16/12) : le soir, pronostic de demain face à sa norme ; séance faite, sa récup face au ressenti. */
+  const tonightLevelC = forecast ? pronosticLevel(forecast, forecastHistory!, localDate(1)) : null;
+  const doneRecupC = (() => {
+    if (!topSession?.done) return null;
+    const d = Math.round(topSession.rpe ?? topSession.target_difficulty ?? 5), dz = decision.doneZone;
+    return { value: athlete.wellnessFilledToday !== false && (dz || decision.recup) ? (dz ? Math.max(dz.low, Math.min(dz.high, d)) : d) : null, seance: { ...seanceZone(d), done: true } };
+  })();
+  const recupRingProps = { size: ringSz, zoneLow: 1, zoneHigh: 2, value: 1, readOnly: true, onChange: () => {}, hideHint: true, fluid: true, field: true, glow: badgeColor, ambient: ringAmbient } as const;
 
   /* Surface translucide "élevée" plutôt que DARK_CARD_BG (2026-09-26) : la page coach porte
      désormais elle-même DARK_CARD_BG (CoachPageBg.tsx, demande de Gildas "le même BG que le
@@ -360,6 +400,40 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
      fond, avec en prime un décalage de dégradé visible (chaque boîte recalcule son propre radial à
      sa taille). Un voile blanc translucide la fait au contraire lire comme un panneau posé
      au-dessus, quel que soit le fond sombre derrière (dashboard coach ET aperçus onboarding). */
+  /* Séances toutes faites + pronostic (15/12, parité /today) : la liste sort de la carte, la pilule « ✓ X · faite › »
+     l'ouvre en feuille modale ajustée au contenu. */
+  const tucked = !!forecast && todaySessions.length > 0 && todaySessions.every(x => x.done);
+  const sessionList = (
+        <>
+          {[...todaySessions].sort((a, b) => (a.id === topSession?.id ? -1 : b.id === topSession?.id ? 1 : 0)).map(s => (
+            <TodaySessionCard
+              key={s.id}
+              session={s as unknown as Session}
+              viewer="coach"
+              onEdit={() => { setSessionsOpen(false); if (onEditSession) onEditSession(s); else onDecide(); }}
+              /* Bloc durée / difficulté d'une séance faite : comme côté sportif, il rouvre l'écran
+                 de résultat (2026-10-24 ; avant, le tap ne faisait rien côté coach). */
+              onComplete={s.done ? () => { setSessionsOpen(false); if (onEditSession) onEditSession(s); else onDecide(); } : onCompleteSession ? () => onCompleteSession(s) : undefined}
+              previewPct={s.id === topSession?.id && !isFutureDate(s.date) ? effectivePreviewPct : null}
+              authorName={coachName ?? "Coach"}
+              hideGauge={s.id === topSession?.id && adjustable}
+            />
+          ))}
+          {todaySessions.length > 0 && onAddSession && (
+            <div
+              onClick={e => { e.stopPropagation(); setSessionsOpen(false); onAddSession(); }}
+              style={{
+                border: `0.5px dashed ${alpha(CLR.accent, 0.32)}`, color: CLR.accent, background: "#fff",
+                borderRadius: RADIUS.control, padding: "9px 8px", textAlign: "center", fontSize: FS.xs,
+                cursor: "pointer", fontWeight: FW.bold, marginTop: 6,
+              }}
+            >
+              + Ajouter une séance
+            </div>
+          )}
+        </>
+  );
+
   return (
     <div data-tour={tourId} style={page ? { position: "relative", minWidth: 0, color: "#fff" } : {
       position: "relative", overflow: "hidden", minWidth: 0,
@@ -449,8 +523,16 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
         {!locked && <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
           {/* Jauge d'ajustement À LA PLACE du ring de récupération (2026-09-30, Gildas) : la carte
              décision juste en dessous explique déjà la forme ; le ring ne reste que sans séance
-             ajustable (repos, séance déjà faite). */}
-          {adjustable ? (
+             ajustable (repos, séance déjà faite). Demain : la zone pronostiquée (16/12). */}
+          {/* Anneau récup × séance (16/12, POC « récup × charge ») : mêmes états que l'Accueil du sportif. */}
+          {tonightLevelC ? (
+            <DecisionRing {...recupRingProps} breath={tonightLevelC.value < RECUP_NORM - 0.1 ? "low" : "flat"} centerTitle={tonightLevelC.status}
+              recup={{ value: tonightLevelC.value, projected: true, mark: decision.recup?.value ?? null,
+                kicker: decision.recup?.value != null ? `Aujourd'hui ${statusFromValue(decision.recup.value).toLowerCase()} · demain` : "Pronostic demain", momentKey: "evening", he: true }} />
+          ) : pronostic ? (
+            <DecisionRing {...recupRingProps} breath={pronostic.over ? "low" : "flat"} centerTitle={pronosticTitle(pronostic, true)}
+              recup={{ value: pronostic.tip, projected: true, seance: seanceZone(pronostic.planned), kicker: "Pronostic", he: true }} />
+          ) : adjustable ? (
             <div onClick={e => e.stopPropagation()} style={{ width: "100%" }}>
               <AutoregButtons
                 actionRequest={actionRequest}
@@ -471,8 +553,8 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
                 ringGlow={badgeColor}
                 ringBreath={ringBreath}
                 ringAmbient={ringAmbient}
-                ringLegend={ringLegend}
                 onHint={setRingHint}
+                ringRecup={{ known: athlete.wellnessFilledToday !== false && !!decision.recup }}
                 actionsSlot={actionsSlot}
                 severityColor={decision.suggestion ? badgeColor : undefined}
                 onPreviewChange={setPreviewPct}
@@ -494,7 +576,10 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
             </div>
           ) : todaySessions.length === 0 || !topSession ? (
             /* Jour de repos (08/11) : « Repos » face à sa forme, comme /today. */
-            <RestDecisionRing size={ringSz} hideHint fluid field glow={badgeColor} ambient={ringAmbient} legend={ringLegend} breath="flat" restZoneHigh={restZoneFromFeel(decision.restFeel)} centerTitle={decision.title ?? restTitle(restZoneFromFeel(decision.restFeel)) ?? decision.text.split("\n")[0]} />
+            <DecisionRing {...recupRingProps} breath={decision.recup && decision.recup.value < RECUP_NORM - 0.1 ? "low" : "flat"}
+              centerTitle={decision.title ?? restTitle(restZoneFromFeel(decision.restFeel)) ?? decision.text.split("\n")[0]} recup={{ value: decision.recup?.value ?? null, kicker: "Jour de repos", he: true }} />
+          ) : doneRecupC ? (
+            <DecisionRing {...recupRingProps} breath={doneGap >= 2 ? "low" : "flat"} centerTitle="Séance faite" recup={{ ...doneRecupC, he: true }} />
           ) : (
             <DoneDecisionRing size={ringSz} rpe={topSession.rpe ?? null} planned={topSession.target_difficulty ?? null} zone={decision.doneZone} hideHint fluid field glow={badgeColor} ambient={ringAmbient} legend={ringLegend} breath={doneGap >= 2 ? "low" : "flat"}
               zoneLabel={decision.doneZone ? "Optimal" : undefined} introFrom={decision.doneZone ? (decision.doneZone.low + decision.doneZone.high) / 2 : undefined}
@@ -530,17 +615,53 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
          action, quand aucune séance du jour n'est ajustable. */}
       <div style={{ marginBottom: todaySessions.length > 0 ? 12 : 0 }}>
         {/* Plus d'encart (2026-10-28, anneau en grand) : le titre est au centre de l'anneau. */}
-        {/* Même carte que /today (06/11) : conseil devant, Phase au dos, boutons dans la carte sous le conseil. */}
+        {/* Brief 16/12 (parité /today) : le soir et au repos, conseil + carte « Ce soir » ; avant la séance, une phrase sans
+            titre puis les boutons. Le reste (verrouillé, pronostic de demain) garde la carte d'avant. */}
+        {!locked && forecast && tonightLevelC ? (
+          <EveningBlock he forecast={forecast} status={tonightLevelC.status} rest={!todaySessions.some(x => x.done)}
+            today={decision.recup?.value != null ? statusFromValue(decision.recup.value) : null}
+            feel={topSession?.done && topSession.rpe != null && topSession.target_difficulty != null ? (topSession.rpe - topSession.target_difficulty >= 1 ? "harder" : topSession.rpe - topSession.target_difficulty <= -1 ? "easier" : "asplanned") : topSession?.done ? "asplanned" : null} />
+        ) : !locked && adjustable && !pronostic && athlete.wellnessFilledToday !== false && decision.recup ? (
+          <div style={{ textAlign: "left" }}>
+            <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{(() => {
+              const rec = validDecision(topSession), d = rec ? rec.applied_difficulty - rec.original_difficulty : 0;
+              if (rec && d < 0) return "Séance allégée d'un cran : elle tombe dans sa récup du jour.";
+              if (rec && d > 0) return "Séance poussée d'un cran : elle tombe dans sa récup du jour.";
+              if (rec && rec.proposed) return "Séance maintenue.";
+              const dir = decision.suggestion?.dir;
+              return dir === "low" ? "Sa séance prévue est au-dessus de ce que sa récup permet. Allège d'un cran, ou maintiens."
+                : dir === "high" ? "Sa récup permet plus que sa séance prévue. Pousse d'un cran, ou maintiens."
+                : "Sa récup tombe dans la zone de sa séance : comme prévu.";
+            })()}</div>
+            <div ref={setActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />
+          </div>
+        ) : !locked && !forecast ? (
+          /* Autres jours (16/12, parité /today) : la phrase centrée, sans encadré. */
+          <div>
+            <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance", whiteSpace: "pre-line" }}>
+              {pronostic ? pronosticText(pronostic, true) : decision.text.split("\n").filter((l, i, all) => !(i === 0 && all.length > 1)).join("\n")}
+            </div>
+            {adjustable && !pronostic && <div ref={setActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />}
+          </div>
+        ) : (
         <FlipBlock
-          frontLabel={todaySessions.length === 0 ? "Jour de repos" : adjustable ? "Conseil du jour" : "Séance du jour"}
-          backLabel={decision.phase && !decision.phase.insufficient ? decision.phase.title : null}
-          front={<AlertBox
-            variant="bare"
-            alert={{ border: `${badgeColor}66`, glow: badgeColor, text: locked ? decision.text : withTitle(decision.text, adjustable ? ringHint : decision.title, adjustable ? undefined : decision.titleDetail) }}
-          />}
-          actions={adjustable ? <div ref={setActionsSlot} className="autoreg-slot" style={{ marginTop: 4 }} /> : undefined}
-          back={phaseInsideCard ?? undefined}
+          frontLabel={tucked && topSession ? `${topSession.name || "Séance"} · faite` : pronostic ? `🔮 Pronostic · ${topSession?.name || "séance prévue"}` : todaySessions.length === 0 ? "Jour de repos" : adjustable ? "Conseil du jour" : "Séance du jour"}
+          onLabelClick={tucked ? () => setSessionsOpen(true) : undefined}
+          backLabel={!forecast && decision.phase && !decision.phase.insufficient ? decision.phase.title : null}
+          front={<>
+            {!forecast && <AlertBox
+              variant="bare"
+              align={forecast ? "left" : undefined}
+              alert={{ border: `${badgeColor}66`, glow: badgeColor, text: locked ? decision.text : pronostic ? pronosticText(pronostic, true) : withTitle(decision.text, adjustable ? ringHint : decision.title, adjustable ? undefined : decision.titleDetail) }}
+            />}
+            {forecast && tonightLevelC && <EveningBlock he forecast={forecast} status={tonightLevelC.status} rest={!todaySessions.some(x => x.done)}
+              feel={topSession?.done && topSession.rpe != null && topSession.target_difficulty != null ? (topSession.rpe - topSession.target_difficulty >= 1 ? "harder" : topSession.rpe - topSession.target_difficulty <= -1 ? "easier" : "asplanned") : topSession?.done ? "asplanned" : null} />}
+          </>}
+          align={forecast ? "left" : undefined}
+          actions={adjustable && !pronostic ? <div ref={setActionsSlot} className="autoreg-slot" style={{ marginTop: 4 }} /> : undefined}
+          back={forecast ? undefined : phaseInsideCard ?? undefined}
         />
+        )}
       </div>
 
       </LockedBlur>
@@ -566,37 +687,15 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
       {page && (
         <div style={{ marginTop: 16, borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 16 }}>
           {programPill && <div style={{ marginBottom: 12 }}>{programPill}</div>}
-          {todaySessions.length === 0 && onAddSession && <EmptyDayCard perspective="coach" onAddFree={onAddSession} onProgram={onProgram} />}
-          {[...todaySessions].sort((a, b) => (a.id === topSession?.id ? -1 : b.id === topSession?.id ? 1 : 0)).map(s => (
-            <TodaySessionCard
-              key={s.id}
-              session={s as unknown as Session}
-              viewer="coach"
-              onEdit={() => (onEditSession ? onEditSession(s) : onDecide())}
-              /* Bloc durée / difficulté d'une séance faite : comme côté sportif, il rouvre l'écran
-                 de résultat (2026-10-24 ; avant, le tap ne faisait rien côté coach). */
-              onComplete={s.done ? () => (onEditSession ? onEditSession(s) : onDecide()) : onCompleteSession ? () => onCompleteSession(s) : undefined}
-              previewPct={s.id === topSession?.id && !isFutureDate(s.date) ? effectivePreviewPct : null}
-              authorName={coachName ?? "Coach"}
-              hideGauge={s.id === topSession?.id && adjustable}
-            />
-          ))}
-          {todaySessions.length > 0 && onAddSession && (
-            <div
-              onClick={e => { e.stopPropagation(); onAddSession(); }}
-              style={{
-                border: `0.5px dashed ${alpha(CLR.accent, 0.32)}`, color: CLR.accent, background: "#fff",
-                borderRadius: RADIUS.control, padding: "9px 8px", textAlign: "center", fontSize: FS.xs,
-                cursor: "pointer", fontWeight: FW.bold, marginTop: 6,
-              }}
-            >
-              + Ajouter une séance
-            </div>
-          )}
+          {todaySessions.length === 0 && onAddSession && <EmptyDayCard discreet perspective="coach" onAddFree={onAddSession} onProgram={onProgram} />}
+          {!tucked && sessionList}
         </div>
       )}
       {!page && programPill && <div style={{ marginTop: 12 }}>{programPill}</div>}
-      {!page && topSession && (
+      {tucked && sessionsOpen && (
+        <SheetModal fit label={`Séances du jour de ${firstName}`} onClose={() => setSessionsOpen(false)}>{sessionList}</SheetModal>
+      )}
+      {!page && topSession && !tucked && (
         <div {...pressable(() => (topSession.done && onEditSession ? onEditSession(topSession) : onDecide()))} className="tpc-press" onClick={() => (topSession.done && onEditSession ? onEditSession(topSession) : onDecide())} style={{ position: "relative", background: "#fff", borderRadius: RADIUS.block, padding: "11px 13px", boxShadow: "0 2px 10px rgba(0,0,0,0.1)", cursor: "pointer" }}>
           {topDoneBurst && <DoneBurst radius={16} size={40} />}
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 5, marginBottom: 8 }}>
@@ -649,7 +748,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
       )}
       {!page && !topSession && onAddSession && (
         <div style={{ marginTop: programPill ? 0 : 12 }}>
-          <EmptyDayCard perspective="coach" onAddFree={onAddSession} onProgram={onProgram} />
+          <EmptyDayCard discreet perspective="coach" onAddFree={onAddSession} onProgram={onProgram} />
         </div>
       )}
       {!page && onAddSession && topSession && (

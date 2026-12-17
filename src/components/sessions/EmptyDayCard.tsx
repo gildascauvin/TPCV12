@@ -7,7 +7,9 @@ import { buttonStyle } from "@/components/ui/Button";
    Importer a été retiré à la demande de Gildas). Utilisée sur /today,
    la carte "aujourd'hui" du Planning (variante `inline`, la colonne est déjà une carte blanche) et
    les cartes Coach Control. */
-export default function EmptyDayCard({ onAddFree, perspective = "athlete", inline = false, todo, onProgram }: {
+export default function EmptyDayCard({ onAddFree, perspective = "athlete", inline = false, todo, onProgram, discreet = false }: {
+  /** Accueil et carte du sportif (16/12, Gildas) : plus de carte ni de gros bouton, une ligne de liens discrète. */
+  discreet?: boolean;
   onAddFree: () => void;
   /* Lien discret vers Programmes sous le bouton principal (sportif). */
   onProgram?: () => void;
@@ -20,6 +22,17 @@ export default function EmptyDayCard({ onAddFree, perspective = "athlete", inlin
   const hint = perspective === "coach"
     ? "Repos, ou ajoute-lui une séance du jour."
     : "Repos, ou ajoute ta séance du jour.";
+  if (discreet) {
+    const link: React.CSSProperties = { border: "none", background: "none", padding: 0, cursor: "pointer", color: "inherit", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy, textDecoration: "underline" };
+    return (
+      <div style={{ textAlign: "center", fontSize: FS.base, fontWeight: FW.semibold, lineHeight: 1.6, opacity: 0.75, padding: "6px 0 10px" }}>
+        {todo}
+        Pas de séance.{" "}
+        <button type="button" onClick={e => { e.stopPropagation(); onAddFree(); }} style={link}>Ajouter une séance</button>
+        {onProgram && <> ou <button type="button" onClick={e => { e.stopPropagation(); onProgram(); }} style={link}>démarrer un programme</button></>}
+      </div>
+    );
+  }
   return (
     <div style={inline ? undefined : {
       background: "#fff", color: CLR.ink, border: `1px solid ${alpha(CLR.accent, 0.16)}`,

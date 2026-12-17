@@ -15,12 +15,13 @@ import type { WellnessDaily } from "@/types";
 import PointFormeRing from "@/components/wellness/PointFormeRing";
 import type { PlannedIntensity } from "@/lib/plannedIntensity";
 import { buttonStyle } from "@/components/ui/Button";
+import type { BehaviorLog } from "@/lib/forecast";
 
 const NEGATIVE_BEHAVIORS = [
   { key: "alcohol", emoji: "🍷", label: "Alcool" },
-  { key: "late_sleep", emoji: "🌙", label: "Couché tardif" },
+  { key: "late_sleep", emoji: "🌙", label: "Coucher tardif" },
   { key: "tobacco", emoji: "🚬", label: "Tabac" },
-  { key: "screen_late", emoji: "📱", label: "Écran tard" },
+  { key: "screen_late", emoji: "📱", label: "Écrans tard" },
   { key: "heavy_meal", emoji: "🍔", label: "Repas lourd" },
   { key: "caffeine_late", emoji: "☕", label: "Caféine tard" },
   { key: "social_out", emoji: "🎉", label: "Sortie sociale" },
@@ -34,6 +35,7 @@ const POSITIVE_BEHAVIORS = [
   { key: "meditation", emoji: "🧘‍♂️", label: "Méditation" },
   { key: "hydration", emoji: "💧", label: "Bonne hydratation" },
   { key: "walk", emoji: "🚶", label: "Marche détente" },
+  { key: "nap", emoji: "💤", label: "Sieste" },
 ];
 
 const WQ_TOTAL = 5;
@@ -196,6 +198,23 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
     return () => { alive = false; };
   }, [date, subject?.athleteId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setInsight(null); }, [step]);
+  /* Comportements notés sur le moment (15/12, pilule « Noter un comportement ») : pré-cochés ici, avec leur heure. Un
+     comportement horaire noté avant son seuil (café à 10 h) n'est pas « tard » : pas pré-coché. */
+  const [loggedAt, setLoggedAt] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (subject || offline) return;
+    let alive = true;
+    const supabase = createClient();
+    supabase.from("behavior_logs").select("key, logged_at, for_date").eq("for_date", date).order("logged_at").then(({ data, error }) => {
+      if (error) { console.error("[point forme] comportements notés", error.message); return; }
+      if (!alive || !data?.length) return;
+      const at: Record<string, string> = {};
+      (data as BehaviorLog[]).forEach(l => { at[l.key] = l.logged_at; });
+      setLoggedAt(at);
+      setBehaviors(prev => [...prev, ...Object.keys(at).filter(k => !prev.includes(k))]);
+    });
+    return () => { alive = false; };
+  }, [date, subject?.athleteId]); // eslint-disable-line react-hooks/exhaustive-deps
   /* Coût réel de chaque comportement, sur son historique (même calcul que la carte Comportements).
      Rien tant qu'il n'y a pas au moins 12 points forme : un compte neuf ne voit aucun chiffre. */
   const behaviorCost: Record<string, number> = {};
@@ -367,6 +386,7 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
           fontSize: FS.base, fontWeight: FW.semibold, cursor: "pointer", textAlign: "left", transition: "background-color .15s ease, border-color .15s ease, color .15s ease, transform .12s ease, filter .12s ease",
         }}>
         <span style={{ fontSize: FS.xl }}>{b.emoji}</span>{checked ? "✓ " : ""}{b.label}
+        {checked && loggedAt[b.key] && <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, opacity: 0.7 }}>{new Date(loggedAt[b.key]).toTimeString().slice(0, 5)}</span>}
         {behaviorCost[b.key] != null && <CostBadge impact={behaviorCost[b.key]} />}
       </button>
     );
@@ -408,7 +428,7 @@ export default function WellnessModal({ date, onSave, onClose, cancelLabel = "An
       content = (
         <div style={{ animation: "modalIn 0.25s cubic-bezier(0.2,0,0,1)" }}>
           <div style={darkTitle}>🔍 Comportements d&apos;hier</div>
-          <div style={darkSub}>Coche tout ce qui s'applique</div>
+          <div style={darkSub}>{Object.keys(loggedAt).length ? "Déjà coché : ce que tu as noté depuis ton dernier point forme" : "Coche tout ce qui s'applique"}</div>
           <div style={{ ...monoKicker, color: CLR.accentPale, margin: "18px 0 8px", textAlign: "center" }}>{who ? `Ce qui a pénalisé ${who}` : "Ce qui m'a pénalisé"}</div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>{NEGATIVE_BEHAVIORS.map(b => ringChip(b, true))}</div>
           <div style={{ ...monoKicker, color: "#9fd8ad", margin: "14px 0 8px", textAlign: "center" }}>{who ? `Ce que ${who} a fait de bien` : "Ce que j'ai fait de bien"}</div>

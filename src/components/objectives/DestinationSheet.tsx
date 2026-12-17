@@ -144,13 +144,15 @@ export default function DestinationSheet({ open, onOpenChange, title, sub, light
   return (
     <>
       <div aria-hidden onClick={() => onOpenChange(false)} style={{
-        position: "fixed", inset: 0, zIndex: 2147482980, background: SHEET_BACKDROP,
+        position: "fixed", inset: 0, zIndex: open ? 2147483040 : 2147482980, background: SHEET_BACKDROP,
         opacity: open ? 1 : 0, pointerEvents: open ? "auto" : "none", transition: "opacity .3s ease",
       }} />
       <div ref={probe} aria-hidden style={{ position: "fixed", left: -9999, top: 0, width: 1, height: collapsedH, visibility: "hidden", pointerEvents: "none" }} />
       <section ref={section} aria-label={label} style={{
         position: "fixed", left: 0, right: 0, bottom: 0, marginLeft: "auto", marginRight: "auto",
-        width: narrow ? "min(560px, 100vw)" : sheetWidth(isMd, isLg), maxWidth: "100vw", zIndex: 2147482990,
+        width: narrow ? "min(560px, 100vw)" : sheetWidth(isMd, isLg), maxWidth: "100vw",
+        /* Ouverte, elle passe sur la barre d'onglets (15/12, Gildas) ; repliée, elle reste dessous. */
+        zIndex: open ? 2147483050 : 2147482990,
         height: dragH !== null ? dragH : open ? SHEET_OPEN_H : collapsedH, transition: dragH !== null ? "none" : "height .35s cubic-bezier(.32,.72,0,1)",
         borderRadius: SHEET_RADIUS, background: surface ?? (light ? "#fff" : CLR.ink), color: light ? CLR.ink : "#fff",
         boxShadow: SHEET_SHADOW, display: "flex", flexDirection: "column", overflow: "hidden",

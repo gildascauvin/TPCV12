@@ -70,7 +70,7 @@ function AlertText({ text, size }: { text: string; size?: number }) {
   );
 }
 
-export default function AlertBox({ alert, actions, variant = "light", centered = false, lead }: { alert: DayAlert; actions?: React.ReactNode; variant?: "dark" | "light" | "darkColor" | "bare"; centered?: boolean;
+export default function AlertBox({ alert, actions, variant = "light", centered = false, lead, align = "center" }: { alert: DayAlert; actions?: React.ReactNode; variant?: "dark" | "light" | "darkColor" | "bare"; centered?: boolean; align?: "center" | "left";
   /* Planning (06/11) : l'anneau du jour à gauche, titre et détail à sa droite. */
   lead?: React.ReactNode }) {
   /* "bare" (2026-10-28, anneau en grand) : sans encart, posé sous l'anneau qui porte déjà le titre.
@@ -78,9 +78,9 @@ export default function AlertBox({ alert, actions, variant = "light", centered =
   if (variant === "bare") {
     const rest = alert.text.split("\n").slice(1);
     return (
-      <div style={{ margin: "0 0 12px", textAlign: "center", color: "#fff" }}>
+      <div style={{ margin: "0 0 12px", textAlign: align, color: "#fff" }}>
         {rest.length > 0 && (
-          <div style={{ maxWidth: 560, margin: "0 auto", textWrap: "pretty" } as React.CSSProperties}>
+          <div style={{ maxWidth: 560, margin: align === "left" ? 0 : "0 auto", textWrap: "pretty" } as React.CSSProperties}>
             {rest.map((line, i) => (
               <div key={i} style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, opacity: 0.85, marginTop: i > 0 ? 3 : 0 }}>{line.replace(/ ([:;!?])/g, "\u00a0$1")}</div>
             ))}

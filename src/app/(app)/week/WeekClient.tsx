@@ -1,12 +1,14 @@
 "use client";
 
+import { usePendingBehaviorLogs } from "@/lib/behaviorLogs";
+import { mergeLoggedBehaviors } from "@/lib/behaviorMerge";
 import { proposalOfDay } from "@/lib/sessionInsight";
 import { todayRingState, type SessionRingState } from "@/components/calendar/SessionRing";
 import { markPrimingSource } from "@/lib/primingSource";
 import { proposalPersonal } from "@/lib/autoregPersonal";
 import { usePhysioData, physioDecisionInputs, requestPhysioReplay } from "@/lib/physioData";
 import { withWatchEstimates } from "@/lib/watchEstimates";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { validDecision } from "@/lib/autoregDecisionRecord";
 import { isLive, liveElapsedMs, formatChrono, startLiveSession, openLiveSession, LIVE_SESSION_CHANGED } from "@/lib/liveSession";
 import { useDeviceNote } from "@/hooks/useDeviceNote";
@@ -21,7 +23,7 @@ import { createClient } from "@/lib/supabase/client";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
 import DayColumn from "@/components/calendar/DayColumn";
 import PlanningCurve, { PlanningCurveBand } from "@/components/calendar/PlanningCurve";
-import { curveDay, curveNotes, usualRestRun, withRestNudge, flashDayCard, type CurveDay } from "@/lib/planningCurve";
+import { curveDay, curveNotes, usualRestRun, withRestNudge, withRecupGauge, flashDayCard, type CurveDay } from "@/lib/planningCurve";
 import posthog from "@/lib/ph";
 import { usePlanningScroll, PlanningScrollViews, PlanningLayoutToggle } from "@/components/calendar/PlanningScrollViews";
 import { DroppableDay, DraggableSessionCard, makePlanningDragEndHandler, PlanningDnd } from "@/components/calendar/DraggablePlanning";
@@ -766,7 +768,10 @@ export default function WeekClient({ userId, userName, userSport = null, initial
      partagés par toutes les semaines demandées (grille, bande, calendrier du mois, mesure). */
   const curveCache = new Map<string, CurveDay[]>();
   let curveShared: { sessionDates: Set<string>; usual: number | null } | null = null;
-  const wellnessOf = (d: string) => wellnessList.find(w => w.date === d) ?? popupWellnessHistory.find(w => w.date === d) ?? null;
+  /* Comportements notés avec la pilule : sur la timeline tout de suite, sans attendre le point forme (15/12). */
+  const pendingLogs = usePendingBehaviorLogs(userId, !sandboxMode);
+  const pendingRows = useMemo(() => mergeLoggedBehaviors(wellnessList.filter(w => w.date >= todayStr), pendingLogs), [wellnessList, pendingLogs, todayStr]);
+  const wellnessOf = (d: string) => (pendingLogs.length ? pendingRows.find(w => w.date === d) : null) ?? wellnessList.find(w => w.date === d) ?? popupWellnessHistory.find(w => w.date === d) ?? null;
   const recupOf = (dstr: string) => { const row = wellnessOf(dstr); return headerWellnessMap[dstr] ?? (row?.bedtime != null ? wellnessSignal(row) : null); };
   function curveWeek(monday: Date): CurveDay[] {
     const key = format(monday, "yyyy-MM-dd");
@@ -781,6 +786,8 @@ export default function WeekClient({ userId, userName, userSport = null, initial
       const dstr = format(addDays(monday, i), "yyyy-MM-dd");
       return curveDay(dstr, sessions.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayState.todayRing : null, restRecup: recupOf(dstr) });
     }), wellnessOf, "athlete", d => d === todayStr ? todayState.decision.chronicReason ?? null : null), todayStr, curveShared.sessionDates, curveShared.usual, { program, recupOf });
+    /* Jauges récup × séance (16/12/2026) : sans abonnement, l'ancien rendu (la récup du jour est une lecture Elite). */
+    if (canDecideToday) { const g = withRecupGauge(out, recupOf); curveCache.set(key, g); return g; }
     curveCache.set(key, out);
     return out;
   }

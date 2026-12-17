@@ -21,7 +21,9 @@ import { Chips, Columns, WeekBars, WeekCurve, miniCard, type MiniSlide } from "@
 import { RecupRing, ScoreRing } from "@/components/wellness/PointFormeRing";
 import { sessionLoad } from "@/lib/sessionLoad";
 import { braiseColor, mixLab } from "@/lib/ringColors";
-import { CLR, FS } from "@/lib/theme";
+import { CLR, FS, FW, TYPE } from "@/lib/theme";
+import DecisionRing from "@/components/sessions/DecisionRing";
+import { VERDICT_WORDS, type MorningBilan } from "@/lib/morningBilan";
 
 export const diffWord = (d: number) => (d >= 7.5 ? "Très dure" : d >= 4.5 ? "Dure" : d >= 2.5 ? "Modérée" : "Légère"); // mots de Foster, voir qualitativeDifficulty
 const lw = (d: number) => diffWord(d).toLowerCase();
@@ -84,59 +86,70 @@ const SCALE = { sleep: 40, rhr: 4, hrv: 8 } as const;
 export type WellnessInput = {
   date: string; checkin: CheckinResult | null; verdict: PhysioVerdict | null; mean: string;
   row: CheckinRow | null; history: CheckinRow[]; todaySession: TodaySession | null; restDay: boolean; health: HealthRow[];
+  /* Pronostic d'hier soir face à ce matin (16/12/2026, POC « récup × charge », écran « Ton bilan »). */
+  bilan?: MorningBilan | null;
 };
+
+/* 17/12 (Gildas : « aujourd'hui vs pronostic, la forme du jour, la forme vs ressenti… ça veut dire plus ou moins pareil,
+   faut en faire qu'un seul ») : un seul écran « Ton bilan ». L'anneau (le pronostic d'hier soir puis la récup du jour
+   quand il existe, sinon ta forme du jour), le constat et le conseil, les lignes pronostic / aujourd'hui / ce qui a aidé,
+   tes réponses, puis la montre si elle a mesuré ta nuit (accord avec ton ressenti et les écarts mesurés). */
+function bilanRing(b: MorningBilan) {
+  const verdict = VERDICT_WORDS[b.verdict];
+  return (
+    <div style={{ width: "100%", maxWidth: 300, margin: "0 auto" }}>
+      <DecisionRing zoneLow={1} zoneHigh={2} value={1} readOnly onChange={() => {}} hideHint fluid hideLegend glow={b.verdict === "worse" ? CLR.accent : "#5f9fc4"} ambient
+        centerTitle={verdict}
+        /* Brief 16/12 : 0 s pronostic d'hier soir (ombre), 1,1 s la jauge monte en 1,9 s, 3 s le verdict, avec le moment
+           si mieux que prévu ou à ta norme ; les lignes à 3,3 s. */
+        recup={{ value: b.now.value, ghost: b.pron.value, norm: null, kicker: `Aujourd'hui · ${b.now.status}`, ms: 1900,
+          momentOnArrive: b.verdict === "better" || b.now.status !== "Fatigué",
+          intro: { value: null, title: b.pron.status, kicker: "Pronostic d'hier soir", hold: 1100, riseTitle: "…", riseKicker: "Aujourd'hui" } }} />
+    </div>
+  );
+}
 
 export function wellnessSlides(w: WellnessInput, sport: string | null): MiniSlide[] {
   const slides: MiniSlide[] = [];
-  const c = w.checkin;
-  /* Sans mesure de la nuit (2026-11-04, Gildas : « Ta forme » et « Ta forme sur 7 jours » se répétaient) :
-     une seule slide, la courbe des 7 derniers jours remplace la barre Fatigué / Équilibré / Frais.
-     (Essai le même jour avec le chart de l'onglet Récupération : « c'était plus clair avant ».) */
+  const c = w.checkin, b = w.bilan ?? null, v = w.verdict;
   const since = shiftIso(w.date, -6);
-  const prior = w.verdict || !w.row || w.row.score == null ? [] : w.history.filter(h => h.date >= since && h.date < w.date && h.score != null).sort((a, b) => a.date.localeCompare(b.date));
+  const prior = v || !w.row || w.row.score == null ? [] : w.history.filter(h => h.date >= since && h.date < w.date && h.score != null).sort((a, b) => a.date.localeCompare(b.date));
   const curve = prior.length >= 3 ? [...prior.map(h => ({ label: dayLetter(h.date), value: Number(h.score) })), { label: dayLetter(w.date), value: Number(w.row!.score) }] : null;
-  if (c) {
-    const color = RECUP_TEXT(c.score);
-    const chips = w.row ? (["sleep", "stress", "recovery", "motivation"] as const).map(k => ({ value: SCALE_WORDS[k].labels[w.row![k]] ?? "", label: k === "sleep" ? "sommeil" : k === "stress" ? "stress" : k === "recovery" ? "corps" : "envie" })) : [];
-    /* Plus d'annonce des données à venir (« Encore X points forme… », 06/11, Gildas). */
-    const norm: string | null = null;
+  const line = (l: string, val: string, col = "#fff", k = 0) => (
+    <div key={l} className={b ? "tpc-seq" : undefined} style={{ animationDelay: b ? `${(3.3 + k * 0.14).toFixed(2)}s` : undefined, display: "flex", justifyContent: "space-between", alignItems: "baseline", minHeight: 40, borderBottom: "1px solid rgba(255,255,255,.08)", gap: 12 }}>
+      <span style={{ fontSize: FS.md, fontWeight: FW.semibold, color: "rgba(255,255,255,.75)" }}>{l}</span>
+      <span style={{ fontSize: FS.md, fontWeight: FW.heavy, color: col, textAlign: "right" }}>{val}</span>
+    </div>
+  );
+  if (c || b) {
+    /* Plus de rappel des réponses (17/12, Gildas : « je viens de le faire, je sais »). */
+    const ms = v ? nightMeasures(w.date, w.health) : [];
+    const verdictWord = b ? VERDICT_WORDS[b.verdict] : null;
     slides.push({
-      key: "forme", kicker: "" /* « POINT FORME · TA FORME » se répétait (06/11) : le titre suffit */, ...themePhoto(c.theme, sport),
-      hero: { big: c.score, unit: "/100", cap: c.relative ? "ta forme du jour, comparée à ta norme." : "ta forme du jour, à partir de tes réponses.", color },
-      /* Anneau récup à la place du grand chiffre et de la barre Fatigué / Frais (2026-11-06, POC « Le curseur est le
-         formulaire ») : le point forme se fait sur cet anneau, le bilan le reprend avec le vrai score. */
-      heroNode: <RecupRing score={c.score} norm={c.relative ? 50 : undefined} cap={c.relative ? "ta forme du jour, comparée à ta norme" : undefined} />,
-      /* Constat et conseil du jour en un seul paragraphe (06/11, Gildas : plus clean). */
-      sub: c.advice ? `${c.insight} ${c.advice}` : c.insight,
+      /* Clés PostHog inchangées (mini_bilan_slide_viewed) : « bilan » avec un pronostic d'hier soir, sinon « forme ». */
+      key: b ? "bilan" : "forme", kicker: b ? "Ton bilan." : "", ...(c ? themePhoto(c.theme, sport) : { photo: "reveil" as const }),
+      hero: b ? { big: verdictWord!, cap: "", color: "#fff" } : { big: c!.score, unit: "/100", cap: c!.relative ? "ta forme du jour, comparée à ta norme." : "ta forme du jour, à partir de tes réponses.", color: RECUP_TEXT(c!.score) },
+      heroNode: b ? bilanRing(b) : <RecupRing score={c!.score} norm={c!.relative ? 50 : undefined} cap={c!.relative ? "ta forme du jour, comparée à ta norme" : undefined} />,
+      sub: c ? (c.advice ? `${c.insight} ${c.advice}` : c.insight) : undefined,
       body: <>
+        {b && (
+          <div style={{ padding: "0 4px" }}>
+            {line("Pronostic d'hier soir", b.pron.status, "rgba(255,255,255,.7)", 0)}
+            {b.helped.map((h, i) => line(h, "a aidé", "#a9ddf0", 2 + i))}
+            {b.verdict === "worse" && b.firstWorse && line("Moins bien que prévu", "j'apprends ton profil", "rgba(255,255,255,.7)", 2 + b.helped.length)}
+          </div>
+        )}
         {curve && <WeekCurve points={curve} color={CLR.info} dotColor={RECUP_BLUE} />}
-        <Chips items={chips} />
-        {norm && <div style={{ ...miniCard, gap: 6 }}><div style={small}>{norm}</div></div>}
-      </>,
-    });
-  }
-
-  const v = w.verdict;
-  if (v) {
-    const ms = nightMeasures(w.date, w.health);
-    /* Le chiffre en grand va dans le sens du verdict quand une mesure le permet ; sinon « alors que » se
-       contredisait (2026-11-10 : « −37 min de sommeil, alors que tu te sens moins bien »). */
-    const along = ms.filter(m => (v.kind === "less" ? m.worse : v.kind === "more" ? !m.worse : true));
-    const top = [...(along.length ? along : ms)].sort((a, b) => Math.abs(b.delta) / SCALE[b.key] - Math.abs(a.delta) / SCALE[a.key])[0];
-    const tail = v.kind === "less" ? (top?.worse === false ? "et tu te sens encore mieux" : "alors que tu te sens bien")
-      : v.kind === "more" ? (top?.worse ? "et tu te sens encore moins bien" : "alors que tu te sens moins bien") : "comme ton ressenti";
-    const what = top?.key === "sleep" ? "de sommeil cette nuit" : top?.key === "rhr" ? "de fréquence cardiaque au repos" : "de VFC (variabilité cardiaque)";
-    // Récup = bleus (2026-11-04, Gildas) : le niveau MESURÉ sur l'échelle de la récup (pâle = bas, franc = bon).
-    const color = RECUP_TEXT(50 + v.zPhysio * 16);
-    slides.push({
-      key: "physio", kicker: "RESSENTI VS MESURES",
-      photo: top?.key === "sleep" || !top ? (top && !top.worse ? "reveil" : "sommeil") : "recup",
-      hero: top ? { big: signed(top.delta), unit: top.unit, cap: `${what}, ${tail}.`, color } : { big: v.kind === "agree" ? "=" : "≠", cap: v.title, color },
-      sub: w.mean,
-      body: <>
-        <Columns feel={0.5 + v.zFeel / 5} measure={0.5 + v.zPhysio / 5} band={[0.4, 0.6]} labels={["Ressenti", "Mesuré"]} color={CLR.info} gapColor="rgba(255,255,255,.75)"
-          aria={`Ressenti ${v.zFeel >= 0 ? "au-dessus" : "en dessous"} de ta norme, mesures ${v.zPhysio >= 0 ? "au-dessus" : "en dessous"} de ta norme`} />
-        <Chips items={ms.map(m => ({ value: `${signed(m.delta)} ${m.unit}`, label: m.label }))} />
+        {/* Avec une montre : l'accord ressenti / mesures en une phrase, et ce qu'elle a mesuré cette nuit. */}
+        {v && (
+          <div style={{ ...miniCard, gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+              <span style={{ ...TYPE.eyebrowSm, color: "#bfdbfe", flex: "0 0 auto" }}>{v.kind === "agree" ? "MONTRE D'ACCORD" : "MONTRE"}</span>
+              <span style={{ fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.85)" }}>{w.mean}</span>
+            </div>
+            {ms.length > 0 && <Chips items={ms.map(m => ({ value: `${signed(m.delta)} ${m.unit}`, label: m.label }))} />}
+          </div>
+        )}
       </>,
     });
   }

@@ -396,7 +396,9 @@ function AnswerSheet({ kind, value, min, max, palette, ends, label, valueText, w
 
 /* Anneau de la 1re slide d'un mini bilan (2026-11-06) : la fin du formulaire à l'anneau. Même arc, même
    piste et même essaim ; la valeur se pose à l'arrivée, son chiffre au centre. `fill` 0..100 = part de l'arc. */
-export function ScoreRing({ fill, big, unit, cap, cap2, palette = "recup", width = ringWidth(), color, zone, norm, normLabel }: {
+export function ScoreRing({ fill, big, unit, cap, cap2, palette = "recup", width = ringWidth(), color, zone, norm, normLabel, compact = false }: {
+  /* Petite jauge (tuiles de Progression, 16/12) : chiffre et mot à l'échelle de la tuile. */
+  compact?: boolean;
   /* « SA NORME » côté coach (06/11). */
   normLabel?: string; fill: number; big: number | string; unit?: string; cap?: string; cap2?: string; palette?: RingPalette; width?: number;
   /* Couleur du chiffre et du mot de zone (celle de la bande, comme l'ancienne jauge). */
@@ -423,13 +425,13 @@ export function ScoreRing({ fill, big, unit, cap, cap2, palette = "recup", width
       <div style={{ position: "relative", zIndex: 1 }} dangerouslySetInnerHTML={{ __html: ringSvg(null, fill * p, 1, false, palette, 10, norm, normLabel) }} />
       <div style={{ position: "absolute", left: 0, right: 0, top: `${(CY / H) * 100}%`, transform: "translateY(-50%)", zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", pointerEvents: "none" }}>
         {typeof big === "number" ? (
-          <span style={{ fontFamily: FONT.display, fontSize: FS.d3, fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: color ?? "#fff" }}>
-            {Math.round(big * p)}{unit && <span style={{ fontSize: FS["2xl"], opacity: 0.6, marginLeft: 2 }}>{unit}</span>}
+          <span style={{ fontFamily: FONT.display, fontSize: compact ? FS["4xl"] : FS.d3, fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: color ?? "#fff" }}>
+            {Math.round(big * p)}{unit && <span style={{ fontSize: compact ? FS.sm : FS["2xl"], opacity: 0.6, marginLeft: 2 }}>{unit}</span>}
           </span>
         ) : (
           <span style={{ fontFamily: FONT.display, fontSize: FS["7xl"], fontWeight: FW.heavy, letterSpacing: LS.tighter, lineHeight: 1.05, maxWidth: "62%", color: color ?? "#fff" }}>{big}</span>
         )}
-        {zone && <span style={{ ...TYPE.eyebrow, color: color ?? "#fff", marginTop: 8 }}>{zone}</span>}
+        {zone && <span style={{ ...(compact ? TYPE.eyebrowSm : TYPE.eyebrow), color: color ?? "#fff", marginTop: compact ? 4 : 8 }}>{zone}</span>}
         {cap && <span style={{ fontSize: FS.base, lineHeight: 1.35, color: "rgba(255,255,255,.65)", marginTop: 6, maxWidth: "58%" }}>{cap}</span>}
         {cap2 && <span style={{ fontSize: FS.base, fontWeight: FW.bold, lineHeight: 1.35, color: CLR.accentPale, marginTop: 4, maxWidth: "58%" }}>{cap2}</span>}
       </div>

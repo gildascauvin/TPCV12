@@ -1,3 +1,4 @@
+import BehaviorPill from "@/components/behaviors/BehaviorPill";
 import { Suspense } from "react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -40,13 +41,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     || (role === "athlete" && status === "free" && await coachIsPaying((profile as { invited_by_coach_id?: string | null } | null)?.invited_by_coach_id));
 
   return (
-    <div className="min-h-screen pb-[132px]" style={{ background: CLR.night }}>
+    <div className={`min-h-screen ${role === "athlete" ? "pb-[210px]" : "pb-[132px]"}`} style={{ background: CLR.night }}>
       {/* Toutes les pages de l'app sont sur fond sombre (DARK_CARD_BG) : le fond de la page
           elle-même aussi, sinon le gris clair réapparaît en bas quand on tire au-delà du contenu
           (rebond du scroll) et sous la barre de navigation. */}
       <style>{`html,body{background:${CLR.night}}`}</style>
       {children}
       <BottomNav role={role} />
+      {role === "athlete" && <BehaviorPill userId={user.id} />}
       <HealthSyncOnOpen userId={user.id} />
       <OfflineSync />
       <ToastHost />

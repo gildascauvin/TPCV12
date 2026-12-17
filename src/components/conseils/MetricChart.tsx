@@ -29,6 +29,7 @@ function formatDateFr(dateStr: string) {
   return `${DAY_FR[d.getDay()]} ${d.getDate()} ${MONTH_FR[d.getMonth()]}`;
 }
 
+const todayIso = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 const W = 400, PAD_L = 8, PAD_R = 10, PAD_TOP = 12, PAD_BOT = 22;
 
 export default function MetricChart({ spec, height, weekLabels, locked = false, onUnlock, exampleNote, picked = null, onPick }: {
@@ -57,7 +58,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
   const real = [...vals, ...ov].filter((v): v is number => v !== null);
   /* Sans ticks, le tracé démarre juste après le liseré (4, comme ZoneSparkline) : à 8 il restait un
      écart visible entre la légende verticale et le chart sur les indices sans bande de fond. */
-  const padL = spec.showTicks ? 34 : zones ? 4 : PAD_L;
+  const padL = spec.showTicks ? 34 : PAD_L;
   const plotW = W - padL - PAD_R, plotH = H - PAD_TOP - PAD_BOT;
 
   /* Cadrage. Sans `autoScale` : l'échelle déclarée. Avec : la plage réellement occupée, élargie
@@ -132,7 +133,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         setHover(i >= 0 && i < n ? i : null);
       }}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ display: "block", width: "100%", aspectRatio: `${W} / ${H}`, cursor: onPick ? "pointer" : "crosshair" }} aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ display: "block", width: "100%", aspectRatio: `${W} / ${H}`, maxHeight: H * 1.15, cursor: onPick ? "pointer" : "crosshair" }} aria-hidden="true">
         {spec.kind === "area" && spec.gradient && (
           <defs>
             <linearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="0" y1={PAD_TOP} x2="0" y2={PAD_TOP + plotH}>
@@ -152,11 +153,14 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
             <g key={z.label}>
               {/* La bande démarre juste après le liseré (x=3) et non à padL : un espace entre les
                   deux les faisait lire comme deux éléments sans rapport. */}
-              {filled && <rect x={3} y={yt} width={W - PAD_R - 3} height={yb - yt} fill={spec.neutralBand ? "rgba(255,255,255,.05)" : z.color} opacity={spec.neutralBand ? 1 : 0.13} />}
-              <rect x={0} y={yt} width={3} height={yb - yt} fill={z.color} />
+              {/* 16/12 (POC récup × charge) : plus de liseré vertical ; la bande teintée là où elle informe, ailleurs
+                  un simple trait de seuil, le nom de la zone à droite dans sa couleur. */}
+              {filled && <rect x={0} y={yt} width={W - PAD_R} height={yb - yt} fill={z.color} opacity={spec.neutralBand ? 0.09 : 0.12} />}
+              {!filled && z.from > lo && <line x1={0} y1={yb} x2={W - PAD_R} y2={yb} stroke={z.color} strokeOpacity={0.35} strokeWidth={1} strokeDasharray="2 4" />}
             </g>
           );
         })}
+        <line x1={0} y1={PAD_TOP + plotH} x2={W - PAD_R} y2={PAD_TOP + plotH} stroke="rgba(255,255,255,.14)" strokeWidth={1} />
         {spec.showTicks && tickVals.map(v => (
           <line key={v} x1={padL} y1={toY(v)} x2={W - PAD_R} y2={toY(v)} stroke="rgba(255,255,255,.07)" strokeWidth={1} />
         ))}
@@ -189,10 +193,10 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         })}
         {spec.kind === "bars" && !(spec.values2 && spec.color2) && vals.map((v, i) => {
           if (v === null || (spec.barsFrom == null && v <= lo)) return null;
-          const bw = Math.max(2, Math.min(18, (plotW / n) * 0.62));
+          const bw = Math.max(2, Math.min(10, (plotW / n) * 0.42));
           // barsFrom : bâtons signés qui partent d'une ligne de base (écarts) au lieu du bas du chart.
           const base = toY(spec.barsFrom ?? lo), y = toY(v);
-          return <rect key={i} x={toX(i) - bw / 2} y={Math.min(y, base)} width={bw} height={Math.max(1.5, Math.abs(base - y))} rx={2} fill={colorAt(v)} opacity={0.9} />;
+          return <rect key={i} x={toX(i) - bw / 2} y={Math.min(y, base)} width={bw} height={Math.max(1.5, Math.abs(base - y))} rx={Math.min(3, bw / 2)} fill={colorAt(v)} opacity={0.9} />;
         })}
 
         {spec.kind === "area" && segments.map((seg, k) => (
@@ -217,7 +221,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         </g>
 
         {hover !== null && (
-          <line x1={toX(hover)} y1={0} x2={toX(hover)} y2={H - PAD_BOT} stroke="rgba(255,255,255,.22)" strokeWidth={1} strokeDasharray="3,3" />
+          <line x1={toX(hover)} y1={0} x2={toX(hover)} y2={H - PAD_BOT} stroke="rgba(255,255,255,.5)" strokeWidth={1} />
         )}
       </svg>
 
@@ -235,7 +239,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         {/* Nom de zone ET seuil d'entrée : "ÉLEVÉE" ne dit pas à partir de quand, "ÉLEVÉE ≥ 2,00"
             si. Pas de seuil sur la zone du bas, qui n'en a pas (elle part du plancher de l'axe). */}
         {zones?.filter(z => z.to > lo && z.from < hi).map(z => (
-          <div key={z.label} style={{ position: "absolute", left: 14, top: `${pctY(Math.min(hi, z.to))}%`, transform: "translateY(2px)", fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: z.color, whiteSpace: "nowrap" as const }}>
+          <div key={z.label} style={{ position: "absolute", left: padL + 2, top: `${z.from > lo ? pctY(z.from) : pctY(Math.min(hi, z.to))}%`, transform: z.from > lo ? "translateY(calc(-100% - 3px))" : "translateY(3px)", fontFamily: FONT.mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: `color-mix(in srgb, ${z.color} 70%, #fff)`, whiteSpace: "nowrap" as const }}>
             {z.label}
             {z.from > lo && <span style={{ opacity: 0.75, fontWeight: FW.semibold }}>{` ≥ ${fmt(z.from)}`}</span>}
           </div>
@@ -249,7 +253,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
         {/* Légende de la ligne de repère (séance moyenne 4 sem.) — sans elle, un pointillé au milieu
             du chart ne dit pas ce qu'il représente. */}
         {spec.refLine && spec.refLine.value <= hi && (
-          <div style={{ position: "absolute", right: 10, top: `${pctY(spec.refLine.value)}%`, transform: "translateY(-100%)", marginTop: -3, fontFamily: FONT.mono, fontSize: FS["3xs"], color: "rgba(255,255,255,.55)", whiteSpace: "nowrap" as const }}>
+          <div style={{ position: "absolute", left: "50%", top: `${pctY(spec.refLine.value)}%`, transform: "translate(-50%, -100%)", marginTop: -3, fontFamily: FONT.mono, fontSize: FS["3xs"], color: "rgba(255,255,255,.55)", whiteSpace: "nowrap" as const }}>
             {spec.refLine.label}
           </div>
         )}
@@ -293,7 +297,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
           if (weekLabels) weekNum += 1;
           return (
             <div key={d} style={{ position: "absolute", left: `${pctX(i)}%`, bottom: 0, transform: i === 0 ? "none" : i === n - 1 ? "translateX(-100%)" : "translateX(-50%)", fontFamily: FONT.mono, fontSize: FS["2xs"], color: "rgba(255,255,255,.38)", whiteSpace: "nowrap" as const }}>
-              {weekLabels ? weekMonthLabel(d, weekNum) : dayLabel(d)}
+              {!weekLabels && i === n - 1 && d === todayIso() ? <b style={{ color: "#fff" }}>Auj.</b> : weekLabels ? weekMonthLabel(d, weekNum) : dayLabel(d)}
             </div>
           );
         })}

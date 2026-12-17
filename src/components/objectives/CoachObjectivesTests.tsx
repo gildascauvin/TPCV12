@@ -5,6 +5,9 @@
    lus et écrits via /api/coach/objectives ; les tests restent ceux de TestsPanel (vue coach). */
 
 import { useEffect, useMemo, useState } from "react";
+import { usePendingBehaviorLogs, localDate } from "@/lib/behaviorLogs";
+import { computeForecast } from "@/lib/forecast";
+import { mergeLoggedBehaviors } from "@/lib/behaviorMerge";
 import { OBJECTIVE_PLAN_DONE } from "@/components/objectives/CoachPlanTestSheet";
 import { buildSandboxObjectives, buildSandboxPath, buildTestFixture } from "@/lib/sandboxFixtures";
 import ObjectivesHub from "@/components/objectives/ObjectivesHub";
@@ -74,11 +77,30 @@ export default function CoachObjectivesTests({ coachId, athlete, locked, onUnloc
     return () => { alive = false; };
   }, [athlete.id, athlete.user_id, sandbox]);
 
-  useEffect(() => { onData?.(state?.data ?? null); }, [state, onData]);
   const d0 = new Date(), today = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}-${String(d0.getDate()).padStart(2, "0")}`;
   const day = viewDay && viewDay < today ? viewDay : today;
-  const progression = useMemo(() => state ? progressionAt(state.data, day, today, state.since) : null, [state, day, today]);
-  const progressionTrack = useMemo(() => !state ? null : day === today ? progression : progressionAt(state.data, today, today, state.since), [state, day, today, progression]);
+  /* Comportements notés par le sportif, en attente de son point forme (15/12, parité coach) : sa courbe les compte. */
+  const pendingLogs = usePendingBehaviorLogs(athlete.user_id, !sandbox && !demo);
+  const data = useMemo(() => !state ? null : pendingLogs.length ? { ...state.data, wellness: mergeLoggedBehaviors(state.data.wellness, pendingLogs) } : state.data, [state, pendingLogs]);
+  /* La courbe du calendrier (« Sa progression ») suit aussi les comportements en attente. */
+  useEffect(() => { onData?.(data); }, [data, onData]);
+  /* Ce soir (parité coach, 15/12) : ses comportements notés pour demain creusent sa courbe, du même nombre de jours que
+     son pronostic (computeForecast, un seul calcul). */
+  const tonight = useMemo(() => {
+    if (!state || sandbox) return 0;
+    const tomorrow = localDate(1), d0 = localDate(0);
+    const logs = pendingLogs.filter(l => l.for_date === tomorrow);
+    if (!logs.length) return 0;
+    const w = state.data.wellness, todayRow = w.find(r => r.date === d0 && r.bedtime != null);
+    if (!todayRow) return 0;
+    const f = computeForecast({ todayScore: todayRow.score ?? todayRow.base_score ?? null, history: w.filter(r => r.date < d0 && r.bedtime != null),
+      sessions: (state.data.sessions as { date: string; done: boolean; rpe: number | null; target_difficulty?: number | null }[]).filter(x => x.date === d0),
+      logs, personal: !locked });
+    return f?.trend === "down" ? f.days : 0;
+  }, [state, sandbox, pendingLogs, locked]);
+  const progressionBase = useMemo(() => state && data ? progressionAt(data, day, today, state.since) : null, [state, data, day, today]);
+  const progression = useMemo(() => progressionBase && tonight > progressionBase.dip && day === today ? { ...progressionBase, dip: tonight } : progressionBase, [progressionBase, tonight, day, today]);
+  const progressionTrack = useMemo(() => !state || !data ? null : day === today ? progression : progressionAt(data, today, today, state.since), [state, data, day, today, progression]);
 
   const panel = (objectives?: Parameters<typeof TestsPanel>[0]["objectives"]) => (
     <TestsPanel
@@ -106,7 +128,7 @@ export default function CoachObjectivesTests({ coachId, athlete, locked, onUnloc
   if (failed) return panel();
   if (!state) return <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{[0, 1, 2].map(i => <Skel key={i} dark h={i ? 64 : 200} r={24} />)}</div>;
   return (
-    <ProgressionView light items={state.items} sport={athlete.sport} data={state.data} path={path} paid={!locked} who={athlete.name.split(" ")[0]}
+    <ProgressionView light items={state.items} sport={athlete.sport} data={data ?? state.data} path={path} paid={!locked} who={athlete.name.split(" ")[0]}
       progression={progression} progressionTrack={progressionTrack} onOpenBilan={onOpenBilan} since={state.since ?? undefined}
       onOpenMetric={m => setOpenReq(r => ({ m, n: r.n + 1 }))} onUnlock={onUnlock} onCollapse={() => { setRev(v => v + 1); setHubKey(v => v + 1); }}
       tests={

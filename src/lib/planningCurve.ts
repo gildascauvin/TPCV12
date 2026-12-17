@@ -7,6 +7,7 @@
    - Repos : départ de l'échelle, zone de RestDecisionRing (1, ou 1-3 si bonne récup ; 1-2 si inconnue).
    Deux séances le même jour : la plus dure, comme l'anneau du jour (DayRing). Pur : aucune lecture en base. */
 
+import { recupFromX } from "@/lib/recupRing";
 import { zoneRange } from "@/lib/autoregulation";
 import { sessionZone, type ResultSession } from "@/lib/sessionInsight";
 import { validDecision } from "@/lib/autoregDecisionRecord";
@@ -17,6 +18,9 @@ import type { WellnessDaily } from "@/types";
 export type CurveWhen = "past" | "today" | "future";
 export interface CurveDay {
   date: string;
+  /* Jauge récup × séance (16/12/2026, POC « récup × charge ») : jusqu'où la récup du jour permettait d'aller, sur l'échelle
+     de RPE (null = inconnue). Absent = ancien rendu (barre = séance, cadre = zone conseillée). */
+  recup?: number | null;
   when: CurveWhen;
   rest: boolean;
   /* Valeur posée sur la courbe ce jour-là (réel si connu, sinon prévu ; 1 = repos). */
@@ -101,7 +105,8 @@ export function eveningEvents(w0: Pick<WellnessDaily, "device_sleep_minutes" | "
   if (!w0) return [];
   return [
     ...(w0.device_sleep_minutes != null && w0.device_sleep_minutes < 420 ? [{ icon: "🌙", label: `Nuit courte · ${fmtSleep(w0.device_sleep_minutes)}` }] : []),
-    ...(w0.behaviors ?? []).map(b => BEHAVIOR_META[b]).filter(m => m && !m.positive).map(m => ({ icon: m.emoji, label: m.label })),
+    /* Ce qui aide aussi (15/12, Gildas : « je ne vois pas certains comportements ») : étirements, sieste, marche… */
+    ...(w0.behaviors ?? []).map(b => BEHAVIOR_META[b]).filter(m => m).map(m => ({ icon: m.emoji, label: m.label })),
   ];
 }
 function fmtSleep(min: number) { return `${Math.floor(min / 60)}h${String(Math.round(min % 60)).padStart(2, "0")} de sommeil`; }
@@ -119,7 +124,8 @@ export function curveNotes(days: CurveDay[], wellnessOf: (date: string) => Welln
   return days.map(d => {
     /* Le point forme du lendemain déclare la soirée et la nuit de la veille : ses événements se posent ici. */
     const eve = addDaysIso(d.date, 1);
-    const w0 = d.when === "future" || d.when === "today" ? null : wellnessOf(eve);
+    /* Aujourd'hui (15/12) : la soirée en cours, dès qu'un comportement est noté avec la pilule (ligne de demain sans point forme). */
+    const w0 = d.when === "future" ? null : wellnessOf(eve);
     const events = eveningEvents(w0);
     d = { ...d, events };
     if (d.when === "future" || d.rest) return { ...d, note: null };
@@ -235,4 +241,17 @@ export function flashDayCard(el: Element | null | undefined) {
     [{ boxShadow: "0 0 0 3px rgba(240,97,42,.95)" }, { boxShadow: "0 0 0 3px rgba(240,97,42,.95)", offset: .35 }, { boxShadow: "0 0 0 3px rgba(240,97,42,0)" }],
     { duration: 1100, easing: "ease-out", delay: 250 },
   );
+}
+
+
+/* Récup du jour sur la jauge du Programme (16/12/2026) : même règle que l'anneau. Jour de séance = la difficulté que la
+   récup permettait (la séance ramenée dans la zone du jour) ; repos = le haut de la bande du moteur pour cette récup. */
+export function withRecupGauge(days: CurveDay[], recupX: (date: string) => number | null | undefined): CurveDay[] {
+  return days.map(d => {
+    const x = d.when === "future" ? null : recupX(d.date);
+    if (x == null) return { ...d, recup: null };
+    if (d.rest || d.missed) return { ...d, recup: recupFromX(x) };
+    const v = Math.round(d.value);
+    return { ...d, recup: Math.max(d.zone.low, Math.min(d.zone.high, v)) };
+  });
 }

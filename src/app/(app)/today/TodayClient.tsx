@@ -1,10 +1,12 @@
 "use client";
 
+import { usePendingBehaviorLogs } from "@/lib/behaviorLogs";
+import { mergeLoggedBehaviors } from "@/lib/behaviorMerge";
 import { pressable } from "@/lib/pressable";
 import { proposalOfDay } from "@/lib/sessionInsight";
 import { flyToken } from "@/lib/flyToken";
 import { markPrimingSource } from "@/lib/primingSource";
-import { Skel } from "@/components/ui/Skeleton";
+import posthog from "@/lib/ph";
 import { toast } from "@/lib/toast";
 import { useSessionSeries } from "@/hooks/useSessionSeries";
 import { morphOpen, MORPH_SESSION } from "@/lib/morph";
@@ -17,18 +19,16 @@ import { openProgramSheet } from "@/lib/programSheet";
 import { notifyOnboardingProgressSoon } from "@/lib/onboardingProgress";
 import { format, addDays, subDays, startOfWeek } from "date-fns";
 import CalendarHeader from "@/components/calendar/CalendarHeader";
-import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW } from "@/lib/theme";
+import { DARK_CARD_BG, CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, TYPE } from "@/lib/theme";
 import { createClient } from "@/lib/supabase/client";
 import { withDeviceScore } from "@/lib/deviceWellnessDb";
 import { useDeviceNote } from "@/hooks/useDeviceNote";
 import { useFirstDecision } from "@/hooks/useFirstDecision";
 import LockedBlur from "@/components/paywall/LockedBlur";
 import LockedRendezvous, { missedLine } from "@/components/paywall/LockedRendezvous";
-import AnalyticsCollecting, { PhaseCollecting, phaseProgress } from "@/components/conseils/AnalyticsCollecting";
 import { analyticsReady } from "@/lib/demoAnalytics";
 import { computeWeekOverWeekTrend } from "@/lib/trainingLoad";
 import { computeDecisionCard, decisionCardColor, withTitle, type DecisionDay } from "@/lib/decisionCard";
-import PhaseLine from "@/components/calendar/PhaseLine";
 import { validDecision } from "@/lib/autoregDecisionRecord";
 import { personalizedBehaviorTip } from "@/lib/conseilsData";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
@@ -45,20 +45,26 @@ import { todayRingState } from "@/components/calendar/SessionRing";
 import { revealLabel } from "@/lib/programReveal";
 import { ACTIVITY_LABEL_CHANGED } from "@/components/layout/ActivityPill";
 import { programSportEmoji } from "@/lib/sportCategories";
-import DecisionRing, { RestDecisionRing, DoneDecisionRing, restZoneFromFeel, restTitle, type RingLegend } from "@/components/sessions/DecisionRing";
+import DecisionRing, { RestDecisionRing, DoneDecisionRing, restZoneFromFeel, restTitle, ringArrive, type RingLegend } from "@/components/sessions/DecisionRing";
 import FlipBlock from "@/components/today/FlipBlock";
+import ForecastBlock from "@/components/today/ForecastBlock";
+import EveningBlock, { type SessionFeel } from "@/components/today/EveningBlock";
+import { openBehaviorSheet } from "@/components/behaviors/BehaviorPill";
+import { computeForecast, newDiscovery, discoveryLine } from "@/lib/forecast";
+import { useBehaviorLogs, localDate, removeBehaviorLog, addBehaviorLog } from "@/lib/behaviorLogs";
 import { breathForDir } from "@/lib/ringAmbience";
 import { computeWellnessBaselineAt, wellnessSignal, wellnessZByDate, relativeWellnessByDate, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
 import AlertBox from "@/components/calendar/AlertBox";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
 import { applyAutoregDifficulty } from "@/lib/autoregulation";
+import { pronosticZone, pronosticText, pronosticTitle, pronosticLevel } from "@/lib/pronosticZone";
+import { RECUP_NORM, seanceZone, statusFromValue } from "@/lib/recupRing";
+import { flyToRing } from "@/lib/flyToken";
 import { learnSignals, personalAdjust, proposalPersonal, type PersonalSignal, type PersonalAdjust } from "@/lib/autoregPersonal";
-import { aggregateFor, AGG_BANDS } from "@/lib/metricCards";
+import { aggregateFor, AGG_BANDS, pillStatus } from "@/lib/metricCards";
 import type { Profile, WellnessDaily, Session, SubscriptionStatus, ExerciseAttachments, Program } from "@/types";
 import { type HomeTab } from "@/components/today/HomeTabs";
-import { ChargeSection, RecuperationSection } from "@/components/conseils/HomeAnalyticsSections";
-import type { RangeMode } from "@/components/calendar/RangeToggle";
 import type { ConseilsData } from "@/lib/conseilsData";
 
 const WellnessModal = dynamic(() => import("@/components/wellness/WellnessModal"));
@@ -70,8 +76,10 @@ import { localWellness } from "@/lib/offlineWellness";
 import { usePhysioData, physioDecisionInputs, requestPhysioReplay } from "@/lib/physioData";
 import { withWatchEstimates } from "@/lib/watchEstimates";
 import WatchPrompt from "@/components/conseils/WatchPrompt";
+import AnalysisSheet from "@/components/conseils/AnalysisSheet";
 import NotificationPrompt from "@/components/notifications/NotificationPrompt";
 import HomeSheet from "@/components/today/HomeSheet";
+import SheetModal from "@/components/ui/SheetModal";
 const AddSessionModal = dynamic(() => import("@/components/sessions/AddSessionModal"));
 /* Bilan (2026-10-23) : carrousel plein écran, chargé seulement à l'ouverture. */
 const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
@@ -155,7 +163,13 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   // de cette page. En sandbox, le fixture est déjà calculé côté serveur (initialAnalyticsData),
   // aucun fetch réseau.
   const [homeTab, setHomeTab] = useState<HomeTab>("today");
-  const [rangeMode, setRangeMode] = useState<RangeMode>("week");
+  /* Retour de l'analyse vers là d'où on vient (16/12) : la Progression (?analyse=) ou la position de l'Accueil. */
+  const analyseFromRef = useRef<{ from: "progression" } | { from: "today"; y: number } | null>(null);
+  const closeAnalysis = () => {
+    const f = analyseFromRef.current; analyseFromRef.current = null;
+    if (f?.from === "progression") { router.back(); return; }
+    setHomeTab("today");
+  };
   const [analyticsData, setAnalyticsData] = useState<ConseilsData | null>(sandboxMode ? initialAnalyticsData ?? null : null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   useEffect(() => {
@@ -300,6 +314,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const [showAddSession, setShowAddSession] = useState(false);
   const [addSessionInitialName, setAddSessionInitialName] = useState<string | undefined>(undefined);
   const [completing, setCompleting] = useState<Session | null>(null);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
   const [pendingCompleteSession, setPendingCompleteSession] = useState<Session | null>(null);
   /* Séance en direct : Démarrer sans point forme du jour ouvre d'abord le point forme, puis démarre. */
   const [pendingStartSession, setPendingStartSession] = useState<Session | null>(null);
@@ -323,6 +338,11 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   // afficher le résultat (lu et nettoyé par GarminRow).
   useEffect(() => {
     if (searchParams.get("garmin")) setProfileOpen(true);
+  }, [searchParams]);
+  /* Tuiles Récup / Charge de Progression : elles ouvrent l'analyse en pleine page ici (16/12). */
+  useEffect(() => {
+    const a = searchParams.get("analyse");
+    if (a === "recuperation" || a === "charge") { analyseFromRef.current = { from: "progression" }; setHomeTab(a); window.scrollTo({ top: 0 }); posthog.capture("progression_tile_opened", { tile: a }); }
   }, [searchParams]);
 
 
@@ -461,6 +481,14 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const personal: PersonalAdjust = autoregTargetTop
     ? personalAdjust(personalSignals ?? [], autoregShift, autoregTargetTop.notes, wellnessFilledToday ? wellness : null, autoregShiftHigh)
     : proposalPersonal(doneTop) ?? { shift: autoregShift, shiftHigh: autoregShiftHigh, penalty: 0, dim: null, family: null };
+  const isTodayView = selectedDate === initialDate && !sandboxMode;
+  const pendingLogs = usePendingBehaviorLogs(userId, !sandboxMode);
+  /* Le pronostic du soir ne dépend pas du jour affiché (16/12) : il nourrit aussi l'anneau de demain. */
+  const todayRowF = isTodayView ? wellness : baselineHistory.find(w => w.date === initialDate) ?? null;
+  const sessionsOfToday = allSessions.filter(s => s.date === initialDate);
+  const tonightBase = !sandboxMode && !!todayRowF && todayRowF.bedtime != null && (sessionsOfToday.length === 0 || sessionsOfToday.every(s => s.done));
+  const tomorrowLogs = useBehaviorLogs(userId, localDate(1), tonightBase);
+  const forecastReady = isTodayView && tonightBase;
   const decision = computeDecisionCard({
     day: decisionDay,
     personal,
@@ -478,6 +506,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     behaviorTip,
     deviceNote,
     physio: physioDecisionInputs(physio, selectedDate),
+    forecastShown: forecastReady,
   });
   const decisionColor = decisionCardColor(decision.icon);
   /* Reco du matin figée (piste 1) : le point forme l'a déjà demandée au serveur ; secours si la séance a
@@ -524,16 +553,66 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* Freemium v2 (2026-10-02, POC GBoj2wydy4kK8N8skjTAwW) : le jour de la 1re décision, un gratuit voit
      exactement l'écran Premium ; ensuite les analyses sont floutées comme la décision. */
   const historyLocked = decisionLocked && !sandboxMode;
+  /* Pour demain (15/12, POC « Récupération × trajectoire » écran 6) : quand la journée d'entraînement est finie (toutes
+     les séances du jour faites, ou jour sans séance), point forme fait, la carte du conseil garde le retour sur la
+     séance et ajoute « Pour demain » ; la carte blanche de la séance faite sort de l'Accueil (elle reste dans
+     Programme). Effets perso si l'ajustement est actif, effets moyens sinon. */
+  /* Effets perso mesurés sur le même historique que le rapport Comportements (200 jours, 15/12) : chargé seulement
+     quand le pronostic s'affiche, pour ne pas alourdir l'Accueil. Les 42 derniers jours, déjà là, priment. */
+  const [longHistory, setLongHistory] = useState<WellnessDaily[] | null>(null);
+  useEffect(() => {
+    if (!tonightBase || longHistory || sandboxMode) return;
+    let alive = true;
+    const since = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10);
+    supabase.from("wellness_daily").select("*").eq("user_id", userId).gte("date", since).lt("date", initialDate).order("date")
+      .then(({ data, error }) => { if (!alive) return; if (error) { console.error("[today] historique long", error.message); return; } setLongHistory((data ?? []) as WellnessDaily[]); });
+    return () => { alive = false; };
+  }, [tonightBase, longHistory, sandboxMode, supabase, userId, initialDate]);
+  const effectHistory = useMemo(() => {
+    if (!longHistory) return baselineHistory;
+    const byDate = new Map(longHistory.map(w => [w.date, w]));
+    baselineHistory.forEach(w => byDate.set(w.date, w));
+    return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  }, [longHistory, baselineHistory]);
+  const tonight = tonightBase && todayRowF
+    ? computeForecast({ todayScore: wellnessSignal(todayRowF), history: effectHistory.filter(w => w.date < initialDate), sessions: sessionsOfToday, logs: tomorrowLogs, personal: canDecide })
+    : null;
+  const forecast = isTodayView ? tonight : null;
+  /* L'anneau de demain (16/12, POC écran 10) : sur la date de demain, tant que son point forme n'est pas fait, la zone
+     vient de la récup pronostiquée ce soir (même moteur que le matin, sur le score prévu). */
+  const tomorrowIso = format(addDays(new Date(initialDate + "T12:00:00"), 1), "yyyy-MM-dd");
+  const pronosticRing = tonight && selectedDate === tomorrowIso && !wellnessFilledToday && autoregTargetTop
+    ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, autoregShift, autoregShiftHigh)
+    : null;
+  /* Repos avec pronostic (16/12) : plus de carte « Aucune séance », le lien discret « Ajouter une séance » est sous le conseil. */
+  const sessionsTucked = !!forecast && !decisionHidden && todaySessions.every(s => s.done);
+  /* Ce qu'on ouvre depuis la feuille (séance, résultat, ajout) passe devant : la feuille se referme. */
+  useEffect(() => { if (editing || completing || showAddSession) setSessionsOpen(false); }, [editing, completing, showAddSession]);
+  /* « ✨ Nouveau sur toi » : un effet perso qui vient de devenir fiable, annoncé une fois (ajustement actif) ; en gratuit,
+     on dit qu'il existe, le chiffre ouvre le paywall. */
+  const [announced, setAnnounced] = useState<string[] | null>(null);
+  useEffect(() => { try { setAnnounced(JSON.parse(localStorage.getItem(`tpc_discoveries_${userId}`) || "[]")); } catch { setAnnounced([]); } }, [userId]);
+  const discoveryData = useMemo(
+    () => (announced && isTodayView && wellnessFilledToday ? newDiscovery(effectHistory.filter(w => w.date <= initialDate), announced) : null),
+    [announced, isTodayView, wellnessFilledToday, effectHistory, initialDate],
+  );
+  useEffect(() => {
+    if (!discoveryData || !announced) return;
+    posthog.capture("discovery_shown", { key: discoveryData.key, paid: canDecide });
+    try { localStorage.setItem(`tpc_discoveries_${userId}`, JSON.stringify([...announced, discoveryData.key])); } catch { /* stockage bloqué */ }
+  }, [discoveryData?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const discovery = !discoveryData ? null : canDecide
+    ? { text: discoveryLine(discoveryData) }
+    : { text: `Un effet de ${discoveryData.emoji} ${discoveryData.label.toLowerCase()} vient d'être mesuré sur toi.`, onUnlock: () => { posthog.capture("discovery_unlock_click", { key: discoveryData.key }); markPrimingSource("decision"); setPaywallStep("priming"); } };
   const chargeReady = !analyticsData || analyticsReady(analyticsData, "charge");
   const recupReady = !analyticsData || analyticsReady(analyticsData, "recup");
   /* Légende de l'anneau : récup et charge du jour, chacune ouvre son détail (lot 4). */
   const legendRecup = analyticsData && recupReady ? aggregateFor("recup", analyticsData) : null;
   const legendCharge = analyticsData && chargeReady ? aggregateFor("charge", analyticsData) : null;
   /* Lot 4 : la pastille sous l'anneau Charge rouvre la note de la dernière séance faite. */
-  const lastDoneSession = [...allSessions].filter(x => x.done && x.date <= initialDate).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
   const ringLegend: RingLegend = {
-    recup: { value: legendRecup ? Math.round(legendRecup.pos * 100) : null, color: legendRecup?.band.color, onClick: () => { setHomeTab("recuperation"); window.scrollTo({ top: 0 }); } },
-    charge: { value: legendCharge ? Math.round(legendCharge.pos * 100) : null, color: legendCharge?.band.color, onClick: () => { setHomeTab("charge"); window.scrollTo({ top: 0 }); } },
+    recup: { value: legendRecup ? Math.round(legendRecup.pos * 100) : null, status: legendRecup ? pillStatus(legendRecup.band) : undefined, color: legendRecup?.band.color, onClick: () => { setHomeTab("recuperation"); window.scrollTo({ top: 0 }); } },
+    charge: { value: legendCharge ? Math.round(legendCharge.pos * 100) : null, status: legendCharge ? pillStatus(legendCharge.band) : undefined, color: legendCharge?.band.color, onClick: () => { setHomeTab("charge"); window.scrollTo({ top: 0 }); } },
   };
   /* Sans assez d'historique (gratuit ou Premium) : la collecte. Les mesures étant gratuites, elles se
      débloquent vraiment au bout, pour tout le monde ; jamais de données d'exemple. */
@@ -551,7 +630,38 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* Jour de repos (2026-11-04, option D2) : l'anneau lit le score de l'onglet Charge (même zone
      « optimal » que l'onglet, mêmes couleurs) au lieu d'un curseur posé au plancher de la difficulté. */
   // dir/reco absents = jauge en mode libre (voir AutoregButtons.tsx).
-  const decisionGaugeSlot: React.ReactNode = autoregTargetTop ? (
+  /* Anneau récup × séance (16/12/2026, POC « récup × charge ») : la jauge bleue = ta récup, la zone = ta séance.
+     Séance faite d'aujourd'hui : son verdict (récup du matin face au ressenti). */
+  const doneTopToday = [...todaySessions].filter(x => x.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] ?? null;
+  const doneRecup = (() => {
+    if (!doneTopToday) return null;
+    const d = Math.round(doneTopToday.rpe ?? doneTopToday.target_difficulty ?? 5), dz = decision.doneZone;
+    const tip = dz ? Math.max(dz.low, Math.min(dz.high, d)) : decision.recup ? d : null;
+    return { value: wellnessFilledToday ? tip : null, seance: { ...seanceZone(d), done: true } };
+  })();
+  /* Le soir (point forme fait, séances du jour faites ou repos) : la jauge passe au pronostic de demain matin, face à ta norme.
+     La 1re fois du jour, elle part de la séance faite puis glisse (POC, transition du soir). */
+  const tonightLevel = forecast && !autoregTargetTop ? pronosticLevel(forecast, effectHistory, tomorrowIso, autoregShift) : null;
+  const [eveningIntroSeen] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem(`tpc_ring_evening_${initialDate}`) === "1"; } catch { return true; } });
+  useEffect(() => { if (tonightLevel) try { sessionStorage.setItem(`tpc_ring_evening_${initialDate}`, "1"); } catch { /* stockage bloqué */ } }, [!!tonightLevel, initialDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Plus de pastilles Récup / Charge sous l'anneau (brief 16/12) : un tap sur l'anneau ouvre la feuille Charge avant
+     la séance, la feuille Récup le soir et au repos (les mêmes que dans Progression). Franchir ta norme le soir joue le
+     même moment que l'ajustement avant séance (DecisionRing, momentKey). */
+  /* 16/12 (Gildas) : l'analyse de prod en pleine page (onglets Récupération / Charge de l'Accueil), avec retour. */
+  const openStats = (kind: "recup" | "charge") => { analyseFromRef.current = { from: "today", y: window.scrollY }; setHomeTab(kind === "recup" ? "recuperation" : "charge"); posthog.capture("stats_sheet_opened", { kind, surface: "today_ring" }); };
+  const recupRingProps = { zoneLow: 1, zoneHigh: 2, value: 1, readOnly: true, onChange: () => {}, hideHint: true, fluid: true, field: true, glow: decisionColor, ambient: ringAmbient } as const;
+  const decisionGaugeSlot: React.ReactNode = !decisionHidden && tonightLevel ? (
+    <DecisionRing {...recupRingProps} breath={tonightLevel.value < RECUP_NORM - 0.1 ? "low" : "flat"}
+      centerTitle={tonightLevel.status}
+      recup={{ value: tonightLevel.value, projected: true, mark: decision.recup?.value ?? null,
+        kicker: decision.recup?.value != null ? `Aujourd'hui ${statusFromValue(decision.recup.value).toLowerCase()} · demain` : "Pronostic demain", momentKey: "evening", onTap: () => openStats("recup"), ms: 1700,
+        intro: doneRecup && !eveningIntroSeen ? { value: doneRecup.value, seance: doneRecup.seance, title: "Séance faite" } : null }} />
+  ) : !decisionHidden && pronosticRing ? (
+    /* Demain, sur sa date : récup pronostiquée (atténuée) face à la séance prévue (16/12). */
+    <DecisionRing {...recupRingProps} breath={pronosticRing.over ? "low" : "flat"} kicker="Pronostic"
+      centerTitle={pronosticTitle(pronosticRing)}
+      recup={{ value: pronosticRing.tip, projected: true, seance: seanceZone(pronosticRing.planned), kicker: "Pronostic", onTap: () => openStats("charge") }} />
+  ) : autoregTargetTop ? (
     <AutoregButtons
       sessionId={autoregTargetTop.id}
       notes={autoregTargetTop.notes}
@@ -574,8 +684,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       ringGlow={decisionColor}
       ringBreath={breathForDir(decisionHidden ? null : decision.suggestion?.dir)}
       ringAmbient={ringAmbient}
-      ringLegend={ringLegend}
+      ringLegend={decisionHidden ? ringLegend : undefined}
       ringField
+      ringRecup={{ known: wellnessFilledToday, onTap: () => openStats("charge") }}
       onHint={setRingHint}
       actionsSlot={decisionHidden ? undefined : autoregActionsSlot}
       severityColor={decision.suggestion && !decisionHidden ? decisionColor : undefined}
@@ -640,6 +751,10 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       const nudge = !decisionHidden && restNudgeOn(selectedDate, todayIso, new Set(allSessions.map(s => s.date)), usualRestRun(allSessions.filter(s => s.done).map(s => s.date), todayIso),
         /* Même mesure de récup que la courbe du Programme : score relatif du jour, sinon score brut. */
         { program: inProgram, recup: relativeWellnessMap[selectedDate] ?? (wellnessFilledToday ? score : null) });
+      /* Repos (16/12) : ta récup du jour face à ta norme. */
+      if (!decisionHidden) return <DecisionRing {...recupRingProps} breath={decision.recup && decision.recup.value < RECUP_NORM - 0.1 ? "low" : "flat"}
+        centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]}
+        recup={{ value: decision.recup?.value ?? null, kicker: "Jour de repos", onTap: () => openStats("recup") }} />;
       return <RestDecisionRing hideHint fluid field glow={decisionColor} ambient={ringAmbient} breath="flat" legend={ringLegend} restZoneHigh={zh} restZone={nudge ? REST_NUDGE_ZONE : null}
         centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]} titleLocked={decisionHidden} />;
     })()
@@ -651,6 +766,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
        glisser jusqu'au ressenti (l'écart devient un mouvement). */
     const dz = decision.doneZone;
     const gap = doneTop.rpe != null && doneTop.target_difficulty != null ? doneTop.rpe - doneTop.target_difficulty : 0;
+    /* Séance faite (16/12) : ta récup du jour face à la séance telle que ressentie (zone pleine). */
+    if (!decisionHidden && doneRecup) return <DecisionRing {...recupRingProps} breath={gap >= 2 ? "low" : "flat"}
+      centerTitle="Séance faite" recup={{ value: doneRecup.value, seance: doneRecup.seance, onTap: () => openStats("recup") }} />;
     return <DoneDecisionRing rpe={doneTop.rpe ?? null} planned={doneTop.target_difficulty ?? null} hideZone={decisionHidden} hideHint zone={dz} fluid field glow={decisionColor} centerTitle={decision.title ?? decision.text.split("\n")[0]} titleLocked={decisionHidden}
       ambient={ringAmbient} breath={gap >= 2 ? "low" : "flat"} legend={ringLegend}
       zoneLabel={dz && !decisionHidden ? "Optimal" : undefined}
@@ -950,7 +1068,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* Accueil mobile (2026-10-22, POC PgTQbMYpsUhqCounWHL28M) : séance du jour dans une feuille en bas ;
      tant que le point forme du jour n'est pas fait, c'est lui qui est dans la feuille, et son score se
      construit en haut à la place de l'anneau de décision. Desktop et autres onglets : inchangés. */
-  const sheetMode = !isMd && homeTab === "today";
+  const sheetMode = !isMd;
   useEffect(() => {
     if (!sheetMode) return;
     const fit = () => {
@@ -973,6 +1091,25 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     && !!autoregTargetTop && !autoregTargetTop.done
     && (!decision.suggestion || ["Allègement appliqué", "Surcharge appliquée", "Difficulté maintenue"].includes(ringHint ?? ""));
 
+  /* Séance faite + pronostic affiché (15/12, Gildas) : la feuille des séances se cache, la pilule des comportements
+     reste seule en bas. L'étiquette « X · faite › » l'ouvre en feuille modale (croix, fond, glisser), qui couvre la pilule. */
+  /* Le soir (16/12, Gildas) : la phrase sous l'anneau, la carte « Ta récupération » à la place de la carte séance. */
+  const eveningProps = forecast && tonightLevel ? {
+    forecast, status: tonightLevel.status, rest: !doneTopToday,
+    today: decision.recup?.value != null ? statusFromValue(decision.recup.value) : null,
+    feel: (doneTopToday?.rpe != null && doneTopToday.target_difficulty != null ? (doneTopToday.rpe - doneTopToday.target_difficulty >= 1 ? "harder" : doneTopToday.rpe - doneTopToday.target_difficulty <= -1 ? "easier" : "asplanned") : doneTopToday ? "asplanned" : null) as SessionFeel,
+    onAddSession: !doneTopToday && todaySessions.length === 0 && !sandboxMode ? () => { posthog.capture("rest_day_add_session", { surface: "today_evening" }); gateInput(() => setShowAddSession(true)); } : undefined,
+    onLog: sandboxMode ? undefined : () => { posthog.capture("behavior_sheet_opened", { surface: "today_evening" }); openBehaviorSheet(); },
+    onRemoveLog: (id: string) => { removeBehaviorLog(createClient(), id).then(ok => { if (!ok) toast("Pas retiré. Réessaie dans un instant."); }); },
+    onAddBoost: sandboxMode ? undefined : (key: string, el: HTMLElement) => {
+      flyToRing(el, forecast.boosts.find(b => b.key === key)?.impact ?? 0, () => ringArrive(0.5));
+      addBehaviorLog(createClient(), userId, key).then(row => {
+        if (!row) { toast("Pas noté. Réessaie dans un instant."); return; }
+        posthog.capture("behavior_logged", { key, surface: "forecast_boost" });
+      });
+    },
+    sessionLink: doneTopToday ? { label: `${doneTopToday.name || "Séance"} · faite`, onClick: () => { posthog.capture("done_session_reopened", { surface: "recup_card" }); setSessionsOpen(true); } } : null,
+  } : null;
   const sessionsBlock = (
               <div id="day-sessions-container">
                 {/* Bandeau programme fusionné dans le bandeau d'activité du header (2026-10-04). */}
@@ -980,7 +1117,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                    futur, rien cette semaine) → encart d'attente ; sinon carte blanche "Aucune séance
                    aujourd'hui" avec Importer / Séance libre. Plus de séance démo. */}
                 {todaySessions.length === 0 && (
-                    <EmptyDayCard
+                    <EmptyDayCard discreet
                       onAddFree={() => { setAddSessionInitialName(undefined); setShowAddSession(true); }}
                       onProgram={sandboxMode ? undefined : () => openProgramSheet(h => router.push(h))}
                     />
@@ -989,7 +1126,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                   <TodaySessionCard
                     key={s.id}
                     session={s}
-                    onComplete={(s) => openResult(s)}
+                    onComplete={(s) => { setSessionsOpen(false); openResult(s); }}
                     onStart={!sandboxMode && s.date === initialDate && !s.done ? (s) => gateInput(() => handleStart(s)) : undefined}
                     onEdit={(s) => { setEditingMorph(morphOpen(document.querySelector(`[data-session-id="${s.id}"]`), MORPH_SESSION, () => setEditing(s))); }}
                     previewPct={!futureDay && autoregPreview?.sessionId === s.id ? autoregPreview.pct : null}
@@ -1058,7 +1195,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         // bottom nav flottante. Étend ce fond sombre pour couvrir cette zone au lieu de la laisser
         // apparaître nue.
         // Juste de quoi voir le dernier bouton au-dessus de la navigation (2026-10-04).
-        marginBottom: -132, paddingBottom: sheetMode ? (sheetVisibleH ?? sheetH) + 24 : 100,
+        marginBottom: -132, paddingBottom: sheetMode && (!sessionsTucked || !!eveningProps) ? (sheetVisibleH ?? sheetH) + 24 : 100,
         // Hauteur mini padding compris (2026-10-04) : sans ça, 100vh + 132px de marge faisaient
         // défiler une page même courte, avec un grand vide en bas.
         boxSizing: "border-box",
@@ -1076,7 +1213,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
           const p = activeProgram?.program;
           const inProgram = !!(activeProgram && p && findProgramForWeek([{ start_date: activeProgram.start_date, acclimatation: activeProgram.acclimatation, programs: p }], mondayIso));
           const todayIso = format(new Date(), "yyyy-MM-dd");
-          const rows = wellness ? [...baselineHistory, wellness] : baselineHistory;
+          const rows = mergeLoggedBehaviors(wellness ? [...baselineHistory, wellness] : baselineHistory, pendingLogs);
           const top = selectedDate === todayIso ? [...todaySessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0] : undefined;
           return buildWeekCurve({
             monday: mondayIso, sessions: allSessions, todayStr: todayIso,
@@ -1099,14 +1236,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
 
         {/* Pendant le point forme dans la feuille (mobile), les onglets laissent leur place au score. */}
         {/* Lot 4 (2026-11-06) : plus d'onglets, la légende Récup / Charge sous l'anneau ouvre le détail ; retour en haut du détail. */}
-        {homeTab !== "today" && (
-          <button type="button" onClick={() => setHomeTab("today")}
-            style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "0 0 10px", padding: "7px 12px 7px 9px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.08)", color: "#fff", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.heavy }}>
-            <span aria-hidden>←</span>{homeTab === "charge" ? "Charge" : "Récupération"}
-            <span style={{ fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)" }}>· Aujourd&apos;hui</span>
-          </button>
-        )}
-        {homeTab === "today" && (
+        {(
         <>
         {!sandboxMode && userId && selectedDate === initialDate && <BilanCard userId={userId} today={initialDate} onOpen={(kind, anchor) => setBilanOpen({ kind, anchor, source: "home_card" })} />}
         {/* Notifications (2026-10-14) : demandées juste après le point forme, avec la promesse du lendemain. */}
@@ -1174,6 +1304,15 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
               {decisionGaugeSlot && (
                 <div key={`ring-${checkinReplay}`} data-zoom="ring" onClick={e => e.stopPropagation()} style={{ position: "relative", zIndex: 2, marginTop: 26, marginBottom: 26, animation: checkinReplay ? "tpcFadeUp .35s cubic-bezier(.2,0,0,1)" : undefined }}>
                   {decisionGaugeSlot}
+                  {/* 16/12 (Gildas) : modifier son point forme se fait d'ici, plus depuis l'analyse. */}
+                  {wellnessFilledToday && !decisionHidden && (
+                    <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
+                      <button type="button" onClick={editWellness}
+                        style={{ ...TYPE.eyebrowSm, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.75)" }}>
+                        ✎ Modifier mon point forme
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1185,17 +1324,78 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                 {/* Plus d'encart (2026-10-28, anneau en grand) : le titre est au centre de l'anneau,
                     seuls le conseil, le CTA et la Phase restent dessous. */}
                 {/* Bloc qui pivote (2026-11-04) : conseil + CTA devant, Phase au dos (« Phase · Accumulation ↻ »). */}
+                {!decisionHidden && forecast && tonightLevel ? (
+                  /* Le soir et au repos (brief 16/12) : conseil, « ＋ Noter un comportement », carte « Ce soir ». */
+                  <EveningBlock part="advice" {...eveningProps!} />
+                ) : !decisionHidden && autoregTargetTop && !pronosticRing && wellnessFilledToday ? (
+                  /* Avant la séance (brief 16/12) : une phrase sans titre, les boutons, puis « Démarrer la séance ». */
+                  <div style={{ textAlign: "left" }}>
+                    <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{(() => {
+                      const rec = validDecision(autoregTargetTop), d = rec ? rec.applied_difficulty - rec.original_difficulty : 0;
+                      if (rec && d < 0) return "Séance allégée d'un cran : elle tombe dans ta récup du jour.";
+                      if (rec && d > 0) return "Séance poussée d'un cran : elle tombe dans ta récup du jour.";
+                      if (rec && rec.proposed) return "Séance maintenue. Écoute tes premières séries, et reviens ici pour ajuster.";
+                      const dir = decision.suggestion?.dir;
+                      return dir === "low" ? "Ta séance prévue est au-dessus de ce que ta récup permet. Allège d'un cran, ou maintiens si tu te sens bien."
+                        : dir === "high" ? "Ta récup permet plus que ta séance prévue. Pousse d'un cran, ou maintiens."
+                        : "Ta récup tombe dans la zone de ta séance : fais-la comme prévue.";
+                    })()}</div>
+                    <div ref={setAutoregActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />
+                    {startFromRing && (
+                      <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+                        <button onClick={() => gateInput(() => handleStart(autoregTargetTop))}
+                          style={{ ...buttonStyle("primary", "md", { full: true }), maxWidth: 320 }}>
+                          {isLive(autoregTargetTop) ? "Reprendre la séance" : "▶ Démarrer la séance"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : !decisionHidden && !forecast ? (
+                  /* Jours passés, pronostic de demain, avant le point forme (16/12, Gildas) : même phrase centrée sans encadré. */
+                  <div>
+                    <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance", whiteSpace: "pre-line" }}>
+                      {/* La 1re ligne (« Jour de repos », « Séance faite »…) est déjà au centre de l'anneau. */}
+                      {pronosticRing ? pronosticText(pronosticRing) : decision.text.split("\n").filter((l, i, all) => !(i === 0 && all.length > 1)).join("\n")}
+                    </div>
+                    {autoregTargetTop && !pronosticRing && <div ref={setAutoregActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />}
+                    {startFromRing && autoregTargetTop && (
+                      <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+                        <button onClick={() => gateInput(() => handleStart(autoregTargetTop))}
+                          style={{ ...buttonStyle("primary", "md", { full: true }), maxWidth: 320 }}>
+                          {isLive(autoregTargetTop) ? "Reprendre la séance" : "▶ Démarrer la séance"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
                 <FlipBlock
-                  frontLabel={autoregTargetTop ? "Conseil du jour" : todaySessions.length === 0 ? "Jour de repos" : "Ta séance du jour"}
-                  backLabel={decision.phase && analyticsData && chargeReady && recupReady ? decision.phase.title : null}
-                  front={
-                    <AlertBox
+                  align="left"
+                  frontLabel={forecast && doneTop ? `${doneTop.name || "Séance"} · faite` : pronosticRing ? `🔮 Pronostic · ${autoregTargetTop?.name || "séance prévue"}` : autoregTargetTop ? "Conseil du jour" : todaySessions.length === 0 ? "Jour de repos" : "Ta séance du jour"}
+                  onLabelClick={forecast && doneTop ? () => { posthog.capture("done_session_reopened", { surface: "today_card" });
+                    /* 15/12 (Gildas) : l'étiquette remonte la feuille des séances, comme avant ; sur grand écran, défile jusqu'à la carte. */
+                    setSessionsOpen(true); } : undefined}
+                  front={<>
+                    {/* Séance faite + pronostic (16/12, Gildas) : plus la phrase « ressentie … que prévu », l'anneau la montre déjà. */}
+                    {!forecast && <AlertBox
                       variant="bare"
-                      alert={{ border: `${decisionColor}66`, glow: decisionColor, text: withTitle(decision.text, autoregTargetTop ? ringHint : decision.title, autoregTargetTop ? undefined : decision.titleDetail) }}
-                    />
-                  }
+                      align="left"
+                      alert={{ border: `${decisionColor}66`, glow: decisionColor, text: pronosticRing
+                        ? pronosticText(pronosticRing)
+                        : withTitle(decision.text, autoregTargetTop ? ringHint : decision.title, autoregTargetTop ? undefined : decision.titleDetail) }}
+                    />}
+                    {forecast && <ForecastBlock first forecast={forecast} discovery={discovery}
+                      onSeeTomorrow={tomorrowSessions.some(x => !x.done) ? () => { posthog.capture("forecast_tomorrow_opened", { surface: "today_card" }); handleDateChange(tomorrowIso); } : undefined}
+                      onRemoveLog={id => { removeBehaviorLog(createClient(), id).then(ok => { if (!ok) toast("Pas retiré. Réessaie dans un instant."); }); }}
+                      onAddBoost={sandboxMode ? undefined : (key, el) => {
+                        flyToRing(el, forecast.boosts.find(b => b.key === key)?.impact ?? 0);
+                        addBehaviorLog(createClient(), userId, key).then(row => {
+                          if (!row) { toast("Pas noté. Réessaie dans un instant."); return; }
+                          posthog.capture("behavior_logged", { key, surface: "forecast_boost" });
+                        });
+                      }} />}
+                  </>}
                   /* Maintenir / Alléger, puis « Démarrer la séance » au même endroit, dans la carte sous le conseil (07/11, Gildas). */
-                  actions={autoregTargetTop ? <>
+                  actions={autoregTargetTop && !pronosticRing ? <>
                     <div ref={setAutoregActionsSlot} className="autoreg-slot" style={{ marginTop: 4 }} />
                     {startFromRing && (
                       <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
@@ -1206,25 +1406,18 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                       </div>
                     )}
                   </> : undefined}
-                  back={!decision.phase ? undefined : analyticsData && (!chargeReady || !recupReady) ? (
-                    /* Pas assez d'historique : phase d'exemple derrière le flou (gratuit), ou
-                       collecte (Premium / jour 1). Jamais de mention « Exemple ». */
-                    <PhaseCollecting p={phaseProgress(analyticsData)} />
-                  ) : (
-                    <PhaseLine
-                      inCard
-                      phase={decision.phase}
-                      onUnlock={() => setShowWellness(true)}
-                    />
-                  )}
                 />
+                )}
               </div>
               </LockedBlur>
               <div ref={decisionEndRef} aria-hidden />
             </div>
 
             {/* Séance(s) du jour : dans la feuille du bas sur mobile (2026-10-22), sous la carte décision sinon. */}
-            {!sheetMode && (
+            {!sheetMode && sessionsTucked && eveningProps && (
+              <div style={{ marginTop: 16 }}><EveningBlock part="card" {...eveningProps} /></div>
+            )}
+            {!sheetMode && !sessionsTucked && (
             <div style={{ marginTop: 16, borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 16 }}>
               {sessionsBlock}
             </div>
@@ -1234,33 +1427,25 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         </>
         )}
 
-        {homeTab !== "today" && (
-          analyticsData ? (
-            <>
-              {homeTab === "charge" && (chargeReady
-                ? <ChargeSection data={analyticsData} ringAction={lastDoneSession ? { label: "✎ Modifier ma dernière séance", onClick: () => openResult(lastDoneSession) } : null} rangeMode={rangeMode} onRangeModeChange={setRangeMode} lockedHistory={historyLocked ? { onUnlock: unlock } : null} physio={physio} />
-                : <>{!sandboxMode && <WatchPrompt userId={userId} physio={physio} />}<AnalyticsCollecting data={analyticsData} group="charge" /></>)}
-              {/* Comportements n'est plus un onglet (2026-09-29) : c'est un déterminant de la
-                 récupération, il devient donc le dernier item de ce rapport-là. */}
-              {homeTab === "recuperation" && <>
-                {recupReady
-                  ? <RecuperationSection data={analyticsData} ringAction={wellnessFilledToday ? { label: "✎ Modifier mon point forme", onClick: editWellness } : null} rangeMode={rangeMode} onRangeModeChange={setRangeMode} lockedHistory={historyLocked ? { onUnlock: unlock } : null} physio={physio} />
-                  : <>{!sandboxMode && <WatchPrompt userId={userId} physio={physio} />}<AnalyticsCollecting data={analyticsData} group="recup" /></>}
-              </>}
-            </>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "12px 0" }}>
-              <div style={{ display: "flex", justifyContent: "center" }}><Skel dark w={150} h={150} r="50%" /></div>
-              {[0, 1, 2].map(i => <Skel key={i} dark h={78} r={20} />)}
-            </div>
-          )
-        )}
       </div>
       </div>
 
-      {sheetMode && (
+      {homeTab !== "today" && (
+        <AnalysisSheet kind={homeTab} data={analyticsData} onClose={closeAnalysis} physio={physio}
+          lockedHistory={historyLocked ? { onUnlock: unlock } : null}
+          notReady={!sandboxMode ? <WatchPrompt userId={userId} physio={physio} /> : null} />
+      )}
+      {sessionsTucked && sessionsOpen && (
+        <SheetModal fit label="Tes séances du jour" onClose={() => setSessionsOpen(false)}>{sessionsBlock}</SheetModal>
+      )}
+      {sheetMode && !sessionsTucked && (
         <HomeSheet height={sheetH} onHeightChange={h => { sheetTouched.current = true; setSheetH(h); }} onVisibleHeight={setSheetVisibleH} contentKey="sessions" dragArea={pageArea}>
           {sessionsBlock}
+        </HomeSheet>
+      )}
+      {sheetMode && sessionsTucked && eveningProps && (
+        <HomeSheet height={sheetH} onHeightChange={h => { sheetTouched.current = true; setSheetH(h); }} onVisibleHeight={setSheetVisibleH} contentKey="recup" dragArea={pageArea}>
+          <EveningBlock part="card" flat {...eveningProps} />
         </HomeSheet>
       )}
 

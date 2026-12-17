@@ -1,7 +1,6 @@
 "use client";
 
-import { arcSegments, trackPath } from "@/components/ui/MiniScoreArc";
-import { recupColor } from "@/lib/ringColors";
+import { RECUP_NORM, recupBlue, recupFromX } from "@/lib/recupRing";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import PeriodPill from "@/components/calendar/PeriodPill";
 import { createPortal } from "react-dom";
@@ -123,14 +122,27 @@ const DOT_COLOR: Record<string, string> = {
 // reste toujours centré et proportionné quelle que soit la taille réelle rendue.
 const RING_VB = 36;
 function DayRing({ score }: { score: number }) {
-  /* Datepicker (06/11) : arc de 240° autour du jour, récup en bleu, comme les autres anneaux. */
-  const r = RING_VB / 2 - 3, c = RING_VB / 2;
+  /* Datepicker (16/12, « récup × charge ») : la même jauge que l'anneau du jour, en miniature. Même échelle
+     (moteur du jour, recupFromX), même dégradé bleu, bout arrondi sans pastille, petit repère de ta norme. */
+  const r = RING_VB / 2 - 3, c = RING_VB / 2, sw = 2.8, n = 14;
+  const v = recupFromX(score), end = DR_A0 + (DR_A1 - DR_A0) * (v / 10);
+  const seg = (i: number) => drArc(c, r, DR_A0 + ((end - DR_A0) * i) / n, DR_A0 + ((end - DR_A0) * (i + 1.04)) / n);
+  const na = DR_A0 + (DR_A1 - DR_A0) * (RECUP_NORM / 10), [n1x, n1y] = drPolar(c, r + 2, na), [n2x, n2y] = drPolar(c, r + 4.5, na);
   return (
-    <svg viewBox={`0 0 ${RING_VB} ${RING_VB}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-      <path d={trackPath(c, c, r)} fill="none" stroke="rgba(255,255,255,.14)" strokeWidth={2.5} strokeLinecap="round" />
-      {arcSegments(c, c, r, 2.5, score, recupColor, 10)}
+    <svg viewBox={`0 0 ${RING_VB} ${RING_VB}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }} aria-hidden>
+      <path d={drArc(c, r, DR_A0, DR_A1)} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth={sw} strokeLinecap="round" />
+      {/* Segments arrondis aux deux bouts dessinés en premier : les voisins recouvrent le chevauchement. */}
+      {[0, n - 1].map(i => <path key={`c${i}`} d={seg(i)} fill="none" stroke={recupBlue((v * (i + 0.5)) / n)} strokeWidth={sw} strokeLinecap="round" />)}
+      {Array.from({ length: n }, (_, i) => <path key={i} d={seg(i)} fill="none" stroke={recupBlue((v * (i + 0.5)) / n)} strokeWidth={sw} />)}
+      <line x1={n1x} y1={n1y} x2={n2x} y2={n2y} stroke="rgba(255,255,255,.55)" strokeWidth={1.2} strokeLinecap="round" />
     </svg>
   );
+}
+const DR_A0 = -120, DR_A1 = 120;
+function drPolar(c: number, r: number, deg: number): [number, number] { const a = ((deg - 90) * Math.PI) / 180; return [c + r * Math.cos(a), c + r * Math.sin(a)]; }
+function drArc(c: number, r: number, from: number, to: number) {
+  const [x1, y1] = drPolar(c, r, from), [x2, y2] = drPolar(c, r, to);
+  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
 
 export default function CalendarHeader({

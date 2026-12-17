@@ -476,3 +476,25 @@ html.native input, html.native textarea, html.native [contenteditable="true"] { 
 /* App iOS en plein écran (01/12/2026, voir NativeShell) : le haut de la page démarre sous la barre d'état comme
    avant ; les éléments fixes collés en haut ajoutent eux-mêmes env(safe-area-inset-top). */
 html.native-cover body { padding-top: env(safe-area-inset-top, 0px); }
+
+/* Bilan du matin (16/12/2026) : les lignes arrivent l'une après l'autre, après le verdict. */
+.tpc-seq { opacity: 0; transform: translateY(8px); animation: tpcSeqIn .5s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes tpcSeqIn { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tpc-seq { opacity: 1; transform: none; animation: none; } }
+
+/* Anneau récup : moment de victoire (rebond + éclat du halo), POC ringMoment. */
+@keyframes tpcRingBump { 0% { transform: scale(1); } 35% { transform: scale(1.045); } 100% { transform: scale(1); } }
+@keyframes tpcHaloFlash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.9); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
+.tpc-ring-bump { animation: tpcRingBump .6s cubic-bezier(.22,1,.36,1); }
+.tpc-halo-flash { animation: tpcHaloFlash 1s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .tpc-ring-bump, .tpc-halo-flash { animation: none; } .tpc-halo-flash { opacity: 0; } }
+
+/* Anneau du soir (16/12) : le bout pronostiqué de la jauge avance, du point d'aujourd'hui vers demain. */
+@keyframes tpcPronosticFlow { to { stroke-dashoffset: -11.1; } }
+@keyframes tpcPronosticFlowRev { to { stroke-dashoffset: 11.1; } }
+.tpc-pronostic-flow { animation: tpcPronosticFlow .9s linear infinite; }
+.tpc-pronostic-flow-rev { animation: tpcPronosticFlowRev .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .tpc-pronostic-flow, .tpc-pronostic-flow-rev { animation: none; } }
+@keyframes tpcPronosticPulse { 50% { stroke-opacity: .05; } }
+.tpc-pronostic-pulse { animation: tpcPronosticPulse 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tpc-pronostic-pulse { animation: none; } }

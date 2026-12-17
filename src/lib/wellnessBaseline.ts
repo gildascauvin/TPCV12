@@ -40,7 +40,7 @@ export const PRIOR_COMPOSITE = { mean: 70, stdDev: 8 };
 const PRIOR_DIM: Record<"sleep" | "stress" | "recovery" | "motivation", { mean: number; stdDev: number }> = {
   sleep: { mean: 7, stdDev: 1.25 }, stress: { mean: 5, stdDev: 1.25 }, recovery: { mean: 6, stdDev: 1.25 }, motivation: { mean: 7, stdDev: 1.25 },
 };
-function shrinkStat(stat: ZStat, prior: { mean: number; stdDev: number }): ZStat {
+export function shrinkStat(stat: ZStat, prior: { mean: number; stdDev: number }): ZStat {
   if (stat.n >= WELLNESS_BASELINE_MIN_DAYS) return stat;
   const w = stat.n / WELLNESS_BASELINE_MIN_DAYS;
   const mean = w * stat.mean + (1 - w) * prior.mean;
@@ -131,6 +131,13 @@ type TodayRow = Pick<WellnessDaily, "score" | "base_score" | "sleep" | "stress" 
    Exportée pour que tout appelant qui doit dériver "la valeur du jour" reste sur la même convention. */
 export function wellnessSignal(row: Pick<WellnessDaily, "score" | "base_score">): number | null {
   return row.base_score ?? row.score ?? null;
+}
+
+/* La norme du score composite, celle de l'anneau (fenêtre glissante + mélange à l'a priori sous 12 points forme) :
+   réutilisée par le pronostic (forecast.ts) pour ne jamais recalculer une autre norme. */
+export function compositeNorm(history: Pick<WellnessDaily, "date" | "score" | "base_score">[], windowDays: number = WELLNESS_BASELINE_WINDOW_DAYS): ZStat {
+  const series = history.map(h => ({ date: h.date, value: wellnessSignal(h) })).filter((p): p is { date: string; value: number } => p.value !== null);
+  return shrinkStat(rollingMeanStd(series, windowDays), PRIOR_COMPOSITE);
 }
 
 function compositeValue(row: TodayRow): number | null {

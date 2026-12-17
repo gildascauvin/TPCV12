@@ -82,9 +82,7 @@ export type ExtraIndexCard = {
   rangeToggle?: boolean;
 };
 
-export default function IndexCards({ data, rangeMode, onRangeModeChange, group, insight, perspective = "athlete", extraCards = [], lockedHistory = null, example = false, compare = null, scoreVerdict = null, ringAction = null }: {
-  /* Pastille sous l'anneau (06/11) : « ✎ Modifier mon point forme » / « ✎ Modifier ma dernière séance ». */
-  ringAction?: { label: string; onClick: () => void } | null;
+export default function IndexCards({ data, rangeMode, onRangeModeChange, group, insight, perspective = "athlete", extraCards = [], lockedHistory = null, example = false, compare = null, scoreVerdict = null }: {
   data: ConseilsData;
   /* Le toggle 7/28/90 vit DANS le chart déplié (2026-09-28, arguments de Gildas : les aperçus ne
      sont pas des charts complets, et avec des cartes qui se déplient un contrôle en haut de section
@@ -116,7 +114,8 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
 }) {
   const { isMd } = useBreakpoint();
   const [compareOpen, setCompareOpen] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [tabIdx, setTabIdx] = useState(0);
+  const [pickBy, setPickBy] = useState<Record<number, string>>({});
   /* Sous-jacent affiché DANS la carte Récupération (null = le score composite). */
   const [subDim, setSubDim] = useState<DimensionKey | DeviceSub | null>(null);
   const days = rangeMode === "quarter" ? 90 : rangeMode === "month" ? 28 : 7;
@@ -194,62 +193,15 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
      d'un indice restent nets ; aperçu, tendance et séries des charts sont floutés comme en prod
      (sinon on donne tout). L'impact écrit (ce qu'il faut en
      faire) et l'insight de section sont floutés. La carte Comportements est une analyse : floutée. */
+  /* 16/12 (POC récup × charge) : plus de pile de cartes à déplier. Les indices se rangent en onglets
+     horizontaux (Récupération : Récupération | Forme | Comportements ; Charge : ses 4 indices en puces), un indice
+     à la fois avec son constat (statut, valeur, tendance, impact) puis son graphique. Chaque carte d'avant est collectée ici puis rendue par onglet. */
+  type Collected = { key: string; c: Omit<ExtraIndexCard, "key" | "body">; body: React.ReactNode; analysis: boolean };
+  const collected: Collected[] = [];
   const renderCard = (key: string, c: Omit<ExtraIndexCard, "key" | "body">, body: React.ReactNode, analysis = false) => {
-    const statusBlur = analysis ? blur : {};
-    const previewBlur = blur;
-    const isOpen = open === key;
-    return (
-      /* minWidth 0 : sans lui, la rangée de filtres de la carte Récupération dépliée (nowrap, jusqu'à 7
-         chips avec FC repos/VFC) imposait sa largeur à la carte et élargissait toute la page
-         (scroll horizontal dans l'app iOS, 2026-09-30). La rangée garde son propre scroll. */
-      <div key={key} style={{ minWidth: 0 }}>
-        <button
-          onClick={() => setOpen(isOpen ? null : key)}
-          aria-expanded={isOpen}
-          style={{
-            width: "100%", textAlign: "left" as const, cursor: "pointer",
-            display: "grid", gridTemplateColumns: "1fr auto 14px", alignItems: "center", gap: 12,
-            background: "rgba(255,255,255,.055)",
-            border: "1px solid rgba(255,255,255,.10)",
-            borderLeft: c.accent ? `3px solid ${c.accent}` : "1px solid rgba(255,255,255,.10)",
-            borderRadius: RADIUS.control, borderBottomLeftRadius: isOpen ? 0 : RADIUS.block, borderBottomRightRadius: isOpen ? 0 : RADIUS.block,
-            padding: "13px 15px", color: "#fff", font: "inherit",
-          }}
-        >
-          <span style={{ display: "flex", flexDirection: "column" as const, gap: 2, minWidth: 0 }}>
-            <span style={{ ...TYPE.eyebrow, color: "#fff" }}>
-              {c.label}
-            </span>
-            <span style={{ fontSize: FS["2xl"], fontWeight: FW.heavy, color: c.statusColor, letterSpacing: LS.snug, lineHeight: 1.25, ...statusBlur }}>
-              {c.status}
-              {c.value && (
-                <span style={{ fontFamily: FONT.mono, fontWeight: FW.bold, color: "rgba(255,255,255,.55)" }}>{` · ${c.value}`}</span>
-              )}
-            </span>
-            {isMd && <span style={{ fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.4, marginTop: 4, ...blur }}>{c.impact}</span>}
-          </span>
-
-          <span style={{ position: "relative", display: "flex", flexDirection: "column" as const, alignItems: "flex-end", gap: 5, flex: "0 0 auto", ...previewBlur }}>
-            {example && !locked && <ExampleNote compact top="40%" />}
-            <span style={{ width: 118 }}>{c.preview}</span>
-            <span style={{ fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)", textAlign: "right" as const, letterSpacing: LS.wide }}>
-              {c.trend}
-            </span>
-          </span>
-
-          <span style={{ color: "rgba(255,255,255,.35)", fontSize: FS["2xl"], textAlign: "right" as const }}>{isOpen ? "⌄" : "›"}</span>
-          {!isMd && <span style={{ gridColumn: "1 / -1", fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.4, marginTop: 8, ...blur }}>{c.impact}</span>}
-        </button>
-
-        {isOpen && (
-          <div style={{ background: "rgba(255,255,255,.03)", border: "1px solid rgba(255,255,255,.10)", borderTop: 0, borderRadius: "0 0 12px 12px", padding: "14px 15px 10px", marginTop: -1, overflowX: "hidden", overflowY: "visible" as const }}>
-            {body}
-          </div>
-        )}
-      </div>
-    );
+    collected.push({ key, c, body, analysis });
+    return null;
   };
-
   const content = (
     <div>
       {/* Jauge puis insight, centrés dans le même bloc (2026-09-29, Gildas) : c'est l'insight de la
@@ -268,14 +220,6 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
         {/* Lot 4 (2026-11-06) : même anneau et même essaim que la décision, le point forme et les bilans. */}
         {/* Chiffre et zone en blanc (06/11, Gildas). « Ta norme » : récup = sa norme (50), charge = sa charge habituelle (ACWR 1, soit 50). */}
         {agg && <div style={{ paddingTop: 30, paddingBottom: 8 }}><ScoreRing key={`${group}-${Math.round(agg.pos * 100)}`} palette={group === "charge" ? "charge" : "recup"} fill={Math.round(agg.pos * 100)} big={Math.round(agg.pos * 100)} unit="/100" zone={agg.band.label} norm={50} normLabel={perspective === "coach" ? "SA NORME" : undefined} />
-          {ringAction && (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 4 }}>
-              <button type="button" onClick={ringAction.onClick}
-                style={{ ...TYPE.eyebrowSm, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)", color: "rgba(255,255,255,.75)" }}>
-                {ringAction.label}
-              </button>
-            </div>
-          )}
         </div>}
         {/* Plus de mentions « Norme provisoire », « Avant ton inscription » ni « entraînements de ta montre » (08/11, Gildas). */}
         {!example && group === "charge" && data.loadInfo.label === "HISTORIQUE INSUFFISANT" && (
@@ -306,8 +250,8 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 9 }}>
-        {METRIC_GROUPS[group].map(metric => {
+      <div>
+        {TAB_DEFS[group].flatMap(t => t.keys).filter((k): k is MetricKey => k in METRICS).map(metric => {
           const meta = METRICS[metric];
           const info = statusOf(metric, data, series, perspective);
           const relLast = recoveryRelative.filter((x): x is number => x !== null).slice(-1)[0] ?? null;
@@ -338,12 +282,23 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                       composantes du score, pas des indices frères — en faire des cartes de plus
                       donnerait une liste plate sans hiérarchie. La flèche du badge est celle déjà
                       calculée par dimensionBadgesSeries(), pas un second calcul. */}
-                  {metric === "recovery" && deviceToday && (
-                    <div style={{ fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.45, marginBottom: 10 }}>
-                      <span style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "#fff", marginRight: 6 }}>MONTRE</span>
-                      {deviceToday}
-                    </div>
-                  )}
+                  {/* 17/12 (Gildas) : un seul bloc montre, l'accord ressenti / montre en tête, les mesures du jour dessous
+                      (avant : la ligne MONTRE puis, plus bas, la phrase d'accord ou le verdict ressenti vs physiologie). */}
+                  {metric === "recovery" && (() => {
+                    const pair = pairFor(subDim), verdict = !pair && subDim === null ? scoreVerdict : null;
+                    const tag = pair ? pairTag(pair.verdict) : verdict ? { t: verdict.status.toUpperCase(), bg: "rgba(255,255,255,.08)", fg: verdict.color } : null;
+                    const sentence = pair?.sentence ?? verdict?.text ?? null;
+                    if (!sentence && !deviceToday) return null;
+                    return (
+                      <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 12, ...(sentence ? blurChart : {}) }}>
+                        <span style={{ fontFamily: FONT.mono, flex: "0 0 auto", fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, padding: "3px 8px", borderRadius: RADIUS.pill, background: tag?.bg ?? "rgba(255,255,255,.08)", color: tag?.fg ?? "#fff" }}>{tag?.t ?? "MONTRE"}</span>
+                        <span style={{ minWidth: 0 }}>
+                          {sentence && <span style={{ display: "block", fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.85)" }}>{sentence}</span>}
+                          {deviceToday && <span style={{ display: "block", fontSize: FS.sm, lineHeight: 1.45, color: "rgba(255,255,255,.6)", marginTop: sentence ? 2 : 0 }}>{deviceToday.charAt(0).toUpperCase() + deviceToday.slice(1)}</span>}
+                        </span>
+                      </div>
+                    );
+                  })()}
                   {metric === "recovery" && (
                     <div style={{ display: "flex", gap: 6, flexWrap: "nowrap" as const, overflowX: "auto", scrollbarWidth: "none" as const, marginBottom: 12, paddingBottom: 2 }}>
                       {([null, ...DIMENSION_KEYS, ...(showRhr ? ["rhr" as const] : []), ...(showHrv ? ["hrv" as const] : []), ...(showStressM ? ["stressM" as const] : []), ...(showBb ? ["bb" as const] : [])] as (DimensionKey | DeviceSub | null)[]).map(dim => {
@@ -378,17 +333,10 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                       <CompareChip active={compareOpen} onPick={() => setCompareOpen(true)} />
                     </div>
                   )}
-                  {metric === "recovery" && subDim === null && scoreVerdict && !pairFor(null) && (
-                    <div style={{ marginBottom: 10, ...blurChart }}>
-                      <div style={{ fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: "rgba(255,255,255,.55)" }}>RESSENTI VS PHYSIOLOGIE</div>
-                      <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: scoreVerdict.color, marginTop: 2 }}>{scoreVerdict.status}</div>
-                      <div style={{ fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.75)", marginTop: 2 }}>{scoreVerdict.text}</div>
-                    </div>
-                  )}
                   {compareOpen && compare?.metric === metric ? (
                     <div style={blurChart}>{compare.body}</div>
                   ) : metric === "recovery" && pairFor(subDim) ? (
-                    <WatchPairChart pair={pairFor(subDim)!} days={days} locked={locked} blurStyle={blurChart} exampleNote={example ? exampleText : undefined} />
+                    <WatchPairChart pair={pairFor(subDim)!} days={days} locked={locked} exampleNote={example ? exampleText : undefined} />
                   ) : (
                   <MetricChart
                     spec={metric === "recovery" && subDim === "rhr"
@@ -418,12 +366,73 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
             {example && !locked && <ExampleNote text={exampleText} top="50%" />}
           </div>
         ), true))}
+        {renderTabs()}
       </div>
     </div>
   );
 
+  function renderTabs() {
+    const byKey = new Map(collected.map(x => [x.key, x]));
+    const extraKeys = extraCards.map(c => c.key);
+    const tabs = TAB_DEFS[group]
+      .map(t => ({ label: t.label, keys: (t.keys.length ? t.keys : extraKeys).filter(k => byKey.has(k)) }))
+      .filter(t => t.keys.length);
+    if (!tabs.length) return null;
+    const ti = Math.min(tabIdx, tabs.length - 1), t = tabs[ti];
+    const curKey = pickBy[ti] && t.keys.includes(pickBy[ti]) ? pickBy[ti] : t.keys[0];
+    const cur = byKey.get(curKey)!;
+    return (
+      <div style={{ minWidth: 0 }}>
+        {tabs.length > 1 && (
+          <div role="tablist" aria-label="Analyse" style={{ display: "flex", gap: 4, padding: 4, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.07)" }}>
+            {tabs.map((x, i) => (
+              <button key={x.label} type="button" role="tab" aria-selected={i === ti} onClick={() => setTabIdx(i)}
+                style={{ flex: 1, height: 36, border: "none", borderRadius: RADIUS.pill, cursor: "pointer", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.heavy,
+                  background: i === ti ? "rgba(255,255,255,.16)" : "transparent", color: i === ti ? "#fff" : "rgba(255,255,255,.6)", WebkitTapHighlightColor: "transparent" }}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {t.keys.length > 1 && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
+            {t.keys.map(k => {
+              const it = byKey.get(k)!, on = k === curKey;
+              return (
+                <button key={k} type="button" aria-pressed={on} onClick={() => setPickBy(p => ({ ...p, [ti]: k }))}
+                  style={{ height: 32, padding: "0 12px", borderRadius: RADIUS.pill, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6,
+                    border: `1px solid ${on ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.14)"}`, background: on ? "rgba(255,255,255,.10)" : "transparent",
+                    color: on ? "#fff" : "rgba(255,255,255,.7)", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold, WebkitTapHighlightColor: "transparent" }}>
+                  <i aria-hidden style={{ width: 7, height: 7, borderRadius: "50%", background: it.c.statusColor }} />
+                  {it.c.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {/* Constat de l'indice : statut et valeur, tendance, puis ce qu'il faut en faire. */}
+        <div style={{ marginTop: 16 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+            <span style={{ fontSize: FS["2xl"], fontWeight: FW.heavy, color: cur.c.statusColor, letterSpacing: LS.snug, lineHeight: 1.2, ...(cur.analysis ? blur : {}) }}>{cur.c.status}</span>
+            {cur.c.value && <span style={{ fontFamily: FONT.mono, fontSize: FS.lg, fontWeight: FW.bold, color: "rgba(255,255,255,.6)", ...(cur.analysis ? blur : {}) }}>{cur.c.value}</span>}
+            <span style={{ marginLeft: "auto", fontFamily: FONT.mono, fontSize: FS.sm, fontWeight: FW.semibold, color: "rgba(255,255,255,.55)", letterSpacing: LS.wide, ...blur }}>{cur.c.trend}</span>
+          </div>
+          <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.72)", lineHeight: 1.45, marginTop: 4, ...blur }}>{cur.c.impact}</div>
+        </div>
+        <div style={{ marginTop: 14, minWidth: 0 }}>{cur.body}</div>
+      </div>
+    );
+  }
+
   return content;
 }
+
+/* Onglets des analyses (16/12, POC récup × charge). Clé vide = les cartes supplémentaires (comportements). */
+const TAB_DEFS: Record<MetricGroup, { label: string; keys: string[] }[]> = {
+  /* Forme, fitness et fatigue restent dans la Récupération (16/12, Gildas) : le score de récup combine le point forme et la forme. */
+  charge: [{ label: "Charge", keys: ["load", "acwr", "strain", "monotony"] }],
+  recup: [{ label: "Récupération", keys: ["recovery"] }, { label: "Forme", keys: ["form", "fitness", "fatigue"] }, { label: "Comportements", keys: [] }],
+};
 
 /* ── aperçus ─────────────────────────────────────────────────────────────────────────────────────
    L'aperçu suit la NATURE de l'indice, pas un gabarit unique : anneau pour ceux qui ont un seuil
@@ -561,19 +570,16 @@ function CompareChip({ active, onPick }: { active: boolean; onPick: () => void }
 
 /* Ressenti vs montre (2026-10-23) : le chart (deux courbes en écart à la norme), sa légende, la phrase
    d'accord calculée (watchCompare.ts) et les valeurs réelles du jour. */
-function WatchPairChart({ pair, days, locked, blurStyle, exampleNote }: { pair: WatchPair; days: number; locked: boolean; blurStyle: React.CSSProperties; exampleNote?: string }) {
-  const tag = pair.verdict === "agree" ? { t: "D'ACCORD", bg: alpha(CLR.infoLight, 0.16), fg: "#bfdbfe" }
-    : pair.verdict === "disagree" ? { t: "EN DÉSACCORD", bg: alpha(CLR.warn, 0.18), fg: "#fdba74" }
-    : pair.verdict === "partial" ? { t: "EN PARTIE", bg: "rgba(255,255,255,.08)", fg: "rgba(255,255,255,.75)" } : null;
+function pairTag(verdict: WatchPair["verdict"]) {
+  return verdict === "agree" ? { t: "D'ACCORD", bg: alpha(CLR.infoLight, 0.16), fg: "#bfdbfe" }
+    : verdict === "disagree" ? { t: "EN DÉSACCORD", bg: alpha(CLR.warn, 0.18), fg: "#fdba74" }
+    : verdict === "partial" ? { t: "EN PARTIE", bg: "rgba(255,255,255,.08)", fg: "rgba(255,255,255,.75)" } : null;
+}
+/* La phrase d'accord est montée dans le bloc montre de la carte (17/12) : ici la légende, le graphique, les valeurs du jour. */
+function WatchPairChart({ pair, days, locked, exampleNote }: { pair: WatchPair; days: number; locked: boolean; exampleNote?: string }) {
   const mono: React.CSSProperties = { fontFamily: FONT.mono };
   return (
     <div>
-      {pair.sentence && (
-        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 10, ...blurStyle }}>
-          {tag && <span style={{ ...mono, flex: "0 0 auto", fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, padding: "3px 8px", borderRadius: RADIUS.pill, background: tag.bg, color: tag.fg }}>{tag.t}</span>}
-          <span style={{ fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.8)" }}>{pair.sentence}</span>
-        </div>
-      )}
       <div style={{ display: "flex", gap: 14, alignItems: "center", ...mono, fontSize: FS["2xs"], fontWeight: FW.semibold, color: "rgba(255,255,255,.75)", marginBottom: 6 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke={CLR.infoLight} strokeWidth="2.5" strokeLinecap="round" /></svg>Ressenti</span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke={CLR.warn} strokeWidth="2.5" strokeDasharray="4 3" strokeLinecap="round" /></svg>{pair.deviceLabel}</span>

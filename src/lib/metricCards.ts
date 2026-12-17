@@ -696,6 +696,13 @@ export function recupAggregatePos(a: {
   return mean;
 }
 
+/* Pilules sous l'anneau (15/12, Gildas : le statut plutôt que le chiffre) : « Récup équilibrée », « Charge optimale ». */
+const PILL_STATUS: Record<string, string> = {
+  "Fatigué": "Récup basse", "Équilibré": "Récup équilibrée", "Frais": "Récup haute",
+  "Sous-charge": "Sous-charge", "Optimal": "Charge optimale", "Surcharge": "Surcharge",
+};
+export const pillStatus = (band: AggBand) => PILL_STATUS[band.label] ?? band.label;
+
 export function bandFor(group: MetricGroup, pos: number): AggBand {
   const bands = AGG_BANDS[group];
   return bands.find(b => pos >= b.from && pos < b.to) ?? bands[bands.length - 1];

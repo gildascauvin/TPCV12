@@ -31,21 +31,21 @@ const rangeDays = (m: RangeMode) => (m === "quarter" ? 90 : m === "month" ? 28 :
    remplacent les sous-onglets Charge/Adaptation et la rangée de badges : les badges disaient la même
    chose que le chart juste en dessous, et il fallait cliquer pour savoir où on en était sur chaque
    indice. Une carte par indice, statut visible en permanence, chart au clic. */
-export function ChargeSection({ data, rangeMode, onRangeModeChange, perspective = "athlete", lockedHistory = null, example = false, physio = null, ringAction = null }: { data: ConseilsData; rangeMode: RangeMode; onRangeModeChange: (m: RangeMode) => void; perspective?: Perspective; lockedHistory?: { onUnlock: () => void } | null; example?: boolean; physio?: PhysioData | null; ringAction?: { label: string; onClick: () => void } | null }) {
+export function ChargeSection({ data, rangeMode, onRangeModeChange, perspective = "athlete", lockedHistory = null, example = false, physio = null }: { data: ConseilsData; rangeMode: RangeMode; onRangeModeChange: (m: RangeMode) => void; perspective?: Perspective; lockedHistory?: { onUnlock: () => void } | null; example?: boolean; physio?: PhysioData | null }) {
   // Ressenti vs cœur (2026-10-11) : sportif uniquement, absente sans FC de séance.
   const ref = data.timeSeries[data.timeSeries.length - 1]?.date ?? "";
   const heart = heartIndexCard(physio, ref, rangeDays(rangeMode));
   // Charge cardiaque (2026-10-23) : puce dans la carte Charge, absente sans séance avec TRIMP.
   const families = heart ? heartFamilyCards(physio, ref, rangeDays(rangeMode)) : null;
-  return <IndexCards data={data} rangeMode={rangeMode} onRangeModeChange={onRangeModeChange} group="charge" ringAction={ringAction} insight={data.chargeInsight} perspective={perspective} compare={heart ? { metric: "load", body: <>{heart.body}{families}</> } : null} lockedHistory={lockedHistory} example={example} />;
+  return <IndexCards data={data} rangeMode={rangeMode} onRangeModeChange={onRangeModeChange} group="charge" insight={data.chargeInsight} perspective={perspective} compare={heart ? { metric: "load", body: <>{heart.body}{families}</> } : null} lockedHistory={lockedHistory} example={example} />;
 }
 
 /* Les 4 badges de dimension ont disparu d'ici (2026-09-28) : ils sont devenus les chips de filtre
    à l'intérieur de la carte Récupération, où ils pilotent le chart au lieu de n'être qu'un état. */
-export function RecuperationSection({ data, rangeMode, onRangeModeChange, perspective = "athlete", lockedHistory = null, example = false, physio = null, ringAction = null }: { data: ConseilsData; rangeMode: RangeMode; onRangeModeChange: (m: RangeMode) => void; perspective?: Perspective; lockedHistory?: { onUnlock: () => void } | null; example?: boolean; physio?: PhysioData | null; ringAction?: { label: string; onClick: () => void } | null }) {
+export function RecuperationSection({ data, rangeMode, onRangeModeChange, perspective = "athlete", lockedHistory = null, example = false, physio = null }: { data: ConseilsData; rangeMode: RangeMode; onRangeModeChange: (m: RangeMode) => void; perspective?: Perspective; lockedHistory?: { onUnlock: () => void } | null; example?: boolean; physio?: PhysioData | null }) {
   // Ressenti vs physiologie (2026-10-11) : avant Comportements, absente sans données de nuit.
   const physioCard = physioIndexCard(physio, data.timeSeries[data.timeSeries.length - 1]?.date ?? "", rangeDays(rangeMode));
-  return <IndexCards data={data} rangeMode={rangeMode} onRangeModeChange={onRangeModeChange} group="recup" ringAction={ringAction} insight={data.recoveryInsight} perspective={perspective} scoreVerdict={physioCard && physioCard.status !== "En collecte" ? { status: physioCard.status, text: physioCard.impact ?? "", color: physioCard.statusColor } : null} extraCards={[behaviorIndexCard(data)]} lockedHistory={lockedHistory} example={example} />;
+  return <IndexCards data={data} rangeMode={rangeMode} onRangeModeChange={onRangeModeChange} group="recup" insight={data.recoveryInsight} perspective={perspective} scoreVerdict={physioCard && physioCard.status !== "En collecte" ? { status: physioCard.status, text: physioCard.impact ?? "", color: physioCard.statusColor } : null} extraCards={[behaviorIndexCard(data)]} lockedHistory={lockedHistory} example={example} />;
 }
 
 /* ── Carte "Comportements" dans l'onglet Récupération (2026-09-30, Gildas : "sous la même forme que
@@ -71,22 +71,21 @@ function behaviorIndexCard(data: ConseilsData): ExtraIndexCard {
   }
   const { bestHelper, worstHurt } = topBehaviors(correlations);
   const lead = worstHurt ?? bestHelper;
-  const fmt = (x: number) => `${x > 0 ? "+" : ""}${x.toFixed(1)} pts`;
-  const parts = [
-    worstHurt && `à éviter : ${worstHurt.emoji} ${worstHurt.label} (${fmt(worstHurt.impact)})`,
-    bestHelper && `à garder : ${bestHelper.emoji} ${bestHelper.label} (${fmt(bestHelper.impact)})`,
-  ].filter(Boolean) as string[];
+  const fmt = (x: number) => `${x > 0 ? "+ " : "− "}${Math.abs(x).toFixed(1).replace(".", ",")} pts`;
+  /* 17/12 (Gildas : « tout ça à consolider ») : une seule lecture. Le statut nomme ce qui pèse le plus (à éviter, sinon
+     à garder), la ligne dessous l'autre côté ; l'encadré « Continue / Évite » du rapport ne la répète plus. */
+  const other = worstHurt && bestHelper ? `À garder : ${bestHelper.emoji} ${bestHelper.label} (${fmt(bestHelper.impact)}).` : null;
   return {
     key: "behaviors", label: "Comportements",
-    status: lead ? `${lead.emoji} ${lead.label}` : "Aucun effet marqué",
+    status: lead ? `${lead === worstHurt ? "À éviter" : "À garder"} : ${lead.emoji} ${lead.label}` : "Aucun effet marqué",
     statusColor: worstHurt ? HURT_COLOR : bestHelper ? HELP_COLOR : "rgba(255,255,255,.7)",
     value: lead ? fmt(lead.impact) : undefined,
     accent: worstHurt ? HURT_COLOR : null,
-    impact: parts.length
-      ? parts.map((t, i) => (i === 0 ? t[0].toUpperCase() + t.slice(1) : t)).join(" · ") + "."
+    impact: lead
+      ? `${lead === worstHurt ? "Ce qui baisse le plus la récup" : "Ce qui monte le plus la récup"}, en moyenne.${other ? ` ${other}` : ""}`
       : "Aucun comportement n'a d'effet marqué sur la récupération pour l'instant.",
     preview: <BehaviorPreview correlations={correlations} />,
-    trend: `${filledDays}j de données`,
+    trend: `sur ${filledDays} jours`,
     body,
   };
 }
@@ -518,7 +517,7 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
           <div style={{ fontFamily: FONT.mono, background: "rgba(255,255,255,.08)", color: "rgba(255,255,255,.60)", borderRadius: RADIUS.pill, padding: "5px 11px", fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" as const, flexShrink: 0 }}>{filledDays}j de données</div>
         </div>}
 
-        <div style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.control, padding: "10px 12px", fontSize: FS.base, color: "rgba(255,255,255,.85)", lineHeight: 1.5, marginBottom: 16, display: "flex", flexDirection: "column" as const, gap: 6 }}>
+        {!embedded && <div style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.10)", borderRadius: RADIUS.control, padding: "10px 12px", fontSize: FS.base, color: "rgba(255,255,255,.85)", lineHeight: 1.5, marginBottom: 16, display: "flex", flexDirection: "column" as const, gap: 6 }}>
           {bestHelper && (
             <div>
               <span style={{ fontWeight: FW.black, color: CLR.success }}>✓ Continue : </span>
@@ -538,7 +537,7 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
           {!bestHelper && !worstHurt && (
             <div style={{ color: "rgba(255,255,255,.60)" }}>Aucun comportement n&apos;a d&apos;effet marqué sur ta récupération pour l&apos;instant.</div>
           )}
-        </div>
+        </div>}
 
         <div style={{ display: "flex", flexDirection: "column" as const }}>
           {correlations.map(c => {

@@ -16,6 +16,7 @@ import DecisionGauge from "@/components/sessions/DecisionGauge";
 import { saveDecisionRecord, decisionSummary, type AutoregDecisionRecord, type DecisionViewer } from "@/lib/autoregDecisionRecord";
 import type { RingBreath } from "@/lib/ringAmbience";
 import DecisionRing, { type RingLegend } from "@/components/sessions/DecisionRing";
+import { seanceZone } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
 // pct <-> difficulté (1-10) — vue/entrée de la jauge, jamais un nouvel axe de calcul : `selectedPct`
@@ -136,6 +137,9 @@ interface Props {
   /* Fond vivant derrière l'anneau (15/11), /today seulement. */
   ringField?: boolean;
   ringHideLegend?: boolean;
+  /* Anneau récup × séance (16/12/2026) : la jauge = la récup du jour, la zone = la séance ; plus de curseur à glisser,
+     Maintenir / Alléger / Pousser décident. `false` = récup inconnue (avant le point forme) : la séance seule. */
+  ringRecup?: { known: boolean; onTap?: () => void } | null;
   /* Gratuit (2026-10-02) : réglage MANUEL de la difficulté, une entrée — jauge sans zone ni
      recommandation, bouton Appliquer seulement après un déplacement. Ce n'est pas une décision :
      pas de « 1re décision » ni de priming déclenchés. */
@@ -152,7 +156,7 @@ interface Props {
   demo?: boolean;
 }
 
-export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice, plannedDifficulty = 6, onPreviewChange, onApply, onMaintenir, onUndo, isActive, variant = "dark", severityColor, shape = "bar", actionsSlot, ringSize, ringFluid = false, ringGlow, ringBreath, ringAmbient = false, ringLegend, ringField = false, ringHideLegend = false, free = false, gate, onHint, onSetDifficulty, storedDecision, viewer = { role: "athlete" }, actionRequest, demo = false }: Props) {
+export default function AutoregButtons({ notes, sessionId, sessionLabel, dir, reco = 0, advice, plannedDifficulty = 6, onPreviewChange, onApply, onMaintenir, onUndo, isActive, variant = "dark", severityColor, shape = "bar", actionsSlot, ringSize, ringFluid = false, ringRecup = null, ringGlow, ringBreath, ringAmbient = false, ringLegend, ringField = false, ringHideLegend = false, free = false, gate, onHint, onSetDifficulty, storedDecision, viewer = { role: "athlete" }, actionRequest, demo = false }: Props) {
   const light = variant === "light";
   const hasSuggestion = dir !== undefined;
   // Neutre (ni rouge "Alléger" ni vert "Surcharger") en mode libre — il n'y a pas de recommandation
@@ -338,7 +342,11 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
     /* L'anneau ne saute plus à la cible pendant l'enregistrement (2026-10-29, Gildas) : il reste où il
        est, puis l'anneau « appliqué » glisse de là jusqu'à la valeur appliquée. */
     applyFromRef.current = diffFromPct(plannedDifficulty, selectedPct);
-    if (!inZone && hasSuggestion) onPreviewChange?.(conservativePct);
+    if (!inZone && hasSuggestion) {
+      onPreviewChange?.(conservativePct);
+      /* Anneau récup (16/12) : la zone glisse tout de suite jusque dans la récup, sans attendre l'enregistrement. */
+      if (ringRecup && !free) setSelectedPct(conservativePct);
+    }
     setApplying(true);
     /* Décision écrite en localStorage AVANT l'await (2026-09-27) — prérequis du passage en "Plan
        cohérent" côté coach : `onApply` déclenche, en son sein, un state du parent qui peut faire
@@ -465,6 +473,8 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
                 introFrom={lastRingValue.current ?? undefined}
                 value={(lastRingValue.current = diffFromPct(plannedDifficulty, selectedPct), lastRingValue.current)}
                 onChange={newDiff => selectChip(pctFromDiff(plannedDifficulty, newDiff))}
+                readOnly={!!ringRecup && !free}
+                recup={ringRecup && !free ? { value: ringRecup.known ? (hasSuggestion ? targetInt : Math.round(plannedDifficulty)) : null, seance: seanceZone(Math.round(currentDiff)), he: viewer.role === "coach", onTap: ringRecup.onTap } : undefined}
               />
             ) : (
               <DecisionGauge
@@ -528,6 +538,8 @@ export default function AutoregButtons({ notes, sessionId, dir, reco = 0, advice
                   onHint={free ? undefined : onHint}
                   introFrom={applyFromRef.current ?? lastRingValue.current ?? undefined}
                   value={(lastRingValue.current = plannedDifficulty, plannedDifficulty)}
+                  recup={ringRecup && !free ? { value: ringRecup.known ? (decidedPct || !hasSuggestion ? appliedDiff : targetInt) : null, seance: seanceZone(appliedDiff), he: viewer.role === "coach", onTap: ringRecup.onTap,
+                    from: applyFromRef.current != null ? { value: ringRecup.known ? (hasSuggestion ? targetInt : Math.round(plannedDifficulty)) : null, seance: seanceZone(Math.round(plannedDifficulty)) } : null } : undefined}
                   plannedMarker={decidedPct !== null ? decidedPlannedDiff : null}
                   readOnly
                   locked={!free}

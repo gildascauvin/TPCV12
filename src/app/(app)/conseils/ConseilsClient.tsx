@@ -1,5 +1,8 @@
 "use client";
 
+import { usePendingBehaviorLogs, localDate } from "@/lib/behaviorLogs";
+import { computeForecast } from "@/lib/forecast";
+import { mergeLoggedBehaviors } from "@/lib/behaviorMerge";
 import { OPEN_OBJECTIVE, takeProgramReturn, openProgramSheet } from "@/lib/programSheet";
 import { useEffect, useMemo, useState } from "react";
 import { buildSandboxPath } from "@/lib/sandboxFixtures";
@@ -23,10 +26,13 @@ import type { SubscriptionStatus } from "@/types";
 import TestsPanel from "@/components/tests/TestsPanel";
 import ObjectivesHub from "@/components/objectives/ObjectivesHub";
 import ProgressionView from "@/components/objectives/ProgressionView";
+import AnalysisSheet, { type AnalysisKind } from "@/components/conseils/AnalysisSheet";
+import posthog from "@/lib/ph";
 const BilanCarousel = dynamic(() => import("@/components/bilan/BilanCarousel"));
 import type { PathState } from "@/lib/trainingPath";
 import { progressionAt, sessionDots, viewDayOf, weekCurveOf } from "@/lib/progressionAt";
 import { mondayOf } from "@/lib/bilan";
+import type { ConseilsData } from "@/lib/conseilsData";
 import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
 import type { MetricKey } from "@/lib/testNorms";
 import type { ObjectiveData, ObjectiveItem } from "@/lib/objectives";
@@ -61,11 +67,20 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
      Rien ne se recharge : seule la courbe change. */
   const [selWeek, setSelWeek] = useState(() => mondayOf(todayIso));
   const viewDate = viewDayOf(selWeek, todayIso);
-  const progAt = (d: string) => !objectives || sandboxMode ? null : progressionAt(objectives.data, d, todayIso, objectives.since);
+  /* Tuiles et feuilles Récup / Charge (16/12) : les mêmes données que l'Accueil, au jour choisi. */
+  const [analytics, setAnalytics] = useState<ConseilsData | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisKind | null>(null);
+  useEffect(() => {
+    if (sandboxMode || !userId) return;
+    let alive = true;
+    fetch(`/api/conseils?date=${viewDate}`).then(r => (r.ok ? r.json() : null)).then(d => { if (alive && d) setAnalytics(d as ConseilsData); }).catch(() => {});
+    return () => { alive = false; };
+  }, [viewDate, sandboxMode, userId]);
+  /* Comportements notés avec la pilule : pris en compte dans la courbe sans attendre le point forme (15/12). */
+  const pendingLogs = usePendingBehaviorLogs(userId, !sandboxMode);
+  const objData = useMemo(() => !objectives ? null : pendingLogs.length ? { ...objectives.data, wellness: mergeLoggedBehaviors(objectives.data.wellness, pendingLogs) } : objectives.data, [objectives, pendingLogs]);
+  const progAt = (d: string) => !objectives || !objData || sandboxMode ? null : progressionAt(objData, d, todayIso, objectives.since);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const progression = useMemo(() => progAt(viewDate), [objectives, sandboxMode, viewDate]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const progressionTrack = useMemo(() => viewDate === todayIso ? progression : progAt(todayIso), [objectives, sandboxMode, viewDate === todayIso, progression]);
   const headerDots = useMemo(() => !objectives ? {} : sessionDots(objectives.data.sessions as never), [objectives]);
   const headerWellness = useMemo(() => !objectives ? {} : relativeWellnessByDate(objectives.data.wellness, 400), [objectives]);
   const sandboxPath = useMemo(() => sandboxMode && objectives ? buildSandboxPath(objectives.initial, objectives.data) : null, [sandboxMode, objectives]);
@@ -76,8 +91,27 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
   const realPaywall = usePaywall(subscriptionStatus, hasActiveCoach);
   const sandboxPaywall = useSandboxGate("athlete");
   const { paywallStep, setPaywallStep, billing, setBilling, allowDismiss, handleDismiss, isActive } = sandboxMode ? sandboxPaywall : realPaywall;
+  /* Ce soir (15/12) : les comportements notés pour demain creusent la courbe en pointillé, du même nombre de jours que
+     « Pour demain » sur l'Accueil (computeForecast, un seul calcul). */
+  const tonight = useMemo(() => {
+    if (!objectives || sandboxMode) return 0;
+    const tomorrow = localDate(1);
+    const logs = pendingLogs.filter(l => l.for_date === tomorrow);
+    if (!logs.length) return 0;
+    const w = objectives.data.wellness, todayRow = w.find(r => r.date === localDate(0) && r.bedtime != null);
+    if (!todayRow) return 0;
+    const f = computeForecast({ todayScore: todayRow.score ?? todayRow.base_score ?? null, history: w.filter(r => r.date < localDate(0) && r.bedtime != null),
+      sessions: (objectives.data.sessions as { date: string; done: boolean; rpe: number | null; target_difficulty?: number | null }[]).filter(x => x.date === localDate(0)),
+      logs, personal: isActive });
+    return f?.trend === "down" ? f.days : 0;
+  }, [objectives, sandboxMode, pendingLogs, isActive]);
+  const progressionBase = useMemo(() => progAt(viewDate), [objectives, objData, sandboxMode, viewDate]);
+  const progression = useMemo(() => progressionBase && tonight > progressionBase.dip && viewDate === todayIso ? { ...progressionBase, dip: tonight } : progressionBase, [progressionBase, tonight, viewDate, todayIso]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const progressionTrack = useMemo(() => viewDate === todayIso ? progression : progAt(todayIso), [objectives, objData, sandboxMode, viewDate === todayIso, progression]);
 
-  return (
+  return (<>
+    {analysis && <AnalysisSheet kind={analysis} data={analytics} onClose={() => setAnalysis(null)} />}
     <>
       {/* Bannière du haut retirée hors sandbox (onboarding in-app, 2026-10-01) : l'étape "Débloque…"
          de la checklist du header la remplace. En sandbox elle porte la bascule sportif/coach. */}
@@ -97,7 +131,7 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
       }}>
       <CalendarHeader
         {...(progression ? { mode: "period" as const, selectedDate: selWeek, onDateChange: (d: string) => setSelWeek(mondayOf(d > todayIso ? todayIso : d)),
-          showRings: true, dotMap: headerDots, wellnessMap: headerWellness, weekCurveFor: (monday: string) => weekCurveOf(objectives!.data, monday, todayIso, headerWellness), bilanSince: objectives?.since ?? undefined, onOpenBilan: sandboxMode || !userId ? undefined : (kind: "week" | "month" | "all", anchor: string) => setBilanOpen({ kind, anchor }) } : { mode: "title" as const, title: "Objectifs", selectedDate: todayIso })}
+          showRings: true, dotMap: headerDots, wellnessMap: headerWellness, weekCurveFor: (monday: string) => weekCurveOf(objectives!.data, monday, todayIso, headerWellness), bilanSince: objectives?.since ?? undefined, onOpenBilan: sandboxMode || !userId ? undefined : (kind: "week" | "month" | "all", anchor: string) => setBilanOpen({ kind, anchor }) } : { mode: "title" as const, title: "Progression", selectedDate: todayIso })}
         seamless
         onProfileClick={() => setProfileOpen(true)}
       />
@@ -106,7 +140,9 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
       <div className="page-shell">
         {objectives && ((userId && !sandboxMode && space === "me") || (sandboxMode && testsFixture)) ? (
           /* P4 : la démo a la même vue (parcours de démo, rien n'est écrit). Feuille claire (29/11). */
-          <ProgressionView light items={objectives.initial} sport={sport} data={objectives.data} path={sandboxMode ? sandboxPath : path} progression={progression} progressionTrack={progressionTrack} since={objectives.since ?? undefined} paid={isActive || sandboxMode} onOpenBilan={sandboxMode || !userId ? undefined : (monday: string) => setBilanOpen({ kind: "week", anchor: monday })}
+          <ProgressionView light items={objectives.initial} sport={sport} data={objData ?? objectives.data} path={sandboxMode ? sandboxPath : path} progression={progression} progressionTrack={progressionTrack} since={objectives.since ?? undefined} paid={isActive || sandboxMode} onOpenBilan={sandboxMode || !userId ? undefined : (monday: string) => setBilanOpen({ kind: "week", anchor: monday })}
+            analytics={analytics}
+            onOpenAnalysis={sandboxMode ? undefined : k => { setAnalysis(k === "recup" ? "recuperation" : "charge"); posthog.capture("progression_tile_opened", { tile: k }); }}
             onOpenMetric={m => setOpenReq(r => ({ m, n: r.n + 1 }))}
             onCollapse={() => { if (!sandboxMode) router.refresh(); }}
             onUnlock={() => setPaywallStep("priming")}
@@ -220,5 +256,5 @@ export default function ConseilsClient({ subscriptionStatus, hasActiveCoach, use
           onSuccess={() => { setPaywallStep("idle"); router.refresh(); }} />
       )}
     </>
-  );
+  </>);
 }

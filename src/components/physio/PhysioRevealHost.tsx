@@ -19,6 +19,7 @@ import { StreakIgnite } from "@/components/streak/Flame";
 import type { Reward } from "@/lib/streak";
 import { sessionSlides, wellnessSlides } from "@/components/physio/miniSlides";
 import { createClient } from "@/lib/supabase/client";
+import { loadMorningBilan, type MorningBilan } from "@/lib/morningBilan";
 import { CLR, FS, FW, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Écran de résultat (2026-10-22) : après CHAQUE point forme et CHAQUE séance notée, pour tous, montre ou
@@ -32,7 +33,7 @@ import { CLR, FS, FW, RADIUS, alpha, FONT } from "@/lib/theme";
 
 type Shown =
   | { kind: "session"; detail: Extract<PhysioRevealDetail, { kind: "session" }>; result: HeartResult | null; summary?: SessionResult | null; session?: ResultSession | null; week?: WeekSession[]; accounts?: Accounts | null; recal?: RecalNotice | null; workout?: PhysioWorkout | null; before?: WeekSession[] }
-  | { kind: "wellness"; date: string; verdict: PhysioVerdict | null; checkin?: CheckinResult | null; row?: CheckinRow | null; history?: CheckinRow[]; todaySession?: TodaySession | null; restDay?: boolean; health?: HealthRow[] };
+  | { kind: "wellness"; date: string; verdict: PhysioVerdict | null; checkin?: CheckinResult | null; row?: CheckinRow | null; history?: CheckinRow[]; todaySession?: TodaySession | null; restDay?: boolean; health?: HealthRow[]; bilan?: MorningBilan | null };
 
 /* Comptes de l'écran post-séance (2026-10-24) : les 14 derniers conseils jugés, même règle que le bilan. */
 export type Accounts = { right: number; judged: number; strip: StripCell[]; lift: Lift };
@@ -84,6 +85,14 @@ async function buildShown(kind: Nav["kind"], key: string, data: PhysioData | nul
   const checkin = ctx?.today ? checkinResult(ctx.today, ctx.history, ctx.sessions, ctx.tomorrowDifficulty, ctx.form, ctx.restDay) : null;
   if (!verdict && !checkin) return null;
   return { kind: "wellness", date: key, verdict, checkin, row: ctx?.today ?? null, history: ctx?.history ?? [], todaySession: ctx?.todaySession ?? null, restDay: ctx?.restDay ?? false, health: data?.health ?? [] };
+}
+
+async function morningBilanFor(userId: string, date: string): Promise<MorningBilan | null> {
+  const supabase = createClient();
+  const { data: p, error } = await supabase.from("profiles").select("subscription_status, autoreg_shift").eq("user_id", userId).maybeSingle();
+  if (error) return null;
+  const personal = p?.subscription_status === "athlete" || p?.subscription_status === "coach";
+  return loadMorningBilan(supabase, userId, date, personal, p?.autoreg_shift ?? 0).catch(() => null);
 }
 
 /* userId absent (onboarding, compte créé en cours de parcours) : résolu à l'ouverture. */
@@ -150,8 +159,11 @@ export default function PhysioRevealHost({ userId: userIdProp }: { userId?: stri
         const verdict = data ? physioVerdictAt(detail.date, detail, data.checkins, data.health, "athlete", ctx?.restDay ?? false) : null;
         const checkin = ctx?.today ? checkinResult(ctx.today, ctx.history, ctx.sessions, ctx.tomorrowDifficulty, ctx.form, ctx.restDay) : null;
         if (!verdict && !checkin) return;
+        /* Bilan du matin (16/12) : seulement le point forme du jour, s'il y avait un pronostic hier soir. */
+        const bilan = detail.date === localToday() ? await morningBilanFor(userId, detail.date) : null;
         setNav(null);
-        setShown({ kind: "wellness", date: detail.date, verdict, checkin, row: ctx?.today ?? null, history: ctx?.history ?? [], todaySession: ctx?.todaySession ?? null, restDay: ctx?.restDay ?? false, health: data?.health ?? [] });
+        setShown({ kind: "wellness", date: detail.date, verdict, checkin, row: ctx?.today ?? null, history: ctx?.history ?? [], todaySession: ctx?.todaySession ?? null, restDay: ctx?.restDay ?? false, health: data?.health ?? [], bilan });
+        if (bilan) posthog.capture("morning_bilan_shown", { verdict: bilan.verdict, helped: bilan.helped.length });
         loadStreakFor(detail.date);
         posthog.capture("checkin_result_shown", { day: checkin?.day ?? null, relative: checkin?.relative ?? null, physio: verdict?.kind ?? null });
         if (verdict) posthog.capture("physio_reveal_shown", { kind: "wellness", result: verdict.kind });
@@ -251,7 +263,7 @@ export default function PhysioRevealHost({ userId: userIdProp }: { userId?: stri
   const date = shown.kind === "session" ? shown.detail.date : shown.date;
   const alt = Math.floor(Date.parse(date + "T12:00:00Z") / 86400000) % 2 === 1;
   const slides = shown.kind === "wellness"
-    ? wellnessSlides({ date: shown.date, checkin: shown.checkin ?? null, verdict: shown.verdict, mean, row: shown.row ?? null, history: shown.history ?? [], todaySession: shown.todaySession ?? null, restDay: shown.restDay ?? false, health: shown.health ?? [] }, sport)
+    ? wellnessSlides({ date: shown.date, checkin: shown.checkin ?? null, verdict: shown.verdict, mean, row: shown.row ?? null, history: shown.history ?? [], todaySession: shown.todaySession ?? null, restDay: shown.restDay ?? false, health: shown.health ?? [], bilan: nav ? null : shown.bilan ?? null }, sport)
     : sessionSlides({
         session: shown.session ?? null, summary: shown.summary ?? null, result: shown.result, mean, week: shown.week ?? [], before: shown.before ?? [], workout: shown.workout ?? null,
         extras: shown.summary || shown.session ? <>{shown.summary && <SessionExtras r={shown.summary} onCorrect={correct} />}{shown.session && <ObjectiveContribution session={shown.session} sport={sport} />}</> : null,

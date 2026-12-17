@@ -244,7 +244,7 @@ export default function AthletesClient({ userId, initialAthletes, initialDate, i
         {...(selectedAthleteId && curveData && !sandboxMode
           ? { mode: "period" as const, selectedDate: selWeek, onDateChange: (d: string) => setSelWeek(mondayOf(d > todayIso ? todayIso : d)),
               showRings: true, dotMap: curveDots, wellnessMap: curveWellness, weekCurveFor: (monday: string) => weekCurveOf(curveData, monday, todayIso, curveWellness, "coach"), onOpenBilan: (kind: "week" | "month" | "all", anchor: string) => setBilanFor({ kind, anchor }) }
-          : { mode: "title" as const, title: "Objectifs", selectedDate })}
+          : { mode: "title" as const, title: "Progression", selectedDate })}
         contentMaxWidth={contentMaxWidth}
         onProfileClick={() => setProfileOpen(true)}
         seamless

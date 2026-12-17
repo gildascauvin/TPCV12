@@ -8,6 +8,7 @@ import { ExerciseLineView, ExerciseLinesBox, exerciseViews, type ExerciseLineVie
 import { doneMeta as doneMetaOf } from "@/lib/sessionMeta";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { ADD_SESSION_DASHED } from "@/components/sessions/AddSessionDashed";
 import EmptyDayCard from "@/components/sessions/EmptyDayCard";
 import SessionRing, { RestDayRing, type SessionRingSession, type SessionRingState } from "@/components/calendar/SessionRing";
 import AlertBox from "@/components/calendar/AlertBox";
@@ -424,7 +425,7 @@ export default function DayColumn<T extends SessionLike>({ curveMode = false, to
             aria-label={curveMode ? `Ajouter une séance le ${format(date, "EEEE d", { locale: fr })}` : undefined}
             style={curveMode
               ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, marginTop: -2, color: "#fff", background: "transparent", fontSize: FS.md, cursor: "pointer", fontWeight: FW.heavy, letterSpacing: LS.snug }
-              : { border: `0.5px dashed ${alpha(CLR.accent, 0.32)}`, color: CLR.accent, background: "#fff", borderRadius: RADIUS.control, padding: "9px 8px", textAlign: "center", fontSize: FS.xs, cursor: "pointer", fontWeight: FW.bold, transition: "background-color .15s ease, border-color .15s ease" }}
+              : { ...ADD_SESSION_DASHED, transition: "background-color .15s ease, border-color .15s ease" }}
           >
             {curveMode && <svg width={13} height={13} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth={2} strokeLinecap="round" /></svg>}
             {curveMode ? "Ajouter une séance" : "+ Ajouter une séance"}

@@ -7,6 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
+import { REL_COLOR, REL_WORDS, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, mixColor, recupBlue, seanceRel } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -201,8 +202,80 @@ type BigRingProps = { fluid?: boolean; centerTitle?: string; titleLocked?: boole
   /* Séance faite : zone issue d'un conseil (DoneDecisionRing), le titre dit « que conseillé ». */
   zoneAdvised?: boolean;
   /* Anneau seul, sans titre au centre (présignup et fil de la visite d'onboarding, 09/12/2026). */
-  bare?: boolean };
-export type RingLegend = { recup: { value: number | null; color?: string; onClick: () => void }; charge: { value: number | null; color?: string; onClick: () => void } };
+  bare?: boolean;
+  /* Anneau récup × séance (16/12/2026, POC « récup × charge ») : la jauge = ta récup (bleue), la zone = ta séance. */
+  recup?: RecupRingInput | null };
+/* `value` : jusqu'où la récup permet d'aller (échelle de RPE), null = inconnue. `projected` = pronostic (jauge atténuée).
+   `ghost` = le pronostic de la veille, en ombre (bilan du matin). `norm` = repère « TA NORME » (jours sans séance).
+   `seance` : zone de la séance, pointillée tant qu'elle est prévue, pleine une fois faite.
+   `intro` : état de départ tenu `hold` ms puis glissé vers l'état final (séance faite → pronostic de demain). */
+export type RecupRingInput = {
+  value: number | null; projected?: boolean; ghost?: number | null; norm?: number | null;
+  /* Le soir (POC 16/12) : point blanc = la récup d'aujourd'hui, sous le pronostic de demain. */
+  mark?: number | null;
+  seance?: { low: number; high: number; done?: boolean } | null; seanceLabel?: string;
+  intro?: { value: number | null; seance?: { low: number; high: number; done?: boolean } | null; title?: string; kicker?: string; hold?: number;
+    /* Pendant la montée (bilan) : titre et surtitre d'attente, « … » et « Ce matin ». */
+    riseTitle?: string; riseKicker?: string } | null;
+  /* Le moment de victoire à l'arrivée de la jauge (bilan mieux que prévu ou à ta norme). */
+  momentOnArrive?: boolean;
+  /* Durée du glissé (ms), 900 par défaut. */
+  ms?: number;
+  /* Clé du moment : le moment de victoire ne joue que si l'état devient bon sans changer de moment (POC ringMeta.key). */
+  momentKey?: string;
+  he?: boolean;
+  /* Surtitre du centre (nom de la séance, « Pronostic demain »…), prioritaire sur celui de l'appelant. */
+  kicker?: string;
+  /* État de départ du glissé, sans pause (ajustement appliqué : la zone part de la séance prévue). */
+  from?: { value: number | null; seance?: { low: number; high: number; done?: boolean } | null } | null;
+  /* Tap sur l'anneau : feuille Charge avant la séance, Récup sinon. */
+  onTap?: () => void;
+};
+/* « swarmArrive » (POC) : après un geste noté, les points de l'essaim repartent au large et se reposent sur l'anneau. */
+export const RING_ARRIVE = "tpc:ring-arrive";
+export function ringArrive(force = 0.6) { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(RING_ARRIVE, { detail: force })); }
+type RecupDraw = { v: number; lo: number; hi: number; g: number; op: number; pj: number };
+const recupDrawOf = (value: number | null, seance: RecupRingInput["seance"], projected: boolean, ghost: number | null | undefined): RecupDraw => {
+  const v = value ?? 0;
+  /* Sans séance, la zone se résorbe dans le bout de la jauge (POC setRing). */
+  return { v, lo: seance ? seance.low : v, hi: seance ? seance.high : v, g: ghost ?? NaN, op: seance ? 1 : 0, pj: projected ? 1 : 0 };
+};
+function useRecupTween(recup: RecupRingInput | null | undefined): { cur: RecupDraw | null; holding: boolean; rising: boolean } {
+  const target = recup ? recupDrawOf(recup.value, recup.seance, !!recup.projected, recup.ghost) : null;
+  const intro = recup?.intro;
+  const [cur, setCur] = useState<RecupDraw | null>(() => target && (intro
+    ? { ...recupDrawOf(intro.value, intro.seance, false, null), g: target.g }
+    : recup?.from ? { ...recupDrawOf(recup.from.value, recup.from.seance, !!recup.projected, recup.ghost) }
+    : { ...target, v: 0 }));
+  const [holding, setHolding] = useState(!!intro);
+  const [rising, setRising] = useState(false);
+  const curRef = useRef(cur);
+  curRef.current = cur;
+  const key = target ? [target.v, target.lo, target.hi, target.g, target.op, target.pj].map(n => (Number.isNaN(n) ? "x" : n.toFixed(2))).join("|") : "";
+  useEffect(() => {
+    if (!target) { setCur(null); return; }
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { setCur(target); setHolding(false); return; }
+    let raf = 0, timer = 0;
+    const run = () => {
+      setHolding(false);
+      if (intro) setRising(true);
+      const from = curRef.current ?? { ...target, v: 0 };
+      const lerp = (a: number, b: number, e: number) => (Number.isNaN(a) || Number.isNaN(b) ? b : a + (b - a) * e);
+      const t0 = performance.now(), D = recup?.ms ?? (intro ? 1700 : 900);
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
+        setCur({ v: lerp(from.v, target.v, e), lo: lerp(from.lo, target.lo, e), hi: lerp(from.hi, target.hi, e), g: target.g, op: lerp(from.op, target.op, e), pj: lerp(from.pj, target.pj, e) });
+        if (p < 1) raf = requestAnimationFrame(step); else setRising(false);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    if (holding && intro) timer = window.setTimeout(run, intro.hold ?? 1100); else run();
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(timer); };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { cur, holding, rising };
+}
+export type RingLegend = { recup: { value: number | null; status?: string; color?: string; onClick: () => void }; charge: { value: number | null; status?: string; color?: string; onClick: () => void } };
 
 /* Jour de repos (08/11, Gildas) : même sens que les autres jours, la difficulté de la journée (« Repos », au
    départ de l'arc) face à ce que la forme permet. `restZoneHigh` absent = pas de zone (forme inconnue). */
@@ -263,6 +336,8 @@ function useDecisionSwarm(cvRef: React.RefObject<HTMLCanvasElement> | null, live
     const P = Array.from({ length: N }, (_, i) => ({ phi: (i / N) * 2 * Math.PI, ang: (i / N) * 2 * Math.PI, r: 0, sd: Math.random(), cl: Math.floor(Math.random() * 7), ty: i & 1 }));
     let sg = 0, boost = 1, T = 0, last = performance.now(), raf = 0, visible = true;
     const born = performance.now();
+    const onArrive = (e: Event) => { const f = Number((e as CustomEvent).detail) || 1, sc = live.current.size / 300; P.forEach(q => { q.r += (30 + 70 * q.sd) * sc * f; }); };
+    window.addEventListener(RING_ARRIVE, onArrive);
     /* Performance (06/11) : rien n'est dessiné hors écran (anneau sous la feuille, page défilée) ni onglet caché. */
     const io = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
     io?.observe(cv);
@@ -334,7 +409,7 @@ function useDecisionSwarm(cvRef: React.RefObject<HTMLCanvasElement> | null, live
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); io?.disconnect(); };
+    return () => { cancelAnimationFrame(raf); io?.disconnect(); window.removeEventListener(RING_ARRIVE, onArrive); };
   }, [cvRef, live]);
 }
 
@@ -415,7 +490,7 @@ function useDecisionField(cvRef: React.RefObject<HTMLCanvasElement> | null, live
 
 export default function DecisionRing({
   zoneLow, zoneHigh, recoDir, value, onChange, readOnly, plannedMarker, hint: hintOverride, size: sizeProp = 188, light, centerLabel, hideZone = false, hideHint = false, onHint,
-  fluid = false, centerTitle, titleLocked = false, glow, introFrom, breath, ambient = false, zoneLabel, kicker, axis, locked = false, celebrate = false, neutralAt, legend, field = false, hideLegend = false, fieldFade = false, zoneAdvised = false, bare = false,
+  fluid = false, centerTitle, titleLocked = false, glow: glowProp, introFrom, breath, ambient = false, zoneLabel, kicker, axis, locked = false, celebrate = false, neutralAt, legend, field = false, hideLegend = false, recup, fieldFade = false, zoneAdvised = false, bare = false,
 }: BigRingProps & {
   /* Gratuit (zone masquée) : couleur et essaim lus par rapport à la séance prévue, jamais au conseil. */
   neutralAt?: number;
@@ -493,6 +568,34 @@ export default function DecisionRing({
   }, [celebrate]);
   const introStart = introFrom ?? (axis ? 0 : MIN);
   const drawValue = introRunning ? introStart + (value - introStart) * (1 - Math.pow(1 - intro, 3)) : value;
+  /* Anneau récup × séance : valeurs dessinées (animées) et verdict, lus sur la cible finale. */
+  const { cur: rc, holding: recupHolding, rising: recupRising } = useRecupTween(recup);
+  const arrivedRef = useRef(false);
+  useEffect(() => {
+    if (!recup?.momentOnArrive || recupHolding || recupRising || arrivedRef.current || !recup.intro) return;
+    arrivedRef.current = true; setBump(b => b + 1);
+  }, [recupHolding, recupRising]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recupMode = !!recup && !!rc;
+  const rSeance = recup ? (recupHolding && recup.intro ? recup.intro.seance : recup.seance) : null;
+  const rValue = recup ? (recupHolding && recup.intro ? recup.intro.value : recup.value) : null;
+  const rel = recupMode && rSeance && rValue != null ? seanceRel(rValue, rSeance.low, rSeance.high) : null;
+  const rNorm = recup?.norm === null ? null : recup?.norm ?? (recupMode && !rSeance ? RECUP_NORM : null);
+  const rAng = (v: number) => A0 + (Math.max(0, Math.min(10, v)) / 10) * (A1 - A0);
+  const rOk = rel ? rel === "in" : rValue != null && rNorm != null && atNorm(rValue);
+  /* État de l'essaim, du halo et du fond (POC swarmTarget / ringPaint). */
+  const rState: "hot" | "cold" | "ok" = rel === "over" ? "hot" : rel === "under" ? "cold" : !rel && rValue != null && rNorm != null && !atNorm(rValue) ? "cold" : "ok";
+  /* Le halo suit l'état de l'essaim en mode récup (brief : chaud / vert / bleu froid), jamais la couleur de l'appelant. */
+  const glow = recupMode && glowProp ? STATE_GLOW[rState] : glowProp;
+  const tipColor = !recupMode ? null : rel ? REL_COLOR[rel][0] : rNorm != null && rValue != null ? (atNorm(rValue) ? REL_COLOR.in[0] : REL_COLOR.under[0]) : null;
+  /* Le moment de victoire (POC ringMoment) : la séance passe dans ta récup, ou ta récup atteint ta norme, sans changer de moment. */
+  const momentRef = useRef<{ key?: string; ok?: boolean }>({});
+  const [bump, setBump] = useState(0);
+  useEffect(() => {
+    if (!recupMode || recupHolding) return;
+    const prev = momentRef.current, key = recup?.momentKey ?? recup?.intro?.kicker ?? "";
+    if (prev.key === key && prev.ok === false && rOk) { const t = window.setTimeout(() => setBump(b => b + 1), 650); momentRef.current = { key, ok: rOk }; return () => window.clearTimeout(t); }
+    momentRef.current = { key, ok: rOk };
+  }, [recupMode, recupHolding, rOk, recup?.momentKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const r = Math.round(size * 0.36), swBase = Math.round(size * (fluid ? 0.055 : 0.085)), sw = swBase;
   const rOut = r + swBase * 0.95, rIn = r - swBase * 0.95;
@@ -502,7 +605,8 @@ export default function DecisionRing({
   const knob = fluid ? Math.max(1, sw / 16) : 1;
 
   const roundedValue = Math.round(value);
-  const inZone = axis ? value >= axis.zone[0] && value <= axis.zone[1] : !hideZone && roundedValue >= zoneLow && roundedValue <= zoneHigh;
+  const inZone = recupMode ? (rel ? rel === "in" : rValue != null && rNorm != null && rValue >= rNorm - 0.1)
+    : axis ? value >= axis.zone[0] && value <= axis.zone[1] : !hideZone && roundedValue >= zoneLow && roundedValue <= zoneHigh;
   const toAng = axis ? (v: number) => A0 + Math.max(0, Math.min(1, v)) * (A1 - A0) : ang;
   const floor = axis ? 0 : MIN;
 
@@ -524,7 +628,7 @@ export default function DecisionRing({
     onChange(d);
   }
   function handlePointerDown(e: React.PointerEvent) {
-    if (readOnly) return;
+    if (readOnly || recupMode) return;
     // Seul l'anneau se saisit (2026-10-04) : un doigt posé au centre ou hors de l'arc fait défiler
     // la page normalement au lieu de bloquer le défilement et de déplacer le curseur.
     const rect = svgRef.current?.getBoundingClientRect();
@@ -571,9 +675,9 @@ export default function DecisionRing({
   const showMarker = false as boolean;
 
   const k = recoDir ?? "flat";
-  const zonePos = axis ? (value < axis.zone[0] ? "Sous la zone" : value > axis.zone[1] ? "Au-dessus de la zone" : "Dans la zone")
+  const zonePos = rel ? (recup?.he ? REL_WORDS_HE : REL_WORDS)[rel] : axis ? (value < axis.zone[0] ? "Sous la zone" : value > axis.zone[1] ? "Au-dessus de la zone" : "Dans la zone")
     : roundedValue < zoneLow ? "Sous la zone" : roundedValue > zoneHigh ? "Au-dessus de la zone" : "Dans la zone";
-  const hintText = hintOverride ?? zonePos;
+  const hintText = recupMode ? zonePos : hintOverride ?? zonePos;
   const fitKey = fluid ? `${size}|${centerTitle ?? hintText}` : "";
   useIsoLayoutEffect(() => { setTitleShrink(0); }, [fitKey]);
   useIsoLayoutEffect(() => {
@@ -586,14 +690,30 @@ export default function DecisionRing({
   /* Essaim F2b sobre (2026-11-06, lot 3) : récup (bleu) et charge (orange) autour de l'anneau. Au-dessus de
      la zone il chauffe et s'agite (la charge domine), en dessous il refroidit et ralentit (la récup domine),
      d'autant plus qu'on s'éloigne. Sobre au quotidien (agitation réduite), plein effet en glissant et à l'arrivée. */
-  const swarm = fluid && (!hideZone || neutralAt != null);
+  const swarm = fluid && (recupMode || !hideZone || neutralAt != null);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const swarmLive = useRef<SwarmLive>({ v: value, lo: zoneLow, hi: zoneHigh, drag: false, r, sw: swBase, cx, cy, size, h, magicAt: null });
   /* Retour à l'équilibre (08/11, POC) : la décision déclenche l'aspiration de l'essaim dans le curseur. */
   const magicAt = useRef<number | null>(null);
   useEffect(() => { if (celebrate) magicAt.current = performance.now(); }, [celebrate]);
+  /* ringMoment (POC) : coup dans l'essaim, éclat du halo, rebond de l'anneau. */
+  const bumpRef = useRef<HTMLDivElement>(null);
+  /* Ajustement appliqué qui fait tomber la séance dans ta récup : le moment joue une fois, à l'arrivée de la zone. */
+  useEffect(() => { if (recupMode && celebrate && rOk) { const t = window.setTimeout(() => setBump(b => b + 1), 900); return () => window.clearTimeout(t); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (bump <= 0) return;
+    magicAt.current = performance.now();
+    const el = bumpRef.current;
+    if (el) { el.classList.remove("tpc-ring-bump"); void el.offsetWidth; el.classList.add("tpc-ring-bump"); }
+  }, [bump]);
   /* Échelle « axe » (charge de la semaine un jour de repos) : ramenée sur 1..10 pour l'essaim. */
-  swarmLive.current = axis
+  /* Récup × séance : séance au-dessus de la récup = la charge chauffe ; récup sous ta norme = la récup se replie. */
+  const rMid = rc && rc.op > 0.5 ? (rc.lo + rc.hi) / 2 : null;
+  swarmLive.current = recupMode && rc
+    ? (rMid != null
+      ? { v: rel === "in" ? rc.v : rMid, lo: rc.v, hi: rc.v, drag: false, r, sw: swBase, cx, cy, size, h, magicAt: magicAt.current }
+      : { v: rc.v, lo: rNorm ?? RECUP_NORM, hi: MAX, drag: false, r, sw: swBase, cx, cy, size, h, magicAt: magicAt.current })
+    : axis
     ? { v: 1 + 9 * drawValue, lo: 1 + 9 * axis.zone[0], hi: 1 + 9 * axis.zone[1], drag: dragging, r, sw: swBase, cx, cy, size, h, magicAt: magicAt.current }
     : { v: drawValue, lo: hideZone ? (neutralAt ?? value) : zoneLow, hi: hideZone ? (neutralAt ?? value) : zoneHigh, drag: dragging, r, sw: swBase, cx, cy, size, h, magicAt: magicAt.current };
   useDecisionSwarm(swarm ? cvRef : null, swarmLive);
@@ -619,7 +739,13 @@ export default function DecisionRing({
 
   return (
     <div ref={wrapRef} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: fluid ? "100%" : undefined }}>
-      <div style={{ position: "relative", width: size, height: h }}>
+      <div ref={bumpRef}
+        {...(recupMode && recup?.onTap ? { role: "button", tabIndex: 0, "aria-label": "Voir le détail", onClick: recup.onTap, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); recup.onTap?.(); } } } : {})}
+        style={{ position: "relative", width: size, height: h, cursor: recupMode && recup?.onTap ? "pointer" : undefined }}>
+        {recupMode && fluid && <div aria-hidden data-ring-state={rState} style={{ position: "absolute", left: "50%", top: cy, width: size * 1.1, height: size * 1.1, transform: "translate(-50%, -50%)", borderRadius: "50%", pointerEvents: "none", transition: "background .6s ease",
+          background: `radial-gradient(circle, ${STATE_GLOW[rState]}55 0%, ${STATE_GLOW[rState]}1f 42%, transparent 68%)` }} />}
+        {recupMode && fluid && bump > 0 && <div key={bump} aria-hidden className="tpc-halo-flash" style={{ position: "absolute", left: "50%", top: cy, width: size * 1.1, height: size * 1.1, borderRadius: "50%", pointerEvents: "none",
+          background: `radial-gradient(circle, ${STATE_GLOW[rState]}aa 0%, ${STATE_GLOW[rState]}33 42%, transparent 68%)` }} />}
         {swarm && field && <canvas ref={fieldRef} aria-hidden style={{ position: "absolute", left: (size - fieldW) / 2, top: fieldTop, width: fieldW, height: fieldH, pointerEvents: "none", zIndex: 0,
           ...(fieldFade ? { maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%)", WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%)" } : {}) }} />}
         {fluid && glow && <div aria-hidden className={breath && !dragging ? "tpc-breath-glow" : undefined} style={{ position: "absolute", left: "50%", top: cy, width: size * 1.15, height: size * 1.15, transform: "translate(-50%, -50%)", borderRadius: "50%", pointerEvents: "none",
@@ -634,7 +760,7 @@ export default function DecisionRing({
         <svg
           ref={svgRef}
           width={size} height={h} viewBox={`0 0 ${size} ${h}`}
-          role="img" aria-label={`Difficulté ${roundedValue} sur 10, zone conseillée ${zoneLow} à ${zoneHigh}`}
+          role="img" aria-label={recupMode ? `${recup?.projected ? "Récup pronostiquée" : "Récup"}${rSeance ? `, séance ${REL_WORDS[rel ?? "in"].toLowerCase()}` : ""}` : `Difficulté ${roundedValue} sur 10, zone conseillée ${zoneLow} à ${zoneHigh}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={endDrag}
@@ -642,10 +768,64 @@ export default function DecisionRing({
           style={{ position: "relative", display: "block", overflow: "visible", cursor: readOnly ? "default" : "pointer", touchAction: readOnly ? "auto" : "pan-y" }}
         >
           <path d={arcPath(cx, cy, r, A0, A1)} fill="none" stroke={CLR.ink} strokeWidth={sw} strokeLinecap="round" />
-          {fills.map((f, i) => <path key={i} d={f.d} fill="none" stroke={f.color} strokeWidth={sw} strokeLinecap="butt" />)}
+          {recupMode && rc && (() => {
+            /* Anneau récup × séance (POC ringSvg) : échelle 0 → 10, jauge en bleus qui vire en fin d'arc vers la couleur
+               de l'état (celle de l'essaim), sans curseur ; ombre pâle du pronostic ; repère TA NORME ; zone TA SÉANCE. */
+            const end = rAng(rc.v), N = 48, tw = Math.max(rc.op, rNorm != null ? 1 - rc.op : 0);
+            const col = (u: number, k: number) => { const b = recupBlue(u); if (!tipColor) return b; const w = Math.max(0, Math.min(1, (k - 0.3) / 0.7)); return mixColor(b, tipColor, w * w * tw); };
+            const segs = rValue == null ? [] : Array.from({ length: N }, (_, i) => ({
+              d: arcPath(cx, cy, r, A0 + ((end - A0) * i) / N, A0 + ((end - A0) * (i + 1.02)) / N),
+              c: col((rc.v * (i + 0.5)) / N, (i + 0.5) / N),
+            }));
+            const [sx, sy] = polar(cx, cy, r, A0), [ex, ey] = polar(cx, cy, r, end);
+            const label = (a: number, text: string, color: string, id: string, span = 40) => fluid ? <>
+              <path id={id} d={arcPath(cx, cy, rOut + 10, a - span, a + span)} fill="none" />
+              <text fontFamily={FONT.mono} fontSize={9.5} fontWeight={700} letterSpacing="1.1" fill={color}><textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{text}</textPath></text>
+            </> : null;
+            const sc = rel ? REL_COLOR[rel] : null, sDone = !!rSeance?.done;
+            const ghostUp = recup?.mark != null && !!recup.projected && rc.v > recup.mark;
+            return <>
+              {!Number.isNaN(rc.g) && <path d={arcPath(cx, cy, r, A0, rAng(rc.g))} fill="none" stroke="rgba(169,221,240,.16)" strokeWidth={sw} strokeLinecap="round" />}
+              <g opacity={1 - 0.45 * rc.pj}>
+                {/* Pronostic qui monte (16/12) : au-delà du point d'aujourd'hui, la jauge n'est qu'un fantôme. */}
+                {/* Jauge pronostiquée (en transparence) : bouts arrondis par le trait lui-même, pas de pastille qui se
+                    superpose et dessine un rond plus clair. */}
+                {(() => { const capped = (i: number) => rc.pj > 0 && (i === 0 || (!ghostUp && i === N - 1));
+                  /* Les segments arrondis d'abord : leurs voisins recouvrent le chevauchement, seul l'arrondi dépasse au bout. */
+                  const order = segs.map((_, i) => i).sort((x, y) => Number(capped(y)) - Number(capped(x)));
+                  return order.map(i => { const f = segs[i];
+                    return ghostUp && (rc.v * (i + 0.5)) / N > recup!.mark! ? null : <path key={i} d={f.d} fill="none" stroke={f.c} strokeWidth={sw} strokeLinecap={capped(i) ? "round" : "butt"} />; }); })()}
+                {/* Un seul trait pâle à bout arrondi, sans pastille au bout. */}
+                {ghostUp && <path d={arcPath(cx, cy, r, rAng(recup!.mark!), end)} fill="none" stroke={col(rc.v, 1)} strokeOpacity={0.22} strokeWidth={sw} strokeLinecap="round" />}
+                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupBlue(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(rc.v, 1)} /></>}
+              </g>
+              {segs.length === 0 && <circle data-ring-knob="" cx={ex} cy={ey} r={1} fill="transparent" />}
+              {!Number.isNaN(rc.g) && (() => { const ga = rAng(rc.g), [g1x, g1y] = polar(cx, cy, rOut - 1, ga), [g2x, g2y] = polar(cx, cy, rIn + 1, ga);
+                return <line x1={g1x} y1={g1y} x2={g2x} y2={g2y} stroke="rgba(255,255,255,.55)" strokeWidth={2} strokeLinecap="round" />; })()}
+              {/* Le bout pronostiqué (entre aujourd'hui et demain) en tirets qui avancent : ce n'est pas encore mesuré. */}
+              {recup?.mark != null && recup.projected && Math.abs(rc.v - recup.mark) > 0.15 && (() => {
+                const a0 = rAng(Math.min(rc.v, recup.mark)), a1 = rAng(Math.max(rc.v, recup.mark));
+                /* POC 16/12 : orange si la récup baisse d'ici demain, bleu si elle remonte, vert une fois à la norme. */
+                const up = rc.v >= recup.mark, c = !up ? "#ff8a55" : rNorm != null && rc.v >= rNorm - 0.1 ? "#8fe0a8" : "#a9ddf0";
+                /* 16/12 (Gildas, POC v3) : le segment seul porte le pronostic, sans flux de points (l'essaim en a déjà), très pâle, comme un fantôme, qui respire. */
+                return <path d={arcPath(cx, cy, r, a0, a1)} fill="none" stroke={c} strokeOpacity={0.12} strokeWidth={sw} strokeLinecap="butt" className="tpc-pronostic-pulse" />; })()}
+              {recup?.mark != null && (() => { const [mx, my] = polar(cx, cy, r, rAng(recup.mark));
+                return <circle cx={mx} cy={my} r={sw / 2 - 2} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth={1.5} />; })()}
+              {rNorm != null && rc.op < 0.98 && (() => { const na = rAng(rNorm), [n1x, n1y] = polar(cx, cy, rOut + 3, na), [n2x, n2y] = polar(cx, cy, rOut + 10, na);
+                return <g opacity={1 - rc.op}>{label(na, recup?.he ? "SA NORME" : "TA NORME", "rgba(255,255,255,.8)", `rn-${uid}`)}<line x1={n1x} y1={n1y} x2={n2x} y2={n2y} stroke="rgba(255,255,255,.65)" strokeWidth={2} strokeLinecap="round" /></g>; })()}
+              {rc.op > 0.02 && (() => {
+                const a0 = rAng(rc.lo), a1 = rAng(rc.hi), mid = (a0 + a1) / 2;
+                return <g opacity={rc.op}>
+                  {label(mid, (recup?.seanceLabel ?? (recup?.he ? "SA SÉANCE" : "TA SÉANCE")).toUpperCase(), sc ? sc[0] : "rgba(255,255,255,.8)", `rs-${uid}`, 50)}
+                  <path d={sectorPath(cx, cy, rIn, rOut, a0, Math.max(a1, a0 + 0.5))} fill={sc ? sc[sDone ? 2 : 1] : "transparent"} stroke={sc ? sc[0] : "rgba(255,255,255,.75)"} strokeWidth={2} strokeDasharray={sDone ? undefined : "3 3"} />
+                </g>;
+              })()}
+            </>;
+          })()}
+          {!recupMode && fills.map((f, i) => <path key={i} d={f.d} fill="none" stroke={f.color} strokeWidth={sw} strokeLinecap="butt" />)}
           {/* Bouts arrondis du remplissage, aux couleurs de départ et d'arrivée du dégradé. Plus de
               repères blancs par point de RPE (2026-09-30, Gildas). */}
-          {fills.length > 0 && (() => {
+          {!recupMode && fills.length > 0 && (() => {
             const [sx, sy] = polar(cx, cy, r, A0), [ex, ey] = polar(cx, cy, r, fillEnd);
             return <>
               <circle cx={sx} cy={sy} r={sw / 2} fill={c0} />
@@ -667,7 +847,7 @@ export default function DecisionRing({
             </>;
           })()}
           {/* Étiquette de zone le long de l'arc, à l'extérieur (06/11, Gildas : « Optimale », parallèle à la courbe). */}
-          {zoneText && !hideZone && (() => {
+          {!recupMode && zoneText && !hideZone && (() => {
             const mid = (zoneA0 + zoneA1) / 2, id = `zl-${uid}`;
             return <>
               <path id={id} d={arcPath(cx, cy, rOut + 9, mid - 70, mid + 70)} fill="none" />
@@ -676,33 +856,33 @@ export default function DecisionRing({
               </text>
             </>;
           })()}
-          {!hideZone && (locked
+          {!recupMode && !hideZone && (locked
             ? <path d={sectorPath(cx, cy, rIn, rOut, zoneA0, zoneA1)} fill="rgba(95,174,126,.16)" stroke="#5fae7e" strokeWidth={2.5} />
             : <path d={sectorPath(cx, cy, rIn, rOut, zoneA0, zoneA1)} fill="rgba(95,174,126,.13)" stroke={light ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.75)"} strokeWidth={2} strokeDasharray="3 3" />)}
           {/* Même curseur que la jauge horizontale du Planning (DecisionGauge.tsx) : 19px, sombre,
               vert dans la zone, halo doux et poignée à 3 traits. Liseré blanc sur fond sombre
               seulement, sinon le curseur sombre se perd sur le track sombre. */}
-          <g data-ring-knob="" style={{ transform: `translate(${mx}px, ${my}px)${knob !== 1 ? ` scale(${knob.toFixed(2)})` : ""}`, transition: dragging || introRunning ? "none" : "transform .35s cubic-bezier(.22,1,.36,1)" }}>
+          {!recupMode && <g data-ring-knob="" style={{ transform: `translate(${mx}px, ${my}px)${knob !== 1 ? ` scale(${knob.toFixed(2)})` : ""}`, transition: dragging || introRunning ? "none" : "transform .35s cubic-bezier(.22,1,.36,1)" }}>
             <circle r={12.5} fill={inZone ? alpha(CLR.successDeep, 0.25) : (light ? alpha(CLR.ink, 0.1) : "rgba(255,255,255,.14)")} />
             <circle r={9.5} fill={inZone ? CLR.successDeep : CLR.ink} stroke={light ? "none" : "rgba(255,255,255,.9)"} strokeWidth={1.5} />
             {[-3, 0, 3].map(dy => <line key={dy} x1={-3.5} x2={3.5} y1={dy} y2={dy} stroke="#fff" strokeWidth={2} strokeLinecap="round" />)}
-          </g>
+          </g>}
           {/* Zone de saisie, au-dessus de tout : seul l'anneau bloque le défilement au toucher. */}
-          {!readOnly && <path d={arcPath(cx, cy, r, A0, A1)} fill="none" stroke="transparent" strokeWidth={sw * 3.2} strokeLinecap="round" style={{ touchAction: "none" }} />}
+          {!readOnly && !recupMode && <path d={arcPath(cx, cy, r, A0, A1)} fill="none" stroke="transparent" strokeWidth={sw * 3.2} strokeLinecap="round" style={{ touchAction: "none" }} />}
         </svg>
         </div>
         </div>
         {/* Arc ouvert en bas : le centre du cercle n'est pas celui de la boîte, on ancre sur cy.
             Mêmes tailles relatives qu'AggregateGauge (.215 valeur, .063 libellé). */}
         {bare ? null : fluid ? (() => {
-          const raw = centerTitle ?? hintText;
+          const raw = (recupHolding && recup?.intro?.title) || (recupRising && recup?.intro?.riseTitle) || (centerTitle ?? hintText);
           const voice = titleLocked ? null : ringVoice(raw, centerLabel?.verb === "Faite", zoneAdvised);
           const t = voice ?? raw;
-          const kickerShown = voice ? undefined : kicker;
+          const kickerShown = recupHolding && recup?.intro?.kicker ? recup.intro.kicker : recupRising && recup?.intro?.riseKicker ? recup.intro.riseKicker : recupMode && recup?.kicker ? recup.kicker : voice ? undefined : kicker;
           /* Une seule taille pour tous les titres (08/11, Gildas) : même poids visuel d'un jour à l'autre. */
           const titleFont = Math.round(size * 0.1) - titleShrink;
           return (
-            <div style={{
+            <div data-ring-center="" style={{
               /* Centré sur la hauteur de l'arc de 240° (du haut de l'anneau à ses deux bouts, cy + r/2), pas sur le
                  centre du cercle : remonté de 0,12 rayon, entre les deux (08/11, Gildas : un quart était trop haut). */
               position: "absolute", left: 0, right: 0, top: cy - Math.round(r * 0.12), transform: "translateY(-50%)",
@@ -742,13 +922,14 @@ export default function DecisionRing({
           {([["recup", "Récup", "#80b8cc"], ["charge", "Charge", CLR.accentLight]] as const).map(([k, lab, col]) => (
             <button key={k} type="button" onClick={legend[k].onClick}
               style={{ ...TYPE.eyebrowSm, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 11px", borderRadius: RADIUS.pill, border: "none", cursor: "pointer", background: light ? "rgba(0,0,0,.05)" : "rgba(255,255,255,.07)", boxShadow: light ? "inset 0 0 0 1px rgba(0,0,0,.08)" : "inset 0 0 0 1px rgba(255,255,255,.1)", color: light ? alpha(CLR.ink, 0.75) : "rgba(255,255,255,.75)" }}>
-              <i style={{ width: 7, height: 7, borderRadius: "50%", background: col }} />{lab}
-              <b style={{ color: light ? CLR.ink : "#fff", fontSize: FS.xs }}>{legend[k].value ?? "–"}</b>
+              <i style={{ width: 7, height: 7, borderRadius: "50%", background: col }} />
+              {legend[k].status ? <b style={{ color: light ? CLR.ink : "#fff" }}>{legend[k].status}</b>
+                : <>{lab}<b style={{ color: light ? CLR.ink : "#fff", fontSize: FS.xs }}>{legend[k].value ?? "–"}</b></>}
               <span aria-hidden style={{ opacity: 0.5 }}>›</span>
             </button>
           ))}
         </div>
-      ) : swarm && !hideLegend && <div aria-hidden style={{ ...TYPE.eyebrowSm, display: "flex", gap: 14, justifyContent: "center", marginTop: 2, color: light ? alpha(CLR.ink, 0.6) : "rgba(255,255,255,.55)" }}>
+      ) : swarm && !hideLegend && !recupMode && <div aria-hidden style={{ ...TYPE.eyebrowSm, display: "flex", gap: 14, justifyContent: "center", marginTop: 2, color: light ? alpha(CLR.ink, 0.6) : "rgba(255,255,255,.55)" }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: "#80b8cc" }} />Récup</span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 7, height: 7, borderRadius: "50%", background: CLR.accentLight }} />Charge</span>
       </div>}

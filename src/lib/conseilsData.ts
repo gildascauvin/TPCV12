@@ -67,26 +67,28 @@ function dominantDimensionFor(daysWith: WellnessDaily[], daysWithout: WellnessDa
   return dominantDimension;
 }
 
+/* Effet d'un comportement sur la récup du lendemain (15/12, un seul calcul pour toute l'app : courbe, Accueil,
+   carte Comportements, point forme, pronostic). Un comportement est mesuré sur les jours où c'est le seul écart
+   « soirée » (alcool, tabac, sortie, coucher tardif, voyage, gros repas), face aux jours sans aucun de ces écarts :
+   sans ça, une sortie prenait l'effet de l'alcool qui va avec (« sortie − 24 »). ≥ 2 jours de chaque côté. */
+export const BEHAVIOR_CONFOUNDERS = ["alcohol", "tobacco", "social_out", "late_sleep", "travel", "heavy_meal"];
+
 export function computeBehaviorCorrelations(wellness: WellnessDaily[]): BehaviorCorrelation[] {
-  const sorted = [...wellness].sort((a, b) => a.date.localeCompare(b.date));
-  const allKeys = Array.from(new Set(sorted.flatMap(w => w.behaviors || [])));
+  const rows = [...wellness].sort((a, b) => a.date.localeCompare(b.date)).filter(d => behaviorDayScore(d) !== null);
+  const hasConf = (d: WellnessDaily, except?: string) => (d.behaviors || []).some(x => x !== except && BEHAVIOR_CONFOUNDERS.includes(x));
+  const clean = rows.filter(d => !hasConf(d));
+  const allKeys = Array.from(new Set(rows.flatMap(w => w.behaviors || [])));
   const results: BehaviorCorrelation[] = [];
 
   for (const key of allKeys) {
-    const daysWith: WellnessDaily[] = [];
-    const daysWithout: WellnessDaily[] = [];
-    for (const day of sorted) {
-      if (behaviorDayScore(day) === null) continue;
-      if ((day.behaviors || []).includes(key)) daysWith.push(day);
-      else daysWithout.push(day);
-    }
+    const meta = BEHAVIOR_META[key];
+    if (!meta) continue;
+    const daysWith = rows.filter(d => (d.behaviors || []).includes(key) && !hasConf(d, key));
+    const daysWithout = BEHAVIOR_CONFOUNDERS.includes(key) ? clean : clean.filter(d => !(d.behaviors || []).includes(key));
     if (daysWith.length < 2 || daysWithout.length < 2) continue;
     const avgWith    = daysWith.reduce((a, d) => a + behaviorDayScore(d)!, 0) / daysWith.length;
     const avgWithout = daysWithout.reduce((a, d) => a + behaviorDayScore(d)!, 0) / daysWithout.length;
     const impact = Math.round((avgWith - avgWithout) * 10) / 10;
-    const meta = BEHAVIOR_META[key];
-    if (!meta) continue;
-
     results.push({ key, impact, occurrences: daysWith.length, emoji: meta.emoji, label: meta.label, positive: meta.positive, dominantDimension: dominantDimensionFor(daysWith, daysWithout) });
   }
   return results.sort((a, b) => b.impact - a.impact);
