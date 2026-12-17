@@ -14,9 +14,11 @@ export type SessionFeel = "harder" | "easier" | "asplanned" | null;
 
 const word = (delta: number, he: boolean) => (delta > 0 ? "aide" : delta <= -4 ? "freine fort" : he ? "freine sa récup" : "freine ta récup");
 
-/* Wording du POC v2 (16/12) : l'état du jour, la séance s'il y en a eu une, puis la soirée. Sans « aujourd'hui » ni
+/* Wording du POC v2 (16/12) : l'état du jour, la séance s'il y en a eu une, puis les comportements. Sans « aujourd'hui » ni
    « matin » : l'anneau (point blanc) et le présent disent déjà le jour. Côté coach, tout à la 3e personne. */
-export function eveningAdvice(status: RecupStatus, feel: SessionFeel, rest: boolean, he = false, today?: RecupStatus | null): string {
+/* 17/12 (Gildas) : ce bloc s'affiche dès la séance faite, parfois à midi. Plus de « soirée » ni de « ce soir » : on parle
+   de ses comportements, et on ne leur prête le pronostic que s'il en a noté un qui aide. */
+export function eveningAdvice(status: RecupStatus, feel: SessionFeel, rest: boolean, he = false, today?: RecupStatus | null, helped = false): string {
   const R = he ? "Sa récup" : "Ta récup", n = he ? "sa norme" : "ta norme";
   const day = today === "En forme" ? `${R} est au-dessus de ${n}` : today === "Frais" ? `${R} est à ${n}` : today === "Fatigué" ? `${R} est sous ${n}` : null;
   const S = he ? "Sa séance" : "Ta séance", s = he ? "sa séance" : "ta séance";
@@ -25,11 +27,11 @@ export function eveningAdvice(status: RecupStatus, feel: SessionFeel, rest: bool
     : day ? `${day} : ${today === "Fatigué" ? "ce repos tombe bien" : "ce repos l'entretient"}. `
     : (he ? "Son repos fait remonter sa récup. " : "Ton repos fait remonter ta récup. ");
   return lead + (status === "En forme"
-    ? (he ? "Sa soirée a fait le reste : pronostic en forme demain." : "Ta soirée a fait le reste : pronostic en forme demain.")
-    : (he ? "Ce soir, chaque geste fait remonter son pronostic de demain." : "Ce soir, chaque geste fait remonter ton pronostic de demain."));
+    ? (helped ? (he ? "Ses comportements font le reste : pronostic en forme demain." : "Tes comportements font le reste : pronostic en forme demain.") : "Pronostic en forme demain.")
+    : (he ? "D'ici demain, chaque bon comportement fait remonter sa récupération." : "D'ici demain, chaque bon comportement fait remonter ta récupération."));
 }
 
-const nudgeOf = (status: RecupStatus, he: boolean) => status === "En forme" ? (he ? "Sa soirée peut rester comme ça." : "Garde ta soirée comme ça.")
+const nudgeOf = (status: RecupStatus, he: boolean) => status === "En forme" ? "Rien à changer d'ici demain."
   : status === "Frais" ? (he ? "Frais demain. Un geste de plus pour qu'il soit en forme." : "Frais demain. Un geste de plus pour être en forme.")
   : (he ? "Encore sous sa norme demain : un geste ou deux peuvent changer ça." : "Encore sous ta norme demain : un geste ou deux peuvent changer ça.");
 
@@ -56,14 +58,14 @@ export default function EveningBlock({ forecast, status, feel, rest, onLog, onAd
 }) {
   const boosts = forecast.boosts.slice(0, 2);
   const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, minHeight: 48, borderTop: `1px solid ${CLR.line}` };
-  const advice = <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{eveningAdvice(status, feel, rest, he, today)}</div>;
+  const advice = <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{eveningAdvice(status, feel, rest, he, today, forecast.causes.some(c => c.delta > 0))}</div>;
   if (part === "advice") return advice;
   /* L'alter ego de la carte séance (TodaySessionCard) : même cadre, même titre, mêmes marges. */
   const card = (
     <div style={{ background: "#fff", color: CLR.ink, borderRadius: RADIUS.card, overflow: "hidden", boxShadow: flat ? "none" : "0 10px 28px rgba(0,0,0,0.06)", marginTop: part === "both" ? 16 : 0, textAlign: "left" }}>
       <div style={{ padding: "22px 22px 12px" }}>
         <div style={{ fontFamily: FONT.display, fontSize: FS["4xl"], fontWeight: FW.heavy, color: CLR.ink, lineHeight: 1.15, letterSpacing: LS.tight }}>{he ? "Sa récupération" : "Ta récupération"}</div>
-        <div style={{ marginTop: 6, fontSize: FS.md, fontWeight: FW.semibold, lineHeight: 1.4, color: CLR.muted }}>{nudgeOf(status, he)}</div>
+        <div data-sheet-peek style={{ marginTop: 6, fontSize: FS.md, fontWeight: FW.semibold, lineHeight: 1.4, color: CLR.muted }}>{nudgeOf(status, he)}</div>
         {sessionLink && (
           <button type="button" onClick={sessionLink.onClick} style={{ marginTop: 6, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.semibold, color: CLR.muted }}>{sessionLink.label} ›</button>
         )}

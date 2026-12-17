@@ -28,4 +28,4 @@ export const pronosticTitle = (z: PronosticZone, he = false) =>
   z.over ? `Trop lourde pour ${he ? "sa" : "ta"} récup` : z.under ? (he ? "Il pourra pousser" : "Tu pourras pousser") : `Dans ${he ? "sa" : "ta"} zone`;
 
 export const pronosticText = (z: PronosticZone, he = false) =>
-  `${z.over ? (he ? "Qu'il récupère ce soir, ou allège-la. " : "Récupère ce soir, ou allège-la. ") : ""}Zone pronostiquée d'après ${he ? "sa" : "ta"} soirée. ${he ? "Son" : "Ton"} point forme de demain la confirme.`;
+  `${z.over ? (he ? "Qu'il récupère d'ici là, ou allège-la. " : "Récupère d'ici là, ou allège-la. ") : ""}Zone pronostiquée d'après ${he ? "sa" : "ta"} journée et ${he ? "ses" : "tes"} comportements. ${he ? "Son" : "Ton"} point forme de demain la confirme.`;

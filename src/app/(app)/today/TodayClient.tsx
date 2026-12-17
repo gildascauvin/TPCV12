@@ -1069,6 +1069,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
      tant que le point forme du jour n'est pas fait, c'est lui qui est dans la feuille, et son score se
      construit en haut à la place de l'anneau de décision. Desktop et autres onglets : inchangés. */
   const sheetMode = !isMd;
+  /* 17/12 (Gildas : « la feuille descend trop, espace vide sous le conseil ») : quand la feuille passe des séances à
+     « Ta récupération » (séance faite), sa hauteur réglée à la main sur les séances ne vaut plus, elle se recale sous le conseil. */
+  useEffect(() => { sheetTouched.current = false; }, [sessionsTucked]);
   useEffect(() => {
     if (!sheetMode) return;
     const fit = () => {
@@ -1081,7 +1084,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     const ro = new ResizeObserver(fit);
     if (decisionEndRef.current?.parentElement) ro.observe(decisionEndRef.current.parentElement);
     return () => { window.clearTimeout(t); ro.disconnect(); };
-  }, [sheetMode, viewportH, selectedDate]);
+  }, [sheetMode, viewportH, selectedDate, sessionsTucked]);
   /* Point forme obligatoire (2026-11-04) : tant que celui du jour n'est pas fait, il s'ouvre sans « Plus
      tard » (ni séance ni Planning avant ; PointFormeGate renvoie ici depuis les autres pages). */
   const pointFormeRequired = !sandboxMode && selectedDate === initialDate && !wellnessFilledToday;

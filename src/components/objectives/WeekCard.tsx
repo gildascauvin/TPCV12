@@ -69,8 +69,8 @@ export default function WeekCard({ prog, sessions, wellness, onOpenBilan, onOpen
        Surtout charge (fitness qui baisse) : cohérent avec une phase de récupération ou stable, pas avec accumulation. */
     const CHARGE_OK = ["Récupération", "Récupération légère", "Supercompensation", "Stable"];
     if (recupFirst) return named(phase.severity !== "good", he
-      ? `Son retard vient surtout de sa récup${bit ? ", un peu de sa charge" : ""}. Ses soirées comptent, et sa séance s'allège les jours où il est sous sa norme.`
-      : `Ton retard vient surtout de ta récup${bit ? ", un peu de ta charge" : ""}. Soigne tes soirées et allège ta séance les jours où tu es sous ta norme.`);
+      ? `Son retard vient surtout de sa récup${bit ? ", un peu de sa charge" : ""}. Sa récupération compte, et sa séance s'allège les jours où il est sous sa norme.`
+      : `Ton retard vient surtout de ta récup${bit ? ", un peu de ta charge" : ""}. Soigne ta récupération et allège ta séance les jours où tu es sous ta norme.`);
     return named(!!phase.title && CHARGE_OK.includes(phase.title), he
       ? `Son retard vient surtout de sa charge${bit ? ", un peu de sa récup" : ""} : moins de charge utile que d'habitude. Chaque séance pleine dans sa zone en rattrape un jour.`
       : `Ton retard vient surtout de ta charge${bit ? ", un peu de ta récup" : ""} : moins de charge utile que d'habitude. Chaque séance pleine dans ta zone en rattrape un jour.`);

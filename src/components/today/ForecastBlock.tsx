@@ -55,7 +55,7 @@ export default function ForecastBlock({ forecast, first = false, discovery, onRe
       )}
 
       {onAddBoost && f.boosts.length > 0 && <>
-        <div style={{ ...TYPE.eyebrowSm, marginTop: 14, color: "rgba(255,255,255,.45)" }}>Pour accélérer ta récup ce soir</div>
+        <div style={{ ...TYPE.eyebrowSm, marginTop: 14, color: "rgba(255,255,255,.45)" }}>Pour accélérer ta récup d'ici demain</div>
         <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 6 }}>
           {f.boosts.map(b => (
             <button key={b.key} type="button" onClick={e => onAddBoost(b.key, e.currentTarget)} aria-label={`Noter ${b.label} : ${rateLabel(b.rateGain)} de rythme en plus`}
