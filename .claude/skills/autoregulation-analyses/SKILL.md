@@ -175,7 +175,7 @@ Attention : le modèle de reco diagonal en vigueur (`autoregBand`, 05/10) est hi
 - Jour de repos : zone et titre calés sur le ressenti du point forme du jour (`decision.restFeel`, `restZoneFromFeel` : bad/mid → zone 1, good → 1-3), titre de la carte décision d'abord. Avant : score Récup lissé de la légende (bug du 08/11 : point forme 31 → « Récup active »).
 - Arrivée de l'essaim à l'affichage (08/11) : points partis à Rorb + 60..140 px (× size/300), convergence lente et fondu pendant 1,1 s après `born`, comme les anneaux Charge/Récup (`useSwarm` de PointFormeRing).
 
-## Anneau récup × séance (16/12/2026, local, non commité)
+## Anneau récup × séance (DÉPLOYÉ 17/12/2026)
 Brief « récup × charge » + POC (Downloads/POC recup x charge.html). Un seul axe 0-10 : jauge bleue = récup, zone = séance (pointillée prévue, pleine faite). Verdicts « Dans ta zone / Au-dessus de ta récup / Sous ta récup » ; statuts Fatigué / Frais / En forme (norme − 0,1 / + 0,5).
 - `lib/recupRing.ts` : récup = haut de `autoregBand(x)`, norme 7,5. `DecisionRing` prop `recup` : tween (`from`, `intro` + `riseTitle`), ombre du pronostic, TA NORME, halo d'état, moment de victoire (`momentKey`, `momentOnArrive`, rebond + éclat + essaim), `onTap`, `ringArrive()` (essaim qui se repose après un geste). Plus de pastilles Récup / Charge sous l'anneau (sauf gratuit).
 - Accueil (+ carte coach) : avant séance = conseil sans titre + Maintenir/Alléger + Démarrer ; soir et repos = `EveningBlock` (conseil, « ＋ Noter un comportement » orange, carte blanche « Ce soir » avec « ＋ Fait »). Tap anneau → `StatsSheet` (Charge avant séance, Récup sinon). ForecastBlock ne garde que le gratuit flouté ; RecoveryRateRuler supprimé.
@@ -183,3 +183,13 @@ Brief « récup × charge » + POC (Downloads/POC recup x charge.html). Un seul 
 - Progression : `WeekCard` = Ta phase (sans carte) + tuiles Récup / Charge dont les jours font la somme du retard du titre + bouton blanc « Ton bilan de la semaine ». Feuilles : `components/stats/StatsSheet.tsx`, calculs `lib/statsSheet.ts`.
 - Bilan du matin : 1re page du résultat du point forme (`lib/morningBilan.ts`), séquence 0 / 1,1 / 3 / 3,3 s.
 - Push : « Pronostic d'hier soir : <statut> », soir « Pronostic demain : fatigué / 2 gestes pour être frais. »
+
+### Lot du 17/12/2026 (déployé)
+- Bilan après le point forme = **un seul écran** (`wellnessSlides`, miniSlides.tsx) : anneau (pronostic d'hier soir → aujourd'hui, ou forme du jour), constat + conseil, lignes « Pronostic d'hier soir » / « a aidé », courbe 7 j sans montre, encadré montre (accord + écarts de la nuit) s'il y en a une. Plus de rappel des réponses. Puis « Ta séance du jour ». Clés PostHog `mini_bilan_slide_viewed` gardées : `bilan` (avec pronostic) sinon `forme` ; `physio` n'est plus émis pour le point forme.
+- Gestes « ＋ Fait » / comportement noté : `flyToRing()` (flyToken.ts) = jeton « +N » vers `[data-ring-center]`, même son (`gaugeLock`) et vibration que le point forme ; puis `ringArrive(0.5)`.
+- Analyses (`AnalysisSheet`, `IndexCards.TAB_DEFS`) : Récup = onglets Récupération | Forme (forme/fitness/fatigue, car le score récup inclut la forme) | Comportements ; Charge = puces load/acwr/strain/monotony. Lecture en haut (statut, valeur, tendance). Bloc montre fusionné (pastille d'accord + phrase + mesures du jour). Comportements : une lecture « À éviter / À garder ».
+- `MetricChart` : bandes de zones pleine largeur, seuils pointillés, étiquettes à gauche, « Auj. » sur le dernier libellé.
+- `CalendarHeader.DayRing` = mini jauge récup (14 segments, repère de la norme), sur tous les onglets et rôles.
+- Accueil : « ✎ Modifier mon point forme » sous l'anneau quand le point forme est fait.
+- Progression : `prog.split {recup, charge}` (somme = retard) ; `WeekCard` dit d'où vient le retard sans jours par côté, préfixé de la phase (`Supercompensation : …`) quand elle ne contredit pas. « récup basse » banni → « sous ta norme ». Verdict dès le 1er point forme (statut start seulement sans séance ni point forme).
+- Banc d'essai : `/sandbox/cas` (cas soir/repos, parts récup/charge, vue coach).
