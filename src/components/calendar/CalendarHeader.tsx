@@ -1,6 +1,6 @@
 "use client";
 
-import { RECUP_NORM, recupBlue, recupFromX } from "@/lib/recupRing";
+import { recupBlue } from "@/lib/recupRing";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import PeriodPill from "@/components/calendar/PeriodPill";
 import { createPortal } from "react-dom";
@@ -123,11 +123,12 @@ const DOT_COLOR: Record<string, string> = {
 const RING_VB = 36;
 function DayRing({ score }: { score: number }) {
   /* Datepicker (16/12, « récup × charge ») : la même jauge que l'anneau du jour, en miniature. Même échelle
-     (moteur du jour, recupFromX), même dégradé bleu, bout arrondi sans pastille, petit repère de ta norme. */
+     (0-100, comme l'anneau et le graphique Récupération depuis le 17/12), même dégradé bleu, bout arrondi sans pastille,
+     petit repère de ta norme (50). */
   const r = RING_VB / 2 - 3, c = RING_VB / 2, sw = 2.8, n = 14;
-  const v = recupFromX(score), end = DR_A0 + (DR_A1 - DR_A0) * (v / 10);
+  const v = Math.max(0, Math.min(100, score)) / 10, end = DR_A0 + (DR_A1 - DR_A0) * (v / 10);
   const seg = (i: number) => drArc(c, r, DR_A0 + ((end - DR_A0) * i) / n, DR_A0 + ((end - DR_A0) * (i + 1.04)) / n);
-  const na = DR_A0 + (DR_A1 - DR_A0) * (RECUP_NORM / 10), [n1x, n1y] = drPolar(c, r + 2, na), [n2x, n2y] = drPolar(c, r + 4.5, na);
+  const na = DR_A0 + (DR_A1 - DR_A0) * 0.5, [n1x, n1y] = drPolar(c, r + 2, na), [n2x, n2y] = drPolar(c, r + 4.5, na);
   return (
     <svg viewBox={`0 0 ${RING_VB} ${RING_VB}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }} aria-hidden>
       <path d={drArc(c, r, DR_A0, DR_A1)} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth={sw} strokeLinecap="round" />

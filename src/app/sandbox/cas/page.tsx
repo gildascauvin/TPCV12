@@ -6,7 +6,7 @@ import { useState } from "react";
 import DecisionRing, { ringArrive } from "@/components/sessions/DecisionRing";
 import { flyToRing } from "@/lib/flyToken";
 import EveningBlock, { type SessionFeel } from "@/components/today/EveningBlock";
-import { RECUP_NORM, statusFromValue } from "@/lib/recupRing";
+import { RECUP_NORM, atNorm, eveningKicker, statusFromValue } from "@/lib/recupRing";
 import type { Forecast } from "@/lib/forecast";
 import WeekCard from "@/components/objectives/WeekCard";
 import { ON_TRACK_DAYS, LATE_TRACK_DAYS, type Progression } from "@/lib/progressionCurve";
@@ -14,12 +14,12 @@ import { DARK_CARD_BG, FONT, FS, FW, LS, RADIUS, TYPE } from "@/lib/theme";
 
 type Case = { label: string; today: number; tomorrow: number; rest: boolean; feel: SessionFeel; causes: boolean };
 const CASES: Case[] = [
-  { label: "Repos, fatigué → remonte à la norme", today: 3.2, tomorrow: 7.6, rest: true, feel: null, causes: false },
-  { label: "Repos, frais → frais", today: 6, tomorrow: 6.3, rest: true, feel: null, causes: false },
-  { label: "Séance plus dure, frais → fatigué", today: 6.2, tomorrow: 3.5, rest: false, feel: "harder", causes: true },
-  { label: "Séance comme prévu, en forme → en forme", today: 8.4, tomorrow: 8, rest: false, feel: "asplanned", causes: false },
-  { label: "Séance plus facile, fatigué → frais", today: 3, tomorrow: 5.8, rest: false, feel: "easier", causes: false },
-  { label: "Soirée arrosée, en forme → fatigué", today: 8, tomorrow: 3.8, rest: true, feel: null, causes: true },
+  { label: "Repos, fatigué → remonte à la norme", today: 5.2, tomorrow: 7.6, rest: true, feel: null, causes: false },
+  { label: "Repos, frais → frais", today: 7.5, tomorrow: 7.8, rest: true, feel: null, causes: false },
+  { label: "Séance plus dure, frais → fatigué", today: 7.6, tomorrow: 5.5, rest: false, feel: "harder", causes: true },
+  { label: "Séance comme prévu, en forme → encore mieux", today: 9.2, tomorrow: 9.6, rest: false, feel: "asplanned", causes: false },
+  { label: "Séance plus facile, fatigué → frais", today: 5.5, tomorrow: 7.4, rest: false, feel: "easier", causes: false },
+  { label: "Soirée arrosée, en forme → fatigué", today: 9.2, tomorrow: 5.5, rest: true, feel: null, causes: true },
 ];
 
 const forecastOf = (c: Case): Forecast => ({
@@ -57,7 +57,7 @@ export default function CasSandbox() {
           <div style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.55)", marginTop: 8 }}>Réglages</div>
           <label style={field}>Récup aujourd&apos;hui <input type="range" min={1} max={10} step={0.1} value={c.today} onChange={e => set({ today: +e.target.value, label: "" })} style={{ flex: 1 }} /><b style={{ fontFamily: FONT.mono }}>{c.today.toFixed(1)}</b></label>
           <label style={field}>Pronostic demain <input type="range" min={1} max={10} step={0.1} value={c.tomorrow} onChange={e => set({ tomorrow: +e.target.value, label: "" })} style={{ flex: 1 }} /><b style={{ fontFamily: FONT.mono }}>{c.tomorrow.toFixed(1)}</b></label>
-          <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.5)" }}>Ta norme : {RECUP_NORM.toFixed(1)}</div>
+          <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.5)" }}>Ta norme : 50 sur 100 (difficulté {RECUP_NORM.toFixed(1)})</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {([["Repos", true, null], ["Plus dure", false, "harder"], ["Comme prévu", false, "asplanned"], ["Plus facile", false, "easier"]] as const).map(([l, r, fe]) => (
               <button key={l} type="button" onClick={() => set({ rest: r, feel: fe, label: "" })} style={pill(c.rest === r && c.feel === fe)}>{l}</button>
@@ -72,8 +72,8 @@ export default function CasSandbox() {
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
           <div style={{ width: "100%", maxWidth: 420, paddingTop: 36 }}>
             <DecisionRing key={`${c.today}-${c.tomorrow}`} zoneLow={1} zoneHigh={2} value={1} readOnly onChange={() => {}} hideHint fluid field
-              breath={c.tomorrow < RECUP_NORM - 0.1 ? "low" : "flat"} centerTitle={status}
-              recup={{ value: c.tomorrow, projected: true, mark: c.today, he: coach, kicker: `Aujourd'hui ${today.toLowerCase()} · demain`, momentKey: "evening", ms: 900 }} />
+              breath={!atNorm(c.tomorrow) ? "low" : "flat"} centerTitle={status}
+              recup={{ value: c.tomorrow, projected: true, mark: c.today, he: coach, kicker: eveningKicker(c.today, c.tomorrow), momentKey: "evening", ms: 900 }} />
           </div>
           <div style={{ maxWidth: 460 }}>
             <EveningBlock part="advice" forecast={f} status={status} feel={c.feel} rest={c.rest} today={today} he={coach} />

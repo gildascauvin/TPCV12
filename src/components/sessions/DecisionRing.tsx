@@ -7,7 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
-import { REL_COLOR, REL_WORDS, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, mixColor, recupBlue, seanceRel } from "@/lib/recupRing";
+import { REL_COLOR, REL_WORDS, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, mixColor, recupBlue, seanceRel, xOfRecup } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -599,7 +599,10 @@ export default function DecisionRing({
   const rValue = recup ? (recupHolding && recup.intro ? recup.intro.value : recup.value) : null;
   const rel = recupMode && rSeance && rValue != null ? seanceRel(rValue, rSeance.low, rSeance.high) : null;
   const rNorm = recup?.norm === null ? null : recup?.norm ?? (recupMode && !rSeance ? RECUP_NORM : null);
-  const rAng = (v: number) => A0 + (Math.max(0, Math.min(10, v)) / 10) * (A1 - A0);
+  /* 17/12 (Gildas : « ça devrait être les mêmes échelles ») : l'anneau récup se lit sur 0-100, l'échelle du graphique
+     Récupération (ta norme = 50). Les valeurs restent en difficulté (moteur, zone de la séance) et sont placées par
+     xOfRecup : une séance sous 4,5 se pose au début de l'anneau (n'importe quelle récup la permet). */
+  const rAng = (v: number) => A0 + (xOfRecup(v) / 100) * (A1 - A0);
   const rOk = rel ? rel === "in" : rValue != null && rNorm != null && atNorm(rValue);
   /* État de l'essaim, du halo et du fond (POC swarmTarget / ringPaint). */
   const rState: "hot" | "cold" | "ok" = rel === "over" ? "hot" : rel === "under" ? "cold" : !rel && rValue != null && rNorm != null && !atNorm(rValue) ? "cold" : "ok";
@@ -791,11 +794,11 @@ export default function DecisionRing({
             /* Anneau récup × séance (POC ringSvg) : échelle 0 → 10, jauge en bleus qui vire en fin d'arc vers la couleur
                de l'état (celle de l'essaim), sans curseur ; ombre pâle du pronostic ; repère TA NORME ; zone TA SÉANCE. */
             const vD = recup?.mark != null && recup.projected ? recup.mark + (rc.v - recup.mark) * sweep : rc.v;
-            const end = rAng(vD), N = 48, tw = Math.max(rc.op, rNorm != null ? 1 - rc.op : 0);
+            const vX = xOfRecup(vD) / 10, end = rAng(vD), N = 48, tw = Math.max(rc.op, rNorm != null ? 1 - rc.op : 0);
             const col = (u: number, k: number) => { const b = recupBlue(u); if (!tipColor) return b; const w = Math.max(0, Math.min(1, (k - 0.3) / 0.7)); return mixColor(b, tipColor, w * w * tw); };
             const segs = rValue == null ? [] : Array.from({ length: N }, (_, i) => ({
               d: arcPath(cx, cy, r, A0 + ((end - A0) * i) / N, A0 + ((end - A0) * (i + 1.02)) / N),
-              c: col((vD * (i + 0.5)) / N, (i + 0.5) / N),
+              c: col((vX * (i + 0.5)) / N, (i + 0.5) / N),
             }));
             const [sx, sy] = polar(cx, cy, r, A0), [ex, ey] = polar(cx, cy, r, end);
             const label = (a: number, text: string, color: string, id: string, span = 40) => fluid ? <>
@@ -813,7 +816,7 @@ export default function DecisionRing({
                   const order = segs.map((_, i) => i).sort((x, y) => Number(capped(y)) - Number(capped(x)));
                   return order.map(i => { const f = segs[i];
                     return <path key={i} d={f.d} fill="none" stroke={f.c} strokeWidth={sw} strokeLinecap={capped(i) ? "round" : "butt"} />; }); })()}
-                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupBlue(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(vD, 1)} /></>}
+                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupBlue(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(vX, 1)} /></>}
               </g>
               {segs.length === 0 && <circle data-ring-knob="" cx={ex} cy={ey} r={1} fill="transparent" />}
               {!Number.isNaN(rc.g) && (() => { const ga = rAng(rc.g), [g1x, g1y] = polar(cx, cy, rOut - 1, ga), [g2x, g2y] = polar(cx, cy, rIn + 1, ga);
@@ -823,7 +826,9 @@ export default function DecisionRing({
               {rNorm != null && rc.op < 0.98 && (() => { const na = rAng(rNorm), [n1x, n1y] = polar(cx, cy, rOut + 3, na), [n2x, n2y] = polar(cx, cy, rOut + 10, na);
                 return <g opacity={1 - rc.op}>{label(na, recup?.he ? "SA NORME" : "TA NORME", "rgba(255,255,255,.8)", `rn-${uid}`)}<line x1={n1x} y1={n1y} x2={n2x} y2={n2y} stroke="rgba(255,255,255,.65)" strokeWidth={2} strokeLinecap="round" /></g>; })()}
               {rc.op > 0.02 && (() => {
-                const a0 = rAng(rc.lo), a1 = rAng(rc.hi), mid = (a0 + a1) / 2;
+                /* Zone toujours lisible : au moins 6 % de l'arc, même quand la séance tient dans le début de l'échelle. */
+                const span = Math.max(rAng(rc.hi) - rAng(rc.lo), (A1 - A0) * 0.06), m0 = (rAng(rc.lo) + rAng(rc.hi)) / 2;
+                const a0 = Math.max(A0, Math.min(A1 - span, m0 - span / 2)), a1 = a0 + span, mid = (a0 + a1) / 2;
                 return <g opacity={rc.op}>
                   {label(mid, (recup?.seanceLabel ?? (recup?.he ? "SA SÉANCE" : "TA SÉANCE")).toUpperCase(), sc ? sc[0] : "rgba(255,255,255,.8)", `rs-${uid}`, 50)}
                   <path d={sectorPath(cx, cy, rIn, rOut, a0, Math.max(a1, a0 + 0.5))} fill={sc ? sc[sDone ? 2 : 1] : "transparent"} stroke={sc ? sc[0] : "rgba(255,255,255,.75)"} strokeWidth={2} strokeDasharray={sDone ? undefined : "3 3"} />

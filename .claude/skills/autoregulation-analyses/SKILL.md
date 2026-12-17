@@ -193,3 +193,10 @@ Brief « récup × charge » + POC (Downloads/POC recup x charge.html). Un seul 
 - Accueil : « ✎ Modifier mon point forme » sous l'anneau quand le point forme est fait.
 - Progression : `prog.split {recup, charge}` (somme = retard) ; `WeekCard` dit d'où vient le retard sans jours par côté, préfixé de la phase (`Supercompensation : …`) quand elle ne contredit pas. « récup basse » banni → « sous ta norme ». Verdict dès le 1er point forme (statut start seulement sans séance ni point forme).
 - Banc d'essai : `/sandbox/cas` (cas soir/repos, parts récup/charge, vue coach).
+
+### 17/12/2026 après-midi (branche `fix/comportements-wording-sheet`)
+- Anneau récup sur **0-100**, l'échelle du graphique Récupération (ta norme = 50) : `rAng` place chaque valeur (toujours en difficulté côté moteur) par `xOfRecup` (inverse de `recupFromX`). Séance sous 4,5 = début de l'anneau, zone d'au moins 6 % de l'arc. `recupFromX` n'est plus plafonné à 10 (jusqu'à 10,5). Mini jauge du datepicker (`DayRing`) : le score relatif / 100.
+- Statuts alignés sur les zones du graphique : Fatigué < 42 ≤ Frais < 58 ≤ En forme (`statusFromX`, `atNorm`). Graphique Récupération : zones et statut renommés EN FORME / FRAIS / FATIGUÉ (le reste de l'app garde Frais / Équilibré / Fatigué).
+- Kicker du soir `eveningKicker` : même mot aujourd'hui et demain → « demain en hausse / en baisse / aussi » (±3 points).
+- Pronostic : la jauge elle-même repart du point d'aujourd'hui et s'allonge / se rétracte jusqu'au pronostic, 3 fois (`sweep`), plus de segment qui clignote.
+- Wording : plus de « soirée » / « ce soir » dans le bloc du soir, le pronostic, la carte Progression ; « Tes comportements font le reste » seulement si un comportement qui aide est noté. Feuille « Ta récupération » recalée sous le conseil quand la séance passe à faite.

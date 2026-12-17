@@ -109,8 +109,9 @@ export const METRICS: Record<MetricKey, MetricMeta> = {
     /* Mêmes bornes 42/58 que relativeZoneLabel() : Φ(±Z_SWC)×100 ≈ 42/58, et FORM_ZONES coupe
        exactement là aussi (±8 %), les deux échelles coïncident. */
     zones: [
-      { from: 58, to: 100, color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex, label: "FRAIS" },
-      { from: 42, to: 58, color: WELLNESS_RAMP[2].hex, label: "ÉQUILIBRÉ" },
+      /* 17/12 : mêmes mots que l'anneau récup (Fatigué / Frais / En forme), aux mêmes seuils. */
+      { from: 58, to: 100, color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex, label: "EN FORME" },
+      { from: 42, to: 58, color: WELLNESS_RAMP[2].hex, label: "FRAIS" },
       { from: 0, to: 42, color: WELLNESS_RAMP[0].hex, label: "FATIGUÉ" },
     ],
   },
@@ -331,7 +332,9 @@ const STATUS_PREFIX: Partial<Record<MetricKey, RegExp>> = {
 };
 export function prettyStatus(metric: MetricKey, label: string | null | undefined): string {
   if (!label) return "";
-  const stripped = label.replace(STATUS_PREFIX[metric] ?? /^$/, "").trim() || label.trim();
+  let stripped = label.replace(STATUS_PREFIX[metric] ?? /^$/, "").trim() || label.trim();
+  /* Récupération (17/12) : les mots de l'anneau, aux mêmes seuils (42 / 58). */
+  if (metric === "recovery") stripped = stripped.replace(/^frais$/i, "En forme").replace(/^équilibré$/i, "Frais");
   if (stripped.length <= 2) return stripped;          // "OK" reste "OK", pas "Ok"
   const lower = stripped.toLocaleLowerCase("fr-FR");
   return lower.charAt(0).toLocaleUpperCase("fr-FR") + lower.slice(1);
@@ -417,7 +420,7 @@ const BAND_ZONES: Partial<Record<MetricKey, string[]>> = {
   strain: ["FATIGUE", "BLESSURE"],
   form: ["FRAIS", "ÉQUILIBRÉ", "FATIGUÉ"],
   // Même style que la Forme (2026-10-04) : ligne avec points, zones en fond.
-  recovery: ["FRAIS", "ÉQUILIBRÉ", "FATIGUÉ"],
+  recovery: ["EN FORME", "FRAIS", "FATIGUÉ"],
 };
 
 export function chartSpecFor(

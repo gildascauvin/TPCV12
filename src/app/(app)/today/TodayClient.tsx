@@ -59,7 +59,7 @@ import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
 import { applyAutoregDifficulty } from "@/lib/autoregulation";
 import { pronosticZone, pronosticText, pronosticTitle, pronosticLevel } from "@/lib/pronosticZone";
-import { RECUP_NORM, seanceZone, statusFromValue } from "@/lib/recupRing";
+import { RECUP_NORM, atNorm, eveningKicker, seanceZone, statusFromValue } from "@/lib/recupRing";
 import { flyToRing } from "@/lib/flyToken";
 import { learnSignals, personalAdjust, proposalPersonal, type PersonalSignal, type PersonalAdjust } from "@/lib/autoregPersonal";
 import { aggregateFor, AGG_BANDS, pillStatus } from "@/lib/metricCards";
@@ -651,10 +651,10 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const openStats = (kind: "recup" | "charge") => { analyseFromRef.current = { from: "today", y: window.scrollY }; setHomeTab(kind === "recup" ? "recuperation" : "charge"); posthog.capture("stats_sheet_opened", { kind, surface: "today_ring" }); };
   const recupRingProps = { zoneLow: 1, zoneHigh: 2, value: 1, readOnly: true, onChange: () => {}, hideHint: true, fluid: true, field: true, glow: decisionColor, ambient: ringAmbient } as const;
   const decisionGaugeSlot: React.ReactNode = !decisionHidden && tonightLevel ? (
-    <DecisionRing {...recupRingProps} breath={tonightLevel.value < RECUP_NORM - 0.1 ? "low" : "flat"}
+    <DecisionRing {...recupRingProps} breath={!atNorm(tonightLevel.value) ? "low" : "flat"}
       centerTitle={tonightLevel.status}
       recup={{ value: tonightLevel.value, projected: true, mark: decision.recup?.value ?? null,
-        kicker: decision.recup?.value != null ? `Aujourd'hui ${statusFromValue(decision.recup.value).toLowerCase()} · demain` : "Pronostic demain", momentKey: "evening", onTap: () => openStats("recup"), ms: 1700,
+        kicker: eveningKicker(decision.recup?.value, tonightLevel.value), momentKey: "evening", onTap: () => openStats("recup"), ms: 1700,
         intro: doneRecup && !eveningIntroSeen ? { value: doneRecup.value, seance: doneRecup.seance, title: "Séance faite" } : null }} />
   ) : !decisionHidden && pronosticRing ? (
     /* Demain, sur sa date : récup pronostiquée (atténuée) face à la séance prévue (16/12). */
@@ -752,7 +752,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         /* Même mesure de récup que la courbe du Programme : score relatif du jour, sinon score brut. */
         { program: inProgram, recup: relativeWellnessMap[selectedDate] ?? (wellnessFilledToday ? score : null) });
       /* Repos (16/12) : ta récup du jour face à ta norme. */
-      if (!decisionHidden) return <DecisionRing {...recupRingProps} breath={decision.recup && decision.recup.value < RECUP_NORM - 0.1 ? "low" : "flat"}
+      if (!decisionHidden) return <DecisionRing {...recupRingProps} breath={decision.recup && !atNorm(decision.recup.value) ? "low" : "flat"}
         centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]}
         recup={{ value: decision.recup?.value ?? null, kicker: "Jour de repos", onTap: () => openStats("recup") }} />;
       return <RestDecisionRing hideHint fluid field glow={decisionColor} ambient={ringAmbient} breath="flat" legend={ringLegend} restZoneHigh={zh} restZone={nudge ? REST_NUDGE_ZONE : null}

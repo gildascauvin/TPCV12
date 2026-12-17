@@ -29,7 +29,7 @@ import EveningBlock from "@/components/today/EveningBlock";
 import { computeForecast } from "@/lib/forecast";
 import { wellnessSignal } from "@/lib/wellnessBaseline";
 import { pronosticZone, pronosticText, pronosticTitle, pronosticLevel } from "@/lib/pronosticZone";
-import { RECUP_NORM, seanceZone, statusFromValue } from "@/lib/recupRing";
+import { RECUP_NORM, atNorm, eveningKicker, seanceZone, statusFromValue } from "@/lib/recupRing";
 import DecisionRing from "@/components/sessions/DecisionRing";
 import { useBehaviorLogs, localDate } from "@/lib/behaviorLogs";
 import { PhaseCollecting, type CollectProgress } from "@/components/conseils/AnalyticsCollecting";
@@ -526,9 +526,9 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
              ajustable (repos, séance déjà faite). Demain : la zone pronostiquée (16/12). */}
           {/* Anneau récup × séance (16/12, POC « récup × charge ») : mêmes états que l'Accueil du sportif. */}
           {tonightLevelC ? (
-            <DecisionRing {...recupRingProps} breath={tonightLevelC.value < RECUP_NORM - 0.1 ? "low" : "flat"} centerTitle={tonightLevelC.status}
+            <DecisionRing {...recupRingProps} breath={!atNorm(tonightLevelC.value) ? "low" : "flat"} centerTitle={tonightLevelC.status}
               recup={{ value: tonightLevelC.value, projected: true, mark: decision.recup?.value ?? null,
-                kicker: decision.recup?.value != null ? `Aujourd'hui ${statusFromValue(decision.recup.value).toLowerCase()} · demain` : "Pronostic demain", momentKey: "evening", he: true }} />
+                kicker: eveningKicker(decision.recup?.value, tonightLevelC.value), momentKey: "evening", he: true }} />
           ) : pronostic ? (
             <DecisionRing {...recupRingProps} breath={pronostic.over ? "low" : "flat"} centerTitle={pronosticTitle(pronostic, true)}
               recup={{ value: pronostic.tip, projected: true, seance: seanceZone(pronostic.planned), kicker: "Pronostic", he: true }} />
@@ -576,7 +576,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
             </div>
           ) : todaySessions.length === 0 || !topSession ? (
             /* Jour de repos (08/11) : « Repos » face à sa forme, comme /today. */
-            <DecisionRing {...recupRingProps} breath={decision.recup && decision.recup.value < RECUP_NORM - 0.1 ? "low" : "flat"}
+            <DecisionRing {...recupRingProps} breath={decision.recup && !atNorm(decision.recup.value) ? "low" : "flat"}
               centerTitle={decision.title ?? restTitle(restZoneFromFeel(decision.restFeel)) ?? decision.text.split("\n")[0]} recup={{ value: decision.recup?.value ?? null, kicker: "Jour de repos", he: true }} />
           ) : doneRecupC ? (
             <DecisionRing {...recupRingProps} breath={doneGap >= 2 ? "low" : "flat"} centerTitle="Séance faite" recup={{ ...doneRecupC, he: true }} />

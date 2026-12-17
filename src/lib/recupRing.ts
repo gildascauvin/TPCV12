@@ -11,11 +11,32 @@ export const RECUP_NORM = autoregBand(50).hi;
 export type RecupStatus = "Fatigué" | "Frais" | "En forme";
 export type SeanceRel = "in" | "over" | "under";
 
-export const recupFromX = (x: number) => Math.max(1, Math.min(10, autoregBand(Math.max(0, Math.min(100, x))).hi));
-/* Brief 16/12 : sous ta norme (< norme − 0,1) = Fatigué, à ta norme = Frais, au-dessus (≥ norme + 0,5) = En forme. */
-export const statusFromValue = (v: number): RecupStatus => (v >= RECUP_NORM + 0.5 ? "En forme" : v >= RECUP_NORM - 0.1 ? "Frais" : "Fatigué");
-export const atNorm = (v: number) => v >= RECUP_NORM - 0.1;
-export const statusFromX = (x: number): RecupStatus => statusFromValue(recupFromX(x));
+/* Pas de plafond à 10 (17/12) : au-dessus de x ≈ 72 la récup continue de monter (jusqu'à 10,5), sinon l'anneau
+   affiché sur 0-100 resterait bloqué à 72. Le moteur compare ce bout à des difficultés ≤ 10 : « au-dessus » reste vrai. */
+export const recupFromX = (x: number) => Math.max(1, autoregBand(Math.max(0, Math.min(100, x))).hi);
+/* L'inverse : la récup sur 0-100, celle du graphique Récupération (percentile relatif, norme = 50). Une difficulté
+   sous le bas de la bande (4,5) tombe à 0 : n'importe quelle récup la permet. */
+export function xOfRecup(v: number): number {
+  const p = (v - 4.5) / 6;
+  if (p <= 0) return 0;
+  if (p >= 1) return 100;
+  return Math.max(0, Math.min(100, 50 + 9 * Math.log(p / (1 - p))));
+}
+/* 17/12 (Gildas : l'anneau et le graphique Récupération doivent dire la même chose) : mêmes seuils que les zones du
+   graphique, 42 et 58 sur 0-100. Sous 42 = Fatigué, 42-58 = Frais (ta norme), au-dessus = En forme. */
+export const RECUP_TIRED_X = 42, RECUP_FIT_X = 58;
+export const statusFromX = (x: number): RecupStatus => (x >= RECUP_FIT_X ? "En forme" : x >= RECUP_TIRED_X ? "Frais" : "Fatigué");
+export const statusFromValue = (v: number): RecupStatus => statusFromX(xOfRecup(v));
+export const atNorm = (v: number) => xOfRecup(v) >= RECUP_TIRED_X;
+/* Kicker de l'anneau du soir (17/12, Gildas : « aujourd'hui en forme · demain en forme, pas très vendeur ») : quand
+   le niveau ne change pas de mot, on dit la tendance (≥ 3 points sur 0-100), sinon le titre dit déjà le nouveau mot. */
+export function eveningKicker(today: number | null | undefined, tomorrow: number): string {
+  if (today == null) return "Pronostic demain";
+  const a = statusFromValue(today), b = statusFromValue(tomorrow), d = xOfRecup(tomorrow) - xOfRecup(today);
+  const head = `Aujourd'hui ${a.toLowerCase()} · demain`;
+  if (a !== b) return head;
+  return `${head} ${d >= 3 ? "en hausse" : d <= -3 ? "en baisse" : "aussi"}`;
+}
 
 export type RecupLevel = { x: number; value: number; status: RecupStatus };
 export function recupLevel(wellness: number | null, baseline: WellnessBaselineResult | null | undefined, penalty = 0, shift = 0): RecupLevel | null {
