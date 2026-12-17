@@ -802,18 +802,19 @@ export default function DecisionRing({
               {segs.length === 0 && <circle data-ring-knob="" cx={ex} cy={ey} r={1} fill="transparent" />}
               {!Number.isNaN(rc.g) && (() => { const ga = rAng(rc.g), [g1x, g1y] = polar(cx, cy, rOut - 1, ga), [g2x, g2y] = polar(cx, cy, rIn + 1, ga);
                 return <line x1={g1x} y1={g1y} x2={g2x} y2={g2y} stroke="rgba(255,255,255,.55)" strokeWidth={2} strokeLinecap="round" />; })()}
-              {/* Le bout pronostiqué (entre aujourd'hui et demain) en tirets qui avancent : ce n'est pas encore mesuré. */}
+              {/* Le bout pronostiqué, entre le point d'aujourd'hui et demain (17/12, Gildas : « un mouvement du point vers le
+                  bout de la jauge » au lieu du clignotement) : la jauge repart du point et se remplit jusqu'au pronostic
+                  quand la récup remonte, ou se rétracte du point jusqu'au pronostic quand elle baisse (le bout perdu reste
+                  en fantôme orange). 3 passages après l'arrivée de l'anneau, puis immobile ; rejoue quand le pronostic change. */}
               {recup?.mark != null && recup.projected && Math.abs(rc.v - recup.mark) > 0.15 && (() => {
+                const up = rc.v >= recup.mark;
                 const a0 = rAng(Math.min(rc.v, recup.mark)), a1 = rAng(Math.max(rc.v, recup.mark));
-                /* POC 16/12 : orange si la récup baisse d'ici demain, bleu si elle remonte, vert une fois à la norme. */
-                const up = rc.v >= recup.mark, c = !up ? "#ff8a55" : rNorm != null && rc.v >= rNorm - 0.1 ? "#8fe0a8" : "#a9ddf0";
-                /* 16/12 (Gildas, POC v3) : le segment seul porte le pronostic, sans flux de points (l'essaim en a déjà), très pâle, comme un fantôme, qui respire. */
-                /* 17/12 (Gildas : « voir un peu mieux l'écart entre la jauge et le point ») : segment plus marqué, et un
-                   trait au bout du pronostic pour lire où il s'arrête. */
-                const [tx1, ty1] = polar(cx, cy, rOut - 1, rAng(rc.v)), [tx2, ty2] = polar(cx, cy, rIn + 1, rAng(rc.v));
+                const d = arcPath(cx, cy, r, a0, a1), still = recupHolding || recupRising;
+                const color = up ? col(rc.v, 1) : recupBlue(recup.mark);
                 return <>
-                  <path d={arcPath(cx, cy, r, a0, a1)} fill="none" stroke={c} strokeOpacity={0.38} strokeWidth={sw} strokeLinecap="butt" className="tpc-pronostic-pulse" />
-                  <line x1={tx1} y1={ty1} x2={tx2} y2={ty2} stroke={c} strokeWidth={2.5} strokeLinecap="round" />
+                  {!up && <path d={d} fill="none" stroke="#ff8a55" strokeOpacity={0.2} strokeWidth={sw} strokeLinecap="butt" />}
+                  {!still && <path key={`${recup.value}-${recup.mark}`} d={d} pathLength={1} fill="none" stroke={color} strokeOpacity={0.7} strokeWidth={sw}
+                    strokeLinecap="butt" strokeDasharray="1 1" strokeDashoffset={up ? 0 : 1} className={up ? "tpc-ring-grow" : "tpc-ring-shrink"} />}
                 </>; })()}
               {recup?.mark != null && (() => { const [mx, my] = polar(cx, cy, r, rAng(recup.mark));
                 return <circle cx={mx} cy={my} r={sw / 2 - 2} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth={1.5} />; })()}
