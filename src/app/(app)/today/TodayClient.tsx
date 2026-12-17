@@ -1083,7 +1083,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       const el = decisionEndRef.current;
       if (!el) return;
       const bottom = el.getBoundingClientRect().bottom + window.scrollY;
-      const room = Math.max(0, Math.round(window.innerHeight - bottom - 12));
+      const room = Math.max(0, Math.round(window.innerHeight - bottom - 34)); // 12 px + une ligne de texte (17/12, Gildas)
       setSheetFloor(room);
       if (!sheetTouched.current) setSheetH(room);
     };
