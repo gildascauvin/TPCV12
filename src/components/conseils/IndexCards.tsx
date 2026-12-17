@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { markPrimingSource } from "@/lib/primingSource";
-import MetricChart, { ExampleNote } from "@/components/conseils/MetricChart";
+import MetricChart, { ExampleNote, type ChartGhost } from "@/components/conseils/MetricChart";
 import { dimensionBadgesSeries, DIMENSION_ARROW, dimensionBadgeColor, DIMENSION_KEYS, type DimensionKey, type Perspective } from "@/lib/wellnessBaseline";
 import RangeToggle, { type RangeMode } from "@/components/calendar/RangeToggle";
 import { displaySeverityOf, type DayPoint } from "@/lib/fatigueSignature";
@@ -78,6 +78,8 @@ export type ExtraIndexCard = {
   preview: React.ReactNode;
   trend: string;
   body: React.ReactNode;
+  /* Corps qui a besoin de la fenêtre affichée (comportements sur la courbe de récup, 17/12). */
+  renderBody?: (ctx: { series: DayPoint[]; recovery: (number | null)[]; rangeToggle: React.ReactNode }) => React.ReactNode;
   /* Le chart déplié suit la fenêtre 7/28/90 partagée (toggle affiché au-dessus du contenu). */
   rangeToggle?: boolean;
 };
@@ -153,19 +155,22 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
   const showHrv = hasHrv && !pairs.physique;
   const showStressM = hasStress && !pairs.stress;
   const showBb = hasBb && !pairs.score;
-  const lastB = data.wellnessBaselineSeries.slice(-1)[0] ?? null;
-  const deviceToday = (() => {
-    if (!lastB) return null;
-    const parts: string[] = [];
-    const sl = lastB.dimensions.sleep;
-    if (sl.deviceMinutes != null) {
-      const m = Math.round(sl.deviceMinutes);
-      parts.push(`sommeil ${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`);
+
+  /* 17/12 (POC récup × charge) : chaque série de l'onglet a sa couleur (puce + courbe active), les autres restent en fond. */
+  const dates = series.map(p => p.date);
+  const dimVals = (d: DimensionKey) => dimensionSpec(d, baselineWindow, dates, deviceWindow.slice(-baselineWindow.length)).values;
+  function ghostsFor(metric: MetricKey): ChartGhost[] {
+    if (metric === "recovery") {
+      if (subDim === null) return DIMENSION_KEYS.map(d => ({ values: dimVals(d), group: "z" }));
+      if (isDeviceSub(subDim)) return [{ values: recoveryRelative, group: "score" }];
+      return [...DIMENSION_KEYS.filter(d => d !== subDim).map(d => ({ values: dimVals(d) })), { values: recoveryRelative, group: "score" }];
     }
-    if (lastB.rhr) parts.push(`FC au repos ${Math.round(lastB.rhr.bpm)} bpm (norme ${Math.round(lastB.rhr.norm)})`);
-    if (lastB.hrv) parts.push(`VFC ${Math.round(lastB.hrv.ms)} ms (norme ${Math.round(lastB.hrv.norm)})`);
-    return parts.length ? parts.join(" · ") + "." : null;
-  })();
+    if (metric === "form") return [{ values: seriesOf("fitness", series), group: "ua" }, { values: seriesOf("fatigue", series), group: "ua" }];
+    if (metric === "fitness") return [{ values: seriesOf("fatigue", series) }, { values: seriesOf("form", series), group: "pct" }];
+    if (metric === "fatigue") return [{ values: seriesOf("fitness", series) }, { values: seriesOf("form", series), group: "pct" }];
+    return [];
+  }
+  const lineColorFor = (metric: MetricKey) => metric === "recovery" ? SERIES_COLOR[subDim ?? "score"] : SERIES_COLOR[metric];
 
   /* Score agrégé de l'onglet, centré au-dessus des cartes (2026-09-29, Gildas) — une POSITION sur un
      axe à 3 niveaux, pas une note ; voir aggregateFor() pour ce que chacun agrège et pourquoi.
@@ -284,21 +289,7 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                       calculée par dimensionBadgesSeries(), pas un second calcul. */}
                   {/* 17/12 (Gildas) : un seul bloc montre, l'accord ressenti / montre en tête, les mesures du jour dessous
                       (avant : la ligne MONTRE puis, plus bas, la phrase d'accord ou le verdict ressenti vs physiologie). */}
-                  {metric === "recovery" && (() => {
-                    const pair = pairFor(subDim), verdict = !pair && subDim === null ? scoreVerdict : null;
-                    const tag = pair ? pairTag(pair.verdict) : verdict ? { t: verdict.status.toUpperCase(), bg: "rgba(255,255,255,.08)", fg: verdict.color } : null;
-                    const sentence = pair?.sentence ?? verdict?.text ?? null;
-                    if (!sentence && !deviceToday) return null;
-                    return (
-                      <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 12, ...(sentence ? blurChart : {}) }}>
-                        <span style={{ fontFamily: FONT.mono, flex: "0 0 auto", fontSize: FS["2xs"], fontWeight: FW.bold, letterSpacing: LS.caps, padding: "3px 8px", borderRadius: RADIUS.pill, background: tag?.bg ?? "rgba(255,255,255,.08)", color: tag?.fg ?? "#fff" }}>{tag?.t ?? "MONTRE"}</span>
-                        <span style={{ minWidth: 0 }}>
-                          {sentence && <span style={{ display: "block", fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,.85)" }}>{sentence}</span>}
-                          {deviceToday && <span style={{ display: "block", fontSize: FS.sm, lineHeight: 1.45, color: "rgba(255,255,255,.6)", marginTop: sentence ? 2 : 0 }}>{deviceToday.charAt(0).toUpperCase() + deviceToday.slice(1)}</span>}
-                        </span>
-                      </div>
-                    );
-                  })()}
+                  {/* 17/12 (Gildas) : plus de bloc accord ressenti / montre au-dessus du graphique, la légende et le survol suffisent. */}
                   {metric === "recovery" && (
                     <div style={{ display: "flex", gap: 6, flexWrap: "nowrap" as const, overflowX: "auto", scrollbarWidth: "none" as const, marginBottom: 12, paddingBottom: 2 }}>
                       {([null, ...DIMENSION_KEYS, ...(showRhr ? ["rhr" as const] : []), ...(showHrv ? ["hrv" as const] : []), ...(showStressM ? ["stressM" as const] : []), ...(showBb ? ["bb" as const] : [])] as (DimensionKey | DeviceSub | null)[]).map(dim => {
@@ -312,14 +303,15 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                             onClick={e => { e.stopPropagation(); setSubDim(dim); setCompareOpen(false); }}
                             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); setSubDim(dim); setCompareOpen(false); } }}
                             style={{
-                              cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5,
-                              fontFamily: FONT.mono, fontSize: FS["2xs"], fontWeight: FW.semibold,
-                              padding: "4px 9px", borderRadius: RADIUS.pill, flex: "0 0 auto", whiteSpace: "nowrap" as const,
-                              background: active ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.04)",
-                              border: `1px solid ${active ? "rgba(255,255,255,.30)" : "rgba(255,255,255,.10)"}`,
-                              color: active ? "#fff" : "rgba(255,255,255,.55)",
+                              cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, height: 30,
+                              fontSize: FS.sm, fontWeight: FW.bold,
+                              padding: "0 11px", borderRadius: RADIUS.pill, flex: "0 0 auto", whiteSpace: "nowrap" as const,
+                              background: active ? "rgba(255,255,255,.10)" : "transparent",
+                              border: `1px solid ${active ? SERIES_COLOR[dim ?? "score"] : "rgba(255,255,255,.14)"}`,
+                              color: active ? "#fff" : "rgba(255,255,255,.7)", WebkitTapHighlightColor: "transparent",
                             }}
                           >
+                            <i aria-hidden style={{ width: 7, height: 7, borderRadius: "50%", background: SERIES_COLOR[dim ?? "score"] }} />
                             {dim && isDeviceSub(dim) ? DEVICE_SUB_LABEL[dim] : dim ? DIMENSION_CHART_LABELS[dim] : "Score"}
                             {badge && <span style={{ color: dimensionBadgeColor(badge.arrow) }}>{DIMENSION_ARROW[badge.arrow]}</span>}
                           </span>
@@ -350,7 +342,8 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                       : metric === "recovery" && subDim && !isDeviceSub(subDim)
                       ? dimensionSpec(subDim, baselineWindow, series.map(p => p.date), deviceWindow.slice(-baselineWindow.length))
                       : chartSpecFor(metric, series, { sessionRef, recoveryRelative })}
-                    weekLabels={days > 7} locked={locked} height={200}
+                    ghosts={ghostsFor(metric)} lineColor={lineColorFor(metric)}
+                    weekLabels={days > 7} locked={locked} height={170}
                     exampleNote={example ? exampleText : undefined}
                   />
                   )}
@@ -361,7 +354,7 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
         })}
         {extraCards.map(c => renderCard(c.key, { ...c }, (
           <div style={{ position: "relative" }}>
-            <div style={blurChart}>{c.body}</div>
+            <div style={blurChart}>{c.renderBody ? c.renderBody({ series, recovery: recoveryRelative, rangeToggle: <RangeToggle mode={rangeMode} onChange={onRangeModeChange} /> }) : c.body}</div>
             {c.rangeToggle && <RangeToggle mode={rangeMode} onChange={onRangeModeChange} />}
             {example && !locked && <ExampleNote text={exampleText} top="50%" />}
           </div>
@@ -401,9 +394,9 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
               return (
                 <button key={k} type="button" aria-pressed={on} onClick={() => setPickBy(p => ({ ...p, [ti]: k }))}
                   style={{ height: 32, padding: "0 12px", borderRadius: RADIUS.pill, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6,
-                    border: `1px solid ${on ? "rgba(255,255,255,.55)" : "rgba(255,255,255,.14)"}`, background: on ? "rgba(255,255,255,.10)" : "transparent",
+                    border: `1px solid ${on ? SERIES_COLOR[k] ?? "rgba(255,255,255,.55)" : "rgba(255,255,255,.14)"}`, background: on ? "rgba(255,255,255,.10)" : "transparent",
                     color: on ? "#fff" : "rgba(255,255,255,.7)", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold, WebkitTapHighlightColor: "transparent" }}>
-                  <i aria-hidden style={{ width: 7, height: 7, borderRadius: "50%", background: it.c.statusColor }} />
+                  <i aria-hidden style={{ width: 7, height: 7, borderRadius: "50%", background: SERIES_COLOR[k] ?? it.c.statusColor }} />
                   {it.c.label}
                 </button>
               );
@@ -426,6 +419,13 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
 
   return content;
 }
+
+/* Couleurs des séries (17/12, POC récup × charge) : puce et courbe active. Les indices de charge gardent la couleur de leur statut. */
+const SERIES_COLOR: Record<string, string> = {
+  score: "#7fb4c8", sleep: "#a9ddf0", stress: "#ff8a55", recovery: "#8fe0a8", motivation: "#ffd98a",
+  rhr: "#c6a7ff", hrv: "#f2a7d8", stressM: "#ffb38a", bb: "#b8e986",
+  form: "#ffffff", fitness: "#7fb4c8", fatigue: "#ff8a55",
+};
 
 /* Onglets des analyses (16/12, POC récup × charge). Clé vide = les cartes supplémentaires (comportements). */
 const TAB_DEFS: Record<MetricGroup, { label: string; keys: string[] }[]> = {
@@ -570,11 +570,6 @@ function CompareChip({ active, onPick }: { active: boolean; onPick: () => void }
 
 /* Ressenti vs montre (2026-10-23) : le chart (deux courbes en écart à la norme), sa légende, la phrase
    d'accord calculée (watchCompare.ts) et les valeurs réelles du jour. */
-function pairTag(verdict: WatchPair["verdict"]) {
-  return verdict === "agree" ? { t: "D'ACCORD", bg: alpha(CLR.infoLight, 0.16), fg: "#bfdbfe" }
-    : verdict === "disagree" ? { t: "EN DÉSACCORD", bg: alpha(CLR.warn, 0.18), fg: "#fdba74" }
-    : verdict === "partial" ? { t: "EN PARTIE", bg: "rgba(255,255,255,.08)", fg: "rgba(255,255,255,.75)" } : null;
-}
 /* La phrase d'accord est montée dans le bloc montre de la carte (17/12) : ici la légende, le graphique, les valeurs du jour. */
 function WatchPairChart({ pair, days, locked, exampleNote }: { pair: WatchPair; days: number; locked: boolean; exampleNote?: string }) {
   const mono: React.CSSProperties = { fontFamily: FONT.mono };
@@ -585,18 +580,6 @@ function WatchPairChart({ pair, days, locked, exampleNote }: { pair: WatchPair; 
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke={CLR.warn} strokeWidth="2.5" strokeDasharray="4 3" strokeLinecap="round" /></svg>{pair.deviceLabel}</span>
       </div>
       <MetricChart spec={pair.spec} weekLabels={days > 7} locked={locked} height={200} exampleNote={exampleNote} />
-      {(pair.feltToday || pair.deviceToday) && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 10 }}>
-          <div style={{ background: alpha(CLR.infoLight, 0.10), borderRadius: RADIUS.control, padding: "8px 10px" }}>
-            <div style={{ ...mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: CLR.infoLight }}>RESSENTI</div>
-            <div style={{ fontSize: FS.md, fontWeight: FW.heavy, marginTop: 2, color: "#fff" }}>{pair.feltToday ?? "—"}</div>
-          </div>
-          <div style={{ background: alpha(CLR.warn, 0.10), borderRadius: RADIUS.control, padding: "8px 10px" }}>
-            <div style={{ ...mono, fontSize: FS["3xs"], fontWeight: FW.bold, letterSpacing: LS.caps, color: CLR.warn }}>{pair.deviceLabel.toUpperCase()}</div>
-            <div style={{ fontSize: FS.md, fontWeight: FW.heavy, marginTop: 2, color: "#fff" }}>{pair.deviceToday ?? "—"}</div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

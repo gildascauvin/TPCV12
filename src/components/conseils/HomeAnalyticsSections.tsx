@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 /* Extrait de ConseilsClient.tsx (2026-09-24, "point 1" — fusionner Charge/Récupération/Comportements
    dans l'accueil, voir POC `poc-coach-context_4.html`, tabsHtml()/tabBody() : Entraînement/Charge/
    Récupération/Comportements en tabs sur l'Accueil). Source unique — TodayClient.tsx (nouveaux
@@ -11,10 +13,10 @@ import { type DimensionKey, type Perspective, type WellnessBaselineResult } from
 import IndexCards, { type ExtraIndexCard } from "@/components/conseils/IndexCards";
 import { heartFamilyCards, heartIndexCard, physioIndexCard } from "@/components/physio/PhysioIndexCards";
 import type { PhysioData } from "@/lib/physioData";
-import { ExampleNote } from "@/components/conseils/MetricChart";
+import MetricChart, { ExampleNote } from "@/components/conseils/MetricChart";
 import type { RangeMode } from "@/components/calendar/RangeToggle";
 import { sigDimInfo } from "@/lib/fatigueSignature";
-import { METRICS, prettyStatus, statusDisplayColor, TREND_ARROW, trendFor, AGG_BANDS, aggregateFor, type MetricKey, type MetricGroup } from "@/lib/metricCards";
+import { chartSpecFor, type ChartSpec, METRICS, prettyStatus, statusDisplayColor, TREND_ARROW, trendFor, AGG_BANDS, aggregateFor, type MetricKey, type MetricGroup } from "@/lib/metricCards";
 import AggregateGauge from "@/components/conseils/AggregateGauge";
 import { ImpactBar, behaviorStatus } from "@/components/conseils/ImpactBar";
 import { wellnessColor } from "@/lib/wellness";
@@ -53,11 +55,18 @@ export function RecuperationSection({ data, rangeMode, onRangeModeChange, perspe
    (même seuils que le rapport, topBehaviors), aperçu = les impacts en barres centrées sur zéro, et le
    rapport complet (BehaviorImpactCard) une fois déplié. */
 const BEHAVIOR_MIN_DAYS = 10;
+/* Une couleur par comportement coché sur la courbe (le nom l'accompagne toujours dans la légende). */
+const PICK_COLORS = ["#ff8a55", "#c6a7ff", "#ffd98a", "#7fd4ff", "#f2a7d8", "#8fe0a8", "#ff6b6b", "#b8e986"];
 const HURT_COLOR = "#ff7a6b", HELP_COLOR = "#6ede8a";
 
 function behaviorIndexCard(data: ConseilsData): ExtraIndexCard {
   const { correlations, filledDays } = data;
   const body = <BehaviorImpactCard correlations={correlations} filledDays={filledDays} embedded />;
+  /* 17/12 (POC récup × charge) : la courbe de récup de la période, les jours du comportement choisi pointés dessus, la liste dessous. */
+  const renderBody: ExtraIndexCard["renderBody"] = ({ series, recovery, rangeToggle }) => (
+    <BehaviorImpactCard correlations={correlations} filledDays={filledDays} embedded
+      chart={{ spec: chartSpecFor("recovery", series, { sessionRef: null, recoveryRelative: recovery }), dates: series.map(p => p.date), weekLabels: series.length > 7, rangeToggle }} />
+  );
   if (filledDays < BEHAVIOR_MIN_DAYS || correlations.length === 0) {
     const remaining = Math.max(0, BEHAVIOR_MIN_DAYS - filledDays);
     return {
@@ -86,7 +95,7 @@ function behaviorIndexCard(data: ConseilsData): ExtraIndexCard {
       : "Aucun comportement n'a d'effet marqué sur la récupération pour l'instant.",
     preview: <BehaviorPreview correlations={correlations} />,
     trend: `sur ${filledDays} jours`,
-    body,
+    body, renderBody,
   };
 }
 
@@ -118,16 +127,6 @@ const DIMENSION_PHRASE: Record<DimensionKey, string> = {
   motivation: "la motivation",
 };
 
-function BehaviorGauge({ c, maxAbs }: { c: BehaviorCorrelation; maxAbs: number }) {
-  return (
-    <div style={{ marginTop: 6 }}>
-      <ImpactBar impact={c.impact} maxAbs={maxAbs} />
-      <div style={{ marginTop: 6, textAlign: "center" as const, fontSize: FS.xs, color: "rgba(255,255,255,.45)" }}>
-        loggué <b style={{ color: "#fff", fontWeight: FW.bold }}>{c.occurrences}×</b> sur la période
-      </div>
-    </div>
-  );
-}
 
 /* Réutilisé par BehaviorImpactCard (2026-09-24) ET TeamAnalyticsList (vue "Tous" côté coach, onglet
    Comportements) — évite de dupliquer le seuil (impact > 0.5 / < -0.5). */
@@ -472,8 +471,13 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
 
 /* `embedded` (2026-09-30) : rapport déplié DANS la carte "Comportements" de l'onglet Récupération —
    sans son propre titre ni halo, la carte qui le contient porte déjà le nom et le résumé. */
-export function BehaviorImpactCard({ correlations, filledDays, embedded = false }: { correlations: BehaviorCorrelation[]; filledDays: number; embedded?: boolean }) {
+export function BehaviorImpactCard({ correlations, filledDays, embedded = false, chart }: {
+  correlations: BehaviorCorrelation[]; filledDays: number; embedded?: boolean;
+  chart?: { spec: ChartSpec; dates: string[]; weekLabels: boolean; rangeToggle?: React.ReactNode };
+}) {
   const MIN_DAYS = 10;
+  /* Plusieurs comportements à la fois sur la courbe (17/12, Gildas) ; null = celui qui pèse le plus, par défaut. */
+  const [pickedKeys, setPickedKeys] = useState<string[] | null>(null);
 
   if (filledDays < MIN_DAYS || correlations.length === 0) {
     const remaining = Math.max(0, MIN_DAYS - filledDays);
@@ -504,6 +508,16 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
 
   const maxAbs = Math.max(...correlations.map(c => Math.abs(c.impact)), 3);
   const { bestHelper, worstHurt } = topBehaviors(correlations);
+  const defaultKey = (worstHurt ?? bestHelper ?? correlations[0]).key;
+  const keys = pickedKeys ?? [defaultKey];
+  const toggle = (k: string) => setPickedKeys(keys.includes(k) ? keys.filter(x => x !== k) : [...keys, k]);
+  /* Couleur dans l'ordre où on coche : les premiers cochés ont toujours des couleurs bien distinctes. */
+  const pickColor = (c: BehaviorCorrelation) => PICK_COLORS[Math.max(0, keys.indexOf(c.key)) % PICK_COLORS.length];
+  const picked = chart ? keys.map(k => correlations.find(c => c.key === k)).filter((c): c is BehaviorCorrelation => !!c) : [];
+  /* Un jour avec plusieurs comportements : les points s'empilent sous la courbe. */
+  const stack = new Map<number, number>();
+  const daysIn = (c: BehaviorCorrelation) => (c.days ?? []).map(d => chart!.dates.indexOf(d)).filter(i => i >= 0);
+  const marks = picked.flatMap(c => daysIn(c).map(i => { const n = stack.get(i) ?? 0; stack.set(i, n + 1); return { i, color: pickColor(c), dy: n * 13 }; }));
 
   return (
     <div data-tour="conseils-chart" style={{ padding: embedded ? "2px 0 0" : "18px 0", color: "#fff", position: "relative" as const }}>
@@ -539,27 +553,58 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false 
           )}
         </div>}
 
-        <div style={{ display: "flex", flexDirection: "column" as const }}>
+        {chart && (
+          /* Reste en haut pendant qu'on fait défiler la liste : on coche un comportement en bas et on voit ses jours. */
+          <div style={{ position: "sticky", top: 0, zIndex: 3, background: CLR.night, boxShadow: `0 -12px 0 ${CLR.night}`, paddingTop: 8, paddingBottom: 10, marginBottom: 2 }}>
+            {/* Courbe neutre, sans fond de zones (17/12, Gildas) : ce sont les points des comportements qui doivent ressortir. */}
+            <MetricChart spec={{ ...chart.spec, zones: undefined, bandZones: undefined, boundaryLines: undefined, refLine: undefined }} lineColor="rgba(255,255,255,.42)" marks={marks} weekLabels={chart.weekLabels} height={170} />
+            <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.4 }}>
+              {picked.length ? picked.map(c => {
+                const n = daysIn(c).length;
+                return (
+                  <span key={c.key} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <i aria-hidden style={{ width: 9, height: 9, borderRadius: "50%", background: pickColor(c) }} />
+                    {c.emoji} {c.label} · {n ? `${n} j` : "aucun jour"}
+                  </span>
+                );
+              }) : null}
+            </div>
+            {/* La période juste sous la courbe (17/12, Gildas), pas après toute la liste. */}
+            {chart.rangeToggle}
+          </div>
+        )}
+        <div style={{ display: "flex", flexDirection: "column" as const, gap: chart ? 6 : 0 }}>
           {correlations.map(c => {
             const { color, statusLabel, impactStr } = behaviorStatus(c.impact);
             const dd = c.dominantDimension;
             const showDominant = dd && Math.abs(dd.impact) >= 0.3;
+            const on = !!chart && keys.includes(c.key);
             return (
-              <div key={c.key} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,.06)" }}>
+              <div key={c.key}
+                {...(chart ? { role: "checkbox", tabIndex: 0, "aria-checked": on, onClick: () => toggle(c.key), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(c.key); } } } : {})}
+                style={chart
+                  ? { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: RADIUS.control, cursor: "pointer", WebkitTapHighlightColor: "transparent",
+                      background: on ? "rgba(255,255,255,.09)" : "rgba(255,255,255,.04)", border: `1px solid ${on ? pickColor(c) : "transparent"}` }
+                  : { display: "flex", alignItems: "center", gap: 10, padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,.06)" }}>
+                {chart && (
+                  <span aria-hidden style={{ width: 16, height: 16, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                    border: `2px solid ${on ? pickColor(c) : "rgba(255,255,255,.25)"}`, background: on ? pickColor(c) : "transparent", color: CLR.night, fontSize: 10, fontWeight: FW.black }}>{on ? "✓" : ""}</span>
+                )}
                 <div style={{ width: 32, height: 32, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.xl, flexShrink: 0 }}>{c.emoji}</div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: "#fff", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>{c.label}</div>
-                    <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, padding: "4px 9px", borderRadius: RADIUS.card, flexShrink: 0, whiteSpace: "nowrap" as const, color, background: `${color}26` }}>
-                      {statusLabel} {impactStr}
-                    </span>
-                  </div>
+                  <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: "#fff", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>{c.label}</div>
                   {showDominant && (
                     <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.4)", marginTop: 2 }}>
                       Impacte {dd!.impact > 0 ? "positivement" : "négativement"} <b style={{ color: "rgba(255,255,255,.65)" }}>{DIMENSION_PHRASE[dd!.key]}</b> ({dd!.impact > 0 ? "+" : ""}{dd!.impact.toFixed(1)})
                     </div>
                   )}
-                  <BehaviorGauge c={c} maxAbs={maxAbs} />
+                </div>
+                {/* Le mot, puis la petite jauge à droite (17/12, Gildas : plus de « loggué N× », jauge réduite). */}
+                <div style={{ flexShrink: 0, width: 112, display: "flex", flexDirection: "column" as const, alignItems: "flex-end", gap: 6 }}>
+                  <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, padding: "3px 8px", borderRadius: RADIUS.card, whiteSpace: "nowrap" as const, color, background: `${color}26` }}>
+                    {statusLabel} {impactStr}
+                  </span>
+                  <div style={{ width: "100%" }}><ImpactBar impact={c.impact} maxAbs={maxAbs} /></div>
                 </div>
               </div>
             );

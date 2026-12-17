@@ -204,3 +204,8 @@ Brief « récup × charge » + POC (Downloads/POC recup x charge.html). Un seul 
 - Kicker du soir `eveningKicker` : même mot aujourd'hui et demain → « demain en hausse / en baisse / aussi » (±3 points).
 - Pronostic : la jauge elle-même repart du point d'aujourd'hui et s'allonge / se rétracte jusqu'au pronostic, 3 fois (`sweep`), plus de segment qui clignote.
 - Wording : plus de « soirée » / « ce soir » dans le bloc du soir, le pronostic, la carte Progression ; « Tes comportements font le reste » seulement si un comportement qui aide est noté. Feuille « Ta récupération » recalée sous le conseil quand la séance passe à faite.
+
+### Graphiques façon POC (17/12/2026, déployé)
+- `MetricChart` : trait 2,4 sans pastille par jour (dernier point, survol, point isolé seulement), ACWR compris ; props `ghosts` (autres séries en blanc pâle ; `group` = cadrées ensemble, sans groupe = même échelle), `marks` (points colorés, `dy` pour empiler), `lineColor`.
+- Récupération : puces colorées (`SERIES_COLOR` dans IndexCards), courbe active dans sa couleur, les autres en fond. Forme / Fitness / Fatigue : même principe. Plus de ligne MONTRE, plus de bloc d'accord ressenti / montre, plus de cases RESSENTI / mesure : légende + survol suffisent.
+- Comportements (`BehaviorImpactCard` avec `chart`, via `renderBody` des cartes en plus) : courbe de récup neutre sans zones, comportements cochables (plusieurs, couleur dans l'ordre de sélection, `PICK_COLORS`), jours = `BehaviorCorrelation.days`, légende « nom · N j », période sous la courbe, bloc collant en haut ; lignes avec mot + petite jauge à droite, plus de « loggué N× ».

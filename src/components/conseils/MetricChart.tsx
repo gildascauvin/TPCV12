@@ -32,8 +32,19 @@ function formatDateFr(dateStr: string) {
 const todayIso = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 const W = 400, PAD_L = 8, PAD_R = 10, PAD_TOP = 12, PAD_BOT = 22;
 
-export default function MetricChart({ spec, height, weekLabels, locked = false, onUnlock, exampleNote, picked = null, onPick }: {
+/* Courbes de contexte (17/12, POC récup × charge) : les autres séries de l'onglet, en blanc pâle derrière la courbe active.
+   `group` absent = même échelle que la courbe active ; un même `group` = cadrées ensemble sur la hauteur du chart (forme d'une
+   série d'une autre unité, jamais lue en valeur). */
+export type ChartGhost = { values: (number | null)[]; group?: string };
+/* Jours marqués sur la courbe (comportements notés). */
+export type ChartMark = { i: number; color: string; dy?: number };
+
+export default function MetricChart({ spec: specIn, height, weekLabels, locked = false, onUnlock, exampleNote, picked = null, onPick, ghosts = [], marks = [], lineColor }: {
   spec: ChartSpec;
+  /* Couleur de la série active quand d'autres courbes sont en fond (sinon la couleur de zone). */
+  lineColor?: string;
+  ghosts?: ChartGhost[];
+  marks?: ChartMark[];
   /* Sélection d'un jour au clic (charts "pairs", 2026-10-17) : le parent affiche le détail dessous. */
   picked?: number | null;
   onPick?: (i: number) => void;
@@ -48,6 +59,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
   exampleNote?: string;
 }) {
   const H = height ?? 200;
+  const spec = lineColor ? { ...specIn, lineColor } : specIn;
   const [hover, setHover] = useState<number | null>(null);
   const gradId = `mc-grad-${useId().replace(/:/g, "")}`;
   const blurId = `${gradId}-blur`;
@@ -55,7 +67,7 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
   const { values: vals, dates, zones, fmt, colorAt } = spec;
   const n = vals.length;
   const ov = spec.overlay?.values ?? [];
-  const real = [...vals, ...ov].filter((v): v is number => v !== null);
+  const real = [...vals, ...ov, ...ghosts.filter(g => !g.group).flatMap(g => g.values)].filter((v): v is number => v !== null);
   /* Sans ticks, le tracé démarre juste après le liseré (4, comme ZoneSparkline) : à 8 il restait un
      écart visible entre la légende verticale et le chart sur les indices sans bande de fond. */
   const padL = spec.showTicks ? 34 : PAD_L;
@@ -107,6 +119,31 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
   /* Un point par jour à toutes les densités (2026-09-28, Gildas : "à 90 j j'ai plus de points
      colorés") — on rétrécit au lieu de supprimer, c'est la couleur du point qui porte la zone. */
   const markerSize = n > 60 ? 5 : n > 31 ? 6 : n > 14 ? 8 : 11;
+
+  /* Courbes de contexte : chemins découpés aux trous, chacune sur son échelle (voir ChartGhost). */
+  const ghostPaths = ghosts.map(g => {
+    let y = (v: number) => toY(v);
+    if (g.group) {
+      const pool = ghosts.filter(x => x.group === g.group).flatMap(x => x.values).filter((v): v is number => v !== null);
+      const gMin = Math.min(...pool), gMax = Math.max(...pool), span = gMax - gMin || 1;
+      y = v => PAD_TOP + plotH * 0.1 + (1 - (v - gMin) / span) * plotH * 0.8;
+    }
+    let d = "", prev = false;
+    g.values.forEach((v, i) => {
+      if (v === null) { prev = false; return; }
+      d += `${prev ? "L" : "M"}${toX(i).toFixed(1)} ${y(v).toFixed(1)} `;
+      prev = true;
+    });
+    return d;
+  });
+  /* Style du POC (17/12) : un trait, sans pastille à chaque jour ; seuls le dernier point, le jour survolé et un point isolé en gardent une. */
+  const plainLine = spec.kind === "line" || spec.kind === "area" || (spec.kind === "dots" && !!spec.link);
+  if (plainLine) {
+    markerIdx.clear();
+    segments.forEach(sg => { if (sg.length === 1) markerIdx.add(sg[0].i); });
+    if (known.length) markerIdx.add(known[known.length - 1].i);
+    if (hover !== null) markerIdx.add(hover);
+  }
 
   const tickVals = [0, 0.25, 0.5, 0.75, 1].map(f => lo + (hi - lo) * f);
   const labelStep = n > 10 ? Math.ceil(n / 7) : 1;
@@ -203,12 +240,13 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
           <path key={k} d={`M ${pts(seg).split(" ").join(" L ")} L ${toX(seg[seg.length - 1].i).toFixed(1)},${toY(lo).toFixed(1)} L ${toX(seg[0].i).toFixed(1)},${toY(lo).toFixed(1)} Z`} fill={spec.gradient ? `url(#${gradId})` : colorAt(seg[seg.length - 1].v)} opacity={0.22} />
         ))}
 
+        {ghostPaths.map((d, k) => d && <path key={`g${k}`} d={d} fill="none" stroke="#fff" strokeOpacity={0.18} strokeWidth={1.2} strokeLinejoin="round" strokeLinecap="round" />)}
         {(spec.kind === "area" || spec.kind === "line" || (spec.kind === "dots" && spec.link)) && segments.map((seg, k) => (
           seg.length > 1 ? (
             <polyline
               key={`l${k}`} points={pts(seg)} fill="none"
-              stroke={spec.kind === "dots" ? "rgba(255,255,255,.28)" : spec.lineColor ?? (spec.gradient && spec.kind === "area" ? `url(#${gradId})` : colorAt(seg[seg.length - 1].v))}
-              strokeWidth={spec.kind === "dots" ? 1.2 : spec.lineColor ? 2.2 : 1.8}
+              stroke={spec.kind === "dots" ? spec.lineColor ?? colorAt(seg[seg.length - 1].v) : spec.lineColor ?? (spec.gradient && spec.kind === "area" ? `url(#${gradId})` : colorAt(seg[seg.length - 1].v))}
+              strokeWidth={2.4}
               strokeLinecap="round" strokeLinejoin="round"
             />
           ) : null
@@ -282,6 +320,9 @@ export default function MetricChart({ spec, height, weekLabels, locked = false, 
             }} />
           );
         })}
+        {!locked && marks.map((m, k) => vals[m.i] != null && (
+          <div key={`m${k}`} style={{ position: "absolute", left: `${pctX(m.i)}%`, top: `calc(${pctY(vals[m.i] as number)}% + ${m.dy ?? 0}px)`, width: 11, height: 11, borderRadius: "50%", transform: "translate(-50%,-50%)", background: m.color, border: `2px solid ${CLR.night}` }} />
+        ))}
         {!locked && spec.overlay && ovKnown.map(p => {
           const size = hover === p.i ? markerSize + 3 : markerSize;
           return (

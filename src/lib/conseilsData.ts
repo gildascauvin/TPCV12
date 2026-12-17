@@ -38,6 +38,8 @@ export type BehaviorCorrelation = {
      null si aucune dimension n'a assez d'occurrences pour être honnête (même seuil que l'impact
      composite, 2 jours mini de chaque côté). */
   dominantDimension: { key: DimensionKey; label: string; impact: number } | null;
+  /* Jours (point forme) où le comportement était noté : points sur la courbe de récup (17/12). */
+  days?: string[];
 };
 
 // score à comparer pour l'impact composite — `score` en priorité, jamais `wellnessSignal()`
@@ -89,7 +91,8 @@ export function computeBehaviorCorrelations(wellness: WellnessDaily[]): Behavior
     const avgWith    = daysWith.reduce((a, d) => a + behaviorDayScore(d)!, 0) / daysWith.length;
     const avgWithout = daysWithout.reduce((a, d) => a + behaviorDayScore(d)!, 0) / daysWithout.length;
     const impact = Math.round((avgWith - avgWithout) * 10) / 10;
-    results.push({ key, impact, occurrences: daysWith.length, emoji: meta.emoji, label: meta.label, positive: meta.positive, dominantDimension: dominantDimensionFor(daysWith, daysWithout) });
+    results.push({ key, impact, occurrences: daysWith.length, emoji: meta.emoji, label: meta.label, positive: meta.positive, dominantDimension: dominantDimensionFor(daysWith, daysWithout),
+      days: rows.filter(d => (d.behaviors || []).includes(key)).map(d => d.date) });
   }
   return results.sort((a, b) => b.impact - a.impact);
 }
@@ -134,7 +137,7 @@ export function computeLoadBehaviorCorrelations(sessions: Session[], wellness: W
     const avgWith    = daysWith.reduce((a, d) => a + behaviorDayScore(d)!, 0) / daysWith.length;
     const avgWithout = daysWithout.reduce((a, d) => a + behaviorDayScore(d)!, 0) / daysWithout.length;
     const impact = Math.round((avgWith - avgWithout) * 10) / 10;
-    return { key, impact, occurrences: daysWith.length, emoji, label, positive, dominantDimension: dominantDimensionFor(daysWith, daysWithout) };
+    return { key, impact, occurrences: daysWith.length, emoji, label, positive, dominantDimension: dominantDimensionFor(daysWith, daysWithout), days: daysWith.map(d => d.date) };
   }
 
   const results: BehaviorCorrelation[] = [];
