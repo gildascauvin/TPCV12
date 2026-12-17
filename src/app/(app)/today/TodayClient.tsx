@@ -293,6 +293,11 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const sheetTouched = useRef(false);
   const [pageArea, setPageArea] = useState<HTMLDivElement | null>(null);
   const [sheetVisibleH, setSheetVisibleH] = useState<number | null>(null);
+  /* 17/12 (Gildas : « je veux pas qu'on puisse scroller le content derrière ») : la feuille ne descend pas plus bas que
+     sous le dernier texte (sheetFloor), et la page ne réserve en bas que ce cran bas (sheetMinH) : elle ne défile
+     que si son contenu dépasse, puis c'est la feuille qui monte. */
+  const [sheetFloor, setSheetFloor] = useState<number | undefined>(undefined);
+  const [sheetMinH, setSheetMinH] = useState<number | null>(null);
   // Un point forme demandé (séance à démarrer, ?checkin=1, Modifier mon ressenti…) remonte la feuille sur l'onglet Aujourd'hui.
   useEffect(() => {
     if (!showWellness || isMd) return;
@@ -1076,9 +1081,11 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     if (!sheetMode) return;
     const fit = () => {
       const el = decisionEndRef.current;
-      if (!el || sheetTouched.current) return;
+      if (!el) return;
       const bottom = el.getBoundingClientRect().bottom + window.scrollY;
-      setSheetH(Math.max(0, Math.round(window.innerHeight - bottom - 12)));
+      const room = Math.max(0, Math.round(window.innerHeight - bottom - 12));
+      setSheetFloor(room);
+      if (!sheetTouched.current) setSheetH(room);
     };
     const t = window.setTimeout(fit, 700); // après l'arrivée de l'anneau
     const ro = new ResizeObserver(fit);
@@ -1198,7 +1205,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         // bottom nav flottante. Étend ce fond sombre pour couvrir cette zone au lieu de la laisser
         // apparaître nue.
         // Juste de quoi voir le dernier bouton au-dessus de la navigation (2026-10-04).
-        marginBottom: -132, paddingBottom: sheetMode && (!sessionsTucked || !!eveningProps) ? (sheetVisibleH ?? sheetH) + 24 : 100,
+        marginBottom: -132, paddingBottom: sheetMode && (!sessionsTucked || !!eveningProps) ? (sheetMinH ?? sheetVisibleH ?? sheetH) + 24 : 100,
         // Hauteur mini padding compris (2026-10-04) : sans ça, 100vh + 132px de marge faisaient
         // défiler une page même courte, avec un grand vide en bas.
         boxSizing: "border-box",
@@ -1442,12 +1449,12 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         <SheetModal fit label="Tes séances du jour" onClose={() => setSessionsOpen(false)}>{sessionsBlock}</SheetModal>
       )}
       {sheetMode && !sessionsTucked && (
-        <HomeSheet height={sheetH} onHeightChange={h => { sheetTouched.current = true; setSheetH(h); }} onVisibleHeight={setSheetVisibleH} contentKey="sessions" dragArea={pageArea}>
+        <HomeSheet height={sheetH} onHeightChange={h => { sheetTouched.current = true; setSheetH(h); }} onVisibleHeight={setSheetVisibleH} onMinHeight={setSheetMinH} floor={sheetFloor} contentKey="sessions" dragArea={pageArea}>
           {sessionsBlock}
         </HomeSheet>
       )}
       {sheetMode && sessionsTucked && eveningProps && (
-        <HomeSheet height={sheetH} onHeightChange={h => { sheetTouched.current = true; setSheetH(h); }} onVisibleHeight={setSheetVisibleH} contentKey="recup" dragArea={pageArea}>
+        <HomeSheet height={sheetH} onHeightChange={h => { sheetTouched.current = true; setSheetH(h); }} onVisibleHeight={setSheetVisibleH} onMinHeight={setSheetMinH} floor={sheetFloor} contentKey="recup" dragArea={pageArea}>
           <EveningBlock part="card" flat {...eveningProps} />
         </HomeSheet>
       )}

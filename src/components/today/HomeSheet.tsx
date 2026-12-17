@@ -17,7 +17,12 @@ export function sheetBounds(vh: number) {
   return { min: MIN_H, mid: Math.round(Math.min(max, Math.max(MIN_H + 80, vh * 0.52))), max };
 }
 
-export default function HomeSheet({ height, onHeightChange, onVisibleHeight, children, dragArea, contentKey, bottom }: {
+export default function HomeSheet({ height, onHeightChange, onVisibleHeight, onMinHeight, floor, children, dragArea, contentKey, bottom }: {
+  /** Hauteur sous laquelle la feuille ne descend pas : juste sous le dernier texte de la page (17/12, Gildas :
+      « pas trop d'espace vide sous le texte »). Ignorée si plus haute que le contenu de la feuille. */
+  floor?: number;
+  /** Cran bas réel : le parent ne réserve que cette place en bas de page, la page ne défile donc pas derrière la feuille. */
+  onMinHeight?: (h: number) => void;
   /** Posée au-dessus d'une barre fixe (bouton de l'onboarding) au lieu du bas de l'écran ; pas de place réservée à la navigation. */
   bottom?: string;
   /** Hauteur visible de la feuille en px (navigation comprise). */
@@ -63,13 +68,23 @@ export default function HomeSheet({ height, onHeightChange, onVisibleHeight, chi
     return () => ro.disconnect();
   }, [navClear]);
   const vb = sheetBounds(vh);
-  const minH = peekH == null ? vb.min : Math.min(vb.max - 60, peekH);
-  const fitMax = contentH == null ? vb.max : Math.max(minH, Math.min(vb.max, Math.ceil(contentH)));
+  const peekMin = peekH == null ? vb.min : Math.min(vb.max - 60, peekH);
+  const fitMax0 = contentH == null ? vb.max : Math.max(peekMin, Math.min(vb.max, Math.ceil(contentH)));
+  const minH = floor != null && floor > peekMin ? Math.min(fitMax0, floor) : peekMin;
+  const fitMax = Math.max(minH, fitMax0);
   const b = { min: minH, mid: Math.max(minH, Math.min(vb.mid, fitMax)), max: fitMax };
   const h = Math.max(b.min, Math.min(b.max, height));
   // Hauteur réellement affichée (la demande est bornée par le contenu) : le parent s'en sert pour la
   // place réservée en bas de page. La demande n'est jamais réécrite (contenu pas encore chargé).
   useEffect(() => { onVisibleHeight?.(h); }, [h]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onMinHeight?.(b.min); }, [b.min]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* Pas de rebond de la page derrière la feuille (iOS / Capacitor) tant qu'elle est là. */
+  useEffect(() => {
+    if (!dragArea) return;
+    const html = document.documentElement, prev = html.style.overscrollBehaviorY;
+    html.style.overscrollBehaviorY = "none";
+    return () => { html.style.overscrollBehaviorY = prev; };
+  }, [dragArea]);
   const atMax = h >= b.max - 4;
 
   const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null);
