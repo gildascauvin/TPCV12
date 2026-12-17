@@ -581,7 +581,7 @@ export default function DecisionRing({
     let raf = 0;
     const tick = (t: number) => {
       const e = (t - t0 - DELAY) / CYCLE;
-      if (e >= 3) { setSweep(1); return; }
+      if (e >= MOVE) { setSweep(1); return; } /* un seul mouvement (17/12) */
       const f = e < 0 ? 0 : e % 1, x = Math.min(1, f / MOVE);
       setSweep(1 - Math.pow(1 - x, 3));
       raf = requestAnimationFrame(tick);

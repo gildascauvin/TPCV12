@@ -6,7 +6,7 @@ import { CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
 import { Z_SWC, DIMENSION_KEYS, type WellnessBaselineResult, type DimensionKey } from "@/lib/wellnessBaseline";
 import { NEGATIVE_BEHAVIOR_TIPS } from "@/lib/wellness";
 import { recupLevel, type RecupLevel } from "@/lib/recupRing";
-import { computeAutoregSuggestion, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
+import { computeAutoregSuggestion, autoregBand, effectiveRecoveryX, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { CLR } from "@/lib/theme";
 
@@ -706,8 +706,17 @@ function withPhase(
       text: `${autoregHeadline(suggestion.dir)}\n${personalLine ? `Appris sur ${voice.subject ? voice.subject : "toi"} : ${personalLine}` : phaseAdviceLine(suggestion, chronicOnly, feel, relative, voice, params)}${physioLine}`,
     };
   }
+  /* 17/12 (Gildas : « colle à ta récup » trop pauvre) : dire la marge que la récup laisse au-dessus de la séance. */
+  const rx = effectiveRecoveryX(params.wellnessScore, params.baseline, chronicPenalty);
+  const room = rx == null ? 0 : Math.floor(autoregBand(rx + shift).hi) - Math.round(planned);
+  const cran = room >= 2 ? "deux crans" : "un cran";
+  const okLine = room >= 1
+    ? v(voice, `La séance ${qualif} prévue passe avec de la marge : ta récup du jour permet d'aller ${cran} plus haut. Garde-la, ou monte d'un cran si tu te sens bien.`,
+        `La séance ${qualif} prévue passe avec de la marge : sa récup du jour permet d'aller ${cran} plus haut. À garder, ou à monter d'un cran si la sensation est bonne.`)
+    : v(voice, `La séance ${qualif} prévue est au maximum de ce que ta récup du jour permet : fais-la comme prévu, sans en rajouter.`,
+        `La séance ${qualif} prévue est au maximum de ce que sa récup du jour permet : à faire comme prévu, sans en rajouter.`);
   return {
     suggestion: null, icon: "🟢", phase,
-    text: `Plan cohérent\n${v(voice, `La séance ${qualif} prévue colle à ta récupération du jour.`, `La séance ${qualif} prévue colle à sa récupération du jour.`)}${physioLine}`,
+    text: `Plan cohérent\n${okLine}${physioLine}`,
   };
 }
