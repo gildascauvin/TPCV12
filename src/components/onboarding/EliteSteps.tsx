@@ -295,7 +295,7 @@ export function WeekStepBody({ sessions, program, checkinScore, acclimatation, t
           .tpc-autoreg-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
         `}</style>
         <div style={{ ...TYPE.eyebrowSm, display: "flex", justifyContent: "space-between", marginTop: 5, color: "rgba(255,255,255,.4)" }}>
-          <span>Fatigué</span><span>Frais</span>
+          <span>Fatigué</span><span>En forme</span>
         </div>
         <div style={{ marginTop: 9, fontSize: FS.base, color: "rgba(255,255,255,.9)", lineHeight: 1.45 }}>
           {!impacted.length ? "Aucun écart marqué : la semaine reste comme prévu." : (

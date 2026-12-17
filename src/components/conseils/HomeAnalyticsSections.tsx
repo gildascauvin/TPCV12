@@ -183,7 +183,7 @@ function metricStatusColor(metric: Metric, data: ConseilsData): string {
    premier et la sous-charge en dernier — la même hiérarchie que les sections qu'elles remplacent. */
 const AGG_SECTION_ORDER: Record<string, number> = {
   Surcharge: 0, Optimal: 1, "Sous-charge": 2,
-  Fatigué: 0, Équilibré: 1, Frais: 2,
+  Fatigué: 0, Frais: 1, "En forme": 2,
 };
 function sectionForAgg(bandLabel: string): { title: string; order: number } {
   return { title: bandLabel, order: AGG_SECTION_ORDER[bandLabel] ?? 1 };
@@ -200,7 +200,7 @@ function sectionFor(metric: Metric, data: ConseilsData): { title: string; order:
   if (metric === "recuperation") {
     const l = data.recoveryInfo.label;
     if (l === "FATIGUÉ" || l === "RÉCUP FRAGILE") return { title: "À surveiller", order: 0 };
-    if (l === "FRAIS" || l === "BONNE RÉCUP") return { title: "En forme", order: 2 };
+    if (l === "EN FORME" || l === "BONNE RÉCUP") return { title: "En forme", order: 2 };
     return { title: "Stable", order: 1 };
   }
   const { worstHurt } = topBehaviors(data.correlations);

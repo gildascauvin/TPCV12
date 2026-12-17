@@ -200,7 +200,7 @@ function chargeHalfText(fatigue: TrendDirection | null, fitness: TrendDirection 
 type Feel = "bad" | "mid" | "good";
 function feelOf(label: string): Feel {
   if (label === "RÉCUP FRAGILE" || label === "FATIGUÉ") return "bad";
-  if (label === "BONNE RÉCUP" || label === "FRAIS") return "good";
+  if (label === "BONNE RÉCUP" || label === "EN FORME") return "good";
   return "mid";
 }
 

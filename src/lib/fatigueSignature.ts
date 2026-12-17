@@ -85,8 +85,8 @@ export function sigDimInfo(dim: "load" | "monotony" | "recovery" | "strain" | "f
   if (dim === "form") {
     // 3 bandes (pas 5) — la version à 5 paliers testée d'abord ajoutait plus de bruit que de
     // lecture utile sur un aussi petit chart ; ±8% aligné sur recoveryCrossInsight juste au-dessus.
-    if (value >= 8) return { label: "FRAIS", color: CLR.success, text: coach ? "Charge récente sous sa charge chronique : fraîcheur disponible." : "Ta charge récente est sous ta charge chronique : fraîcheur disponible." };
-    if (value > -8) return { label: "ÉQUILIBRÉ", color: CLR.muted, text: "Charge récente proche de la charge chronique." };
+    if (value >= 8) return { label: "EN FORME", color: CLR.success, text: coach ? "Charge récente sous sa charge chronique : fraîcheur disponible." : "Ta charge récente est sous ta charge chronique : fraîcheur disponible." };
+    if (value > -8) return { label: "FRAIS", color: CLR.muted, text: "Charge récente proche de la charge chronique." };
     return { label: "FATIGUE ACCUMULÉE", color: CLR.alert, text: coach ? "Charge récente au-dessus de sa charge chronique : fatigue qui s'accumule." : "Ta charge récente est au-dessus de ta charge chronique : fatigue qui s'accumule." };
   }
   if (dim === "load") {
@@ -115,8 +115,8 @@ export function sigDimInfo(dim: "load" | "monotony" | "recovery" | "strain" | "f
   // change (relatif dès que la baseline est fournie, absolu sinon).
   if (baseline?.hasEnoughHistory && baseline.composite.z !== null) {
     const z = baseline.composite.z;
-    if (z >= Z_SWC) return { label: "FRAIS", color: wellnessColor(value), text: coach ? "Récupération au-dessus de sa norme habituelle." : "Ta récupération est au-dessus de ta norme habituelle." };
-    if (z >= -Z_SWC) return { label: "ÉQUILIBRÉ", color: wellnessColor(value), text: coach ? "Récupération dans sa norme habituelle." : "Ta récupération est dans ta norme habituelle." };
+    if (z >= Z_SWC) return { label: "EN FORME", color: wellnessColor(value), text: coach ? "Récupération au-dessus de sa norme habituelle." : "Ta récupération est au-dessus de ta norme habituelle." };
+    if (z >= -Z_SWC) return { label: "FRAIS", color: wellnessColor(value), text: coach ? "Récupération dans sa norme habituelle." : "Ta récupération est dans ta norme habituelle." };
     return { label: "FATIGUÉ", color: wellnessColor(value), text: coach ? "Récupération sous sa norme habituelle — éviter d'enchaîner les séances dures." : "Ta récupération est sous ta norme habituelle — évite d'enchaîner les séances dures." };
   }
   if (value >= 70) return { label: "BONNE RÉCUP",  color: wellnessColor(value), text: "Bonne capacité de récupération." };
@@ -299,7 +299,7 @@ export function recoveryCrossInsight(recoveryInfo: ZoneInfo, formValue: number |
   // bleu (wellnessColor), la couleur n'est plus un rouge/vert fixe comparable par égalité — le
   // label reste, lui, une chaîne stable. 2 jeux de libellés possibles selon que sigDimInfo("recovery",...)
   // a basculé sur la baseline relative ou non (voir sigDimInfo plus haut) — les deux sont testés ici.
-  const wellGood = recoveryInfo.label === "BONNE RÉCUP" || recoveryInfo.label === "FRAIS";
+  const wellGood = recoveryInfo.label === "BONNE RÉCUP" || recoveryInfo.label === "EN FORME";
   const wellBad = recoveryInfo.label === "RÉCUP FRAGILE" || recoveryInfo.label === "FATIGUÉ";
   if (wellGood && formGood) return (coach
     ? "Récupération et forme (charge chronique vs récente) sont alignées positivement : prêt à bien performer."
@@ -371,8 +371,8 @@ export function crossTrendInsight(
   const coach = perspective === "coach";
   const loadDir = fitnessTrend ?? "stable";
   const wellBad = recoveryInfo.label === "RÉCUP FRAGILE" || recoveryInfo.label === "FATIGUÉ";
-  const wellGood = recoveryInfo.label === "BONNE RÉCUP" || recoveryInfo.label === "FRAIS";
-  const relative = recoveryInfo.label === "FRAIS" || recoveryInfo.label === "ÉQUILIBRÉ" || recoveryInfo.label === "FATIGUÉ";
+  const wellGood = recoveryInfo.label === "BONNE RÉCUP" || recoveryInfo.label === "EN FORME";
+  const relative = recoveryInfo.label === "EN FORME" || recoveryInfo.label === "FRAIS" || recoveryInfo.label === "FATIGUÉ";
 
   const code = wellBad
     ? (loadDir === "up" ? "accumulation" : loadDir === "down" ? "fatigue_persistante" : "recuperation_insuffisante")

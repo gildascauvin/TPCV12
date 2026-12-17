@@ -959,11 +959,11 @@ function TourBilanCard({ s }: { s: BilanSlide }) {
       }
       case "fitness": {
         const total = s.points.length, top = Math.max(s.balanced, s.tired, s.fresh);
-        const [big, cap] = top === s.balanced ? [s.balanced, "jours équilibrés : ta fatigue suit ta charge, sans déborder."] : top === s.tired ? [s.tired, "jours en fatigue accumulée : ta charge récente dépasse ton habitude."] : [s.fresh, "jours frais : tu as de la marge pour charger."];
+        const [big, cap] = top === s.balanced ? [s.balanced, "jours frais : ta fatigue suit ta charge, sans déborder."] : top === s.tired ? [s.tired, "jours en fatigue accumulée : ta charge récente dépasse ton habitude."] : [s.fresh, "jours en forme : tu as de la marge pour charger."];
         return { big, unit: `sur ${total}`, cap, color: top === s.tired && top !== s.balanced ? CLR.accentPale : PHOTO_ACCENT.fitness,
           viz: <ZoneLine noDates points={s.points} lo={-30} hi={20} band={[-8, 8]} colors={{ below: CLR.accentBright, in: "#fff", above: CLR.infoLight }} fmt={v => String(v)}
-            zones={[{ at: 14, text: "Frais", color: CLR.infoLight }, { at: 0, text: "Équilibré", color: "#fff" }, { at: -19, text: "Fatigué", color: CLR.accentBright }]}
-            label={`Forme jour par jour : ${s.balanced} jours équilibrés, ${s.tired} fatigués, ${s.fresh} frais`} /> };
+            zones={[{ at: 14, text: "En forme", color: CLR.infoLight }, { at: 0, text: "Frais", color: "#fff" }, { at: -19, text: "Fatigué", color: CLR.accentBright }]}
+            label={`Forme jour par jour : ${s.balanced} jours frais, ${s.tired} fatigués, ${s.fresh} en forme`} /> };
       }
       case "fatigue":
         return { big: `−${Math.round(s.normScore - s.nextScore)}`, cap: "de forme le lendemain d'une soirée.", color: PHOTO_ACCENT.soiree,

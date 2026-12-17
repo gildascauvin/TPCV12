@@ -37,12 +37,12 @@ export function computeWellnessScore(
   return { base_score, score };
 }
 
+/* 17/12 : les mots de l'anneau (En forme / Frais / Fatigué). Score absolu (sans historique) posé sur 0-100 comme
+   l'anneau : bande neutre 60-80 → 42-58. */
 export function zoneLabel(score: number | null): string {
   if (score === null) return "Non renseigné";
-  if (score >= 82) return "Zone optimale";
-  if (score >= 65) return "Zone stable";
-  if (score >= 45) return "Zone prudente";
-  return "Zone récupération";
+  const x = 42 + (score - 60) * 0.8;
+  return x >= 58 ? "En forme" : x >= 42 ? "Frais" : "Fatigué";
 }
 
 /* Rampe séquentielle bleue pour toute couleur wellness dérivée d'un score (rings, tendances) —

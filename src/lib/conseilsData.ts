@@ -417,9 +417,9 @@ export function computeConseilsData(
   const coachP = perspective === "coach";
   const recoveryInfo = !wellnessBaseline && !refWellness && lastMeasured !== null
     ? lastMeasured >= 58
-      ? { label: "FRAIS", color: wellnessColor(lastMeasured), text: coachP ? "D'après ses mesures, sa récupération est au-dessus de sa norme." : "D'après tes mesures, ta récupération est au-dessus de ta norme." }
+      ? { label: "EN FORME", color: wellnessColor(lastMeasured), text: coachP ? "D'après ses mesures, sa récupération est au-dessus de sa norme." : "D'après tes mesures, ta récupération est au-dessus de ta norme." }
       : lastMeasured >= 42
-      ? { label: "ÉQUILIBRÉ", color: wellnessColor(lastMeasured), text: coachP ? "D'après ses mesures, sa récupération est dans sa norme." : "D'après tes mesures, ta récupération est dans ta norme." }
+      ? { label: "FRAIS", color: wellnessColor(lastMeasured), text: coachP ? "D'après ses mesures, sa récupération est dans sa norme." : "D'après tes mesures, ta récupération est dans ta norme." }
       : { label: "FATIGUÉ", color: wellnessColor(lastMeasured), text: coachP ? "D'après ses mesures, sa récupération est sous sa norme : éviter d'enchaîner les séances dures." : "D'après tes mesures, ta récupération est sous ta norme : évite d'enchaîner les séances dures." }
     : sigDimInfo("recovery", sig.recovery, perspective, wellnessBaseline);
   const todayForm = timeSeries[timeSeries.length - 1]?.form ?? null;

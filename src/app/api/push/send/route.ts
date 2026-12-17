@@ -102,7 +102,7 @@ async function eveningForecast(admin: Admin, p: Profile, day: string): Promise<{
   });
   if (!f) return null;
   const lvl = pronosticLevel(f, (well ?? []) as never, next, p.autoreg_shift ?? 0);
-  return { trend: f.trend, status: lvl?.status ?? "Équilibré" };
+  return { trend: f.trend, status: lvl?.status ?? "Frais" };
 }
 
 async function yesterdayForecast(admin: Admin, p: Profile, today: string): Promise<"down" | "flat" | "up" | null> {

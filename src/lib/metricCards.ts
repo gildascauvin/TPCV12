@@ -123,8 +123,8 @@ export const METRICS: Record<MetricKey, MetricMeta> = {
        rampe séquentielle bleue (ring, chart, aperçus), la Forme y comprise — ce sont exactement les
        bornes et les couleurs de FORM_ZONES en prod. */
     zones: [
-      { from: 8, to: 50, color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex, label: "FRAIS" },
-      { from: -8, to: 8, color: WELLNESS_RAMP[2].hex, label: "ÉQUILIBRÉ" },
+      { from: 8, to: 50, color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex, label: "EN FORME" },
+      { from: -8, to: 8, color: WELLNESS_RAMP[2].hex, label: "FRAIS" },
       { from: -50, to: -8, color: WELLNESS_RAMP[0].hex, label: "FATIGUÉ" },
     ],
   },
@@ -332,9 +332,7 @@ const STATUS_PREFIX: Partial<Record<MetricKey, RegExp>> = {
 };
 export function prettyStatus(metric: MetricKey, label: string | null | undefined): string {
   if (!label) return "";
-  let stripped = label.replace(STATUS_PREFIX[metric] ?? /^$/, "").trim() || label.trim();
-  /* Récupération (17/12) : les mots de l'anneau, aux mêmes seuils (42 / 58). */
-  if (metric === "recovery") stripped = stripped.replace(/^frais$/i, "En forme").replace(/^équilibré$/i, "Frais");
+  const stripped = label.replace(STATUS_PREFIX[metric] ?? /^$/, "").trim() || label.trim();
   if (stripped.length <= 2) return stripped;          // "OK" reste "OK", pas "Ok"
   const lower = stripped.toLocaleLowerCase("fr-FR");
   return lower.charAt(0).toLocaleUpperCase("fr-FR") + lower.slice(1);
@@ -418,7 +416,7 @@ const BAND_ZONES: Partial<Record<MetricKey, string[]>> = {
   acwr: ["OPTIMAL"],
   monotony: ["ÉLEVÉE", "CRITIQUE"],
   strain: ["FATIGUE", "BLESSURE"],
-  form: ["FRAIS", "ÉQUILIBRÉ", "FATIGUÉ"],
+  form: ["EN FORME", "FRAIS", "FATIGUÉ"],
   // Même style que la Forme (2026-10-04) : ligne avec points, zones en fond.
   recovery: ["EN FORME", "FRAIS", "FATIGUÉ"],
 };
@@ -663,8 +661,8 @@ export const AGG_BANDS: Record<MetricGroup, AggBand[]> = {
   ],
   recup: [
     { label: "Fatigué",   color: wellnessColor(20), from: 0,    to: 0.42 },
-    { label: "Équilibré", color: wellnessColor(50), from: 0.42, to: 0.58 },
-    { label: "Frais",     color: wellnessColor(85), from: 0.58, to: 1 },
+    { label: "Frais",     color: wellnessColor(50), from: 0.42, to: 0.58 },
+    { label: "En forme",  color: wellnessColor(85), from: 0.58, to: 1 },
   ],
 };
 
@@ -701,7 +699,7 @@ export function recupAggregatePos(a: {
 
 /* Pilules sous l'anneau (15/12, Gildas : le statut plutôt que le chiffre) : « Récup équilibrée », « Charge optimale ». */
 const PILL_STATUS: Record<string, string> = {
-  "Fatigué": "Récup basse", "Équilibré": "Récup équilibrée", "Frais": "Récup haute",
+  "Fatigué": "Récup basse", "Frais": "Récup équilibrée", "En forme": "Récup haute",
   "Sous-charge": "Sous-charge", "Optimal": "Charge optimale", "Surcharge": "Surcharge",
 };
 export const pillStatus = (band: AggBand) => PILL_STATUS[band.label] ?? band.label;

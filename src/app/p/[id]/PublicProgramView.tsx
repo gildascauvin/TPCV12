@@ -263,7 +263,7 @@ export default function PublicProgramView({ program, coachName }: Props) {
           className="tpc-autoreg-slider"
           style={{ flex: 1, minWidth: 0, height: 7, borderRadius: RADIUS.chip, WebkitAppearance: "none", appearance: "none", background: WELLNESS_TRACK_GRADIENT, outline: "none", cursor: "pointer" }}
         />
-        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)" }}>Frais</span>
+        <span style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.45)" }}>En forme</span>
         <style>{`
           .tpc-autoreg-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
           .tpc-autoreg-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid ${CLR.accent}; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }

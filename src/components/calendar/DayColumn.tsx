@@ -1,5 +1,6 @@
 "use client";
 
+import { zoneLabel } from "@/lib/wellness";
 import { createContext, useContext } from "react";
 
 import { pressable } from "@/lib/pressable";
@@ -32,13 +33,7 @@ function scoreColor(score: number | null) {
   if (score === null) return "rgba(255,255,255,0.18)";
   return score >= 75 ? CLR.success : score >= 55 ? CLR.warn : CLR.alert;
 }
-function formLabel(score: number | null) {
-  if (score === null) return "Non renseigné";
-  if (score >= 82) return "Zone optimale";
-  if (score >= 65) return "Zone stable";
-  if (score >= 45) return "Zone prudente";
-  return "Zone récupération";
-}
+const formLabel = (score: number | null) => zoneLabel(score);
 
 /* Forme minimale commune à `Session` (sportif) et `CoachViewSession` (coach) — permet à DayColumn/
    WeekSessionCard d'être littéralement le même composant sur /week et /coach/planning, chacun avec

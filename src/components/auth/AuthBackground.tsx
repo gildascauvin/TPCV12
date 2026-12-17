@@ -53,7 +53,7 @@ export default function AuthBackground({ children }: { children: React.ReactNode
               </div>
             </div>
             <div>
-              <div style={{ ...TYPE.eyebrow, color: "rgba(255,255,255,.55)", marginBottom: 4 }}>Zone stable</div>
+              <div style={{ ...TYPE.eyebrow, color: "rgba(255,255,255,.55)", marginBottom: 4 }}>Frais</div>
               <div style={{ fontFamily: FONT.display, fontSize: FS["2xl"], fontWeight: FW.bold, color: "#fff", letterSpacing: LS.tight, lineHeight: 1.2 }}>Bonne forme,<br />prêt à performer</div>
               <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
                 {[["😴","7h30"],["💆","Récup"],["⚡","Motiv"]].map(([icon, label]) => (

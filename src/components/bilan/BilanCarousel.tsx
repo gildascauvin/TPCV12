@@ -346,15 +346,15 @@ export function SlideBody({ s, bilan, onShare, shared, recal, n, onPlanning }: {
       const line = { margin: 0, fontSize: FS.base, lineHeight: 1.45, color: "rgba(255,255,255,0.85)" } as const;
       return (<>
         {top === s.balanced
-          ? <Hero big={s.balanced} unit={`sur ${total}`} cap={`jours équilibrés : ${T("ta", "sa")} fatigue suit ${T("ta", "sa")} charge, sans déborder.`} color={PHOTO_ACCENT.fitness} />
+          ? <Hero big={s.balanced} unit={`sur ${total}`} cap={`jours frais : ${T("ta", "sa")} fatigue suit ${T("ta", "sa")} charge, sans déborder.`} color={PHOTO_ACCENT.fitness} />
           : top === s.tired
           ? <Hero big={s.tired} unit={`sur ${total}`} cap={`jours en fatigue accumulée : ${T("ta", "sa")} charge récente dépasse ${T("ton", "son")} habitude.`} color={CLR.accentPale} />
-          : <Hero big={s.fresh} unit={`sur ${total}`} cap={`jours frais : ${T("tu as", `${n} a`)} de la marge pour charger.`} color={PHOTO_ACCENT.fitness} />}
+          : <Hero big={s.fresh} unit={`sur ${total}`} cap={`jours en forme : ${T("tu as", `${n} a`)} de la marge pour charger.`} color={PHOTO_ACCENT.fitness} />}
         <div style={card}>
           <div style={small}>{T("Ta", "Sa")} forme jour par jour</div>
           <ZoneLine points={s.points} lo={-30} hi={20} band={[-8, 8]} colors={{ below: CLR.accentBright, in: "#fff", above: CLR.infoLight }} fmt={v => String(v)}
-            zones={[{ at: 14, text: "Frais", color: CLR.infoLight }, { at: 0, text: "Équilibré", color: "#fff" }, { at: -19, text: "Fatigué", color: CLR.accentBright }]}
-            label={`Forme jour par jour : ${s.balanced} jours équilibrés, ${s.tired} fatigués, ${s.fresh} frais`} />
+            zones={[{ at: 14, text: "En forme", color: CLR.infoLight }, { at: 0, text: "Frais", color: "#fff" }, { at: -19, text: "Fatigué", color: CLR.accentBright }]}
+            label={`Forme jour par jour : ${s.balanced} jours frais, ${s.tired} fatigués, ${s.fresh} en forme`} />
           <p style={line}><b style={{ color: "#fff" }}>Fitness</b> · {impactFor("fitness", null, s.fitDir, false, persp)}</p>
           <p style={line}><b style={{ color: "#fff" }}>Fatigue</b> · {impactFor("fatigue", null, s.fatDir, false, persp)}</p>
         </div>

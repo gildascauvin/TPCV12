@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { wellnessColor, WELLNESS_RAMP } from "@/lib/wellness";
+import { wellnessColor, WELLNESS_RAMP, zoneLabel } from "@/lib/wellness";
 import type { DimensionBadge } from "@/lib/wellnessBaseline";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT } from "@/lib/theme";
 
@@ -23,10 +23,7 @@ function weekMonthLabel(dateStr: string, weekNum: number) {
 function zoneLabelFallback(v: number): string {
   // Repli absolu (jour sans historique suffisant, cf. `points`/`pointsRaw` plus bas) — mêmes seuils
   // que zoneLabel() (wellness.ts) tant qu'aucune baseline n'a pu être calculée pour ce jour.
-  if (v >= 82) return "Zone optimale";
-  if (v >= 65) return "Zone stable";
-  if (v >= 45) return "Zone prudente";
-  return "Zone récupération";
+  return zoneLabel(v);
 }
 
 function formatTooltipValue(metricType: "load" | "monotony" | "recovery", v: number | null, raw?: number | null): string {
@@ -78,8 +75,8 @@ export type Zone2 = { min: number; max: number; label: string; color: string };
 // Wellness et Forme partagent désormais la même échelle ET la même palette sur ce chart.
 export const FORM_ZONES: Zone2[] = [
   { min: 0,  max: 42,  label: "FATIGUÉ",    color: WELLNESS_RAMP[0].hex },
-  { min: 42, max: 58,  label: "ÉQUILIBRÉ",  color: WELLNESS_RAMP[2].hex },
-  { min: 58, max: 101, label: "FRAIS",      color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex },
+  { min: 42, max: 58,  label: "FRAIS",  color: WELLNESS_RAMP[2].hex },
+  { min: 58, max: 101, label: "EN FORME",   color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex },
 ];
 
 /* Zones relatives de la courbe principale (Wellness) — mêmes BORNES que relativeZoneLabel()
@@ -90,8 +87,8 @@ export const FORM_ZONES: Zone2[] = [
    dégradée quand fourni). */
 export const WELLNESS_ZONES: Zone2[] = [
   { min: 0,  max: 42,  label: "FATIGUÉ",    color: WELLNESS_RAMP[0].hex },
-  { min: 42, max: 58,  label: "ÉQUILIBRÉ",  color: WELLNESS_RAMP[2].hex },
-  { min: 58, max: 101, label: "FRAIS",      color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex },
+  { min: 42, max: 58,  label: "FRAIS",  color: WELLNESS_RAMP[2].hex },
+  { min: 58, max: 101, label: "EN FORME",   color: WELLNESS_RAMP[WELLNESS_RAMP.length - 1].hex },
 ];
 
 function zone2For(zones: Zone2[], v: number): Zone2 {

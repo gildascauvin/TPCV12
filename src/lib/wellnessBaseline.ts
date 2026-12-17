@@ -356,16 +356,15 @@ export function relativeWellnessByDate(
  */
 export function relativeZoneLabel(b: WellnessBaselineResult | null, _perspective: Perspective = "athlete"): string {
   if (!b) return "Non renseigné";
+  /* 17/12 (Gildas : « il faut tout aligner ») : les mots de l'anneau partout, aux mêmes seuils (42 / 58 sur 0-100).
+     Sans historique, le score absolu est posé sur 0-100 comme pour l'anneau (bande neutre 60-80 → 42-58). */
   if (!b.hasEnoughHistory || b.composite.z === null) {
-    const s = b.relativeScore;
-    if (s >= 82) return "Zone optimale";
-    if (s >= 65) return "Zone stable";
-    if (s >= 45) return "Zone prudente";
-    return "Zone récupération";
+    const x = 42 + (b.relativeScore - 60) * 0.8;
+    return x >= 58 ? "En forme" : x >= 42 ? "Frais" : "Fatigué";
   }
   const z = b.composite.z;
-  if (z >= Z_SWC) return "Frais";
-  if (z >= -Z_SWC) return "Équilibré";
+  if (z >= Z_SWC) return "En forme";
+  if (z >= -Z_SWC) return "Frais";
   return "Fatigué";
 }
 

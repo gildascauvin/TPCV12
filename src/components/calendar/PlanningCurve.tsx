@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
-import { REL_COLOR, RECUP_NORM, recupBlue, seanceRel } from "@/lib/recupRing";
+import { REL_COLOR, RECUP_NORM, recupBlue, seanceRel, xOfRecup } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
@@ -276,26 +276,30 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
        quand elle est mesurée ; la zone de la séance se pose dessus, pointillée si prévue, pleine si faite, verte si la récup
        tombe dedans, rouge si la séance est au-dessus, bleue si elle est en dessous. Ligne pointillée = ta norme. */
     const recupMode = rawDays.some(d => d.recup !== undefined);
+    /* 17/12 : même échelle 0-100 que l'anneau et le graphique Récupération (ta norme = 50), la zone de séance comprise. */
+    const D = (v: number) => xOfRecup(v) / 10;
     const recup_ = recupMode ? (
       <>
-        <line x1={X(0) - zw / 2} x2={X(6) + zw / 2} y1={Y(RECUP_NORM)} y2={Y(RECUP_NORM)} stroke="rgba(255,255,255,.22)" strokeWidth={1} strokeDasharray="3 4" className="tpc-cv-fade" />
+        <line x1={X(0) - zw / 2} x2={X(6) + zw / 2} y1={Y(D(RECUP_NORM))} y2={Y(D(RECUP_NORM))} stroke="rgba(255,255,255,.22)" strokeWidth={1} strokeDasharray="3 4" className="tpc-cv-fade" />
         {days.map((d, i) => {
           const x = X(i), grow = { animationDelay: `${(.15 + i * .05).toFixed(2)}s` }, gid = `${uid}r${i}`;
-          const rv = d.recup ?? null, y = rv != null ? Math.min(base - 3, Y(rv)) : base;
+          const rv = d.recup ?? null, rd = rv != null ? D(rv) : null, y = rd != null ? Math.min(base - 3, Y(rd)) : base;
           const track = <path d={barD(x, peak)} fill="rgba(255,255,255,.06)" />;
           const bar = rv != null ? <>
             <defs><linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={base} y2={y}>
-              {[0, .5, 1].map(t => <stop key={t} offset={t} stopColor={recupBlue(1 + (rv - 1) * t)} />)}
+              {[0, .5, 1].map(t => <stop key={t} offset={t} stopColor={recupBlue(rd! * t)} />)}
             </linearGradient></defs>
-            <path d={barD(x, rv)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
+            <path d={barD(x, rd!)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
           </> : null;
           if (d.rest) return <g key={i}>{track}{bar}</g>;
           const sv = Math.round(d.missed ? d.plan : d.value), lo = sv - .5, hi = sv + .5;
           const rel = rv != null && !d.missed ? seanceRel(rv, lo, hi) : null, c = rel ? REL_COLOR[rel] : null;
+          /* Zone affichée sur 0-100, au moins 6 % de la hauteur (une séance légère tient au pied de l'échelle). */
+          const dHi = Math.max(D(hi), D(lo) + 0.6), dLo = D(lo);
           return (
             <g key={i}>{track}{bar}
-              {d.when === "today" && <rect className="tpc-cv-pulse" x={x - zw / 2 - 3} y={Y(hi) - 3} width={zw + 6} height={Y(lo) - Y(hi) + 6} rx={desk ? 10 : 6} fill="none" stroke="#f0612a" strokeWidth={1.2} />}
-              <rect className="tpc-cv-fade" style={{ animationDelay: ".3s" }} x={x - zw / 2} y={(Y(lo) + Y(hi)) / 2 - Math.max(9, Y(lo) - Y(hi)) / 2} width={zw} height={Math.max(9, Y(lo) - Y(hi))} rx={desk ? 9 : 5}
+              {d.when === "today" && <rect className="tpc-cv-pulse" x={x - zw / 2 - 3} y={Y(dHi) - 3} width={zw + 6} height={Y(dLo) - Y(dHi) + 6} rx={desk ? 10 : 6} fill="none" stroke="#f0612a" strokeWidth={1.2} />}
+              <rect className="tpc-cv-fade" style={{ animationDelay: ".3s" }} x={x - zw / 2} y={(Y(dLo) + Y(dHi)) / 2 - Math.max(9, Y(dLo) - Y(dHi)) / 2} width={zw} height={Math.max(9, Y(dLo) - Y(dHi))} rx={desk ? 9 : 5}
                 fill={c ? c[d.real ? 2 : 1] : d.real ? "rgba(255,255,255,.3)" : "transparent"} stroke={c ? c[0] : "rgba(255,255,255,.7)"}
                 strokeWidth={variant === "compact" || variant === "mini" ? 1 : 1.5} strokeDasharray={d.real ? undefined : "3 2.5"} />
             </g>

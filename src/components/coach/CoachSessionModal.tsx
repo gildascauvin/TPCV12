@@ -7,7 +7,7 @@ import { CR10_LABELS } from "@/components/ui/ScaleBars";
 import { useState, useEffect, useRef } from "react";
 import type { CoachSession, CoachAthlete, ExerciseAttachments } from "@/types";
 import type { TrendCode } from "@/lib/trainingLoad";
-import { wellnessColor } from "@/lib/wellness";
+import { wellnessColor, zoneLabel } from "@/lib/wellness";
 import { Z_MODERATE, Z_SWC, relativeZoneLabel, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
 import ExerciseBlockEditor from "@/components/sessions/ExerciseBlockEditor";
 import DecisionGauge from "@/components/sessions/DecisionGauge";
@@ -347,7 +347,7 @@ export default function CoachSessionModal({ athleteName, coachName, date, sessio
           const wColor = dispW === null ? "rgba(0,0,0,0.22)" : wellnessColor(dispW);
           const wBg = dispW === null ? "rgba(0,0,0,0.03)" : `${wColor}12`;
           const wBorder = dispW === null ? "rgba(0,0,0,0.10)" : `${wColor}44`;
-          const wLabel = w === null ? "Non renseigné" : (baseline?.hasEnoughHistory ? relativeZoneLabel(baseline, "coach") : (w >= 82 ? "Zone optimale" : w >= 65 ? "Zone stable" : w >= 45 ? "Zone prudente" : "Zone récupération"));
+          const wLabel = w === null ? "Non renseigné" : (baseline?.hasEnoughHistory ? relativeZoneLabel(baseline, "coach") : zoneLabel(w));
           const dColor = reviewContext.maxDiff >= 8 ? CLR.accent : reviewContext.maxDiff >= 5 ? CLR.warnDeep : CLR.success;
           const points = buildAttentionPoints(w, reviewContext.maxDiff, reviewContext.trend, baseline);
           return (
