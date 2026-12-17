@@ -495,9 +495,3 @@ html.native-cover body { padding-top: env(safe-area-inset-top, 0px); }
 .tpc-pronostic-flow { animation: tpcPronosticFlow .9s linear infinite; }
 .tpc-pronostic-flow-rev { animation: tpcPronosticFlowRev .9s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .tpc-pronostic-flow, .tpc-pronostic-flow-rev { animation: none; } }
-/* Anneau du soir (17/12) : la jauge part du point d'aujourd'hui vers le pronostic (remplit ou rétracte), 3 fois. */
-@keyframes tpcRingGrow { 0% { stroke-dashoffset: 1; } 60%, 100% { stroke-dashoffset: 0; } }
-@keyframes tpcRingShrink { 0% { stroke-dashoffset: 0; } 60%, 100% { stroke-dashoffset: 1; } }
-.tpc-ring-grow { animation: tpcRingGrow 2s cubic-bezier(.4,0,.2,1) .3s 3 both; }
-.tpc-ring-shrink { animation: tpcRingShrink 2s cubic-bezier(.4,0,.2,1) .3s 3 both; }
-@media (prefers-reduced-motion: reduce) { .tpc-ring-grow, .tpc-ring-shrink { animation: none; } }

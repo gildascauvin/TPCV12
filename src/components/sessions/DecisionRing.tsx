@@ -570,6 +570,25 @@ export default function DecisionRing({
   const drawValue = introRunning ? introStart + (value - introStart) * (1 - Math.pow(1 - intro, 3)) : value;
   /* Anneau récup × séance : valeurs dessinées (animées) et verdict, lus sur la cible finale. */
   const { cur: rc, holding: recupHolding, rising: recupRising } = useRecupTween(recup);
+  /* Pronostic (17/12, Gildas : « qu'une jauge qui s'allonge ou se rétrécit ») : la jauge elle-même repart du point
+     d'aujourd'hui et s'allonge (ou se rétracte) jusqu'au pronostic, 3 fois après l'arrivée de l'anneau, puis s'arrête. */
+  const sweepKey = recup?.projected && recup.mark != null && recup.value != null && Math.abs(recup.value - recup.mark) > 0.15 ? `${recup.value}-${recup.mark}` : null;
+  const [sweep, setSweep] = useState(1);
+  useEffect(() => {
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!sweepKey || recupHolding || recupRising || reduce) { setSweep(1); return; }
+    const t0 = performance.now(), DELAY = 300, CYCLE = 2000, MOVE = 0.6;
+    let raf = 0;
+    const tick = (t: number) => {
+      const e = (t - t0 - DELAY) / CYCLE;
+      if (e >= 3) { setSweep(1); return; }
+      const f = e < 0 ? 0 : e % 1, x = Math.min(1, f / MOVE);
+      setSweep(1 - Math.pow(1 - x, 3));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [sweepKey, recupHolding, recupRising]);
   const arrivedRef = useRef(false);
   useEffect(() => {
     if (!recup?.momentOnArrive || recupHolding || recupRising || arrivedRef.current || !recup.intro) return;
@@ -771,11 +790,12 @@ export default function DecisionRing({
           {recupMode && rc && (() => {
             /* Anneau récup × séance (POC ringSvg) : échelle 0 → 10, jauge en bleus qui vire en fin d'arc vers la couleur
                de l'état (celle de l'essaim), sans curseur ; ombre pâle du pronostic ; repère TA NORME ; zone TA SÉANCE. */
-            const end = rAng(rc.v), N = 48, tw = Math.max(rc.op, rNorm != null ? 1 - rc.op : 0);
+            const vD = recup?.mark != null && recup.projected ? recup.mark + (rc.v - recup.mark) * sweep : rc.v;
+            const end = rAng(vD), N = 48, tw = Math.max(rc.op, rNorm != null ? 1 - rc.op : 0);
             const col = (u: number, k: number) => { const b = recupBlue(u); if (!tipColor) return b; const w = Math.max(0, Math.min(1, (k - 0.3) / 0.7)); return mixColor(b, tipColor, w * w * tw); };
             const segs = rValue == null ? [] : Array.from({ length: N }, (_, i) => ({
               d: arcPath(cx, cy, r, A0 + ((end - A0) * i) / N, A0 + ((end - A0) * (i + 1.02)) / N),
-              c: col((rc.v * (i + 0.5)) / N, (i + 0.5) / N),
+              c: col((vD * (i + 0.5)) / N, (i + 0.5) / N),
             }));
             const [sx, sy] = polar(cx, cy, r, A0), [ex, ey] = polar(cx, cy, r, end);
             const label = (a: number, text: string, color: string, id: string, span = 40) => fluid ? <>
@@ -783,39 +803,21 @@ export default function DecisionRing({
               <text fontFamily={FONT.mono} fontSize={9.5} fontWeight={700} letterSpacing="1.1" fill={color}><textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{text}</textPath></text>
             </> : null;
             const sc = rel ? REL_COLOR[rel] : null, sDone = !!rSeance?.done;
-            const ghostUp = recup?.mark != null && !!recup.projected && rc.v > recup.mark;
             return <>
               {!Number.isNaN(rc.g) && <path d={arcPath(cx, cy, r, A0, rAng(rc.g))} fill="none" stroke="rgba(169,221,240,.16)" strokeWidth={sw} strokeLinecap="round" />}
               <g opacity={1 - 0.45 * rc.pj}>
-                {/* Pronostic qui monte (16/12) : au-delà du point d'aujourd'hui, la jauge n'est qu'un fantôme. */}
                 {/* Jauge pronostiquée (en transparence) : bouts arrondis par le trait lui-même, pas de pastille qui se
                     superpose et dessine un rond plus clair. */}
-                {(() => { const capped = (i: number) => rc.pj > 0 && (i === 0 || (!ghostUp && i === N - 1));
+                {(() => { const capped = (i: number) => rc.pj > 0 && (i === 0 || i === N - 1);
                   /* Les segments arrondis d'abord : leurs voisins recouvrent le chevauchement, seul l'arrondi dépasse au bout. */
                   const order = segs.map((_, i) => i).sort((x, y) => Number(capped(y)) - Number(capped(x)));
                   return order.map(i => { const f = segs[i];
-                    return ghostUp && (rc.v * (i + 0.5)) / N > recup!.mark! ? null : <path key={i} d={f.d} fill="none" stroke={f.c} strokeWidth={sw} strokeLinecap={capped(i) ? "round" : "butt"} />; }); })()}
-                {/* Un seul trait pâle à bout arrondi, sans pastille au bout. */}
-                {ghostUp && <path d={arcPath(cx, cy, r, rAng(recup!.mark!), end)} fill="none" stroke={col(rc.v, 1)} strokeOpacity={0.22} strokeWidth={sw} strokeLinecap="round" />}
-                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupBlue(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(rc.v, 1)} /></>}
+                    return <path key={i} d={f.d} fill="none" stroke={f.c} strokeWidth={sw} strokeLinecap={capped(i) ? "round" : "butt"} />; }); })()}
+                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupBlue(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(vD, 1)} /></>}
               </g>
               {segs.length === 0 && <circle data-ring-knob="" cx={ex} cy={ey} r={1} fill="transparent" />}
               {!Number.isNaN(rc.g) && (() => { const ga = rAng(rc.g), [g1x, g1y] = polar(cx, cy, rOut - 1, ga), [g2x, g2y] = polar(cx, cy, rIn + 1, ga);
                 return <line x1={g1x} y1={g1y} x2={g2x} y2={g2y} stroke="rgba(255,255,255,.55)" strokeWidth={2} strokeLinecap="round" />; })()}
-              {/* Le bout pronostiqué, entre le point d'aujourd'hui et demain (17/12, Gildas : « un mouvement du point vers le
-                  bout de la jauge » au lieu du clignotement) : la jauge repart du point et se remplit jusqu'au pronostic
-                  quand la récup remonte, ou se rétracte du point jusqu'au pronostic quand elle baisse (le bout perdu reste
-                  en fantôme orange). 3 passages après l'arrivée de l'anneau, puis immobile ; rejoue quand le pronostic change. */}
-              {recup?.mark != null && recup.projected && Math.abs(rc.v - recup.mark) > 0.15 && (() => {
-                const up = rc.v >= recup.mark;
-                const a0 = rAng(Math.min(rc.v, recup.mark)), a1 = rAng(Math.max(rc.v, recup.mark));
-                const d = arcPath(cx, cy, r, a0, a1), still = recupHolding || recupRising;
-                const color = up ? col(rc.v, 1) : recupBlue(recup.mark);
-                return <>
-                  {!up && <path d={d} fill="none" stroke="#ff8a55" strokeOpacity={0.2} strokeWidth={sw} strokeLinecap="butt" />}
-                  {!still && <path key={`${recup.value}-${recup.mark}`} d={d} pathLength={1} fill="none" stroke={color} strokeOpacity={0.7} strokeWidth={sw}
-                    strokeLinecap="butt" strokeDasharray="1 1" strokeDashoffset={up ? 0 : 1} className={up ? "tpc-ring-grow" : "tpc-ring-shrink"} />}
-                </>; })()}
               {recup?.mark != null && (() => { const [mx, my] = polar(cx, cy, r, rAng(recup.mark));
                 return <circle cx={mx} cy={my} r={sw / 2 - 2} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth={1.5} />; })()}
               {rNorm != null && rc.op < 0.98 && (() => { const na = rAng(rNorm), [n1x, n1y] = polar(cx, cy, rOut + 3, na), [n2x, n2y] = polar(cx, cy, rOut + 10, na);
