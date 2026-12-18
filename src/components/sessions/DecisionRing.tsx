@@ -7,7 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
-import { REL_COLOR, REL_WORDS, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, mixColor, recupBlue, seanceRel, xOfRecup } from "@/lib/recupRing";
+import { REL_COLOR, REL_WORDS, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, mixColor, recupBlue, seanceRel, xOfRecup, zoneX } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -825,12 +825,11 @@ export default function DecisionRing({
                 return <circle cx={mx} cy={my} r={sw / 2 - 2} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth={1.5} />; })()}
               {rNorm != null && (() => { const na = rAng(rNorm), [n1x, n1y] = polar(cx, cy, rOut + 3, na), [n2x, n2y] = polar(cx, cy, rOut + 10, na);
                 /* 18/12 : le trait reste avec la séance ; son mot s'efface seulement si l'étiquette de la séance le recouvre. */
-                const near = rc.op > 0.02 && Math.abs((rAng(rc.lo) + rAng(rc.hi)) / 2 - na) < 34;
+                const zx = zoneX(rc.lo, rc.hi), near = rc.op > 0.02 && Math.abs(A0 + ((zx[0] + zx[1]) / 200) * (A1 - A0) - na) < 34;
                 return <g>{!near && label(na, recup?.he ? "SA NORME" : "TA NORME", "rgba(255,255,255,.8)", `rn-${uid}`)}<line x1={n1x} y1={n1y} x2={n2x} y2={n2y} stroke="rgba(255,255,255,.65)" strokeWidth={2} strokeLinecap="round" /></g>; })()}
               {rc.op > 0.02 && (() => {
-                /* Zone toujours lisible : au moins 6 % de l'arc, même quand la séance tient dans le début de l'échelle. */
-                const span = Math.max(rAng(rc.hi) - rAng(rc.lo), (A1 - A0) * 0.06), m0 = (rAng(rc.lo) + rAng(rc.hi)) / 2;
-                const a0 = Math.max(A0, Math.min(A1 - span, m0 - span / 2)), a1 = a0 + span, mid = (a0 + a1) / 2;
+                /* Zone de largeur fixe sur 0-100 (zoneX), centrée sur la séance. */
+                const zx = zoneX(rc.lo, rc.hi), a0 = A0 + (zx[0] / 100) * (A1 - A0), a1 = A0 + (zx[1] / 100) * (A1 - A0), mid = (a0 + a1) / 2;
                 return <g opacity={rc.op}>
                   {label(mid, (recup?.seanceLabel ?? (recup?.he ? "SA SÉANCE" : "TA SÉANCE")).toUpperCase(), sc ? sc[0] : "rgba(255,255,255,.8)", `rs-${uid}`, 50)}
                   <path d={sectorPath(cx, cy, rIn, rOut, a0, Math.max(a1, a0 + 0.5))} fill={sc ? sc[sDone ? 2 : 1] : "transparent"} stroke={sc ? sc[0] : "rgba(255,255,255,.75)"} strokeWidth={2} strokeDasharray={sDone ? undefined : "3 3"} />

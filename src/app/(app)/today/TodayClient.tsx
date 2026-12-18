@@ -58,8 +58,8 @@ import AlertBox from "@/components/calendar/AlertBox";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
 import { applyAutoregDifficulty } from "@/lib/autoregulation";
-import { pronosticZone, pronosticText, pronosticTitle, pronosticLevel } from "@/lib/pronosticZone";
-import { RECUP_NORM, atNorm, eveningKicker, recupFromX, seanceZone, statusFromValue } from "@/lib/recupRing";
+import { pronosticZone, pronosticText, pronosticTitle } from "@/lib/pronosticZone";
+import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, recupFromX, seanceZone, statusFromValue } from "@/lib/recupRing";
 import { flyToRing } from "@/lib/flyToken";
 import { learnSignals, personalAdjust, proposalPersonal, type PersonalSignal, type PersonalAdjust } from "@/lib/autoregPersonal";
 import { aggregateFor, AGG_BANDS, pillStatus } from "@/lib/metricCards";
@@ -586,6 +586,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* L'anneau de demain (16/12, POC écran 10) : sur la date de demain, tant que son point forme n'est pas fait, la zone
      vient de la récup pronostiquée ce soir (même moteur que le matin, sur le score prévu). */
   const tomorrowIso = format(addDays(new Date(initialDate + "T12:00:00"), 1), "yyyy-MM-dd");
+  /* Forme du jour (onglet Forme de Progression) : la part charge de la récup affichée, pronostic compris. */
+  const formToday = analyticsData?.timeSeries?.[analyticsData.timeSeries.length - 1]?.form ?? null;
+  const pronosticRecup = tonight ? pronosticRecupLevel(tonight.predicted, effectHistory, tomorrowIso, formToday) : null;
   const pronosticRing = tonight && selectedDate === tomorrowIso && !wellnessFilledToday && autoregTargetTop
     ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, autoregShift, autoregShiftHigh)
     : null;
@@ -649,7 +652,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   })();
   /* Le soir (point forme fait, séances du jour faites ou repos) : la jauge passe au pronostic de demain matin, face à ta norme.
      La 1re fois du jour, elle part de la séance faite puis glisse (POC, transition du soir). */
-  const tonightLevel = forecast && !autoregTargetTop ? pronosticLevel(forecast, effectHistory, tomorrowIso, autoregShift) : null;
+  const tonightLevel = forecast && !autoregTargetTop ? pronosticRecup : null;
   const [eveningIntroSeen] = useState(() => { try { return typeof window !== "undefined" && sessionStorage.getItem(`tpc_ring_evening_${initialDate}`) === "1"; } catch { return true; } });
   useEffect(() => { if (tonightLevel) try { sessionStorage.setItem(`tpc_ring_evening_${initialDate}`, "1"); } catch { /* stockage bloqué */ } }, [!!tonightLevel, initialDate]); // eslint-disable-line react-hooks/exhaustive-deps
   /* Plus de pastilles Récup / Charge sous l'anneau (brief 16/12) : un tap sur l'anneau ouvre la feuille Charge avant
@@ -661,14 +664,14 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const decisionGaugeSlot: React.ReactNode = !decisionHidden && tonightLevel ? (
     <DecisionRing {...recupRingProps} breath={!atNorm(tonightLevel.value) ? "low" : "flat"}
       centerTitle={tonightLevel.status}
-      recup={{ value: tonightLevel.value, projected: true, mark: decision.recup?.value ?? null,
-        kicker: eveningKicker(decision.recup?.value, tonightLevel.value), momentKey: "evening", onTap: () => openStats("recup"), ms: 1700,
+      recup={{ value: tonightLevel.value, projected: true, mark: ringRecupValue,
+        kicker: eveningKicker(ringRecupValue, tonightLevel.value), momentKey: "evening", onTap: () => openStats("recup"), ms: 1700,
         intro: doneRecup && !eveningIntroSeen ? { value: doneRecup.value, seance: doneRecup.seance, title: "Séance faite" } : null }} />
   ) : !decisionHidden && pronosticRing ? (
     /* Demain, sur sa date : récup pronostiquée (atténuée) face à la séance prévue (16/12). */
     <DecisionRing {...recupRingProps} breath={pronosticRing.over ? "low" : "flat"} kicker="Pronostic"
       centerTitle={pronosticTitle(pronosticRing)}
-      recup={{ value: pronosticRing.tip, projected: true, seance: seanceZone(pronosticRing.planned), kicker: "Pronostic", onTap: () => openStats("charge") }} />
+      recup={{ value: pronosticRecup?.value ?? null, projected: true, seance: seanceZone(pronosticRing.planned), kicker: "Pronostic", onTap: () => openStats("charge") }} />
   ) : autoregTargetTop ? (
     <AutoregButtons
       sessionId={autoregTargetTop.id}
@@ -760,7 +763,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
         /* Même mesure de récup que la courbe du Programme : score relatif du jour, sinon score brut. */
         { program: inProgram, recup: relativeWellnessMap[selectedDate] ?? (wellnessFilledToday ? score : null) });
       /* Repos (16/12) : ta récup du jour face à ta norme. */
-      if (!decisionHidden) return <DecisionRing {...recupRingProps} breath={decision.recup && !atNorm(decision.recup.value) ? "low" : "flat"}
+      if (!decisionHidden) return <DecisionRing {...recupRingProps} breath={ringRecupValue != null && !atNorm(ringRecupValue) ? "low" : "flat"}
         centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]}
         recup={{ value: ringRecupValue, kicker: "Jour de repos", onTap: () => openStats("recup") }} />;
       return <RestDecisionRing hideHint fluid field glow={decisionColor} ambient={ringAmbient} breath="flat" legend={ringLegend} restZoneHigh={zh} restZone={nudge ? REST_NUDGE_ZONE : null}
@@ -1109,7 +1112,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* Le soir (16/12, Gildas) : la phrase sous l'anneau, la carte « Ta récupération » à la place de la carte séance. */
   const eveningProps = forecast && tonightLevel ? {
     forecast, status: tonightLevel.status, rest: !doneTopToday,
-    today: decision.recup?.value != null ? statusFromValue(decision.recup.value) : null,
+    today: ringRecupValue != null ? statusFromValue(ringRecupValue) : null,
     feel: (doneTopToday?.rpe != null && doneTopToday.target_difficulty != null ? (doneTopToday.rpe - doneTopToday.target_difficulty >= 1 ? "harder" : doneTopToday.rpe - doneTopToday.target_difficulty <= -1 ? "easier" : "asplanned") : doneTopToday ? "asplanned" : null) as SessionFeel,
     onAddSession: !doneTopToday && todaySessions.length === 0 && !sandboxMode ? () => { posthog.capture("rest_day_add_session", { surface: "today_evening" }); gateInput(() => setShowAddSession(true)); } : undefined,
     onLog: sandboxMode ? undefined : () => { posthog.capture("behavior_sheet_opened", { surface: "today_evening" }); openBehaviorSheet(); },

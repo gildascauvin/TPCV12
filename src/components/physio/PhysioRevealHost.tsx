@@ -20,6 +20,8 @@ import type { Reward } from "@/lib/streak";
 import { sessionSlides, wellnessSlides } from "@/components/physio/miniSlides";
 import { createClient } from "@/lib/supabase/client";
 import { loadMorningBilan, type MorningBilan } from "@/lib/morningBilan";
+import { aggregateFor } from "@/lib/metricCards";
+import type { ConseilsData } from "@/lib/conseilsData";
 import { CLR, FS, FW, RADIUS, alpha, FONT } from "@/lib/theme";
 
 /* Écran de résultat (2026-10-22) : après CHAQUE point forme et CHAQUE séance notée, pour tous, montre ou
@@ -92,7 +94,11 @@ async function morningBilanFor(userId: string, date: string): Promise<MorningBil
   const { data: p, error } = await supabase.from("profiles").select("subscription_status, autoreg_shift").eq("user_id", userId).maybeSingle();
   if (error) return null;
   const personal = p?.subscription_status === "athlete" || p?.subscription_status === "coach";
-  return loadMorningBilan(supabase, userId, date, personal, p?.autoreg_shift ?? 0).catch(() => null);
+  /* 18/12 (Gildas) : la récup du bilan = celle de la carte Récup de Progression (mêmes agrégats que l'Accueil). */
+  const conseils: ConseilsData | null = await fetch(`/api/conseils?date=${date}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const agg = conseils ? aggregateFor("recup", conseils) : null;
+  const form = conseils?.timeSeries?.[conseils.timeSeries.length - 1]?.form ?? null;
+  return loadMorningBilan(supabase, userId, date, personal, p?.autoreg_shift ?? 0, { pos: agg?.pos ?? null, form }).catch(() => null);
 }
 
 /* userId absent (onboarding, compte créé en cours de parcours) : résolu à l'ouverture. */
