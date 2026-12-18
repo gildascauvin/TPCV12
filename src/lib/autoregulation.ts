@@ -126,8 +126,9 @@ export function applyAutoregDifficulty(diff: number, pct: number): number {
 export const AUTOREG_BAND_LOW = 4.5;
 export const AUTOREG_BAND_RISE = 6;
 /* Tolérance (18/12/2026, Gildas, POC https://claude.ai/artifact/NgeVxMaBqQE26T3X8iAeDi) : 2 crans. Au-delà, la
-   zone de séance sur l'anneau couvrait près de la moitié du cercle (séance à 4 ou à 9 avec 3 crans, 0 à 72 avec 6). */
-export const AUTOREG_BAND_WIDTH = 2;
+   zone de séance sur l'anneau couvrait près de la moitié du cercle (séance à 4 ou à 9 avec 3 crans, 0 à 72 avec 6).
+   1 cran retenu après essai (Gildas) : la zone = la séance et le cran au-dessus. */
+export const AUTOREG_BAND_WIDTH = 1;
 const AUTOREG_BAND_MID = 50, AUTOREG_BAND_SOFTNESS = 9;
 export function autoregBand(x: number): { lo: number; hi: number } {
   const sx = 1 / (1 + Math.exp(-(x - AUTOREG_BAND_MID) / AUTOREG_BAND_SOFTNESS));

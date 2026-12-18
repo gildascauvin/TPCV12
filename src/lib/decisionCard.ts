@@ -6,7 +6,7 @@ import { CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
 import { Z_SWC, DIMENSION_KEYS, type WellnessBaselineResult, type DimensionKey } from "@/lib/wellnessBaseline";
 import { NEGATIVE_BEHAVIOR_TIPS } from "@/lib/wellness";
 import { recupLevel, type RecupLevel } from "@/lib/recupRing";
-import { computeAutoregSuggestion, autoregBand, effectiveRecoveryX, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
+import { computeAutoregSuggestion, autoregBand, effectiveRecoveryX, recoveryX, seanceZoneX, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { CLR } from "@/lib/theme";
 import { formAt } from "@/lib/checkinInsight";
@@ -680,10 +680,17 @@ function withPhase(
       ? (({ zoneLow, zoneHigh }) => ({ low: zoneLow, high: zoneHigh }))(zoneRange(Math.round(day.planned), "low"))
       : null);
     const r = day.rpe !== null ? Math.round(day.rpe) : null;
+    /* 18/12/2026 (Gildas : jours passés incohérents) : la séance faite se lit comme l'anneau, le RPE réel face à la
+       récup du jour (seanceZoneX, mêmes réglages), plus face à l'ancienne zone conseillée. Sans point forme : l'ancien repère. */
+    const xDay = params.wellnessFilledToday ? recoveryX(params.wellnessScore, params.baseline, params.form ?? null) : null;
+    const ringZone = r !== null && xDay != null ? seanceZoneX(r, params.personal) : null;
+    const outcome: Outcome | null = r === null ? null
+      : ringZone && xDay != null ? (xDay < ringZone.lo ? "above" : xDay > ringZone.hi ? "below" : "in")
+      : !shownZone ? null : r < shownZone.low ? "below" : r > shownZone.high ? "above" : "in";
     const doneTitle = r === null ? "Difficulté non notée"
-      : shownZone ? (r < shownZone.low ? "Sous la zone" : r > shownZone.high ? "Au-dessus de la zone" : "Dans la zone")
+      : ringZone ? (outcome === "above" ? (coachVoice ? "Plus dur que sa récup" : "Plus dur que ta récup") : outcome === "below" ? "Il y avait de la marge" : "Bonne séance")
+      : shownZone ? (outcome === "below" ? "Sous la zone" : outcome === "above" ? "Au-dessus de la zone" : "Dans la zone")
       : undefined;
-    const outcome: Outcome | null = r === null || !shownZone ? null : r < shownZone.low ? "below" : r > shownZone.high ? "above" : "in";
     const maintained = !rec || Math.round(rec.applied_difficulty) === Math.round(rec.original_difficulty);
     const advice = doneAdvice({
       outcome, coach: coachVoice, recoDir,
