@@ -21,6 +21,8 @@ export interface CurveDay {
   /* Jauge récup × séance (16/12/2026, POC « récup × charge ») : jusqu'où la récup du jour permettait d'aller, sur l'échelle
      de RPE (null = inconnue). Absent = ancien rendu (barre = séance, cadre = zone conseillée). */
   recup?: number | null;
+  /* RPE habituel du sportif ce jour-là (habitualRpe) : la zone de la séance sur la jauge suit sa courbe. */
+  habitual?: number | null;
   when: CurveWhen;
   rest: boolean;
   /* Valeur posée sur la courbe ce jour-là (réel si connu, sinon prévu ; 1 = repos). */
@@ -246,10 +248,10 @@ export function flashDayCard(el: Element | null | undefined) {
 
 /* Récup du jour sur la jauge du Programme : même règle que l'anneau (18/12/2026) : la récupération du jour, séance ou
    repos ; la zone de la séance se pose dessus. */
-export function withRecupGauge(days: CurveDay[], recupX: (date: string) => number | null | undefined): CurveDay[] {
+export function withRecupGauge(days: CurveDay[], recupX: (date: string) => number | null | undefined, habitualAt?: (date: string) => number | null): CurveDay[] {
   return days.map(d => {
     const x = d.when === "future" ? null : recupX(d.date);
     if (x == null) return { ...d, recup: null };
-    return { ...d, recup: recupFromX(x) };
+    return { ...d, recup: recupFromX(x), habitual: habitualAt?.(d.date) ?? null };
   });
 }

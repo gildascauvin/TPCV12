@@ -53,7 +53,7 @@ import { pickRelevantAssignment, findProgramForWeek, programWeekTag } from "@/li
 import { programSportEmoji } from "@/lib/sportCategories";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
-import { applyAutoregDifficulty } from "@/lib/autoregulation";
+import { applyAutoregDifficulty, habitualRpe } from "@/lib/autoregulation";
 import { moveExerciseLine } from "@/lib/exerciseMediaReindex";
 import { computeWellnessBaselineAt, relativeZoneLabel, wellnessZByDate, relativeWellnessByDate } from "@/lib/wellnessBaseline";
 import { CLR, FS, FW, LS, RADIUS, GRAD, SHADOW, alpha, FONT, TYPE } from "@/lib/theme";
@@ -917,7 +917,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
       return curveDay(dstr, mine.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayRing : null, restRecup: recupOf(dstr) });
     }), wellnessOf, "coach", d => d === todayStr ? today.decision.chronicReason ?? null : null), todayStr, sessionDates, usual, { program, recupOf, voice: "coach" });
     /* Jauges récup × séance (16/12/2026), comme le Programme du sportif. */
-    if (canDecideFor(athlete)) { const g = withRecupGauge(out, recupOf); curveCache.set(key, g); return g; }
+    if (canDecideFor(athlete)) { const g = withRecupGauge(out, recupOf, d => habitualRpe(mine, d)); curveCache.set(key, g); return g; }
     curveCache.set(key, out);
     return out;
   }

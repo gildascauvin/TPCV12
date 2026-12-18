@@ -592,10 +592,10 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* Forme du jour (18/12) : la part charge de la récupération, même calcul que le moteur (computeDecisionCard). */
   const formToday = useMemo(() => formAt(withWatchEstimates(allSessions, physio?.workouts, format(new Date(), "yyyy-MM-dd")) as never, format(new Date(), "yyyy-MM-dd")), [allSessions, physio?.workouts]);
   /* Zone d'une séance : la plage de récup que le moteur accepte, tes réglages personnels compris (seanceZoneFor). */
-  const zoneFor = (d: number) => seanceZoneFor(d, personal);
+  const zoneFor = (d: number) => seanceZoneFor(d, { ...personal, habitual: decision.habitual ?? null });
   const pronosticRecup = tonight ? pronosticRecupLevel(tonight.predicted, effectHistory, tomorrowIso, formToday) : null;
   const pronosticRing = tonight && selectedDate === tomorrowIso && !wellnessFilledToday && autoregTargetTop
-    ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, personal, formToday)
+    ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, { ...personal, habitual: decision.habitual ?? null }, formToday)
     : null;
   /* Repos avec pronostic (16/12) : plus de carte « Aucune séance », le lien discret « Ajouter une séance » est sous le conseil. */
   const sessionsTucked = !!forecast && !decisionHidden && todaySessions.every(s => s.done);

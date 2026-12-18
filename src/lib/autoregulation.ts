@@ -123,16 +123,54 @@ export function applyAutoregDifficulty(diff: number, pct: number): number {
    ⌈bas − RPE⌉ points ; plafond 2 points (3 en cas critique). Un fatigué sur une séance facile
    garde sa séance, un sportif dans sa norme garde un point de marge sur une séance quasi maximale,
    un sportif frais pousse ses séances légères. */
-export const AUTOREG_BAND_LOW = 4.5;
-export const AUTOREG_BAND_RISE = 6;
-/* Tolérance (18/12/2026, Gildas, POC https://claude.ai/artifact/NgeVxMaBqQE26T3X8iAeDi) : 2 crans. Au-delà, la
-   zone de séance sur l'anneau couvrait près de la moitié du cercle (séance à 4 ou à 9 avec 3 crans, 0 à 72 avec 6).
-   1 cran retenu après essai (Gildas) : la zone = la séance et le cran au-dessus. */
-export const AUTOREG_BAND_WIDTH = 1;
-const AUTOREG_BAND_MID = 50, AUTOREG_BAND_SOFTNESS = 9;
-export function autoregBand(x: number): { lo: number; hi: number } {
-  const sx = 1 / (1 + Math.exp(-(x - AUTOREG_BAND_MID) / AUTOREG_BAND_SOFTNESS));
-  const hi = AUTOREG_BAND_LOW + AUTOREG_BAND_RISE * sx;
+/* Courbe récup → RPE permis (18/12/2026, Gildas, POC https://claude.ai/artifact/NgeVxMaBqQE26T3X8iAeDi) : elle couvre
+   toute l'échelle (récup 0 = RPE 1, récup 100 = RPE 10,5 ; avant, plancher à 4,5 : une séance à 4 se collait au début
+   de l'anneau). Sigmoïde de douceur 24, normalisée sur 0-100, posée pour qu'à la norme (50) la récup permette :
+   - sans historique, 7,5 (la même référence pour tous) ;
+   - avec historique (≥ 10 RPE notés sur 42 jours, `habitualRpe`), le RPE habituel du sportif + la moitié de la
+     tolérance : sa séance habituelle tombe au milieu de sa zone.
+   Tolérance AUTOREG_BAND_WIDTH = 2 crans (6 avant : zone de 0 à 72 ; 1 essayé : presque jamais dans la zone). */
+export const AUTOREG_BAND_WIDTH = 2;
+export const CAPACITY_MIN = 1, CAPACITY_MAX = 10.5, CAPACITY_SOFT = 24, CAPACITY_REF = 7.5;
+type CapacityCurve = { cap: (x: number) => number; need: (d: number) => number; norm: number };
+const capacityCache = new Map<string, CapacityCurve>();
+const sigm = (u: number) => 1 / (1 + Math.exp(-u));
+export function capacityCurve(habitual?: number | null): CapacityCurve {
+  const A = habitual != null && Number.isFinite(habitual)
+    ? Math.max(CAPACITY_MIN + 0.5, Math.min(CAPACITY_MAX - 0.5, habitual + AUTOREG_BAND_WIDTH / 2)) : CAPACITY_REF;
+  const key = A.toFixed(3);
+  const hit = capacityCache.get(key);
+  if (hit) return hit;
+  const at = (m: number) => {
+    const a = sigm(-m / CAPACITY_SOFT), b = sigm((100 - m) / CAPACITY_SOFT);
+    return (x: number) => CAPACITY_MIN + (CAPACITY_MAX - CAPACITY_MIN) * (sigm((Math.max(0, Math.min(100, x)) - m) / CAPACITY_SOFT) - a) / (b - a);
+  };
+  let lo = -400, hi = 500;
+  for (let i = 0; i < 90; i++) { const m = (lo + hi) / 2; if (at(m)(50) > A) lo = m; else hi = m; }
+  const cap = at((lo + hi) / 2);
+  const need = (d: number) => {
+    if (d <= CAPACITY_MIN) return 0;
+    if (d >= CAPACITY_MAX) return 100;
+    let a = 0, b = 100;
+    for (let i = 0; i < 48; i++) { const x = (a + b) / 2; if (cap(x) < d) a = x; else b = x; }
+    return (a + b) / 2;
+  };
+  const curve = { cap, need, norm: A };
+  capacityCache.set(key, curve);
+  return curve;
+}
+/* RPE habituel : médiane des RPE notés (séances faites, hors estimations montre) des 42 jours avant `dateIso` (la fenêtre que chargent tous les écrans),
+   à partir de 10 séances ; null sinon (courbe de référence). */
+export function habitualRpe(sessions: { date: string; done?: boolean | null; rpe?: number | null; estimated?: boolean }[] | null | undefined, dateIso: string): number | null {
+  if (!sessions?.length) return null;
+  const from = new Date(new Date(dateIso + "T12:00:00Z").getTime() - 42 * 864e5).toISOString().slice(0, 10);
+  const r = sessions.filter(s => s.done && s.rpe != null && !s.estimated && s.date < dateIso && s.date >= from).map(s => s.rpe as number).sort((a, b) => a - b);
+  if (r.length < 10) return null;
+  const k = r.length >> 1;
+  return r.length % 2 ? r[k] : (r[k - 1] + r[k]) / 2;
+}
+export function autoregBand(x: number, habitual?: number | null): { lo: number; hi: number } {
+  const hi = capacityCurve(habitual).cap(x);
   return { lo: hi - AUTOREG_BAND_WIDTH, hi };
 }
 const RECOVERY_X_FATIGUE = 42, RECOVERY_X_FRESH = 58;
@@ -161,43 +199,39 @@ export function effectiveRecoveryX(wellness: number | null, baseline: WellnessBa
   return x > RECOVERY_X_FRESH ? x : Math.max(0, x + chronicPenalty);
 }
 
-/* Récup (0-100) à partir de laquelle la difficulté d tient sous le haut de la bande : l'inverse d'autoregBand().hi.
-   Sous 4,5, n'importe quelle récup la permet (0). */
-export function recoveryNeedX(d: number): number {
-  const p = (d - AUTOREG_BAND_LOW) / AUTOREG_BAND_RISE;
-  if (p <= 0) return 0;
-  if (p >= 1) return 100;
-  return Math.max(0, Math.min(100, AUTOREG_BAND_MID + AUTOREG_BAND_SOFTNESS * Math.log(p / (1 - p))));
+/* Récup (0-100) à partir de laquelle la difficulté d tient sous le haut de la bande : l'inverse d'autoregBand().hi. */
+export function recoveryNeedX(d: number, habitual?: number | null): number {
+  return capacityCurve(habitual).need(d);
 }
 /* Zone d'une séance sur l'anneau, en récup 0-100 (18/12/2026, Gildas : « le bout de la jauge dans le range = dans la
    zone ») : LA règle du moteur et de l'anneau. Récup sous `lo` : la séance dépasse ce que ta récup permet, on allège.
    Au-dessus de `hi` : elle est plus facile de plus de AUTOREG_BAND_WIDTH crans, on pousse. Entre les deux : dans ta zone.
    « Me recaler » (shift), « pousser moins » (shiftHigh) et le signal appris (penalty, sous 58 seulement) déplacent la
-   zone, jamais la récup. Largeur minimale de 5 pour les séances légères (sinon une zone vide au début de l'anneau). */
+   zone, jamais la récup. Largeur minimale de 5 (vers la droite seulement : le bord gauche reste « la récup qui permet la séance »). `habitual` : RPE habituel du sportif (courbe calée sur lui). */
 /* Réglage général (18/12/2026, Gildas : « Me recaler 0, pousser moins souvent 0 », un réglage pour toute l'app) :
    les seuils personnels enregistrés (profiles.autoreg_shift / autoreg_shift_high, et ceux figés dans les recos du
    matin) ne jouent plus. Le signal appris (penalty) reste. Remettre à true pour les réactiver. */
 export const PERSONAL_SHIFTS_ON = false;
 export const personalShift = (v: number | null | undefined) => (PERSONAL_SHIFTS_ON ? v ?? 0 : 0);
-export type SeanceZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number } | null | undefined;
+export type SeanceZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number; habitual?: number | null } | null | undefined;
 export const SEANCE_ZONE_MIN_X = 5;
 export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: number; hi: number } {
   const cl = (v: number) => Math.max(0, Math.min(100, v));
   const pen = personal?.penalty ?? 0;
-  const n = recoveryNeedX(d);
+  const n = recoveryNeedX(d, personal?.habitual);
   let lo = 0;
   if (n > 0) {
     const need = n - personalShift(personal?.shift), withPen = need - pen;
     lo = cl(withPen <= RECOVERY_X_FRESH ? withPen : Math.max(RECOVERY_X_FRESH + 0.001, need));
   }
-  const m = recoveryNeedX(d + AUTOREG_BAND_WIDTH);
+  const m = recoveryNeedX(d + AUTOREG_BAND_WIDTH, personal?.habitual);
   let hi = 0;
   if (m >= 100) hi = 100;
   else if (m > 0) {
     const needHi = m + personalShift(personal?.shiftHigh);
     hi = cl(needHi >= RECOVERY_X_FRESH ? needHi : Math.min(RECOVERY_X_FRESH, needHi - pen));
   }
-  if (hi - lo < SEANCE_ZONE_MIN_X) { hi = Math.min(100, lo + SEANCE_ZONE_MIN_X); lo = Math.min(lo, hi - SEANCE_ZONE_MIN_X); }
+  hi = Math.max(hi, Math.min(100, lo + SEANCE_ZONE_MIN_X));
   return { lo, hi };
 }
 
@@ -215,21 +249,23 @@ export function computeAutoregSuggestion(
   shiftHigh = 0,
   /* Forme du jour (18/12/2026) : la part charge de la récupération, voir recoveryX. */
   form: number | null = null,
+  /* RPE habituel (18/12/2026, habitualRpe) : la courbe récup → RPE permis calée sur le sportif ; null = référence. */
+  habitual: number | null = null,
 ): AutoregSuggestion | null {
   if (wellness === null || plannedDifficulty === null || plannedDifficulty <= 0) return null;
   shift = personalShift(shift); shiftHigh = personalShift(shiftHigh);
   const x0 = effectiveRecoveryX(wellness, baseline, chronicPenalty, form)!;
   const clampX = (v: number) => Math.max(0, Math.min(100, v));
-  const { hi } = autoregBand(clampX(x0 + shift));
-  const { lo } = autoregBand(clampX(x0 - shiftHigh));
+  const { hi } = autoregBand(clampX(x0 + shift), habitual);
+  const { lo } = autoregBand(clampX(x0 - shiftHigh), habitual);
   /* Le sens se lit sur la zone de l'anneau (seanceZoneX) : la récup affichée avant, dans ou après la zone. */
   const xNow = recoveryX(wellness, baseline, form)!;
-  const zone = seanceZoneX(plannedDifficulty, { shift, shiftHigh, penalty: chronicPenalty });
+  const zone = seanceZoneX(plannedDifficulty, { shift, shiftHigh, penalty: chronicPenalty, habitual });
 
   let dir: AutoregDir;
   let magnitude: number;
-  if (xNow < zone.lo) { dir = "low"; magnitude = Math.ceil(plannedDifficulty - hi - 1e-9); }
-  else if (xNow > zone.hi) { dir = "high"; magnitude = Math.ceil(lo - plannedDifficulty - 1e-9); }
+  if (xNow < zone.lo - 1e-6) { dir = "low"; magnitude = Math.ceil(plannedDifficulty - hi - 1e-9); }
+  else if (xNow > zone.hi + 1e-6) { dir = "high"; magnitude = Math.ceil(lo - plannedDifficulty - 1e-9); }
   else return null;
   magnitude = Math.min(2, Math.max(1, magnitude));
 

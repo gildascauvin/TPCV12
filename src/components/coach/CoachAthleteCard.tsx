@@ -20,7 +20,7 @@ import UnseenDot, { hasUnseenAttachment } from "@/components/sessions/UnseenDot"
 import { zoneLabel, wellnessColor } from "@/lib/wellness";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import { ExerciseLineView, SessionSynthesis, exerciseViews } from "@/components/sessions/ExerciseLineView";
-import { qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
+import { habitualRpe, qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
 import { computeDecisionCard, decisionCardColor, withTitle, type DecisionDay } from "@/lib/decisionCard";
 import PhaseLine from "@/components/calendar/PhaseLine";
 import FlipBlock from "@/components/today/FlipBlock";
@@ -347,16 +347,17 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
     : null;
   /* 18/12 : Forme du jour (part charge de la récupération) et zone acceptée par le moteur, comme côté sportif. */
   const formC = formAt(recentSessions as never, localDate(0));
-  const zoneForC = (d: number) => seanceZoneFor(d, proposalPersonal(topSession));
+  /* RPE habituel (habitualRpe) : une seule valeur pour la décision, la zone de l'anneau et le pronostic. */
+  const personalC = { ...(proposalPersonal(topSession) ?? { shift: 0, penalty: 0, dim: null, family: null }), habitual: habitualRpe(recentSessions as never, localDate(0)) };
   const pronostic = tonightC && athlete.wellnessFilledToday === false && topSession && !topSession.done
-    ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1), proposalPersonal(topSession), formC)
+    ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1), personalC, formC)
     : null;
   const decision = computeDecisionCard({
     forecastShown: !!forecast,
     day: phaseDay,
     wellnessScore: absoluteScore,
     plannedDifficulty: topSession && !topSession.done ? topSession.target_difficulty : null,
-    personal: proposalPersonal(topSession),
+    personal: personalC,
     baseline,
     wellnessFilledToday: athlete.wellnessFilledToday !== false,
     trendCode: trend,
@@ -366,6 +367,8 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
     subject: selfView ? undefined : firstName,
     behaviors,
   });
+  /* Zone d'une séance : la plage de récup que le moteur accepte, sur la courbe du sportif (personalC). */
+  const zoneForC = (d: number) => seanceZoneFor(d, personalC);
   /* Pas assez d'historique (2026-10-02) : gratuit → phase d'exemple derrière le flou, sans mention ;
      lisible → collecte. Jamais d'exemple en clair. */
   const phaseInsideCard = decision.phase?.insufficient

@@ -44,7 +44,7 @@ import { isThePerfClubProgram, revealLabel } from "@/lib/programReveal";
 import { programSportEmoji } from "@/lib/sportCategories";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
-import { applyAutoregDifficulty, seanceZoneX } from "@/lib/autoregulation";
+import { applyAutoregDifficulty, habitualRpe, seanceZoneX } from "@/lib/autoregulation";
 import { moveExerciseLine } from "@/lib/exerciseMediaReindex";
 import { DARK_CARD_BG } from "@/lib/theme";
 import { usePaywall } from "@/hooks/usePaywall";
@@ -713,6 +713,8 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     return freeLabels[mondayIso] || null;
   }
 
+  /* RPE habituel du jour (18/12/2026, habitualRpe) : la courbe récup → RPE permis du sportif, la même que le moteur. */
+  const habitualOf = (dstr: string) => habitualRpe([...sessionsHistory, ...sessions.filter(s => !sessionsHistory.some(h => h.id === s.id))], dstr);
   /* Décision du jour (carte « Aujourd'hui » et courbe du Programme) : UN calcul, comme /today. */
   function todayDecisionState() {
     const curMonday = startOfWeek(new Date(todayStr + "T12:00:00"), { weekStartsOn: 1 });
@@ -750,7 +752,7 @@ export default function WeekClient({ userId, userName, userSport = null, initial
       day: decisionDay,
       wellnessScore: wellnessToday ? wellnessSignal(wellnessToday) : null,
       plannedDifficulty: autoregTarget?.target_difficulty ?? null,
-      personal: proposalPersonal(autoregTarget),
+      personal: { ...(proposalPersonal(autoregTarget) ?? { shift: 0, penalty: 0, dim: null, family: null }), habitual: habitualOf(todayStr) },
       baseline, wellnessFilledToday, trendCode, trendInput,
       sessions: withWatchEstimates(sessionsHistory, physio?.workouts, todayStr), anchor: trendAnchor, perspective: "athlete", behaviorTip, deviceNote,
       physio: physioDecisionInputs(physio, todayStr),
@@ -795,7 +797,7 @@ export default function WeekClient({ userId, userName, userSport = null, initial
       return curveDay(dstr, sessions.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayState.todayRing : null, restRecup: recupOf(dstr) });
     }), wellnessOf, "athlete", d => d === todayStr ? todayState.decision.chronicReason ?? null : null), todayStr, curveShared.sessionDates, curveShared.usual, { program, recupOf });
     /* Jauges récup × séance (16/12/2026) : sans abonnement, l'ancien rendu (la récup du jour est une lecture Elite). */
-    if (canDecideToday) { const g = withRecupGauge(out, recupOf); curveCache.set(key, g); return g; }
+    if (canDecideToday) { const g = withRecupGauge(out, recupOf, habitualOf); curveCache.set(key, g); return g; }
     curveCache.set(key, out);
     return out;
   }
@@ -920,7 +922,7 @@ export default function WeekClient({ userId, userName, userSport = null, initial
       const d = top ? (top.done ? top.rpe ?? top.target_difficulty : top.target_difficulty) : null;
       const x = recupOf(dstr);
       if (!top || !d || x == null) return null;
-      return { value: d, zone: null, recup: { x, ...seanceZoneX(Math.round(d), proposalPersonal(top)), done: !!top.done } };
+      return { value: d, zone: null, recup: { x, ...seanceZoneX(Math.round(d), { ...proposalPersonal(top), habitual: habitualOf(dstr) }), done: !!top.done } };
     })();
     return (
       <DroppableDay dstr={dstr}>
