@@ -486,7 +486,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const autoregShiftHigh = profile.autoreg_shift_high ?? 0;
   const personal: PersonalAdjust = autoregTargetTop
     ? personalAdjust(personalSignals ?? [], autoregShift, autoregTargetTop.notes, wellnessFilledToday ? wellness : null, autoregShiftHigh)
-    : proposalPersonal(doneTop) ?? { shift: autoregShift, shiftHigh: autoregShiftHigh, penalty: 0, dim: null, family: null };
+    /* 18/12/2026 (Gildas : « je ne constate pas les réglages ») : un jour passé garde le signal appris figé ce jour-là,
+       mais « Me recaler » et « pousser moins » sont tes réglages actuels, ceux que montre l'anneau d'aujourd'hui. */
+    : { ...(proposalPersonal(doneTop) ?? { penalty: 0, dim: null, family: null }), shift: autoregShift, shiftHigh: autoregShiftHigh };
   const isTodayView = selectedDate === initialDate && !sandboxMode;
   const pendingLogs = usePendingBehaviorLogs(userId, !sandboxMode);
   /* Le pronostic du soir ne dépend pas du jour affiché (16/12) : il nourrit aussi l'anneau de demain. */
