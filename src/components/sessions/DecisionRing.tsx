@@ -7,7 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
-import { REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, seanceRel, xOfRecup, zoneGaugeColor, zoneView } from "@/lib/recupRing";
+import { REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, seanceRel, xOfRecup, tipGradient, zoneGaugeColor, zoneView } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -797,7 +797,7 @@ export default function DecisionRing({
             /* 18/12 (Gildas) : zone affichée de 20 points au plus qui suit le bout de la jauge (zoneView), jauge en dégradé
                selon cette zone (rouge avant, vert au milieu, bleu après) ; sans séance, autour de la norme. */
             const xV = xOfRecup(vD), zView = rc.op > 0.02 ? zoneView({ lo: xOfRecup(rc.lo), hi: xOfRecup(rc.hi) }, xV) : null;
-            const col = (u: number, _k: number) => zoneGaugeColor(u * 10, zView, rNorm != null ? xOfRecup(rNorm) : 50);
+            const tip = zoneGaugeColor(xV, zView, rNorm != null ? xOfRecup(rNorm) : 50), col = (_u: number, k: number) => tipGradient(tip, k, CLR.ink);
             const segs = rValue == null ? [] : Array.from({ length: N }, (_, i) => ({
               d: arcPath(cx, cy, r, A0 + ((end - A0) * i) / N, A0 + ((end - A0) * (i + 1.02)) / N),
               c: col((vX * (i + 0.5)) / N, (i + 0.5) / N),

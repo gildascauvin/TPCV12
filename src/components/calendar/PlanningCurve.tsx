@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
-import { RECUP_NORM, seanceZoneFor, xOfRecup, zoneGaugeColor, zoneView } from "@/lib/recupRing";
+import { RECUP_NORM, seanceZoneFor, tipGradient, xOfRecup, zoneGaugeColor, zoneView } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
@@ -291,7 +291,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
             return zoneView(r, rv != null ? xOfRecup(rv) : (r.lo + r.hi) / 2); })();
           const bar = rv != null ? <>
             <defs><linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={base} y2={y}>
-              {[0, .2, .4, .6, .8, 1].map(t => <stop key={t} offset={t} stopColor={zoneGaugeColor(rd! * t * 10, zx, d.typical ?? 50)} />)}
+              {[0, .2, .4, .6, .8, 1].map(t => <stop key={t} offset={t} stopColor={tipGradient(zoneGaugeColor(rd! * 10, zx, d.typical ?? 50), t, CLR.ink)} />)}
             </linearGradient></defs>
             <path d={barD(x, rd!)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
           </> : null;

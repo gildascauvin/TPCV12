@@ -95,16 +95,9 @@ export const REL_WORDS_DONE_HE: Record<SeanceRel, string> = { in: "Bonne séance
 /* Halo et fond selon l'état (POC ringPaint) : séance au-dessus = braise, récup basse = bleu froid, sinon vert. */
 export const STATE_GLOW = { hot: "#d44000", cold: "#3f7f9a", ok: "#2f9e5a" } as const;
 
-const BLUES: [number, string][] = [[0, "#1f3f63"], [4, "#2f5d8a"], [7, "#5f9fc4"], [10, "#a9ddf0"]];
 function mix(a: string, b: string, t: number) {
   const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
   return "#" + [0, 1, 2].map(i => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, "0")).join("");
-}
-export function recupBlue(v: number) {
-  for (let i = 1; i < BLUES.length; i++) {
-    if (v <= BLUES[i][0]) { const [a, ca] = BLUES[i - 1], [b, cb] = BLUES[i]; return mix(ca, cb, Math.max(0, (v - a) / (b - a))); }
-  }
-  return BLUES[BLUES.length - 1][1];
 }
 export const mixColor = mix;
 /* Couleur de la récup par position sur 0-100 (18/12/2026, Gildas) : le dégradé de l'anneau de la prod (palette Braise,
@@ -132,6 +125,13 @@ function rampColor(v: number, st: [number, string][]) {
   }
   return st[st.length - 1][1];
 }
+/* 18/12 (Gildas, « les couleurs sont pas les bonnes ») : tout l'arc prend la couleur du bout (celle de zoneGaugeColor à
+   la récup du jour), en dégradé depuis le fond. Avant, chaque point avait la couleur de sa position : le début de l'arc
+   (récup basse) restait rouge même dans la zone. `t` 0..1 = position le long de l'arc, `bg` = couleur du fond. */
+export function tipGradient(tip: string, t: number, bg: string) {
+  return mix(bg, tip, 0.45 + 0.55 * Math.pow(Math.max(0, Math.min(1, t)), 1.2));
+}
+
 export function zoneGaugeColor(x: number, view: { lo: number; hi: number } | null, center = 50) {
   if (!view) return rampColor(x, [[Math.min(0, center - 60), ZC.red], [center - 22, ZC.orange], [center, ZC.green], [center + 22, ZC.teal], [Math.max(100, center + 60), ZC.blue]]);
   const c = (view.lo + view.hi) / 2;
