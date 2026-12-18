@@ -5,7 +5,7 @@ import type { ResultSession } from "@/lib/sessionInsight";
 import { CR10_LABELS } from "@/components/ui/ScaleBars";
 import { pctToPoints, zoneRange, type AutoregDir } from "@/lib/autoregulation";
 import { CLR, alpha } from "@/lib/theme";
-import { REL_COLOR, REL_WORDS, REL_WORDS_DONE, recupScaleColor, type SeanceRel } from "@/lib/recupRing";
+import { REL_WORDS, REL_WORDS_DONE, recupScaleColor, type SeanceRel } from "@/lib/recupRing";
 
 /* Mini anneau d'une séance dans le Planning (06/11, idée de Gildas : un seul anneau par séance, plus de
    barre ni d'anneau récup en tête de colonne).
@@ -92,8 +92,8 @@ export default function SessionRing({ session, today, size = 44, dark = false, s
           <path key={i} d={arc(cx, cy, r, A0 + ((e2 - A0) * i) / n, A0 + ((e2 - A0) * (i + 1.05)) / n)} fill="none" stroke={recupScaleColor((x * (i + 0.5)) / n)} strokeWidth={sw} />
         ))}
         <circle cx={s2x} cy={s2y} r={sw / 2} fill={recupScaleColor(0)} />
-        <path d={sector(cx, cy, r - sw * 0.95, r + sw * 0.95, za, zb)} fill={done ? alpha(CLR.ink, 0.08) : "none"} stroke={alpha(CLR.ink, 0.6)} strokeWidth={1.6} strokeDasharray={done ? undefined : "3 2.5"} />
-        <circle cx={e2x} cy={e2y} r={sw * 0.6} fill={REL_COLOR[rel][0]} stroke="#fff" strokeWidth={1.6} />
+        <path d={sector(cx, cy, r - sw * 0.95, r + sw * 0.95, za, zb)} fill="none" stroke={alpha(CLR.ink, 0.6)} strokeWidth={1.6} strokeDasharray="3 2.5" />
+        <circle cx={e2x} cy={e2y} r={sw * 0.6} fill={recupScaleColor(x)} stroke="#fff" strokeWidth={1.6} />
         {size >= 40 && lines.map((ln, k) => <text key={k} x={cx} y={cy + 4 + (k - (lines.length - 1) / 2) * 13} textAnchor="middle" fontFamily="var(--font-sans), sans-serif" fontWeight={900} fontSize={12.5} fill={CLR.ink}>{ln}</text>)}
       </svg>
     );

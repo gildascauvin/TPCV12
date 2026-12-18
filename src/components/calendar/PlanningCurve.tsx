@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
-import { REL_COLOR, RECUP_NORM, recupScaleColor, seanceRel, seanceZoneFor, xOfRecup } from "@/lib/recupRing";
+import { RECUP_NORM, recupScaleColor, seanceZoneFor, xOfRecup } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
@@ -293,15 +293,14 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
           </> : null;
           if (d.rest) return <g key={i}>{track}{bar}</g>;
           const sv = Math.round(d.missed ? d.plan : d.value), { low: lo, high: hi } = seanceZoneFor(sv, { habitual: d.habitual ?? null });
-          const rel = rv != null && !d.missed ? seanceRel(rv, lo, hi) : null, c = rel ? REL_COLOR[rel] : null;
           /* Zone affichée sur 0-100, au moins 6 % de la hauteur (une séance légère tient au pied de l'échelle). */
           const dHi = Math.max(D(hi), D(lo) + 0.6), dLo = D(lo);
           return (
             <g key={i}>{track}{bar}
               {d.when === "today" && <rect className="tpc-cv-pulse" x={x - zw / 2 - 3} y={Y(dHi) - 3} width={zw + 6} height={Y(dLo) - Y(dHi) + 6} rx={desk ? 10 : 6} fill="none" stroke="#f0612a" strokeWidth={1.2} />}
               <rect className="tpc-cv-fade" style={{ animationDelay: ".3s" }} x={x - zw / 2} y={(Y(dLo) + Y(dHi)) / 2 - Math.max(9, Y(dLo) - Y(dHi)) / 2} width={zw} height={Math.max(9, Y(dLo) - Y(dHi))} rx={desk ? 9 : 5}
-                fill={c ? c[d.real ? 2 : 1] : d.real ? "rgba(255,255,255,.3)" : "transparent"} stroke={c ? c[0] : "rgba(255,255,255,.7)"}
-                strokeWidth={variant === "compact" || variant === "mini" ? 1 : 1.5} strokeDasharray={d.real ? undefined : "3 2.5"} />
+                fill="transparent" stroke="rgba(255,255,255,.7)"
+                strokeWidth={variant === "compact" || variant === "mini" ? 1 : 1.5} strokeDasharray="3 2.5" />
             </g>
           );
         })}

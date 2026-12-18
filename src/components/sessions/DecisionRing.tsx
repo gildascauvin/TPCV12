@@ -7,7 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
-import { REL_COLOR, REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, recupScaleColor, seanceRel, xOfRecup } from "@/lib/recupRing";
+import { REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, recupScaleColor, seanceRel, xOfRecup } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -805,8 +805,7 @@ export default function DecisionRing({
               <path id={id} d={arcPath(cx, cy, rOut + 10, a - span, a + span)} fill="none" />
               <text fontFamily={FONT.mono} fontSize={9.5} fontWeight={700} letterSpacing="1.1" fill={color}><textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{text}</textPath></text>
             </> : null;
-            const sc = rel ? REL_COLOR[rel] : null, sDone = !!rSeance?.done;
-            return <>
+                        return <>
               {!Number.isNaN(rc.g) && <path d={arcPath(cx, cy, r, A0, rAng(rc.g))} fill="none" stroke="rgba(169,221,240,.16)" strokeWidth={sw} strokeLinecap="round" />}
               <g opacity={1 - 0.45 * rc.pj}>
                 {/* Jauge pronostiquée (en transparence) : bouts arrondis par le trait lui-même, pas de pastille qui se
@@ -833,9 +832,11 @@ export default function DecisionRing({
                    difficulté tombe toujours dans ta récup. Une largeur fixe laissait des trous. */
                 const span = Math.max(rAng(rc.hi) - rAng(rc.lo), (A1 - A0) * 0.06), m0 = (rAng(rc.lo) + rAng(rc.hi)) / 2;
                 const a0 = Math.max(A0, Math.min(A1 - span, m0 - span / 2)), a1 = a0 + span, mid = (a0 + a1) / 2;
+                /* 18/12 (Gildas : « plus sobre, pas trop de couleurs ») : zone en pointillé blanc, avant comme après la séance ;
+                   la couleur reste à la jauge (dégradé 0-100), l'état est dit par le texte du centre. */
                 return <g opacity={rc.op}>
-                  {label(mid, (recup?.seanceLabel ?? (recup?.he ? "SA SÉANCE" : "TA SÉANCE")).toUpperCase(), sc ? sc[0] : "rgba(255,255,255,.8)", `rs-${uid}`, 50)}
-                  <path d={sectorPath(cx, cy, rIn, rOut, a0, Math.max(a1, a0 + 0.5))} fill={sc ? sc[sDone ? 2 : 1] : "transparent"} stroke={sc ? sc[0] : "rgba(255,255,255,.75)"} strokeWidth={2} strokeDasharray={sDone ? undefined : "3 3"} />
+                  {label(mid, (recup?.seanceLabel ?? (recup?.he ? "SA SÉANCE" : "TA SÉANCE")).toUpperCase(), "rgba(255,255,255,.8)", `rs-${uid}`, 50)}
+                  <path d={sectorPath(cx, cy, rIn, rOut, a0, Math.max(a1, a0 + 0.5))} fill="transparent" stroke="rgba(255,255,255,.75)" strokeWidth={2} strokeDasharray="3 3" />
                 </g>;
               })()}
             </>;
