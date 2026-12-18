@@ -7,7 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
-import { REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, seanceRel, xOfRecup, tipGradient, zoneGaugeColor, zoneView } from "@/lib/recupRing";
+import { REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, seanceRel, xOfRecup, recupScaleColor, zoneView } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -607,11 +607,10 @@ export default function DecisionRing({
   /* État de l'essaim, du halo et du fond (POC swarmTarget / ringPaint). */
   const rState: "hot" | "cold" | "ok" = rel === "over" ? "hot" : rel === "under" ? "cold" : !rel && rValue != null && rNorm != null && !atNorm(rValue) ? "cold" : "ok";
   /* 18/12 (Gildas) : le halo et le fond prennent la couleur du bout de la jauge (même calcul que l'arc), jamais la
-     couleur de l'appelant. Avant : STATE_GLOW, bleu les jours de repos fatigués alors que la jauge était ambre. */
+     couleur de l'appelant : celle de l'échelle fixe à l'endroit où la jauge s'arrête. */
   const rTint = (() => {
     if (!recupMode || rValue == null) return STATE_GLOW.ok;
-    const x = xOfRecup(rValue), z = rSeance ? zoneView({ lo: xOfRecup(rSeance.low), hi: xOfRecup(rSeance.high) }, x) : null;
-    return zoneGaugeColor(x, z, rNorm != null ? xOfRecup(rNorm) : 50);
+    return recupScaleColor(xOfRecup(rValue));
   })();
   const glow = recupMode && glowProp ? rTint : glowProp;
   /* Le moment de victoire (POC ringMoment) : la séance passe dans ta récup, ou ta récup atteint ta norme, sans changer de moment. */
@@ -803,7 +802,7 @@ export default function DecisionRing({
             /* 18/12 (Gildas) : zone affichée de 20 points au plus qui suit le bout de la jauge (zoneView), jauge en dégradé
                selon cette zone (rouge avant, vert au milieu, bleu après) ; sans séance, autour de la norme. */
             const xV = xOfRecup(vD), zView = rc.op > 0.02 ? zoneView({ lo: xOfRecup(rc.lo), hi: xOfRecup(rc.hi) }, xV) : null;
-            const tip = zoneGaugeColor(xV, zView, rNorm != null ? xOfRecup(rNorm) : 50), col = (_u: number, k: number) => tipGradient(tip, k, CLR.ink);
+            const col = (u: number, _k: number) => recupScaleColor(u * 10);
             const segs = rValue == null ? [] : Array.from({ length: N }, (_, i) => ({
               d: arcPath(cx, cy, r, A0 + ((end - A0) * i) / N, A0 + ((end - A0) * (i + 1.02)) / N),
               c: col((vX * (i + 0.5)) / N, (i + 0.5) / N),

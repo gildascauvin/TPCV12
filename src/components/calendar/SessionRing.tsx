@@ -5,7 +5,7 @@ import type { ResultSession } from "@/lib/sessionInsight";
 import { CR10_LABELS } from "@/components/ui/ScaleBars";
 import { pctToPoints, zoneRange, type AutoregDir } from "@/lib/autoregulation";
 import { CLR, alpha } from "@/lib/theme";
-import { REL_WORDS, REL_WORDS_DONE, tipGradient, zoneGaugeColor, zoneView, type SeanceRel } from "@/lib/recupRing";
+import { REL_WORDS, REL_WORDS_DONE, recupScaleColor, zoneView, type SeanceRel } from "@/lib/recupRing";
 
 /* Mini anneau d'une séance dans le Planning (06/11, idée de Gildas : un seul anneau par séance, plus de
    barre ni d'anneau récup en tête de colonne).
@@ -82,7 +82,7 @@ export default function SessionRing({ session, today, size = 44, dark = false, s
     const status = (done ? REL_WORDS_DONE : REL_WORDS)[rel];
     const lines = ringLabelLines(status), e2 = ax(x);
     const [s2x, s2y] = pol(cx, cy, r, A0), [e2x, e2y] = pol(cx, cy, r, e2);
-    const view = zoneView({ lo, hi }, x), tip = zoneGaugeColor(x, view), gc = (u: number) => tipGradient(tip, x > 0 ? u / x : 1, "#ffffff");
+    const view = zoneView({ lo, hi }, x), gc = (u: number) => recupScaleColor(u);
     const za = ax(view.lo), zb = Math.max(ax(view.hi), za + 3);
     const aria = `Récup ${Math.round(x)} sur 100, ${done ? "séance faite" : "séance"} ${status.toLowerCase()}`;
     return (

@@ -102,7 +102,10 @@ function mix(a: string, b: string, t: number) {
 export const mixColor = mix;
 /* Couleur de la récup par position sur 0-100 (18/12/2026, Gildas) : le dégradé de l'anneau de la prod (palette Braise,
    braiseScale), déroulé sur toute l'échelle. Anneau, jauge du Planning et courbe : une même récup a toujours la même
-   couleur, plus un dégradé étiré du début de la jauge jusqu'à son bout. */
+   couleur, plus un dégradé étiré du début de la jauge jusqu'à son bout. Retenu le 18/12 au soir (Gildas, « je suis pas
+   fan que la couleur change à chaque fois ») : bleu au début (récup), vert à la norme, rouge à la fin (séance dure),
+   la même échelle quelle que soit la séance ; le halo prend la couleur de l'endroit où la jauge s'arrête. Abandonnés :
+   le dégradé relatif à la zone (rouge avant, vert dedans, bleu après) et l'arc d'une seule couleur (celle du bout). */
 export const recupScaleColor = (x: number) => braiseScale(x);
 
 /* Zone affichée (18/12/2026, Gildas : « 20 points de zone au plus ») : quand la zone de la séance est plus large, le
@@ -117,24 +120,3 @@ export function zoneView(z: { lo: number; hi: number }, x: number): { lo: number
 /* Couleur de la jauge selon la zone (18/12/2026, Gildas) : dégradé continu, rouge loin avant la zone (séance trop dure
    pour ta récup), vert au milieu, bleu après (séance trop facile). Sans séance : rouge côté fatigue, vert au jour type
    (`center`), bleu côté forme. `x` et la zone en récup 0-100. */
-/* Couleurs de la palette Braise (ringColors.ts) et du halo (STATE_GLOW), pas de nouvelle teinte (design system, 18/12). */
-const ZC = { red: "#d44000", amber: "#d6a24a", green: "#5fae7e", teal: "#4f9e94", blue: STATE_GLOW.cold };
-function rampColor(v: number, st: [number, string][]) {
-  for (let i = 1; i < st.length; i++) if (v <= st[i][0]) {
-    const u = Math.max(0, (v - st[i - 1][0]) / Math.max(1e-6, st[i][0] - st[i - 1][0])), t = u * u * (3 - 2 * u);
-    return mix(st[i - 1][1], st[i][1], t);
-  }
-  return st[st.length - 1][1];
-}
-/* 18/12 (Gildas, « les couleurs sont pas les bonnes ») : tout l'arc prend la couleur du bout (celle de zoneGaugeColor à
-   la récup du jour), en dégradé depuis le fond. Avant, chaque point avait la couleur de sa position : le début de l'arc
-   (récup basse) restait rouge même dans la zone. `t` 0..1 = position le long de l'arc, `bg` = couleur du fond. */
-export function tipGradient(tip: string, t: number, bg: string) {
-  return mix(bg, tip, 0.45 + 0.55 * Math.pow(Math.max(0, Math.min(1, t)), 1.2));
-}
-
-export function zoneGaugeColor(x: number, view: { lo: number; hi: number } | null, center = 50) {
-  if (!view) return rampColor(x, [[Math.min(0, center - 60), ZC.red], [center - 22, ZC.amber], [center, ZC.green], [center + 22, ZC.teal], [Math.max(100, center + 60), ZC.blue]]);
-  const c = (view.lo + view.hi) / 2;
-  return rampColor(x, [[Math.min(view.lo - 30, -1), ZC.red], [view.lo - 15, ZC.amber], [c, ZC.green], [view.hi, ZC.teal], [Math.max(view.hi + 20, 101), ZC.blue]]);
-}
