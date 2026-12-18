@@ -397,7 +397,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
   const doneRecupC = (() => {
     if (!topSession?.done) return null;
     const d = Math.round(topSession.rpe ?? topSession.target_difficulty ?? 5);
-    return { value: athlete.wellnessFilledToday !== false ? decision.recup?.value ?? null : null, seance: { ...zoneForC(d), done: true }, kicker: topSession.rpe != null ? `Séance faite · RPE ${topSession.rpe}` : "Séance faite" };
+    return { value: athlete.wellnessFilledToday !== false ? decision.recup?.value ?? null : null, seance: { ...zoneForC(d), done: true } };
   })();
   const recupRingProps = { size: ringSz, zoneLow: 1, zoneHigh: 2, value: 1, readOnly: true, onChange: () => {}, hideHint: true, fluid: true, field: true, glow: badgeColor, ambient: ringAmbient } as const;
 
