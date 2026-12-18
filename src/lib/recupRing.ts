@@ -106,3 +106,7 @@ export function recupBlue(v: number) {
   return BLUES[BLUES.length - 1][1];
 }
 export const mixColor = mix;
+/* Couleur de la récup par position sur 0-100 (18/12/2026, Gildas) : les bleus de l'anneau (recupBlue), sans nouvelle
+   couleur. Anneau, jauge du Planning et courbe : une même récup a toujours la même couleur, plus un dégradé étiré du
+   début de la jauge jusqu'à son bout ni une fin de jauge teintée par l'état. */
+export const recupScaleColor = (x: number) => recupBlue(Math.max(0, Math.min(100, x)) / 10);

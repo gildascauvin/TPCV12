@@ -7,7 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
-import { REL_COLOR, REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, mixColor, recupBlue, seanceRel, xOfRecup } from "@/lib/recupRing";
+import { REL_COLOR, REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, recupScaleColor, seanceRel, xOfRecup } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -608,7 +608,6 @@ export default function DecisionRing({
   const rState: "hot" | "cold" | "ok" = rel === "over" ? "hot" : rel === "under" ? "cold" : !rel && rValue != null && rNorm != null && !atNorm(rValue) ? "cold" : "ok";
   /* Le halo suit l'état de l'essaim en mode récup (brief : chaud / vert / bleu froid), jamais la couleur de l'appelant. */
   const glow = recupMode && glowProp ? STATE_GLOW[rState] : glowProp;
-  const tipColor = !recupMode ? null : rel ? REL_COLOR[rel][0] : rNorm != null && rValue != null ? (atNorm(rValue) ? REL_COLOR.in[0] : REL_COLOR.under[0]) : null;
   /* Le moment de victoire (POC ringMoment) : la séance passe dans ta récup, ou ta récup atteint ta norme, sans changer de moment. */
   const momentRef = useRef<{ key?: string; ok?: boolean }>({});
   const [bump, setBump] = useState(0);
@@ -794,8 +793,9 @@ export default function DecisionRing({
             /* Anneau récup × séance (POC ringSvg) : échelle 0 → 10, jauge en bleus qui vire en fin d'arc vers la couleur
                de l'état (celle de l'essaim), sans curseur ; ombre pâle du pronostic ; repère TA NORME ; zone TA SÉANCE. */
             const vD = recup?.mark != null && recup.projected ? recup.mark + (rc.v - recup.mark) * sweep : rc.v;
-            const vX = xOfRecup(vD) / 10, end = rAng(vD), N = 48, tw = Math.max(rc.op, rNorm != null ? 1 - rc.op : 0);
-            const col = (u: number, k: number) => { const b = recupBlue(u); if (!tipColor) return b; const w = Math.max(0, Math.min(1, (k - 0.3) / 0.7)); return mixColor(b, tipColor, w * w * tw); };
+            const vX = xOfRecup(vD) / 10, end = rAng(vD), N = 48;
+            /* 18/12 : la couleur suit la position sur 0-100 (recupScaleColor), plus la part de jauge remplie. */
+            const col = (u: number, _k: number) => recupScaleColor(u * 10);
             const segs = rValue == null ? [] : Array.from({ length: N }, (_, i) => ({
               d: arcPath(cx, cy, r, A0 + ((end - A0) * i) / N, A0 + ((end - A0) * (i + 1.02)) / N),
               c: col((vX * (i + 0.5)) / N, (i + 0.5) / N),
@@ -816,7 +816,7 @@ export default function DecisionRing({
                   const order = segs.map((_, i) => i).sort((x, y) => Number(capped(y)) - Number(capped(x)));
                   return order.map(i => { const f = segs[i];
                     return <path key={i} d={f.d} fill="none" stroke={f.c} strokeWidth={sw} strokeLinecap={capped(i) ? "round" : "butt"} />; }); })()}
-                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupBlue(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(vX, 1)} /></>}
+                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupScaleColor(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(vX, 1)} /></>}
               </g>
               {segs.length === 0 && <circle data-ring-knob="" cx={ex} cy={ey} r={1} fill="transparent" />}
               {!Number.isNaN(rc.g) && (() => { const ga = rAng(rc.g), [g1x, g1y] = polar(cx, cy, rOut - 1, ga), [g2x, g2y] = polar(cx, cy, rIn + 1, ga);
