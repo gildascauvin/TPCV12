@@ -598,7 +598,7 @@ export default function DecisionRing({
   const rSeance = recup ? (recupHolding && recup.intro ? recup.intro.seance : recup.seance) : null;
   const rValue = recup ? (recupHolding && recup.intro ? recup.intro.value : recup.value) : null;
   const rel = recupMode && rSeance && rValue != null ? seanceRel(rValue, rSeance.low, rSeance.high) : null;
-  const rNorm = recup?.norm === null ? null : recup?.norm ?? (recupMode && !rSeance ? RECUP_NORM : null);
+  const rNorm = recup?.norm === null ? null : recup?.norm ?? (recupMode ? RECUP_NORM : null);
   /* 17/12 (Gildas : « ça devrait être les mêmes échelles ») : l'anneau récup se lit sur 0-100, l'échelle du graphique
      Récupération (ta norme = 50). Les valeurs restent en difficulté (moteur, zone de la séance) et sont placées par
      xOfRecup : une séance sous 4,5 se pose au début de l'anneau (n'importe quelle récup la permet). */
@@ -823,8 +823,10 @@ export default function DecisionRing({
                 return <line x1={g1x} y1={g1y} x2={g2x} y2={g2y} stroke="rgba(255,255,255,.55)" strokeWidth={2} strokeLinecap="round" />; })()}
               {recup?.mark != null && (() => { const [mx, my] = polar(cx, cy, r, rAng(recup.mark));
                 return <circle cx={mx} cy={my} r={sw / 2 - 2} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth={1.5} />; })()}
-              {rNorm != null && rc.op < 0.98 && (() => { const na = rAng(rNorm), [n1x, n1y] = polar(cx, cy, rOut + 3, na), [n2x, n2y] = polar(cx, cy, rOut + 10, na);
-                return <g opacity={1 - rc.op}>{label(na, recup?.he ? "SA NORME" : "TA NORME", "rgba(255,255,255,.8)", `rn-${uid}`)}<line x1={n1x} y1={n1y} x2={n2x} y2={n2y} stroke="rgba(255,255,255,.65)" strokeWidth={2} strokeLinecap="round" /></g>; })()}
+              {rNorm != null && (() => { const na = rAng(rNorm), [n1x, n1y] = polar(cx, cy, rOut + 3, na), [n2x, n2y] = polar(cx, cy, rOut + 10, na);
+                /* 18/12 : le trait reste avec la séance ; son mot s'efface seulement si l'étiquette de la séance le recouvre. */
+                const near = rc.op > 0.02 && Math.abs((rAng(rc.lo) + rAng(rc.hi)) / 2 - na) < 34;
+                return <g>{!near && label(na, recup?.he ? "SA NORME" : "TA NORME", "rgba(255,255,255,.8)", `rn-${uid}`)}<line x1={n1x} y1={n1y} x2={n2x} y2={n2y} stroke="rgba(255,255,255,.65)" strokeWidth={2} strokeLinecap="round" /></g>; })()}
               {rc.op > 0.02 && (() => {
                 /* Zone toujours lisible : au moins 6 % de l'arc, même quand la séance tient dans le début de l'échelle. */
                 const span = Math.max(rAng(rc.hi) - rAng(rc.lo), (A1 - A0) * 0.06), m0 = (rAng(rc.lo) + rAng(rc.hi)) / 2;

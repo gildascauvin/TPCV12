@@ -59,7 +59,7 @@ import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
 import { applyAutoregDifficulty } from "@/lib/autoregulation";
 import { pronosticZone, pronosticText, pronosticTitle, pronosticLevel } from "@/lib/pronosticZone";
-import { RECUP_NORM, atNorm, eveningKicker, seanceZone, statusFromValue } from "@/lib/recupRing";
+import { RECUP_NORM, atNorm, eveningKicker, recupFromX, seanceZone, statusFromValue } from "@/lib/recupRing";
 import { flyToRing } from "@/lib/flyToken";
 import { learnSignals, personalAdjust, proposalPersonal, type PersonalSignal, type PersonalAdjust } from "@/lib/autoregPersonal";
 import { aggregateFor, AGG_BANDS, pillStatus } from "@/lib/metricCards";
@@ -614,6 +614,9 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* Légende de l'anneau : récup et charge du jour, chacune ouvre son détail (lot 4). */
   const legendRecup = analyticsData && recupReady ? aggregateFor("recup", analyticsData) : null;
   const legendCharge = analyticsData && chargeReady ? aggregateFor("charge", analyticsData) : null;
+  /* 18/12 (Gildas) : l'anneau montre la récup du jour de la carte Récup de Progression (aggregateFor), la zone de la séance
+     se pose dessus. Pendant le chargement des agrégats : récup inconnue plutôt qu'un autre chiffre qui sauterait. */
+  const ringRecupValue = !wellnessFilledToday ? null : legendRecup ? recupFromX(legendRecup.pos * 100) : analyticsLoading || !analyticsData && !sandboxMode ? null : decision.recup?.value ?? null;
   /* Lot 4 : la pastille sous l'anneau Charge rouvre la note de la dernière séance faite. */
   const ringLegend: RingLegend = {
     recup: { value: legendRecup ? Math.round(legendRecup.pos * 100) : null, status: legendRecup ? pillStatus(legendRecup.band) : undefined, color: legendRecup?.band.color, onClick: () => { setHomeTab("recuperation"); window.scrollTo({ top: 0 }); } },
@@ -642,7 +645,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     if (!doneTopToday) return null;
     const d = Math.round(doneTopToday.rpe ?? doneTopToday.target_difficulty ?? 5), dz = decision.doneZone;
     const tip = dz ? Math.max(dz.low, Math.min(dz.high, d)) : decision.recup ? d : null;
-    return { value: wellnessFilledToday ? tip : null, seance: { ...seanceZone(d), done: true } };
+    return { value: wellnessFilledToday && tip != null ? ringRecupValue : null, seance: { ...seanceZone(d), done: true } };
   })();
   /* Le soir (point forme fait, séances du jour faites ou repos) : la jauge passe au pronostic de demain matin, face à ta norme.
      La 1re fois du jour, elle part de la séance faite puis glisse (POC, transition du soir). */
@@ -691,7 +694,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       ringAmbient={ringAmbient}
       ringLegend={decisionHidden ? ringLegend : undefined}
       ringField
-      ringRecup={{ known: wellnessFilledToday, onTap: () => openStats("charge") }}
+      ringRecup={{ known: wellnessFilledToday, value: ringRecupValue, onTap: () => openStats("charge") }}
       onHint={setRingHint}
       actionsSlot={decisionHidden ? undefined : autoregActionsSlot}
       severityColor={decision.suggestion && !decisionHidden ? decisionColor : undefined}
@@ -759,7 +762,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       /* Repos (16/12) : ta récup du jour face à ta norme. */
       if (!decisionHidden) return <DecisionRing {...recupRingProps} breath={decision.recup && !atNorm(decision.recup.value) ? "low" : "flat"}
         centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]}
-        recup={{ value: decision.recup?.value ?? null, kicker: "Jour de repos", onTap: () => openStats("recup") }} />;
+        recup={{ value: ringRecupValue, kicker: "Jour de repos", onTap: () => openStats("recup") }} />;
       return <RestDecisionRing hideHint fluid field glow={decisionColor} ambient={ringAmbient} breath="flat" legend={ringLegend} restZoneHigh={zh} restZone={nudge ? REST_NUDGE_ZONE : null}
         centerTitle={nudge ? "Bon jour pour t'entraîner" : decision.title ?? restTitle(zh) ?? decision.text.split("\n")[0]} titleLocked={decisionHidden} />;
     })()

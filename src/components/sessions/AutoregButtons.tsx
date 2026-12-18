@@ -139,7 +139,9 @@ interface Props {
   ringHideLegend?: boolean;
   /* Anneau récup × séance (16/12/2026) : la jauge = la récup du jour, la zone = la séance ; plus de curseur à glisser,
      Maintenir / Alléger / Pousser décident. `false` = récup inconnue (avant le point forme) : la séance seule. */
-  ringRecup?: { known: boolean; onTap?: () => void } | null;
+  /* `value` (18/12, Gildas) : la récup du jour, la même que la carte Récup de Progression. Fournie, la jauge la montre
+     telle quelle et seule la zone de la séance bouge ; absente, ancien rendu (bout de la jauge = cible du moteur). */
+  ringRecup?: { known: boolean; value?: number | null; onTap?: () => void } | null;
   /* Gratuit (2026-10-02) : réglage MANUEL de la difficulté, une entrée — jauge sans zone ni
      recommandation, bouton Appliquer seulement après un déplacement. Ce n'est pas une décision :
      pas de « 1re décision » ni de priming déclenchés. */
@@ -474,7 +476,7 @@ export default function AutoregButtons({ notes, sessionId, sessionLabel, dir, re
                 value={(lastRingValue.current = diffFromPct(plannedDifficulty, selectedPct), lastRingValue.current)}
                 onChange={newDiff => selectChip(pctFromDiff(plannedDifficulty, newDiff))}
                 readOnly={!!ringRecup && !free}
-                recup={ringRecup && !free ? { value: ringRecup.known ? (hasSuggestion ? targetInt : Math.round(plannedDifficulty)) : null, seance: seanceZone(Math.round(currentDiff)), he: viewer.role === "coach", onTap: ringRecup.onTap } : undefined}
+                recup={ringRecup && !free ? { value: ringRecup.known ? (ringRecup.value !== undefined ? ringRecup.value : hasSuggestion ? targetInt : Math.round(plannedDifficulty)) : null, seance: seanceZone(Math.round(currentDiff)), he: viewer.role === "coach", onTap: ringRecup.onTap } : undefined}
               />
             ) : (
               <DecisionGauge
@@ -538,8 +540,8 @@ export default function AutoregButtons({ notes, sessionId, sessionLabel, dir, re
                   onHint={free ? undefined : onHint}
                   introFrom={applyFromRef.current ?? lastRingValue.current ?? undefined}
                   value={(lastRingValue.current = plannedDifficulty, plannedDifficulty)}
-                  recup={ringRecup && !free ? { value: ringRecup.known ? (decidedPct || !hasSuggestion ? appliedDiff : targetInt) : null, seance: seanceZone(appliedDiff), he: viewer.role === "coach", onTap: ringRecup.onTap,
-                    from: applyFromRef.current != null ? { value: ringRecup.known ? (hasSuggestion ? targetInt : Math.round(plannedDifficulty)) : null, seance: seanceZone(Math.round(plannedDifficulty)) } : null } : undefined}
+                  recup={ringRecup && !free ? { value: ringRecup.known ? (ringRecup.value !== undefined ? ringRecup.value : decidedPct || !hasSuggestion ? appliedDiff : targetInt) : null, seance: seanceZone(appliedDiff), he: viewer.role === "coach", onTap: ringRecup.onTap,
+                    from: applyFromRef.current != null ? { value: ringRecup.known ? (ringRecup.value !== undefined ? ringRecup.value : hasSuggestion ? targetInt : Math.round(plannedDifficulty)) : null, seance: seanceZone(Math.round(plannedDifficulty)) } : null } : undefined}
                   plannedMarker={decidedPct !== null ? decidedPlannedDiff : null}
                   readOnly
                   locked={!free}
