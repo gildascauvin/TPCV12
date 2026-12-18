@@ -11,7 +11,7 @@ import type { BehaviorLog } from "@/lib/forecast";
 import type { WellnessDaily } from "@/types";
 
 export type MorningVerdict = "better" | "same" | "worse";
-export type MorningBilan = { pron: RecupLevel; now: RecupLevel; verdict: MorningVerdict; helped: string[]; firstWorse?: boolean };
+export type MorningBilan = { pron: RecupLevel; now: RecupLevel; verdict: MorningVerdict; helped: string[] };
 export const VERDICT_WORDS: Record<MorningVerdict, string> = { better: "Mieux que prévu", same: "Comme prévu", worse: "Moins bien que prévu" };
 
 const shift = (iso: string, d: number) => { const x = new Date(iso + "T12:00:00"); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
@@ -36,10 +36,5 @@ export async function loadMorningBilan(supabase: SupabaseClient, userId: string,
   const d = now.value - pron.value;
   const helped = Array.from(new Set((logs ?? []).map(l => l.key))).filter(k => BEHAVIOR_META[k]?.positive).map(k => `${BEHAVIOR_META[k].emoji} ${BEHAVIOR_META[k].label}`);
   const verdict: MorningVerdict = d > 0.15 ? "better" : d < -0.15 ? "worse" : "same";
-  /* La 1re fois « Moins bien que prévu » : « j'apprends ton profil » (brief 16/12). */
-  let firstWorse = false;
-  if (verdict === "worse" && typeof window !== "undefined") {
-    try { firstWorse = localStorage.getItem(`tpc_bilan_worse_${userId}`) !== "1"; localStorage.setItem(`tpc_bilan_worse_${userId}`, "1"); } catch { /* stockage bloqué */ }
-  }
-  return { pron, now, verdict, helped, firstWorse };
+  return { pron, now, verdict, helped };
 }

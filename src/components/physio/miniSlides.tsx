@@ -102,7 +102,7 @@ function bilanRing(b: MorningBilan) {
         centerTitle={verdict}
         /* Brief 16/12 : 0 s pronostic d'hier soir (ombre), 1,1 s la jauge monte en 1,9 s, 3 s le verdict, avec le moment
            si mieux que prévu ou à ta norme ; les lignes à 3,3 s. */
-        recup={{ value: b.now.value, ghost: b.pron.value, norm: null, kicker: `Aujourd'hui · ${b.now.status}`, ms: 1900,
+        recup={{ value: b.now.value, ghost: b.pron.value, kicker: `Aujourd'hui · ${b.now.status}`, ms: 1900,
           momentOnArrive: b.verdict === "better" || b.now.status !== "Fatigué",
           intro: { value: null, title: b.pron.status, kicker: "Pronostic d'hier soir", hold: 1100, riseTitle: "…", riseKicker: "Aujourd'hui" } }} />
     </div>
@@ -136,7 +136,6 @@ export function wellnessSlides(w: WellnessInput, sport: string | null): MiniSlid
           <div style={{ padding: "0 4px" }}>
             {line("Pronostic d'hier soir", b.pron.status, "rgba(255,255,255,.7)", 0)}
             {b.helped.map((h, i) => line(h, "a aidé", "#a9ddf0", 2 + i))}
-            {b.verdict === "worse" && b.firstWorse && line("Moins bien que prévu", "j'apprends ton profil", "rgba(255,255,255,.7)", 2 + b.helped.length)}
           </div>
         )}
         {curve && <WeekCurve points={curve} color={CLR.info} dotColor={RECUP_BLUE} />}
