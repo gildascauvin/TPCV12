@@ -6,7 +6,7 @@ import { CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
 import { Z_SWC, DIMENSION_KEYS, type WellnessBaselineResult, type DimensionKey } from "@/lib/wellnessBaseline";
 import { NEGATIVE_BEHAVIOR_TIPS } from "@/lib/wellness";
 import { recupLevel, type RecupLevel } from "@/lib/recupRing";
-import { computeAutoregSuggestion, autoregBand, effectiveRecoveryX, recoveryX, seanceZoneX, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
+import { computeAutoregSuggestion, autoregBand, effectiveRecoveryX, recoveryX, seanceZoneX, personalShift, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { CLR } from "@/lib/theme";
 import { formAt } from "@/lib/checkinInsight";
@@ -394,8 +394,8 @@ function computeDecisionCardInner(params: {
   /* 18/12/2026 : plus de pénalité chronique dans la reco, la Forme (dans la récupération) porte la charge accumulée.
      `worstChronic` reste pour les textes de phase. */
   const { worstChronic } = chronicPenaltyFor(params.sessions, anchor, params.perspective);
-  const shift = params.personal?.shift ?? 0;
-  const shiftHigh = params.personal?.shiftHigh ?? 0;
+  const shift = personalShift(params.personal?.shift);
+  const shiftHigh = personalShift(params.personal?.shiftHigh);
   const personalPenalty = params.personal?.penalty ?? 0;
   const chronicPenalty = personalPenalty;
 

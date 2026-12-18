@@ -174,6 +174,11 @@ export function recoveryNeedX(d: number): number {
    Au-dessus de `hi` : elle est plus facile de plus de AUTOREG_BAND_WIDTH crans, on pousse. Entre les deux : dans ta zone.
    « Me recaler » (shift), « pousser moins » (shiftHigh) et le signal appris (penalty, sous 58 seulement) déplacent la
    zone, jamais la récup. Largeur minimale de 5 pour les séances légères (sinon une zone vide au début de l'anneau). */
+/* Réglage général (18/12/2026, Gildas : « Me recaler 0, pousser moins souvent 0 », un réglage pour toute l'app) :
+   les seuils personnels enregistrés (profiles.autoreg_shift / autoreg_shift_high, et ceux figés dans les recos du
+   matin) ne jouent plus. Le signal appris (penalty) reste. Remettre à true pour les réactiver. */
+export const PERSONAL_SHIFTS_ON = false;
+export const personalShift = (v: number | null | undefined) => (PERSONAL_SHIFTS_ON ? v ?? 0 : 0);
 export type SeanceZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number } | null | undefined;
 export const SEANCE_ZONE_MIN_X = 5;
 export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: number; hi: number } {
@@ -182,14 +187,14 @@ export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: num
   const n = recoveryNeedX(d);
   let lo = 0;
   if (n > 0) {
-    const need = n - (personal?.shift ?? 0), withPen = need - pen;
+    const need = n - personalShift(personal?.shift), withPen = need - pen;
     lo = cl(withPen <= RECOVERY_X_FRESH ? withPen : Math.max(RECOVERY_X_FRESH + 0.001, need));
   }
   const m = recoveryNeedX(d + AUTOREG_BAND_WIDTH);
   let hi = 0;
   if (m >= 100) hi = 100;
   else if (m > 0) {
-    const needHi = m + (personal?.shiftHigh ?? 0);
+    const needHi = m + personalShift(personal?.shiftHigh);
     hi = cl(needHi >= RECOVERY_X_FRESH ? needHi : Math.min(RECOVERY_X_FRESH, needHi - pen));
   }
   if (hi - lo < SEANCE_ZONE_MIN_X) { hi = Math.min(100, lo + SEANCE_ZONE_MIN_X); lo = Math.min(lo, hi - SEANCE_ZONE_MIN_X); }
@@ -212,6 +217,7 @@ export function computeAutoregSuggestion(
   form: number | null = null,
 ): AutoregSuggestion | null {
   if (wellness === null || plannedDifficulty === null || plannedDifficulty <= 0) return null;
+  shift = personalShift(shift); shiftHigh = personalShift(shiftHigh);
   const x0 = effectiveRecoveryX(wellness, baseline, chronicPenalty, form)!;
   const clampX = (v: number) => Math.max(0, Math.min(100, v));
   const { hi } = autoregBand(clampX(x0 + shift));

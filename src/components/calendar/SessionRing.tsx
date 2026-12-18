@@ -5,6 +5,7 @@ import type { ResultSession } from "@/lib/sessionInsight";
 import { CR10_LABELS } from "@/components/ui/ScaleBars";
 import { pctToPoints, zoneRange, type AutoregDir } from "@/lib/autoregulation";
 import { CLR, alpha } from "@/lib/theme";
+import { REL_COLOR, REL_WORDS, REL_WORDS_DONE, recupBlue, recupFromX, type SeanceRel } from "@/lib/recupRing";
 
 /* Mini anneau d'une séance dans le Planning (06/11, idée de Gildas : un seul anneau par séance, plus de
    barre ni d'anneau récup en tête de colonne).
@@ -37,7 +38,9 @@ export function sessionRingWord(v: number): string { return difficultyWord(v); }
 /* Anneau du jour calculé comme sur /today (06/11, bug : le Planning lisait la zone stockée, /today la recalcule
    depuis le conseil du matin). Reprend AutoregButtons : zone = autour de la cible conseillée (prévu + reco),
    autour de la valeur appliquée une fois décidé, zone de la séance faite (doneZone) sinon. */
-export type SessionRingState = { value: number; zone: { low: number; high: number } | null };
+/* `recup` (18/12/2026, Gildas : une règle pour toute l'app) : l'anneau du Planning comme celui de l'Accueil, la jauge =
+   la récup du jour sur 100, la zone = la séance (seanceZoneX), bout de la jauge dans la zone = dans ta zone. */
+export type SessionRingState = { value: number; zone: { low: number; high: number } | null; recup?: { x: number; lo: number; hi: number; done: boolean } | null };
 export function todayRingState(s: { done?: boolean | null; rpe?: number | null; target_difficulty?: number | null }, o: {
   suggestion: { dir: AutoregDir; reco: number } | null | undefined; decided: boolean; doneZone?: { low: number; high: number } | null; locked: boolean;
 }): SessionRingState | null {
@@ -71,6 +74,30 @@ export default function SessionRing({ session, today, size = 44, dark = false, s
   const planned = session.done ? session.target_difficulty ?? null : null;
   const inZ = z && Math.round(v) >= z.low && Math.round(v) <= z.high;
   const label = future ? `Charge prévue : ${sessionRingWord(v)}` : session.done ? `Ressentie ${sessionRingWord(v).toLowerCase()}${z ? (inZ ? ", dans la zone" : v > z.high ? ", au-dessus de la zone" : ", sous la zone") : ""}` : `Prévue ${sessionRingWord(v).toLowerCase()}${z ? (inZ ? ", dans la zone" : v > z.high ? ", au-dessus de la zone" : ", sous la zone") : ""}`;
+  if (dark && state?.recup) {
+    const { x, lo, hi, done } = state.recup;
+    const r = 40, sw = 10, cx = 50, cy = 50, VH = 84;
+    const ax = (u: number) => A0 + (Math.max(0, Math.min(100, u)) / 100) * (A1 - A0);
+    const rel: SeanceRel = x < lo ? "over" : x > hi ? "under" : "in";
+    const status = (done ? REL_WORDS_DONE : REL_WORDS)[rel];
+    const lines = ringLabelLines(status), e2 = ax(x);
+    const [s2x, s2y] = pol(cx, cy, r, A0), [e2x, e2y] = pol(cx, cy, r, e2);
+    const za = ax(lo), zb = Math.max(ax(hi), za + 3);
+    const aria = `Récup ${Math.round(x)} sur 100, ${done ? "séance faite" : "séance"} ${status.toLowerCase()}`;
+    return (
+      <svg viewBox={`0 0 100 ${VH}`} width={size} height={Math.round((size * VH) / 100)} role="img" aria-label={aria} style={{ display: "block", flexShrink: 0, overflow: "visible" }}>
+        <title>{aria}</title>
+        <path d={arc(cx, cy, r, A0, A1)} fill="none" stroke={CLR.line} strokeWidth={sw} strokeLinecap="round" />
+        {x > 0 && Array.from({ length: n }, (_, i) => (
+          <path key={i} d={arc(cx, cy, r, A0 + ((e2 - A0) * i) / n, A0 + ((e2 - A0) * (i + 1.05)) / n)} fill="none" stroke={recupBlue(recupFromX((x * (i + 0.5)) / n))} strokeWidth={sw} />
+        ))}
+        <circle cx={s2x} cy={s2y} r={sw / 2} fill={recupBlue(recupFromX(0))} />
+        <path d={sector(cx, cy, r - sw * 0.95, r + sw * 0.95, za, zb)} fill={done ? alpha(CLR.ink, 0.08) : "none"} stroke={alpha(CLR.ink, 0.6)} strokeWidth={1.6} strokeDasharray={done ? undefined : "3 2.5"} />
+        <circle cx={e2x} cy={e2y} r={sw * 0.6} fill={REL_COLOR[rel][0]} stroke="#fff" strokeWidth={1.6} />
+        {size >= 40 && lines.map((ln, k) => <text key={k} x={cx} y={cy + 4 + (k - (lines.length - 1) / 2) * 13} textAnchor="middle" fontFamily="var(--font-sans), sans-serif" fontWeight={900} fontSize={12.5} fill={CLR.ink}>{ln}</text>)}
+      </svg>
+    );
+  }
   if (dark) {
     /* Version Planning (06/11, Gildas : fond blanc finalement) : l'arc prend toute la place de l'ancien rond,
        même style que l'anneau de l'éditeur, libellé de difficulté en noir au centre. */

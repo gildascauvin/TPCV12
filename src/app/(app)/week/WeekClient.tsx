@@ -44,7 +44,7 @@ import { isThePerfClubProgram, revealLabel } from "@/lib/programReveal";
 import { programSportEmoji } from "@/lib/sportCategories";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
-import { applyAutoregDifficulty } from "@/lib/autoregulation";
+import { applyAutoregDifficulty, seanceZoneX } from "@/lib/autoregulation";
 import { moveExerciseLine } from "@/lib/exerciseMediaReindex";
 import { DARK_CARD_BG } from "@/lib/theme";
 import { usePaywall } from "@/hooks/usePaywall";
@@ -910,6 +910,18 @@ export default function WeekClient({ userId, userName, userSport = null, initial
       : null;
     const dayZoneLabel = dayBaseline?.hasEnoughHistory ? relativeZoneLabel(dayBaseline, "athlete") : undefined;
     const dayRelativeScore = dayBaseline?.hasEnoughHistory ? dayBaseline.relativeScore : (dayRow ? wellnessSignal(dayRow) : null);
+    /* 18/12/2026 (Gildas : jours passés incohérents) : aujourd'hui et les jours passés, l'anneau du jour suit la règle de
+       l'Accueil (récup du jour face à la zone de la séance faite ou prévue), plus l'ancienne zone de RPE conseillée. */
+    const recupRing: SessionRingState | null = (() => {
+      if (dstr > todayStr || !canDecideToday) return null;
+      const daySess = sessions.filter(s => s.date === dstr);
+      const top = [...daySess].filter(s => s.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0]
+        ?? [...daySess].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
+      const d = top ? (top.done ? top.rpe ?? top.target_difficulty : top.target_difficulty) : null;
+      const x = recupOf(dstr);
+      if (!top || !d || x == null) return null;
+      return { value: d, zone: null, recup: { x, ...seanceZoneX(Math.round(d), proposalPersonal(top)), done: !!top.done } };
+    })();
     return (
       <DroppableDay dstr={dstr}>
       {decisionGaugeNode /* hors de la carte : sans jauge, il ne rend que ses boutons dans l'encadré (portail) */}
@@ -917,6 +929,7 @@ export default function WeekClient({ userId, userName, userSport = null, initial
         curveMode
         lockDecision={!canDecideToday}
         todayRing={todayRing}
+        ringState={recupRing ?? undefined}
         date={date}
         sessions={withReveal(sessions.filter(s => s.date === dstr))}
         wellness={dayRow ? { ...dayRow, score: dayRelativeScore, zoneLabel: dayZoneLabel } : null}
