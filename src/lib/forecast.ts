@@ -8,6 +8,7 @@
    courbe Objectifs (FATIGUE_DAYS_PER_SD). Jamais un chiffre de récup affiché : une tendance et des jours (14/12,
    Gildas : « Ta récup tournera autour de 62 », on comprend rien). */
 import { BEHAVIOR_META } from "@/lib/behaviors";
+import { difficultyWord } from "@/lib/loadRule";
 import { compositeNorm } from "@/lib/wellnessBaseline";
 import { computeBehaviorCorrelations, BEHAVIOR_CONFOUNDERS } from "@/lib/conseilsData";
 import { FATIGUE_DAYS_PER_SD, MAX_LAG_DAYS } from "@/lib/progressionCurve";
@@ -27,7 +28,9 @@ export const DEFAULT_EFFECTS: Record<string, number> = {
 /* Les écarts qui vont souvent ensemble (une soirée) : l'effet perso de chacun se mesure les soirs où il est SEUL parmi
    eux, sinon la sortie prend l'effet de l'alcool (15/12 : « Sortie sociale − 24 pts » sur le compte de Gildas). */
 /* L'heure remplace l'adjectif (« tard ») : ces comportements ne comptent qu'à partir de leur seuil (heure locale). */
-const SESSION_EFFECT = { hard: -4, medium: -2 };
+/* La séance du jour compte toujours (18/12, Gildas : « l'entraînement du jour pénalise à différents degrés selon le RPE »),
+   calée sur les mots de l'anneau (difficultyWord) : facile ou modérée (1-4) −1, dure (5-7) −3, très dure (8+) −5. */
+const sessionEffect = (diff: number) => (diff >= 8 ? -5 : diff >= 5 ? -3 : -1);
 /* Ce qui reste demain de ton écart d'aujourd'hui à ta norme (une mauvaise nuit ne s'efface pas en une nuit). */
 const CARRY = 0.35;
 const DECAY = [1, 0.6, 0.4, 0.3];
@@ -47,7 +50,7 @@ export function personalEffects(history: Row[]): Record<string, { impact: number
 export const effectScale = (effects: Record<string, { impact: number }>, extra: number[] = []) =>
   Math.max(3, ...Object.values(effects).map(e => Math.abs(e.impact)), ...extra.map(Math.abs));
 
-export type ForecastCause = { key: string; emoji: string; label: string; delta: number; personal: boolean; at?: string; logId?: string };
+export type ForecastCause = { key: string; emoji: string; label: string; delta: number; personal: boolean; at?: string; logId?: string; detail?: string };
 export type ForecastBoost = { key: string; emoji: string; label: string; impact: number; personal: boolean; rateGain: number };
 export type Forecast = {
   trend: "down" | "flat" | "up"; days: number; causes: ForecastCause[]; boosts: ForecastBoost[]; personal: boolean; scale: number;
@@ -71,7 +74,7 @@ export function computeForecast(input: {
   /** Points forme d'avant aujourd'hui (norme + effets perso). */
   history: Row[];
   /** Séances du jour : la plus dure compte. */
-  sessions: { done: boolean; rpe?: number | null; target_difficulty?: number | null }[];
+  sessions: { done: boolean; rpe?: number | null; target_difficulty?: number | null; name?: string | null }[];
   /** Comportements notés pour le point forme de demain. */
   logs: BehaviorLog[];
   /** Effets perso (ajustement actif) ; sinon effets moyens. */
@@ -98,7 +101,7 @@ export function computeForecast(input: {
   });
   const top = [...input.sessions].sort((a, b) => (b.rpe ?? b.target_difficulty ?? 0) - (a.rpe ?? a.target_difficulty ?? 0))[0];
   const diff = top ? top.rpe ?? top.target_difficulty ?? 0 : 0;
-  if (diff >= 5) causes.unshift({ key: "session", emoji: "🔥", label: diff >= 7 ? "Séance intense" : "Séance", delta: diff >= 7 ? SESSION_EFFECT.hard : SESSION_EFFECT.medium, personal: false });
+  if (top && diff >= 1) causes.unshift({ key: "session", emoji: "🔥", label: top.name?.trim() || "Séance du jour", detail: difficultyWord(diff).toLowerCase(), delta: sessionEffect(diff), personal: false });
 
   /* Le calcul borne un effet perso extrême (petit échantillon) ; la jauge, elle, montre l'effet mesuré. */
   const eff = (c: ForecastCause) => Math.max(-12, Math.min(6, c.delta));

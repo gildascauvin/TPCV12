@@ -97,6 +97,21 @@ export function computeBehaviorCorrelations(wellness: WellnessDaily[]): Behavior
   return results.sort((a, b) => b.impact - a.impact);
 }
 
+/* Les comportements notés ≥ 2 fois dont l'effet n'est pas mesurable seul (18/12, Gildas : l'alcool manquait, toujours noté avec
+   un coucher tardif ou du tabac). Listés et pointés sur la courbe, sans jauge : on dit avec quoi ils vont. */
+export type UnmeasuredBehavior = { key: string; emoji: string; label: string; days: string[]; withLabel: string | null; always: boolean };
+export function computeUnmeasuredBehaviors(wellness: WellnessDaily[], measured: string[]): UnmeasuredBehavior[] {
+  const rows = wellness.filter(d => behaviorDayScore(d) !== null);
+  const keys = Array.from(new Set(rows.flatMap(w => w.behaviors || []))).filter(k => BEHAVIOR_META[k] && !measured.includes(k));
+  return keys.map(key => {
+    const on = rows.filter(d => (d.behaviors || []).includes(key));
+    const co = new Map<string, number>();
+    on.forEach(d => (d.behaviors || []).forEach(x => { if (x !== key && BEHAVIOR_CONFOUNDERS.includes(x) && BEHAVIOR_META[x]) co.set(x, (co.get(x) ?? 0) + 1); }));
+    const top = Array.from(co.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+    return { key, emoji: BEHAVIOR_META[key].emoji, label: BEHAVIOR_META[key].label, days: on.map(d => d.date).sort(), withLabel: top ? BEHAVIOR_META[top].label.toLowerCase() : null, always: !!top && co.get(top) === on.length };
+  }).filter(u => u.days.length >= 2).sort((a, b) => b.days.length - a.days.length);
+}
+
 /* Corrélation "charge (RPE×durée) de la veille → récupération du jour" (2026-09) — même principe que
    computeBehaviorCorrelations() (comparaison avec/sans) mais sur la charge d'entraînement réelle de
    la veille plutôt que sur un comportement déclaratif, rendue sous la forme de 2 BehaviorCorrelation
@@ -224,6 +239,7 @@ export type ConseilsData = {
   loadTrend: number | null;
   loadAdviceShort: string;
   correlations: BehaviorCorrelation[];
+  unmeasured?: UnmeasuredBehavior[];
   filledDays: number;
   recentBehaviors: { date: string; behaviors: string[] }[];
   allRecentBehaviorKeys: string[];
@@ -369,6 +385,7 @@ export function computeConseilsData(
   // même liste, même tri par impact, même layout (BehaviorImpactCard, ConseilsClient.tsx).
   const correlations = [...computeBehaviorCorrelations(allWellness), ...computeLoadBehaviorCorrelations(allSessions, allWellness)]
     .sort((a, b) => b.impact - a.impact);
+  const unmeasured = computeUnmeasuredBehaviors(allWellness, correlations.map(c => c.key));
   const filledDays   = allWellness.filter(w => w.score !== null || w.base_score !== null).length;
 
   const sig = computeSignature(allSessions, wellnessScore ?? 75, 28, anchor);
@@ -463,6 +480,6 @@ export function computeConseilsData(
     profile: profile ? { name: profile.name, sport: profile.sport, objective: profile.objective } : null,
     sig, timeSeries, maxLoad, maxMonotony, loadInfo, monotonyInfo, strainInfo, recoveryInfo, formInfo, fitnessTrendInfo, fatigueTrendInfo, chargeInsight, recoveryInsight, zoneAcwr, zoneLoads, zoneDates, zoneMonotony, zoneStrain,
     recoveryAlert, wellnessBaseline, wellnessBaselineSeries, deviceSeries, estimatedSessionCount, measuredRecovery, done7Count: done7Sessions.length, avgRpe, freqTarget, sessionStatus, loadTrend,
-    loadAdviceShort, correlations, filledDays, recentBehaviors, allRecentBehaviorKeys,
+    loadAdviceShort, correlations, unmeasured, filledDays, recentBehaviors, allRecentBehaviorKeys,
   };
 }

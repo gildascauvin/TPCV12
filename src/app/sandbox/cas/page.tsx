@@ -25,7 +25,11 @@ const CASES: Case[] = [
 const forecastOf = (c: Case): Forecast => ({
   trend: c.tomorrow > c.today + 0.15 ? "up" : c.tomorrow < c.today - 0.15 ? "down" : "flat", days: 1, personal: true, scale: 1, rate: 1,
   predicted: c.tomorrow,
-  causes: c.causes ? [{ key: "alcohol", emoji: "🍷", label: "Alcool", delta: -6, personal: true, logId: "x1" }] : [],
+  /* La séance du jour toujours listée, son poids selon le ressenti (comme computeForecast). */
+  causes: [
+    ...(c.rest ? [] : [{ key: "session", emoji: "🔥", label: "Squat lourd", detail: c.feel === "harder" ? "très dure" : c.feel === "easier" ? "modérée" : "dure", delta: c.feel === "harder" ? -5 : c.feel === "easier" ? -1 : -3, personal: false }]),
+    ...(c.causes ? [{ key: "alcohol", emoji: "🍷", label: "Alcool", delta: -6, personal: true, logId: "x1" }] : []),
+  ],
   boosts: [
     { key: "walk", emoji: "🚶", label: "Marche détente", impact: 2, personal: true, rateGain: 0.1 },
     { key: "stretching", emoji: "🧘", label: "Stretching", impact: 1.5, personal: false, rateGain: 0.1 },
@@ -38,7 +42,9 @@ export default function CasSandbox() {
   const [lagR, setLagR] = useState(3), [lagC, setLagC] = useState(1);
   const iso = new Date().toISOString().slice(0, 10), lag = lagR + lagC;
   const prog = { status: lag > LATE_TRACK_DAYS ? "late" : lag > ON_TRACK_DAYS ? "slight" : "ok", lagDays: lag, split: { recup: lagR, charge: lagC },
-    today: iso, start: iso, drops: [], goods: [], weeks: [], days: [] } as unknown as Progression;
+    today: iso, start: new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), goods: [],
+    /* Exemple : deux soirées arrosées côté récup ; côté charge, un rythme de 3 séances par semaine sur 4 semaines, 9 faites (voir sessions). */
+    drops: [{ date: iso, grp: "alcohol" }, { date: iso, grp: "alcohol" }], perWeek: 3, weeks: [], days: [] } as unknown as Progression;
   const f = forecastOf(c), status = statusFromValue(c.tomorrow), today = statusFromValue(c.today);
   const set = (patch: Partial<Case>) => setC(x => ({ ...x, ...patch }));
   const field: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, fontSize: FS.sm, color: "rgba(255,255,255,.8)" };
@@ -90,7 +96,7 @@ export default function CasSandbox() {
             <div style={{ fontFamily: FONT.display, fontSize: FS["3xl"], fontWeight: FW.black, textAlign: "center", margin: "16px 0 8px" }}>
               {prog.status === "ok" ? "Dans les temps." : `${Math.max(1, Math.round(lag))} jour${Math.round(lag) > 1 ? "s" : ""} de retard`}
             </div>
-            <WeekCard prog={prog} sessions={[]} wellness={[]} he={coach} who="Thomas" />
+            <WeekCard prog={prog} sessions={Array.from({ length: 9 }, (_, k) => ({ date: new Date(Date.now() - k * 3 * 864e5).toISOString().slice(0, 10), done: true, rpe: 6, duration: 60 }))} wellness={[]} he={coach} who="Thomas" />
           </div>
           <a href="/sandbox/objectifs?progression=1" style={{ ...TYPE.eyebrowSm, color: "rgba(255,255,255,.7)" }}>Voir la page Progression ›</a>
         </div>

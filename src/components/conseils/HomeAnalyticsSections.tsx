@@ -22,7 +22,7 @@ import { ImpactBar, behaviorStatus } from "@/components/conseils/ImpactBar";
 import { wellnessColor } from "@/lib/wellness";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { markPrimingSource } from "@/lib/primingSource";
-import type { ConseilsData, BehaviorCorrelation } from "@/lib/conseilsData";
+import type { ConseilsData, BehaviorCorrelation, UnmeasuredBehavior } from "@/lib/conseilsData";
 import type { CoachAthlete } from "@/types";
 import { AthleteRing } from "@/components/coach/AthleteRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
@@ -64,7 +64,7 @@ function behaviorIndexCard(data: ConseilsData): ExtraIndexCard {
   const body = <BehaviorImpactCard correlations={correlations} filledDays={filledDays} embedded />;
   /* 17/12 (POC récup × charge) : la courbe de récup de la période, les jours du comportement choisi pointés dessus, la liste dessous. */
   const renderBody: ExtraIndexCard["renderBody"] = ({ series, recovery, rangeToggle }) => (
-    <BehaviorImpactCard correlations={correlations} filledDays={filledDays} embedded
+    <BehaviorImpactCard correlations={correlations} unmeasured={data.unmeasured} filledDays={filledDays} embedded
       chart={{ spec: chartSpecFor("recovery", series, { sessionRef: null, recoveryRelative: recovery }), dates: series.map(p => p.date), weekLabels: series.length > 7, rangeToggle }} />
   );
   if (filledDays < BEHAVIOR_MIN_DAYS || correlations.length === 0) {
@@ -471,8 +471,8 @@ export function TeamAnalyticsList({ rows, metric, onSelect, locked = false, show
 
 /* `embedded` (2026-09-30) : rapport déplié DANS la carte "Comportements" de l'onglet Récupération —
    sans son propre titre ni halo, la carte qui le contient porte déjà le nom et le résumé. */
-export function BehaviorImpactCard({ correlations, filledDays, embedded = false, chart }: {
-  correlations: BehaviorCorrelation[]; filledDays: number; embedded?: boolean;
+export function BehaviorImpactCard({ correlations, unmeasured = [], filledDays, embedded = false, chart }: {
+  correlations: BehaviorCorrelation[]; unmeasured?: UnmeasuredBehavior[]; filledDays: number; embedded?: boolean;
   chart?: { spec: ChartSpec; dates: string[]; weekLabels: boolean; rangeToggle?: React.ReactNode };
 }) {
   const MIN_DAYS = 10;
@@ -512,11 +512,13 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false,
   const keys = pickedKeys ?? [defaultKey];
   const toggle = (k: string) => setPickedKeys(keys.includes(k) ? keys.filter(x => x !== k) : [...keys, k]);
   /* Couleur dans l'ordre où on coche : les premiers cochés ont toujours des couleurs bien distinctes. */
-  const pickColor = (c: BehaviorCorrelation) => PICK_COLORS[Math.max(0, keys.indexOf(c.key)) % PICK_COLORS.length];
-  const picked = chart ? keys.map(k => correlations.find(c => c.key === k)).filter((c): c is BehaviorCorrelation => !!c) : [];
+  type Pickable = { key: string; emoji: string; label: string; days?: string[] };
+  const pickColor = (c: Pickable) => PICK_COLORS[Math.max(0, keys.indexOf(c.key)) % PICK_COLORS.length];
+  const all: Pickable[] = [...correlations, ...(chart ? unmeasured : [])];
+  const picked = chart ? keys.map(k => all.find(c => c.key === k)).filter((c): c is Pickable => !!c) : [];
   /* Un jour avec plusieurs comportements : les points s'empilent sous la courbe. */
   const stack = new Map<number, number>();
-  const daysIn = (c: BehaviorCorrelation) => (c.days ?? []).map(d => chart!.dates.indexOf(d)).filter(i => i >= 0);
+  const daysIn = (c: Pickable) => (c.days ?? []).map(d => chart!.dates.indexOf(d)).filter(i => i >= 0);
   const marks = picked.flatMap(c => daysIn(c).map(i => { const n = stack.get(i) ?? 0; stack.set(i, n + 1); return { i, color: pickColor(c), dy: n * 13 }; }));
 
   return (
@@ -606,6 +608,28 @@ export function BehaviorImpactCard({ correlations, filledDays, embedded = false,
                   </span>
                   <div style={{ width: "100%" }}><ImpactBar impact={c.impact} maxAbs={maxAbs} /></div>
                 </div>
+              </div>
+            );
+          })}
+          {chart && unmeasured.map(u => {
+            const on = keys.includes(u.key);
+            return (
+              <div key={u.key} role="checkbox" tabIndex={0} aria-checked={on} onClick={() => toggle(u.key)}
+                onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(u.key); } }}
+                style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: RADIUS.control, cursor: "pointer", WebkitTapHighlightColor: "transparent",
+                  background: on ? "rgba(255,255,255,.09)" : "rgba(255,255,255,.04)", border: `1px solid ${on ? pickColor(u) : "transparent"}` }}>
+                <span aria-hidden style={{ width: 16, height: 16, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                  border: `2px solid ${on ? pickColor(u) : "rgba(255,255,255,.25)"}`, background: on ? pickColor(u) : "transparent", color: CLR.night, fontSize: 10, fontWeight: FW.black }}>{on ? "✓" : ""}</span>
+                <div style={{ width: 32, height: 32, borderRadius: RADIUS.chip, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.xl, flexShrink: 0 }}>{u.emoji}</div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: FS.md, fontWeight: FW.heavy, color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>{u.label}</div>
+                  <div style={{ fontSize: FS.xs, color: "rgba(255,255,255,.4)", marginTop: 2 }}>
+                    {u.withLabel ? <>{u.always ? "Toujours" : "Souvent"} avec <b style={{ color: "rgba(255,255,255,.65)" }}>{u.withLabel}</b> : effet pas séparable</> : "Pas encore assez de jours pour mesurer son effet"}
+                  </div>
+                </div>
+                <span style={{ flexShrink: 0, fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, padding: "3px 8px", borderRadius: RADIUS.card, whiteSpace: "nowrap" as const, color: "rgba(255,255,255,.6)", background: "rgba(255,255,255,.08)" }}>
+                  {u.days.length} j
+                </span>
               </div>
             );
           })}

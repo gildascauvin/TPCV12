@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { markPrimingSource } from "@/lib/primingSource";
 import MetricChart, { ExampleNote, type ChartGhost } from "@/components/conseils/MetricChart";
@@ -290,8 +290,32 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                   {/* 17/12 (Gildas) : un seul bloc montre, l'accord ressenti / montre en tête, les mesures du jour dessous
                       (avant : la ligne MONTRE puis, plus bas, la phrase d'accord ou le verdict ressenti vs physiologie). */}
                   {/* 17/12 (Gildas) : plus de bloc accord ressenti / montre au-dessus du graphique, la légende et le survol suffisent. */}
+                  {compareOpen && compare?.metric === metric ? (
+                    <div style={blurChart}>{compare.body}</div>
+                  ) : metric === "recovery" && pairFor(subDim) ? (
+                    <WatchPairChart pair={pairFor(subDim)!} days={days} locked={locked} exampleNote={example ? exampleText : undefined} />
+                  ) : (
+                  <MetricChart
+                    spec={metric === "recovery" && subDim === "rhr"
+                      ? rhrSpec(deviceWindow, series.map(p => p.date))
+                      : metric === "recovery" && subDim === "hrv"
+                      ? hrvSpec(deviceWindow, series.map(p => p.date))
+                      : metric === "recovery" && subDim === "stressM"
+                      ? stressSpec(deviceWindow, series.map(p => p.date))
+                      : metric === "recovery" && subDim === "bb"
+                      ? bodyBatterySpec(deviceWindow, series.map(p => p.date))
+                      : metric === "recovery" && subDim && !isDeviceSub(subDim)
+                      ? dimensionSpec(subDim, baselineWindow, series.map(p => p.date), deviceWindow.slice(-baselineWindow.length))
+                      : chartSpecFor(metric, series, { sessionRef, recoveryRelative })}
+                    ghosts={ghostsFor(metric)} lineColor={lineColorFor(metric)}
+                    weekLabels={days > 7} locked={locked} height={170}
+                    exampleNote={example ? exampleText : undefined}
+                  />
+                  )}
+                  {/* 18/12 (Gildas, comme le POC) : la période collée sous l'axe, en petit, puis les pastilles. */}
+                  <RangeToggle mode={rangeMode} onChange={onRangeModeChange} compact />
                   {metric === "recovery" && (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "nowrap" as const, overflowX: "auto", scrollbarWidth: "none" as const, marginBottom: 12, paddingBottom: 2 }}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "nowrap" as const, overflowX: "auto", scrollbarWidth: "none" as const, marginTop: 10, paddingBottom: 2 }}>
                       {([null, ...DIMENSION_KEYS, ...(showRhr ? ["rhr" as const] : []), ...(showHrv ? ["hrv" as const] : []), ...(showStressM ? ["stressM" as const] : []), ...(showBb ? ["bb" as const] : [])] as (DimensionKey | DeviceSub | null)[]).map(dim => {
                         const active = !compareOpen && subDim === dim;
                         const badge = dim && !isDeviceSub(dim) ? dimBadges?.find(b => b.key === dim) : null;
@@ -320,41 +344,19 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
                     </div>
                   )}
                   {metric === "load" && compare?.metric === "load" && (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const, marginBottom: 12 }}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const, marginTop: 10 }}>
                       <ChipBtn active={!compareOpen} onPick={() => setCompareOpen(false)}>Charge</ChipBtn>
                       <CompareChip active={compareOpen} onPick={() => setCompareOpen(true)} />
                     </div>
                   )}
-                  {compareOpen && compare?.metric === metric ? (
-                    <div style={blurChart}>{compare.body}</div>
-                  ) : metric === "recovery" && pairFor(subDim) ? (
-                    <WatchPairChart pair={pairFor(subDim)!} days={days} locked={locked} exampleNote={example ? exampleText : undefined} />
-                  ) : (
-                  <MetricChart
-                    spec={metric === "recovery" && subDim === "rhr"
-                      ? rhrSpec(deviceWindow, series.map(p => p.date))
-                      : metric === "recovery" && subDim === "hrv"
-                      ? hrvSpec(deviceWindow, series.map(p => p.date))
-                      : metric === "recovery" && subDim === "stressM"
-                      ? stressSpec(deviceWindow, series.map(p => p.date))
-                      : metric === "recovery" && subDim === "bb"
-                      ? bodyBatterySpec(deviceWindow, series.map(p => p.date))
-                      : metric === "recovery" && subDim && !isDeviceSub(subDim)
-                      ? dimensionSpec(subDim, baselineWindow, series.map(p => p.date), deviceWindow.slice(-baselineWindow.length))
-                      : chartSpecFor(metric, series, { sessionRef, recoveryRelative })}
-                    ghosts={ghostsFor(metric)} lineColor={lineColorFor(metric)}
-                    weekLabels={days > 7} locked={locked} height={170}
-                    exampleNote={example ? exampleText : undefined}
-                  />
-                  )}
-                  {/* 13/12 : la période sous le graphique (légende cliquable, comme Coinbase). */}
-                  <RangeToggle mode={rangeMode} onChange={onRangeModeChange} />
+                  <BelowChartSlot />
+
                             </>
           ));
         })}
         {extraCards.map(c => renderCard(c.key, { ...c }, (
           <div style={{ position: "relative" }}>
-            <div style={blurChart}>{c.renderBody ? c.renderBody({ series, recovery: recoveryRelative, rangeToggle: <RangeToggle mode={rangeMode} onChange={onRangeModeChange} /> }) : c.body}</div>
+            <div style={blurChart}>{c.renderBody ? c.renderBody({ series, recovery: recoveryRelative, rangeToggle: <><RangeToggle mode={rangeMode} onChange={onRangeModeChange} compact /><BelowChartSlot /></> }) : c.body}</div>
             {c.rangeToggle && <RangeToggle mode={rangeMode} onChange={onRangeModeChange} />}
             {example && !locked && <ExampleNote text={exampleText} top="50%" />}
           </div>
@@ -374,21 +376,9 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
     const ti = Math.min(tabIdx, tabs.length - 1), t = tabs[ti];
     const curKey = pickBy[ti] && t.keys.includes(pickBy[ti]) ? pickBy[ti] : t.keys[0];
     const cur = byKey.get(curKey)!;
-    return (
-      <div style={{ minWidth: 0 }}>
-        {tabs.length > 1 && (
-          <div role="tablist" aria-label="Analyse" style={{ display: "flex", gap: 4, padding: 4, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.07)" }}>
-            {tabs.map((x, i) => (
-              <button key={x.label} type="button" role="tab" aria-selected={i === ti} onClick={() => setTabIdx(i)}
-                style={{ flex: 1, height: 36, border: "none", borderRadius: RADIUS.pill, cursor: "pointer", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.heavy,
-                  background: i === ti ? "rgba(255,255,255,.16)" : "transparent", color: i === ti ? "#fff" : "rgba(255,255,255,.6)", WebkitTapHighlightColor: "transparent" }}>
-                {x.label}
-              </button>
-            ))}
-          </div>
-        )}
-        {t.keys.length > 1 && (
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
+    /* Les indices du même onglet, sous le graphique (18/12, comme le POC). */
+    const keyChips = (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
             {t.keys.map(k => {
               const it = byKey.get(k)!, on = k === curKey;
               return (
@@ -402,6 +392,19 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
               );
             })}
           </div>
+    );
+    return (
+      <div style={{ minWidth: 0 }}>
+        {tabs.length > 1 && (
+          <div role="tablist" aria-label="Analyse" style={{ display: "flex", gap: 4, padding: 4, borderRadius: RADIUS.pill, background: "rgba(255,255,255,.07)" }}>
+            {tabs.map((x, i) => (
+              <button key={x.label} type="button" role="tab" aria-selected={i === ti} onClick={() => setTabIdx(i)}
+                style={{ flex: 1, height: 36, border: "none", borderRadius: RADIUS.pill, cursor: "pointer", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.heavy,
+                  background: i === ti ? "rgba(255,255,255,.16)" : "transparent", color: i === ti ? "#fff" : "rgba(255,255,255,.6)", WebkitTapHighlightColor: "transparent" }}>
+                {x.label}
+              </button>
+            ))}
+          </div>
         )}
         {/* Constat de l'indice : statut et valeur, tendance, puis ce qu'il faut en faire. */}
         <div style={{ marginTop: 16 }}>
@@ -412,7 +415,9 @@ export default function IndexCards({ data, rangeMode, onRangeModeChange, group, 
           </div>
           <div style={{ fontSize: FS.base, color: "rgba(255,255,255,.72)", lineHeight: 1.45, marginTop: 4, ...blur }}>{cur.c.impact}</div>
         </div>
-        <div style={{ marginTop: 14, minWidth: 0 }}>{cur.body}</div>
+        <BelowChartCtx.Provider value={t.keys.length > 1 ? keyChips : null}>
+          <div style={{ marginTop: 14, minWidth: 0 }}>{cur.body}</div>
+        </BelowChartCtx.Provider>
       </div>
     );
   }
@@ -540,6 +545,10 @@ function MiniLine({ metric, series, sessionRef, override }: { metric: MetricKey;
     </svg>
   );
 }
+
+/* Ce que l'onglet met sous le graphique (les indices frères), entre les pastilles de la carte et la période. */
+const BelowChartCtx = createContext<React.ReactNode>(null);
+function BelowChartSlot() { return <>{useContext(BelowChartCtx)}</>; }
 
 function ChipBtn({ active, onPick, children, accent = false }: { active: boolean; onPick: () => void; children: React.ReactNode; accent?: boolean }) {
   return (

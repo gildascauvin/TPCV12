@@ -58,6 +58,29 @@ export default function WeekCard({ prog, sessions, wellness, onOpenBilan, onOpen
   /* La phrase dit d'où vient le retard du titre (16/12, Gildas : « c'est la fitness et la récup qui créent ou pas le
      retard ») : les deux parts de prog.split (leur somme = le titre), la plus lourde d'abord, et ce qui la corrige.
      Sans retard, la phase de l'Accueil (computeTrainingPhase). Jamais « rien à changer » sous un retard. */
+  /* La cause qui revient le plus sur 30 jours de chaque côté (récup ou charge), nommée dans la phrase du retard (18/12, Gildas :
+     plus de « Surtout X » sous les tuiles, la tuile ne garde que sa jauge). */
+  const from30 = addDaysIso(today, -29);
+  const drops30 = prog.drops.filter(d => d.date >= from30 && d.date <= today);
+  const rDrops = drops30.filter(d => !LOAD_GRPS.has(d.grp));
+  const topCause = (xs: typeof drops30) => {
+    const by = new Map<string, number>(); xs.forEach(x => by.set(x.grp, (by.get(x.grp) ?? 0) + 1));
+    const best = Array.from(by.entries()).sort((a, b) => b[1] - a[1])[0];
+    return best && (GROUPS[best[0]] ?? GOOD[best[0]]) ? say(best[0], best[1]) : null;
+  };
+  /* Seulement un comportement : « N jours sous ta norme » redirait « ton retard vient de ta récup » (18/12, Gildas). */
+  const rCause = topCause(rDrops.filter(d => d.grp !== "recovery"));
+  const month = (x: string | null) => (x ? ` Ce mois-ci, ${x}.` : "");
+  /* Côté charge (18/12, Gildas) : « plus dure que conseillé » et « alerte maintenue » n'expliquent pas une charge utile trop basse.
+     La vraie cause qu'on sait compter : les séances faites face à son rythme (prog.perWeek = le rythme fixé à l'inscription, sinon
+     sa moyenne), sur 28 jours ou depuis son début s'il est plus récent, dès 7 jours. Sinon rien : la phrase suffit. */
+  const winStart = prog.start > addDaysIso(today, -27) ? prog.start : addDaysIso(today, -27);
+  const winDays = Math.round((Date.parse(today) - Date.parse(winStart)) / 864e5) + 1;
+  const doneN = sessions.filter(x => x.done && x.date >= winStart && x.date <= today).length;
+  const shortN = winDays >= 7 ? Math.round((prog.perWeek * winDays) / 7) - doneN : 0;
+  const chargeWhy = shortN >= 1
+    ? ` ${winDays >= 28 ? "Ce mois-ci" : he ? "Depuis son début" : "Depuis ton début"}, ${shortN === 1 ? "une séance" : `${shortN <= 10 ? ["", "", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"][shortN] : shortN} séances`} de moins que ${he ? "son" : "ton"} rythme.`
+    : "";
   const lagN = prog.status === "late" || prog.status === "slight" ? Math.max(1, Math.round(prog.lagDays)) : 0;
   const phaseText = (() => {
     /* 17/12 (Gildas) : la phase devant la phrase (« Supercompensation : … ») quand elle ne contredit pas le retard. */
@@ -69,22 +92,14 @@ export default function WeekCard({ prog, sessions, wellness, onOpenBilan, onOpen
        Surtout charge (fitness qui baisse) : cohérent avec une phase de récupération ou stable, pas avec accumulation. */
     const CHARGE_OK = ["Récupération", "Récupération légère", "Supercompensation", "Stable"];
     if (recupFirst) return named(phase.severity !== "good", he
-      ? `Son retard vient surtout de sa récup${bit ? ", un peu de sa charge" : ""}. Sa récupération compte, et sa séance s'allège les jours où il est sous sa norme.`
-      : `Ton retard vient surtout de ta récup${bit ? ", un peu de ta charge" : ""}. Soigne ta récupération et allège ta séance les jours où tu es sous ta norme.`);
+      /* Une cause nommée remplace le conseil générique (18/12, Gildas : phrase trop longue). */
+      ? `Son retard vient surtout de sa récup${bit ? ", un peu de sa charge" : ""}.${rCause ? month(rCause) : " Sa récupération compte, et sa séance s'allège les jours où il est sous sa norme."}`
+      : `Ton retard vient surtout de ta récup${bit ? ", un peu de ta charge" : ""}.${rCause ? month(rCause) : " Soigne ta récupération et allège ta séance les jours où tu es sous ta norme."}`);
     return named(!!phase.title && CHARGE_OK.includes(phase.title), he
-      ? `Son retard vient surtout de sa charge${bit ? ", un peu de sa récup" : ""} : moins de charge utile que d'habitude. Chaque séance pleine dans sa zone en rattrape un jour.`
-      : `Ton retard vient surtout de ta charge${bit ? ", un peu de ta récup" : ""} : moins de charge utile que d'habitude. Chaque séance pleine dans ta zone en rattrape un jour.`);
+      ? `Son retard vient surtout de sa charge${bit ? ", un peu de sa récup" : ""} : moins de charge utile que d'habitude.${chargeWhy || " Chaque séance pleine dans sa zone en rattrape un jour."}`
+      : `Ton retard vient surtout de ta charge${bit ? ", un peu de ta récup" : ""} : moins de charge utile que d'habitude.${chargeWhy || " Chaque séance pleine dans ta zone en rattrape un jour."}`);
   })();
 
-  /* Sous chaque tuile, la cause qui revient le plus sur 30 jours de son côté (récup ou charge). */
-  const from30 = addDaysIso(today, -29);
-  const drops30 = prog.drops.filter(d => d.date >= from30 && d.date <= today);
-  const cDrops = drops30.filter(d => LOAD_GRPS.has(d.grp)), rDrops = drops30.filter(d => !LOAD_GRPS.has(d.grp));
-  const topCause = (xs: typeof drops30) => {
-    const by = new Map<string, number>(); xs.forEach(x => by.set(x.grp, (by.get(x.grp) ?? 0) + 1));
-    const best = Array.from(by.entries()).sort((a, b) => b[1] - a[1])[0];
-    return best && (GROUPS[best[0]] ?? GOOD[best[0]]) ? say(best[0], best[1]) : null;
-  };
 
   /* Statuts du jour choisi, mêmes calculs que les feuilles (statsSheet.ts). */
   const ts = data?.timeSeries ?? [];
@@ -105,11 +120,10 @@ export default function WeekCard({ prog, sessions, wellness, onOpenBilan, onOpen
       style={{ textAlign: "center", padding: 14, borderRadius: RADIUS.card, border: "none", color: "#fff", background: "rgba(255,255,255,.045)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.08)", cursor: onOpenStats ? "pointer" : "default", fontFamily: "inherit", minWidth: 0 }}>
       {spark}
       <span style={{ display: "block", marginTop: 4, fontSize: FS.lg, fontWeight: FW.heavy }}>{label}</span>
-      <span style={{ display: "block", marginTop: 4, fontSize: FS.sm, fontWeight: FW.semibold, lineHeight: 1.35, color: "rgba(255,255,255,.7)", textWrap: "balance" }}>{line}</span>
+      {line && <span style={{ display: "block", marginTop: 4, fontSize: FS.sm, fontWeight: FW.semibold, lineHeight: 1.35, color: "rgba(255,255,255,.7)", textWrap: "balance" }}>{line}</span>}
       {onOpenStats && <span style={{ ...TYPE.eyebrowSm, display: "block", marginTop: 8, color: "rgba(255,255,255,.5)" }}>{link} ›</span>}
     </button>
   );
-  const rCause = topCause(rDrops), cCause = topCause(cDrops);
   return (
     <div style={{ width: "100%", boxSizing: "border-box", margin: "8px 0 0", color: "#fff", textAlign: "left" }}>
       {/* Pendant du conseil de l'Accueil (16/12, Gildas) : la phrase seule, centrée, puis le bilan de la semaine en CTA
@@ -130,11 +144,11 @@ export default function WeekCard({ prog, sessions, wellness, onOpenBilan, onOpen
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 14 }}>
         {tile("recup", "Récup",
           gauge(rAgg, "recup"),
-          <>{rAgg ? null : energy == null ? "Pas de point forme ce jour-là" : null}{rCause ? <>{!rAgg && energy == null ? " · " : ""}Surtout {rCause}</> : null}</>,
+          rAgg ? null : energy == null ? "Pas de point forme ce jour-là" : null,
           "Point forme · comportements")}
         {tile("charge", "Charge",
           gauge(cAgg, "charge"),
-          <>{cAgg ? null : "Pas assez d'historique"}{cCause ? <>{cAgg ? "" : " · "}Surtout {cCause}</> : null}</>,
+          cAgg ? null : "Pas assez d'historique",
           "Forme · charge · zones")}
       </div>
 

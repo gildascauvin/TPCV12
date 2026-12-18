@@ -18,7 +18,7 @@ description: Planning /week et /coach/planning, cartes et tiroirs de séance (Da
 - `src/components/calendar/DraggablePlanning.tsx` : DnD dnd-kit du Planning (`DraggableSessionCard`, `DraggableExerciseLine`, `makePlanningDragEndHandler`).
 - `src/components/calendar/PlanningScrollViews.tsx` : `usePlanningScroll`, `PlanningScrollViews`, `PlanningLayoutToggle`.
 - `src/components/calendar/CalendarHeader.tsx` : header commun (rend `ActivityPill`, prop `leftControls`, `profileHref`).
-- `src/components/calendar/RangeToggle.tsx` : toggle 7j/4 semaines (`/conseils`, `/coach/athletes`).
+- `src/components/calendar/RangeToggle.tsx` : période 1 sem. / 1 mois / 3 mois sous les graphiques (`compact` = petit mono collé sous l'axe, analyses).
 - `--wk-col` (largeur unique d'un jour, `globals.css`) : 280 / 305 / 330 px selon breakpoint. Planning, éditeur de programme, modèles, `/p/`, Reconduire.
 
 **Séances**

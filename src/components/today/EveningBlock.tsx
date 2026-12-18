@@ -12,7 +12,7 @@ import AddSessionDashed from "@/components/sessions/AddSessionDashed";
 
 export type SessionFeel = "harder" | "easier" | "asplanned" | null;
 
-const word = (delta: number, he: boolean) => (delta > 0 ? "aide" : delta <= -4 ? "freine fort" : he ? "freine sa récup" : "freine ta récup");
+const word = (delta: number, he: boolean) => (delta > 0 ? "aide" : delta <= -4 ? "freine fort" : delta > -1.5 ? "pèse peu" : he ? "freine sa récup" : "freine ta récup");
 
 /* Wording du POC v2 (16/12) : l'état du jour, la séance s'il y en a eu une, puis les comportements. Sans « aujourd'hui » ni
    « matin » : l'anneau (point blanc) et le présent disent déjà le jour. Côté coach, tout à la 3e personne. */
@@ -83,7 +83,7 @@ export default function EveningBlock({ forecast, status, feel, rest, onLog, onAd
           <div key={c.key} style={row}>
             <span aria-hidden style={{ fontSize: FS.lg, width: 22, textAlign: "center" }}>{c.emoji}</span>
             <span style={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.bold }}>
-              {c.label}{c.at && <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted }}> · {new Date(c.at).toTimeString().slice(0, 5)}</span>}
+              {c.label}{c.detail && <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted }}> · {c.detail}</span>}{c.at && <span style={{ fontFamily: FONT.mono, fontSize: FS.xs, fontWeight: FW.bold, color: CLR.muted }}> · {new Date(c.at).toTimeString().slice(0, 5)}</span>}
             </span>
             <span style={{ fontSize: FS.sm, fontWeight: FW.heavy, color: c.delta > 0 ? CLR.success : CLR.accent }}>{word(c.delta, he)}</span>
             {c.logId && onRemoveLog && (
