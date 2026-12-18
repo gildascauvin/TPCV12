@@ -20,7 +20,7 @@ export function pronosticLevel(tonight: Forecast, history: WellnessDaily[], tomo
 export function pronosticZone(tonight: Forecast, planned: number, history: WellnessDaily[], tomorrowIso: string, personal: ZonePersonal = null, form: number | null = null): PronosticZone {
   const synth = { date: tomorrowIso, score: tonight.predicted, base_score: tonight.predicted } as WellnessDaily;
   const base = computeWellnessBaselineAt(history.filter(w => w.date < tomorrowIso), synth);
-  const sug = computeAutoregSuggestion(tonight.predicted, planned, base, personal?.penalty ?? 0, personal?.shift ?? 0, personal?.shiftHigh ?? 0, form, personal?.habitual ?? null);
+  const sug = computeAutoregSuggestion(tonight.predicted, planned, base, personal?.penalty ?? 0, personal?.shift ?? 0, personal?.shiftHigh ?? 0, form, personal?.typical ?? null);
   const z = sug ? zoneRange(applyAutoregDifficulty(planned, sug.reco), sug.dir) : zoneRange(planned, "low");
   const tip = recupTipForSeance(planned, sug);
   const level = recupLevel(tonight.predicted, base, 0, 0, form);

@@ -6,7 +6,8 @@
    contredire ce que montrent les deux cartes. */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { computeAutoregSuggestion, habitualRpe, zoneRange, pctToPoints, qualitativeDifficulty } from "@/lib/autoregulation";
+import { computeAutoregSuggestion, zoneRange, pctToPoints, qualitativeDifficulty } from "@/lib/autoregulation";
+import { typicalRecovery } from "@/lib/typicalRecovery";
 import { computeWellnessBaselineAt, wellnessSignal } from "@/lib/wellnessBaseline";
 import { formAt } from "@/lib/checkinInsight";
 import { withWatchEstimates } from "@/lib/watchEstimates";
@@ -49,7 +50,7 @@ export async function computeProposalFor(admin: SupabaseClient, userId: string, 
   const signals = learnSignals(doneRows, rows);
   const prof = profile.data as { autoreg_shift?: number | null; autoreg_shift_high?: number | null } | null;
   const personal = personalAdjust(signals, prof?.autoreg_shift ?? 0, top.notes, today, prof?.autoreg_shift_high ?? 0);
-  const sug = computeAutoregSuggestion(wellnessSignal(today), top.target_difficulty, baseline, personal.penalty, personal.shift, personal.shiftHigh ?? 0, form, habitualRpe(withWatchEstimates(doneRows, (workouts.data ?? []) as PhysioWorkout[], date) as never, date));
+  const sug = computeAutoregSuggestion(wellnessSignal(today), top.target_difficulty, baseline, personal.penalty, personal.shift, personal.shiftHigh ?? 0, form, typicalRecovery(rows.filter(r => r.date < date) as never, withWatchEstimates(doneRows, (workouts.data ?? []) as PhysioWorkout[], date) as never, date));
   const zone = sug ? zoneRange(Math.round(top.target_difficulty + pctToPoints(sug.reco)), sug.dir) : null;
   return {
     proposed: sug?.dir ?? null, reco: sug?.reco ?? null, zoneLow: zone?.zoneLow ?? null, zoneHigh: zone?.zoneHigh ?? null,

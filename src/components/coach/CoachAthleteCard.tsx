@@ -20,7 +20,8 @@ import UnseenDot, { hasUnseenAttachment } from "@/components/sessions/UnseenDot"
 import { zoneLabel, wellnessColor } from "@/lib/wellness";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import { ExerciseLineView, SessionSynthesis, exerciseViews } from "@/components/sessions/ExerciseLineView";
-import { habitualRpe, qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
+import { qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
+import { typicalRecovery } from "@/lib/typicalRecovery";
 import { computeDecisionCard, decisionCardColor, withTitle, type DecisionDay } from "@/lib/decisionCard";
 import PhaseLine from "@/components/calendar/PhaseLine";
 import FlipBlock from "@/components/today/FlipBlock";
@@ -347,8 +348,8 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
     : null;
   /* 18/12 : Forme du jour (part charge de la récupération) et zone acceptée par le moteur, comme côté sportif. */
   const formC = formAt(recentSessions as never, localDate(0));
-  /* RPE habituel (habitualRpe) : une seule valeur pour la décision, la zone de l'anneau et le pronostic. */
-  const personalC = { ...(proposalPersonal(topSession) ?? { shift: 0, penalty: 0, dim: null, family: null }), habitual: habitualRpe(recentSessions as never, localDate(0)) };
+  /* Jour type (typicalRecovery) : une seule valeur pour la décision, la zone de l'anneau et le pronostic. */
+  const personalC = { ...(proposalPersonal(topSession) ?? { shift: 0, penalty: 0, dim: null, family: null }), typical: typicalRecovery(forecastHistory, recentSessions as never, localDate(0)) };
   const pronostic = tonightC && athlete.wellnessFilledToday === false && topSession && !topSession.done
     ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1), personalC, formC)
     : null;

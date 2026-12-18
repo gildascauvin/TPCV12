@@ -1,12 +1,13 @@
+import { typicalRecovery } from "@/lib/typicalRecovery";
 import { personalReason, type PersonalAdjust } from "@/lib/autoregPersonal";
-import type { Session } from "@/types";
+import type { Session, WellnessDaily } from "@/types";
 import { daysAgoStr, dailyLoad, partialChargeReady, monotony, strain, acwr, formPercentSeries, fitnessFatigueTrend, type LoadPoint, type TrendDirection, type TrendCode, type TrendInput, type TrendPerspective } from "@/lib/trainingLoad";
 import { sigDimInfo, trendDimInfo, crossTrendInsight, type Severity as PhaseSeverity } from "@/lib/fatigueSignature";
 import { CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
 import { Z_SWC, DIMENSION_KEYS, type WellnessBaselineResult, type DimensionKey } from "@/lib/wellnessBaseline";
 import { NEGATIVE_BEHAVIOR_TIPS } from "@/lib/wellness";
 import { recupLevel, type RecupLevel } from "@/lib/recupRing";
-import { computeAutoregSuggestion, habitualRpe, autoregBand, effectiveRecoveryX, recoveryX, seanceZoneX, personalShift, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
+import { computeAutoregSuggestion, effectiveRecoveryX, recoveryX, seanceZoneX, personalShift, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { CLR } from "@/lib/theme";
 import { formAt } from "@/lib/checkinInsight";
@@ -100,7 +101,7 @@ function chronicContextLine(worst: { text: string } | null): string | null {
 function adviceLine(suggestion: AutoregSuggestion, chronicPenalty: number, params: { wellnessScore: number | null; plannedDifficulty: number | null; baseline?: WellnessBaselineResult | null; subject?: string }): string {
   const planned = params.plannedDifficulty ?? 6;
   if (suggestion.dir === "low" && chronicPenalty !== 0 && suggestion.kind !== "norm_hard") {
-    const base = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, 0, (params as { personal?: PersonalAdjust | null }).personal?.shift ?? 0, (params as { personal?: PersonalAdjust | null }).personal?.shiftHigh ?? 0, (params as { form?: number | null }).form ?? null, (params as { personal?: PersonalAdjust | null }).personal?.habitual ?? null);
+    const base = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, 0, (params as { personal?: PersonalAdjust | null }).personal?.shift ?? 0, (params as { personal?: PersonalAdjust | null }).personal?.shiftHigh ?? 0, (params as { form?: number | null }).form ?? null, (params as { personal?: PersonalAdjust | null }).personal?.typical ?? null);
     if (!base || base.kind === "norm_hard") return chronicOnlyAdvice(planned, params.subject);
   }
   if (suggestion.kind === "norm_hard") {
@@ -140,8 +141,8 @@ export interface DecisionCard {
   /* `advised` = zone issue d'un conseil (alléger/pousser) : l'anneau dit « que conseillé », pas « que prévu ». */
   doneZone?: { low: number; high: number; advised?: boolean } | null;
   recup?: RecupLevel | null;
-  /* RPE habituel utilisé pour la courbe (habitualRpe), null = référence : les écrans le reprennent pour la zone. */
-  habitual?: number | null;
+  /* Jour type utilisé pour la zone (typicalRecovery), null = la norme : les écrans le reprennent pour l'anneau. */
+  typical?: number | null;
   /* Zone baissée par la charge seule (isChronicOnly) : nom court du signal (« Charge élevée »…), pour la
      bulle de la courbe du Programme à la place de « Récup basse ». */
   chronicReason?: string | null;
@@ -267,7 +268,7 @@ function phaseAdviceLine(
 
 function isChronicOnly(suggestion: AutoregSuggestion, chronicPenalty: number, params: { wellnessScore: number | null; plannedDifficulty: number | null; baseline?: WellnessBaselineResult | null }): boolean {
   if (suggestion.dir !== "low" || chronicPenalty === 0 || suggestion.kind === "norm_hard") return false;
-  const base = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, 0, (params as { personal?: PersonalAdjust | null }).personal?.shift ?? 0, (params as { personal?: PersonalAdjust | null }).personal?.shiftHigh ?? 0, (params as { form?: number | null }).form ?? null, (params as { personal?: PersonalAdjust | null }).personal?.habitual ?? null);
+  const base = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, 0, (params as { personal?: PersonalAdjust | null }).personal?.shift ?? 0, (params as { personal?: PersonalAdjust | null }).personal?.shiftHigh ?? 0, (params as { form?: number | null }).form ?? null, (params as { personal?: PersonalAdjust | null }).personal?.typical ?? null);
   return !base || base.kind === "norm_hard";
 }
 
@@ -339,13 +340,14 @@ export function chronicPenaltyFor(sessions: Pick<Session, "date" | "rpe" | "dura
 export function computeDecisionCard(params: DecisionCardParams): DecisionCard {
   /* 18/12/2026 : la Forme du jour (part charge de la récupération), sauf si l'appelant la donne. */
   const a = params.anchor ?? new Date(), iso = `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`;
-  /* RPE habituel (18/12/2026) : la courbe récup → RPE permis calée sur le sportif dès 10 séances notées sur 42 jours. */
-  const habitual = params.personal?.habitual !== undefined ? params.personal.habitual : habitualRpe(params.sessions as never, iso);
-  const p = { ...params, form: params.form !== undefined ? params.form : formAt(params.sessions as never, iso), personal: { ...(params.personal ?? { shift: 0, penalty: 0, dim: null, family: null }), habitual } };
+  /* Jour type (18/12/2026) : la récup habituelle du sportif (typicalRecovery), centre de la zone ; sauf si l'appelant
+     le donne dans `personal`. */
+  const typical = params.personal?.typical !== undefined ? params.personal.typical : typicalRecovery(params.wellnessHistory, params.sessions as never, iso);
+  const p = { ...params, form: params.form !== undefined ? params.form : formAt(params.sessions as never, iso), personal: { ...(params.personal ?? { shift: 0, penalty: 0, dim: null, family: null }), typical } };
   const card = computeDecisionCardInner(p);
   /* Anneau : la récupération de l'app (celle de Progression), sans les réglages personnels : eux déplacent la zone
      de la séance (seanceZoneFor), jamais la jauge. */
-  return { ...card, habitual, recup: p.wellnessFilledToday ? recupLevel(p.wellnessScore, p.baseline, 0, 0, p.form) : null };
+  return { ...card, typical, recup: p.wellnessFilledToday ? recupLevel(p.wellnessScore, p.baseline, 0, 0, p.form) : null };
 }
 type DecisionCardParams = Parameters<typeof computeDecisionCardInner>[0];
 function computeDecisionCardInner(params: {
@@ -388,6 +390,8 @@ function computeDecisionCardInner(params: {
   personal?: PersonalAdjust | null;
   /* Forme du jour (18/12/2026) : calculée depuis `sessions` si absente. */
   form?: number | null;
+  /* Points forme des 42 derniers jours (18/12/2026) : pour le jour type (typicalRecovery). */
+  wellnessHistory?: WellnessDaily[] | null;
 }): DecisionCard {
   const anchor = params.anchor ?? new Date();
 
@@ -403,7 +407,7 @@ function computeDecisionCardInner(params: {
   const personalPenalty = params.personal?.penalty ?? 0;
   const chronicPenalty = personalPenalty;
 
-  const suggestion = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, chronicPenalty, shift, shiftHigh, params.form ?? null, params.personal?.habitual ?? null);
+  const suggestion = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, chronicPenalty, shift, shiftHigh, params.form ?? null, params.personal?.typical ?? null);
   /* Le signal appris pèse dans l'alerte « Alléger » : la ligne 2 dit cette cause-là, plus parlante
      qu'une récup générique (Gildas, 2026-10-23 : « Appris sur toi »). */
   const personalLine = suggestion?.dir === "low" && personalPenalty ? personalReason(params.personal, params.subject) : null;
@@ -667,7 +671,7 @@ function withPhase(
         zone = { low: day.proposal.zoneLow, high: day.proposal.zoneHigh };
       }
     } else if (!rec && params.wellnessFilledToday && day.planned !== null) {
-      const sug = computeAutoregSuggestion(params.wellnessScore, day.planned, params.baseline, chronicPenalty, shift, shiftHigh, params.form ?? null, params.personal?.habitual ?? null);
+      const sug = computeAutoregSuggestion(params.wellnessScore, day.planned, params.baseline, chronicPenalty, shift, shiftHigh, params.form ?? null, params.personal?.typical ?? null);
       if (sug) {
         recoDir = sug.dir;
         const z = zoneRange(Math.round(day.planned + pctToPoints(sug.reco)), sug.dir);
@@ -727,13 +731,13 @@ function withPhase(
   }
   /* 17/12 (Gildas : « colle à ta récup » trop pauvre) : dire la marge que la récup laisse au-dessus de la séance. */
   const rx = effectiveRecoveryX(params.wellnessScore, params.baseline, chronicPenalty, params.form ?? null);
-  const room = rx == null ? 0 : Math.floor(autoregBand(rx + shift, params.personal?.habitual).hi) - Math.round(planned);
-  const cran = room >= 2 ? "deux crans" : "un cran";
+  /* 18/12/2026 (version A) : dans la zone, le plan tient ; la marge se lit face au jour type (récup habituelle). */
+  const room = rx != null && rx >= (params.personal?.typical ?? 50) ? 1 : 0;
   const okLine = room >= 1
-    ? v(voice, `La séance ${qualif} prévue passe avec de la marge : ta récup du jour permet d'aller ${cran} plus haut. Garde-la, ou monte d'un cran si tu te sens bien.`,
-        `La séance ${qualif} prévue passe avec de la marge : sa récup du jour permet d'aller ${cran} plus haut. À garder, ou à monter d'un cran si la sensation est bonne.`)
-    : v(voice, `La séance ${qualif} prévue est au maximum de ce que ta récup du jour permet : fais-la comme prévu, sans en rajouter.`,
-        `La séance ${qualif} prévue est au maximum de ce que sa récup du jour permet : à faire comme prévu, sans en rajouter.`);
+    ? v(voice, `La séance ${qualif} prévue passe avec de la marge : ta récup du jour est au-dessus de ta récup habituelle. Garde-la, ou monte d'un cran si tu te sens bien.`,
+        `La séance ${qualif} prévue passe avec de la marge : sa récup du jour est au-dessus de sa récup habituelle. À garder, ou à monter d'un cran si la sensation est bonne.`)
+    : v(voice, `La séance ${qualif} prévue tient avec ta récup du jour : fais-la comme prévu, sans en rajouter.`,
+        `La séance ${qualif} prévue tient avec sa récup du jour : à faire comme prévu, sans en rajouter.`);
   return {
     suggestion: null, icon: "🟢", phase,
     text: `Plan cohérent\n${okLine}${physioLine}`,

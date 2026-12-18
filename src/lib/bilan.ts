@@ -15,12 +15,13 @@
 
 import { formAt } from "@/lib/checkinInsight";
 import { acwrSeries, formPercentSeries, monotony, sessionLoad, type LoadPoint } from "@/lib/trainingLoad";
-import { qualitativeDifficulty, computeAutoregSuggestion, habitualRpe, type DifficultyWord, type AutoregDir } from "@/lib/autoregulation";
+import { qualitativeDifficulty, computeAutoregSuggestion, type DifficultyWord, type AutoregDir } from "@/lib/autoregulation";
 import { computeWellnessBaselineAt } from "@/lib/wellnessBaseline";
 import { type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { adviceOf, resolveFollow, judge, outcomeRight, HARDER_POINTS, EASIER_POINTS, type Outcome } from "@/lib/adviceJudge";
 import { learnSignals, sessionTypes, FAMILY_LABEL, type AutoregProposal, type PersonalDim, type SessionFamily } from "@/lib/autoregPersonal";
 import { SCALE_WORDS } from "@/lib/wellnessWords";
+import { typicalRecovery } from "@/lib/typicalRecovery";
 
 export type BilanPeriodKind = "week" | "month" | "all";
 export type BilanPeriod = { kind: BilanPeriodKind; start: string; end: string };
@@ -275,7 +276,7 @@ function replay(sessions: BilanSession[], checkins: BilanCheckin[]): ReplayRow[]
       base: computeWellnessBaselineAt(checkins.filter(x => x.date < s.date && x.date >= addDays(s.date, -35)) as never, c as never),
       /* 18/12/2026 : la Forme remplace la pénalité chronique (récupération de l'app, recoveryX). */
       pen: formAt(sessions.filter(x => x.date < s.date) as never, s.date) ?? NaN,
-      hab: habitualRpe(sessions as never, s.date),
+      hab: typicalRecovery(checkins.filter(x => x.date < s.date) as never, sessions as never, s.date),
     });
     const dirAt = (lo: number, hi: number) => fixed ? fixed.proposed : computeAutoregSuggestion(c.score, s.target_difficulty, ctx().base, 0, lo, hi, Number.isNaN(ctx().pen) ? null : ctx().pen, ctx().hab)?.dir ?? null;
     const original = fixed?.original ?? s.target_difficulty;

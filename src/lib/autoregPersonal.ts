@@ -47,7 +47,7 @@ export type PersonalSignal = { family: SessionFamily; dim: PersonalDim; low: { p
 
 /* shiftHigh (2026-10-24) : curseur « pousser » séparé (profiles.autoreg_shift_high), absent des recos
    figées avant cette date (lu comme 0). */
-export type PersonalAdjust = { shift: number; shiftHigh?: number; penalty: number; dim: PersonalDim | null; family: SessionFamily | null; habitual?: number | null };
+export type PersonalAdjust = { shift: number; shiftHigh?: number; penalty: number; dim: PersonalDim | null; family: SessionFamily | null; typical?: number | null };
 
 export type AutoregProposal = {
   proposed: AutoregDir | null;
