@@ -213,8 +213,8 @@ export type RecupRingInput = {
   value: number | null; projected?: boolean; ghost?: number | null; norm?: number | null;
   /* Le soir (POC 16/12) : point blanc = la récup d'aujourd'hui, sous le pronostic de demain. */
   mark?: number | null;
-  seance?: { low: number; high: number; done?: boolean } | null; seanceLabel?: string;
-  intro?: { value: number | null; seance?: { low: number; high: number; done?: boolean } | null; title?: string; kicker?: string; hold?: number;
+  seance?: { low: number; high: number; done?: boolean; under?: number } | null; seanceLabel?: string;
+  intro?: { value: number | null; seance?: { low: number; high: number; done?: boolean; under?: number } | null; title?: string; kicker?: string; hold?: number;
     /* Pendant la montée (bilan) : titre et surtitre d'attente, « … » et « Ce matin ». */
     riseTitle?: string; riseKicker?: string } | null;
   /* Le moment de victoire à l'arrivée de la jauge (bilan mieux que prévu ou à ta norme). */
@@ -227,7 +227,7 @@ export type RecupRingInput = {
   /* Surtitre du centre (nom de la séance, « Pronostic demain »…), prioritaire sur celui de l'appelant. */
   kicker?: string;
   /* État de départ du glissé, sans pause (ajustement appliqué : la zone part de la séance prévue). */
-  from?: { value: number | null; seance?: { low: number; high: number; done?: boolean } | null } | null;
+  from?: { value: number | null; seance?: { low: number; high: number; done?: boolean; under?: number } | null } | null;
   /* Tap sur l'anneau : feuille Charge avant la séance, Récup sinon. */
   onTap?: () => void;
 };
@@ -597,7 +597,7 @@ export default function DecisionRing({
   const recupMode = !!recup && !!rc;
   const rSeance = recup ? (recupHolding && recup.intro ? recup.intro.seance : recup.seance) : null;
   const rValue = recup ? (recupHolding && recup.intro ? recup.intro.value : recup.value) : null;
-  const rel = recupMode && rSeance && rValue != null ? seanceRel(rValue, rSeance.low, rSeance.high) : null;
+  const rel = recupMode && rSeance && rValue != null ? seanceRel(rValue, rSeance.low, rSeance.high, rSeance.under) : null;
   const rNorm = recup?.norm === null ? null : recup?.norm ?? (recupMode ? RECUP_NORM : null);
   /* 17/12 (Gildas : « ça devrait être les mêmes échelles ») : l'anneau récup se lit sur 0-100, l'échelle du graphique
      Récupération (ta norme = 50). Les valeurs restent en difficulté (moteur, zone de la séance) et sont placées par

@@ -292,8 +292,8 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
             <path d={barD(x, rd!)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
           </> : null;
           if (d.rest) return <g key={i}>{track}{bar}</g>;
-          const sv = Math.round(d.missed ? d.plan : d.value), { low: lo, high: hi } = seanceZoneFor(sv);
-          const rel = rv != null && !d.missed ? seanceRel(rv, lo, hi) : null, c = rel ? REL_COLOR[rel] : null;
+          const sv = Math.round(d.missed ? d.plan : d.value), { low: lo, high: hi, under } = seanceZoneFor(sv);
+          const rel = rv != null && !d.missed ? seanceRel(rv, lo, hi, under) : null, c = rel ? REL_COLOR[rel] : null;
           /* Zone affichée sur 0-100, au moins 6 % de la hauteur (une séance légère tient au pied de l'échelle). */
           const dHi = Math.max(D(hi), D(lo) + 0.6), dLo = D(lo);
           return (

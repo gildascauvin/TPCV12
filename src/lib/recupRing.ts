@@ -52,26 +52,32 @@ export function recupTipForSeance(planned: number, suggestion: Pick<AutoregSugge
   return Math.max(1, Math.min(10, Math.round(planned + (suggestion ? pctToPoints(suggestion.reco) : 0))));
 }
 
-/* Verdict lu sur le dessin, en récup 0-100 (18/12) : avec seanceZoneFor, il rend exactement la décision du moteur. */
-export function seanceRel(tip: number, low: number, high: number): SeanceRel {
-  const x = xOfRecup(tip), a = xOfRecup(low), b = xOfRecup(high);
-  return x < a - 1e-6 ? "over" : x > b + 1e-6 ? "under" : "in";
+/* Verdict lu sur le dessin (18/12/2026), la règle du moteur : la séance dépasse le bout de la jauge (bord haut de la
+   zone au-delà) = au-dessus ; le bout de la jauge passe le seuil `under` (6 crans sous ta récup) = sous ; sinon dedans.
+   Sans `under` : sous dès que la jauge dépasse la zone (ancienne règle). */
+export function seanceRel(tip: number, low: number, high: number, under?: number | null): SeanceRel {
+  if (under == null) return tip < low - 0.15 ? "over" : tip > high + 0.15 ? "under" : "in";
+  const x = xOfRecup(tip);
+  return x < xOfRecup(high) - 1e-6 ? "over" : x > xOfRecup(under) + 1e-6 ? "under" : "in";
 }
 
-/* Zone d'une séance (option A, 18/12/2026, Gildas : « cohérence jauge, zone, texte ») : la plage de récup pour
-   laquelle le moteur garde la séance telle quelle. Le moteur allège si la difficulté dépasse le haut de bande de
-   ta récup (récup + « Me recaler » − signal appris), pousse si elle passe sous ce haut moins 6 (récup − curseur
-   pousser). Donc la séance d passe pour une récup x de xOfRecup(d) − shift + penalty à xOfRecup(d + 6) + shiftHigh.
+/* Zone d'une séance (18/12/2026, Gildas : une zone étroite, « 2 à 3 », pas toute la plage tolérée) : ta séance sur un
+   point de RPE, de prévue − 1 à prévue, posée sur l'échelle de la récup. Le moteur allège si la difficulté dépasse le
+   haut de bande de ta récup (récup + « Me recaler » − signal appris) : le bord haut de la zone est placé là où ta récup
+   rend la séance tout juste possible, donc « zone sous le bout de la jauge » = pas d'allègement. Il pousse si elle passe
+   sous ce haut moins 6 : `under` = la récup à partir de laquelle il pousse. Tes réglages déplacent la zone, pas la jauge.
    Rendue dans l'unité de l'anneau (difficulté équivalente), que rAng replace sur 0-100. */
 export type ZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number } | null | undefined;
-export function seanceZoneFor(d: number, personal?: ZonePersonal) {
-  const c = (v: number) => Math.max(0, Math.min(100, v));
-  /* La pénalité apprise (négative) ne joue que sous 58, comme dans effectiveRecoveryX. */
+const clampX = (v: number) => Math.max(0, Math.min(100, v));
+/* Récup minimale pour que la difficulté d passe sans allègement (la pénalité apprise ne joue que sous 58). */
+function needX(d: number, personal?: ZonePersonal) {
   const need = xOfRecup(d) - (personal?.shift ?? 0), withPen = need - (personal?.penalty ?? 0);
-  const lo = c(withPen <= 58 ? withPen : Math.max(58.001, need));
+  return clampX(withPen <= 58 ? withPen : Math.max(58.001, need));
+}
+export function seanceZoneFor(d: number, personal?: ZonePersonal) {
   const needHi = xOfRecup(d + AUTOREG_BAND_WIDTH) + (personal?.shiftHigh ?? 0);
-  const hi = c(needHi >= 58 ? needHi : Math.min(58, needHi - (personal?.penalty ?? 0)));
-  return { low: recupFromX(lo), high: recupFromX(hi) };
+  const under = clampX(needHi >= 58 ? needHi : Math.min(58, needHi - (personal?.penalty ?? 0)));
+  return { low: recupFromX(needX(d - 1, personal)), high: recupFromX(needX(d, personal)), under: recupFromX(under) };
 }
 
 /* Récup affichée partout (18/12, Gildas : « il faut de la constance entre toutes ») : la carte Récup de Progression
