@@ -15,13 +15,13 @@ export function pronosticLevel(tonight: Forecast, history: WellnessDaily[], tomo
   return recupLevel(tonight.predicted, base, 0, shift);
 }
 
-export function pronosticZone(tonight: Forecast, planned: number, history: WellnessDaily[], tomorrowIso: string, shift = 0, shiftHigh = 0): PronosticZone {
+export function pronosticZone(tonight: Forecast, planned: number, history: WellnessDaily[], tomorrowIso: string, shift = 0, shiftHigh = 0, form: number | null = null): PronosticZone {
   const synth = { date: tomorrowIso, score: tonight.predicted, base_score: tonight.predicted } as WellnessDaily;
   const base = computeWellnessBaselineAt(history.filter(w => w.date < tomorrowIso), synth);
-  const sug = computeAutoregSuggestion(tonight.predicted, planned, base, 0, shift, shiftHigh);
+  const sug = computeAutoregSuggestion(tonight.predicted, planned, base, 0, shift, shiftHigh, form);
   const z = sug && sug.kind !== "norm_hard" ? zoneRange(applyAutoregDifficulty(planned, sug.reco), sug.dir) : zoneRange(planned, "low");
   const tip = recupTipForSeance(planned, sug && sug.kind !== "norm_hard" ? sug : null);
-  return { planned, low: z.zoneLow, high: z.zoneHigh, over: planned > z.zoneHigh, under: planned < z.zoneLow, tip, level: recupLevel(tonight.predicted, base, 0, shift) };
+  return { planned, low: z.zoneLow, high: z.zoneHigh, over: planned > z.zoneHigh, under: planned < z.zoneLow, tip, level: recupLevel(tonight.predicted, base, 0, 0, form) };
 }
 
 export const pronosticTitle = (z: PronosticZone, he = false) =>

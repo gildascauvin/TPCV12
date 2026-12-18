@@ -59,7 +59,8 @@ import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
 import { applyAutoregDifficulty } from "@/lib/autoregulation";
 import { pronosticZone, pronosticText, pronosticTitle } from "@/lib/pronosticZone";
-import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, recupFromX, seanceZone, statusFromValue } from "@/lib/recupRing";
+import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, seanceZoneFor, statusFromValue } from "@/lib/recupRing";
+import { formAt } from "@/lib/checkinInsight";
 import { flyToRing } from "@/lib/flyToken";
 import { learnSignals, personalAdjust, proposalPersonal, type PersonalSignal, type PersonalAdjust } from "@/lib/autoregPersonal";
 import { aggregateFor, AGG_BANDS, pillStatus } from "@/lib/metricCards";
@@ -586,11 +587,13 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* L'anneau de demain (16/12, POC écran 10) : sur la date de demain, tant que son point forme n'est pas fait, la zone
      vient de la récup pronostiquée ce soir (même moteur que le matin, sur le score prévu). */
   const tomorrowIso = format(addDays(new Date(initialDate + "T12:00:00"), 1), "yyyy-MM-dd");
-  /* Forme du jour (onglet Forme de Progression) : la part charge de la récup affichée, pronostic compris. */
-  const formToday = analyticsData?.timeSeries?.[analyticsData.timeSeries.length - 1]?.form ?? null;
+  /* Forme du jour (18/12) : la part charge de la récupération, même calcul que le moteur (computeDecisionCard). */
+  const formToday = useMemo(() => formAt(withWatchEstimates(allSessions, physio?.workouts, format(new Date(), "yyyy-MM-dd")) as never, format(new Date(), "yyyy-MM-dd")), [allSessions, physio?.workouts]);
+  /* Zone d'une séance : la plage de récup que le moteur accepte, tes réglages personnels compris (seanceZoneFor). */
+  const zoneFor = (d: number) => seanceZoneFor(d, personal);
   const pronosticRecup = tonight ? pronosticRecupLevel(tonight.predicted, effectHistory, tomorrowIso, formToday) : null;
   const pronosticRing = tonight && selectedDate === tomorrowIso && !wellnessFilledToday && autoregTargetTop
-    ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, autoregShift, autoregShiftHigh)
+    ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, autoregShift, autoregShiftHigh, formToday)
     : null;
   /* Repos avec pronostic (16/12) : plus de carte « Aucune séance », le lien discret « Ajouter une séance » est sous le conseil. */
   const sessionsTucked = !!forecast && !decisionHidden && todaySessions.every(s => s.done);
@@ -617,9 +620,8 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   /* Légende de l'anneau : récup et charge du jour, chacune ouvre son détail (lot 4). */
   const legendRecup = analyticsData && recupReady ? aggregateFor("recup", analyticsData) : null;
   const legendCharge = analyticsData && chargeReady ? aggregateFor("charge", analyticsData) : null;
-  /* 18/12 (Gildas) : l'anneau montre la récup du jour de la carte Récup de Progression (aggregateFor), la zone de la séance
-     se pose dessus. Pendant le chargement des agrégats : récup inconnue plutôt qu'un autre chiffre qui sauterait. */
-  const ringRecupValue = !wellnessFilledToday ? null : legendRecup ? recupFromX(legendRecup.pos * 100) : analyticsLoading || !analyticsData && !sandboxMode ? null : decision.recup?.value ?? null;
+  /* 18/12 (Gildas, un seul calcul) : la jauge = la récupération du moteur, celle de la carte Récup de Progression. */
+  const ringRecupValue = wellnessFilledToday ? decision.recup?.value ?? null : null;
   /* Lot 4 : la pastille sous l'anneau Charge rouvre la note de la dernière séance faite. */
   const ringLegend: RingLegend = {
     recup: { value: legendRecup ? Math.round(legendRecup.pos * 100) : null, status: legendRecup ? pillStatus(legendRecup.band) : undefined, color: legendRecup?.band.color, onClick: () => { setHomeTab("recuperation"); window.scrollTo({ top: 0 }); } },
@@ -648,7 +650,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     if (!doneTopToday) return null;
     const d = Math.round(doneTopToday.rpe ?? doneTopToday.target_difficulty ?? 5), dz = decision.doneZone;
     const tip = dz ? Math.max(dz.low, Math.min(dz.high, d)) : decision.recup ? d : null;
-    return { value: wellnessFilledToday && tip != null ? ringRecupValue : null, seance: { ...seanceZone(d), done: true } };
+    return { value: wellnessFilledToday && tip != null ? ringRecupValue : null, seance: { ...zoneFor(d), done: true } };
   })();
   /* Le soir (point forme fait, séances du jour faites ou repos) : la jauge passe au pronostic de demain matin, face à ta norme.
      La 1re fois du jour, elle part de la séance faite puis glisse (POC, transition du soir). */
@@ -671,7 +673,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     /* Demain, sur sa date : récup pronostiquée (atténuée) face à la séance prévue (16/12). */
     <DecisionRing {...recupRingProps} breath={pronosticRing.over ? "low" : "flat"} kicker="Pronostic"
       centerTitle={pronosticTitle(pronosticRing)}
-      recup={{ value: pronosticRecup?.value ?? null, projected: true, seance: seanceZone(pronosticRing.planned), kicker: "Pronostic", onTap: () => openStats("charge") }} />
+      recup={{ value: pronosticRecup?.value ?? null, projected: true, seance: zoneFor(pronosticRing.planned), kicker: "Pronostic", onTap: () => openStats("charge") }} />
   ) : autoregTargetTop ? (
     <AutoregButtons
       sessionId={autoregTargetTop.id}
@@ -697,7 +699,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
       ringAmbient={ringAmbient}
       ringLegend={decisionHidden ? ringLegend : undefined}
       ringField
-      ringRecup={{ known: wellnessFilledToday, value: ringRecupValue, onTap: () => openStats("charge") }}
+      ringRecup={{ known: wellnessFilledToday, value: ringRecupValue, zoneFor, onTap: () => openStats("charge") }}
       onHint={setRingHint}
       actionsSlot={decisionHidden ? undefined : autoregActionsSlot}
       severityColor={decision.suggestion && !decisionHidden ? decisionColor : undefined}

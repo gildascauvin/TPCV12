@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
-import { REL_COLOR, RECUP_NORM, recupBlue, seanceRel, xOfRecup } from "@/lib/recupRing";
+import { REL_COLOR, RECUP_NORM, recupBlue, seanceRel, seanceZoneFor, xOfRecup } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
@@ -292,7 +292,7 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
             <path d={barD(x, rd!)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
           </> : null;
           if (d.rest) return <g key={i}>{track}{bar}</g>;
-          const sv = Math.round(d.missed ? d.plan : d.value), lo = sv - .5, hi = sv + .5;
+          const sv = Math.round(d.missed ? d.plan : d.value), { low: lo, high: hi } = seanceZoneFor(sv);
           const rel = rv != null && !d.missed ? seanceRel(rv, lo, hi) : null, c = rel ? REL_COLOR[rel] : null;
           /* Zone affichée sur 0-100, au moins 6 % de la hauteur (une séance légère tient au pied de l'échelle). */
           const dHi = Math.max(D(hi), D(lo) + 0.6), dLo = D(lo);

@@ -3,6 +3,7 @@
 // déjà construits pour "Reconduire") pour l'application réelle du % — cette couche ne fait que
 // détecter le signal et proposer la décision, jamais de modification automatique.
 
+import { recupAggregatePos } from "@/lib/metricCards";
 import {
   Z_SEVERE, WELLNESS_ABSOLUTE_GUARD_SCORE, autoregDimensionLabel,
   type WellnessBaselineResult,
@@ -140,9 +141,19 @@ export function recoveryAxisX(wellness: number | null, baseline?: WellnessBaseli
   const mapped = RECOVERY_X_FATIGUE + (wellness - (ABSOLUTE_NEUTRAL_SCORE - ABSOLUTE_DEAD_ZONE)) * ((RECOVERY_X_FRESH - RECOVERY_X_FATIGUE) / (2 * ABSOLUTE_DEAD_ZONE));
   return Math.max(0, Math.min(100, mapped));
 }
-/* Récupération EFFECTIVE (avec la pénalité chronique) : la position exacte utilisée par la reco. */
-export function effectiveRecoveryX(wellness: number | null, baseline: WellnessBaselineResult | null | undefined, chronicPenalty = 0): number | null {
-  const x = recoveryAxisX(wellness, baseline);
+/* LA récupération de l'app (18/12/2026, Gildas : « un seul calcul ») : la carte Récup de Progression, 70 % ressenti
+   relatif à ta norme, 30 % Forme (fitness − fatigue). Le moteur, l'anneau, les bilans et Progression lisent celle-ci.
+   `form` absente (simulations, moins de 14 jours de séances) : le ressenti seul. La Forme remplace la pénalité
+   chronique, qui comptait la charge une 2e fois. */
+export function recoveryX(wellness: number | null, baseline?: WellnessBaselineResult | null, form: number | null = null): number | null {
+  const feel = recoveryAxisX(wellness, baseline);
+  if (feel === null) return null;
+  const pos = recupAggregatePos({ relativeScore: feel, form });
+  return pos === null ? feel : pos * 100;
+}
+/* Récupération EFFECTIVE pour la reco : la récupération de l'app, moins la pénalité apprise sur toi (signal personnel). */
+export function effectiveRecoveryX(wellness: number | null, baseline: WellnessBaselineResult | null | undefined, chronicPenalty = 0, form: number | null = null): number | null {
+  const x = recoveryX(wellness, baseline, form);
   if (x === null) return null;
   return x > RECOVERY_X_FRESH ? x : Math.max(0, x + chronicPenalty);
 }
@@ -159,9 +170,11 @@ export function computeAutoregSuggestion(
      récupération effective pour la seule décision de pousser. Positif = pousser moins souvent. Avant,
      `shift` déplaçait les deux bornes : recaler « Alléger » faisait aussi pousser plus souvent. */
   shiftHigh = 0,
+  /* Forme du jour (18/12/2026) : la part charge de la récupération, voir recoveryX. */
+  form: number | null = null,
 ): AutoregSuggestion | null {
   if (wellness === null || plannedDifficulty === null || plannedDifficulty <= 0) return null;
-  const x0 = effectiveRecoveryX(wellness, baseline, chronicPenalty)!;
+  const x0 = effectiveRecoveryX(wellness, baseline, chronicPenalty, form)!;
   const clampX = (v: number) => Math.max(0, Math.min(100, v));
   const { hi } = autoregBand(clampX(x0 + shift));
   const { lo } = autoregBand(clampX(x0 - shiftHigh));
@@ -187,7 +200,7 @@ export function computeAutoregSuggestion(
   const reco = pointsToPct(signedPoints);
   /* "norm_hard" : on allège un sportif qui n'est PAS fatigué (récup dans sa norme ou au-dessus,
      sans pénalité chronique) — c'est la séance qui est trop dure, pas lui qui va mal. */
-  const rawX = recoveryAxisX(wellness, baseline)!;
+  const rawX = recoveryX(wellness, baseline, form)!;
   const kind: AutoregSuggestion["kind"] = dir === "low" && !critical && chronicPenalty === 0 && rawX >= RECOVERY_X_FATIGUE ? "norm_hard" : undefined;
 
   const t = Math.round(target);

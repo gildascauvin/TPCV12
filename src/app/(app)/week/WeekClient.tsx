@@ -1,5 +1,7 @@
 "use client";
 
+import { formAt } from "@/lib/checkinInsight";
+import { recupAggregatePos } from "@/lib/metricCards";
 import { usePendingBehaviorLogs } from "@/lib/behaviorLogs";
 import { mergeLoggedBehaviors } from "@/lib/behaviorMerge";
 import { proposalOfDay } from "@/lib/sessionInsight";
@@ -772,7 +774,13 @@ export default function WeekClient({ userId, userName, userSport = null, initial
   const pendingLogs = usePendingBehaviorLogs(userId, !sandboxMode);
   const pendingRows = useMemo(() => mergeLoggedBehaviors(wellnessList.filter(w => w.date >= todayStr), pendingLogs), [wellnessList, pendingLogs, todayStr]);
   const wellnessOf = (d: string) => (pendingLogs.length ? pendingRows.find(w => w.date === d) : null) ?? wellnessList.find(w => w.date === d) ?? popupWellnessHistory.find(w => w.date === d) ?? null;
-  const recupOf = (dstr: string) => { const row = wellnessOf(dstr); return headerWellnessMap[dstr] ?? (row?.bedtime != null ? wellnessSignal(row) : null); };
+  /* 18/12/2026 (un seul calcul) : la récupération de l'app, ressenti du jour + Forme de ce jour-là (recoveryX). */
+  const recupOf = (dstr: string) => {
+    const row = wellnessOf(dstr), feel = headerWellnessMap[dstr] ?? (row?.bedtime != null ? wellnessSignal(row) : null);
+    if (feel == null) return null;
+    const pos = recupAggregatePos({ relativeScore: feel, form: formAt(withWatchEstimates(sessionsHistory, physio?.workouts, todayStr) as never, dstr) });
+    return pos == null ? feel : pos * 100;
+  };
   function curveWeek(monday: Date): CurveDay[] {
     const key = format(monday, "yyyy-MM-dd");
     const hit = curveCache.get(key);

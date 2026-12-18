@@ -724,10 +724,11 @@ export function aggregateFor(group: MetricGroup, data: ConseilsData):
   } else {
     const last = data.timeSeries[data.timeSeries.length - 1];
     const b = data.wellnessBaseline;
-    pos = recupAggregatePos({
-      relativeScore: b?.hasEnoughHistory ? b.relativeScore : (last?.recovery ?? null),
-      form: last?.form ?? null,
-    });
+    /* 18/12/2026 (un seul calcul) : même ressenti que le moteur (recoveryAxisX) : relatif à ta norme, sinon le score
+       absolu posé sur l'échelle (bande neutre 60-80 → 42-58). */
+    const feel = b?.hasEnoughHistory && b.composite.z !== null ? b.relativeScore
+      : last?.recovery != null ? Math.max(0, Math.min(100, 42 + (last.recovery - 60) * 0.8)) : null;
+    pos = recupAggregatePos({ relativeScore: feel, form: last?.form ?? null });
   }
   return pos === null ? null : { pos, band: bandFor(group, pos) };
 }

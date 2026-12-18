@@ -13,10 +13,10 @@
 
    Wording validé par Gildas : « soirée (alcool ou sortie) », « se paie le lendemain ». */
 
+import { formAt } from "@/lib/checkinInsight";
 import { acwrSeries, formPercentSeries, monotony, sessionLoad, type LoadPoint } from "@/lib/trainingLoad";
 import { qualitativeDifficulty, computeAutoregSuggestion, type DifficultyWord, type AutoregDir } from "@/lib/autoregulation";
 import { computeWellnessBaselineAt } from "@/lib/wellnessBaseline";
-import { chronicPenaltyFor } from "@/lib/decisionCard";
 import { type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { adviceOf, resolveFollow, judge, outcomeRight, HARDER_POINTS, EASIER_POINTS, type Outcome } from "@/lib/adviceJudge";
 import { learnSignals, sessionTypes, FAMILY_LABEL, type AutoregProposal, type PersonalDim, type SessionFamily } from "@/lib/autoregPersonal";
@@ -270,12 +270,13 @@ function replay(sessions: BilanSession[], checkins: BilanCheckin[]): ReplayRow[]
     const c = byDate.get(s.date);
     if (!c || !s.target_difficulty || s.rpe === null) continue;
     const fixed = adviceOf(s);
-    let cache: { base: ReturnType<typeof computeWellnessBaselineAt>; pen: number } | null = null;
+    let cache: { base: ReturnType<typeof computeWellnessBaselineAt>; pen: number /* Forme */ } | null = null;
     const ctx = () => cache ?? (cache = {
       base: computeWellnessBaselineAt(checkins.filter(x => x.date < s.date && x.date >= addDays(s.date, -35)) as never, c as never),
-      pen: chronicPenaltyFor(sessions.filter(x => x.date < s.date && x.date >= addDays(s.date, -60)), new Date(s.date + "T12:00:00"), "athlete").chronicPenalty,
+      /* 18/12/2026 : la Forme remplace la pénalité chronique (récupération de l'app, recoveryX). */
+      pen: formAt(sessions.filter(x => x.date < s.date) as never, s.date) ?? NaN,
     });
-    const dirAt = (lo: number, hi: number) => fixed ? fixed.proposed : computeAutoregSuggestion(c.score, s.target_difficulty, ctx().base, ctx().pen, lo, hi)?.dir ?? null;
+    const dirAt = (lo: number, hi: number) => fixed ? fixed.proposed : computeAutoregSuggestion(c.score, s.target_difficulty, ctx().base, 0, lo, hi, Number.isNaN(ctx().pen) ? null : ctx().pen)?.dir ?? null;
     const original = fixed?.original ?? s.target_difficulty;
     out.push({ s, c, original, dirAt, outcomeAt: (lo, hi) => { const d = dirAt(lo, hi); return judge(d, original, s.rpe!, resolveFollow(s, d)); } });
   }

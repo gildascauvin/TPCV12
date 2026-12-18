@@ -3,8 +3,8 @@
    pronosticLevel) pour le pronostic, même jauge (recupLevel) pour ce matin. */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeForecast } from "@/lib/forecast";
-import { pronosticRecupLevel, recupLevelFromPos, type RecupLevel } from "@/lib/recupRing";
-import { wellnessSignal } from "@/lib/wellnessBaseline";
+import { pronosticRecupLevel, recupLevel, type RecupLevel } from "@/lib/recupRing";
+import { computeWellnessBaselineAt, wellnessSignal } from "@/lib/wellnessBaseline";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import type { BehaviorLog } from "@/lib/forecast";
 import type { WellnessDaily } from "@/types";
@@ -15,7 +15,7 @@ export const VERDICT_WORDS: Record<MorningVerdict, string> = { better: "Mieux qu
 
 const shift = (iso: string, d: number) => { const x = new Date(iso + "T12:00:00"); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
 
-export async function loadMorningBilan(supabase: SupabaseClient, userId: string, date: string, personal: boolean, autoregShift = 0, shown: { pos: number | null; form: number | null } = { pos: null, form: null }): Promise<MorningBilan | null> {
+export async function loadMorningBilan(supabase: SupabaseClient, userId: string, date: string, personal: boolean, autoregShift = 0, form: number | null = null): Promise<MorningBilan | null> {
   const y = shift(date, -1);
   const [{ data: well, error: e1 }, { data: sess, error: e2 }, { data: logs, error: e3 }] = await Promise.all([
     supabase.from("wellness_daily").select("*").eq("user_id", userId).gte("date", shift(date, -200)).lte("date", date).order("date"),
@@ -29,12 +29,11 @@ export async function loadMorningBilan(supabase: SupabaseClient, userId: string,
   const before = rows.filter(w => w.date < y);
   const f = computeForecast({ todayScore: wellnessSignal(yRow), history: before, sessions: (sess ?? []) as never, logs: (logs ?? []) as BehaviorLog[], personal });
   if (!f) return null;
-  /* 18/12 (Gildas : « de la constance entre toutes ») : ce matin = la carte Récup de Progression, le pronostic d'hier soir
-     sur la même échelle (score prévu relatif à ta norme, même Forme). Le réglage « Me recaler » reste dans le moteur. */
+  /* 18/12 (Gildas : « de la constance entre toutes ») : la récupération de l'app (recoveryX, celle de Progression), ce
+     matin comme pour le pronostic d'hier soir, avec la Forme du jour. « Me recaler » déplace la zone, pas la jauge. */
   void autoregShift;
-  const pron = pronosticRecupLevel(f.predicted, rows, date, shown.form);
-  const sig = wellnessSignal(today);
-  const now = shown.pos != null ? recupLevelFromPos(shown.pos) : sig != null ? pronosticRecupLevel(sig, rows, date, shown.form) : null;
+  const pron = pronosticRecupLevel(f.predicted, rows, date, form);
+  const now = recupLevel(wellnessSignal(today), computeWellnessBaselineAt(rows.filter(w => w.date < date), today), 0, 0, form);
   if (!pron || !now) return null;
   const d = now.value - pron.value;
   const helped = Array.from(new Set((logs ?? []).map(l => l.key))).filter(k => BEHAVIOR_META[k]?.positive).map(k => `${BEHAVIOR_META[k].emoji} ${BEHAVIOR_META[k].label}`);

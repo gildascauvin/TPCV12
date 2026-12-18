@@ -9,6 +9,7 @@ import { recupLevel, type RecupLevel } from "@/lib/recupRing";
 import { computeAutoregSuggestion, autoregBand, effectiveRecoveryX, autoregHeadline, autoregAdvice, autoregStatusLabel, autoregDetail, qualitativeDifficulty, absoluteFeel, zoneRange, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { decisionSummary, feltLine, type AutoregDecisionRecord } from "@/lib/autoregDecisionRecord";
 import { CLR } from "@/lib/theme";
+import { formAt } from "@/lib/checkinInsight";
 
 /* Carte décision unifiée /today + Coach Control + Planning (2026-09, 2e itération — remplace la
    compétition todaySug/chargeRecupSug de la 1re itération) : UN SEUL calcul, toujours contre la
@@ -334,10 +335,13 @@ export function chronicPenaltyFor(sessions: Pick<Session, "date" | "rpe" | "dura
 }
 
 export function computeDecisionCard(params: DecisionCardParams): DecisionCard {
-  const card = computeDecisionCardInner(params);
-  /* Anneau récup × séance (16/12/2026) : niveau de récup du jour, même récup effective que la reco. */
-  const penalty = chronicPenaltyFor(params.sessions, params.anchor ?? new Date(), params.perspective).chronicPenalty + (params.personal?.penalty ?? 0);
-  return { ...card, recup: params.wellnessFilledToday ? recupLevel(params.wellnessScore, params.baseline, penalty, params.personal?.shift ?? 0) : null };
+  /* 18/12/2026 : la Forme du jour (part charge de la récupération), sauf si l'appelant la donne. */
+  const a = params.anchor ?? new Date(), iso = `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, "0")}-${String(a.getDate()).padStart(2, "0")}`;
+  const p = { ...params, form: params.form !== undefined ? params.form : formAt(params.sessions as never, iso) };
+  const card = computeDecisionCardInner(p);
+  /* Anneau : la récupération de l'app (celle de Progression), sans les réglages personnels : eux déplacent la zone
+     de la séance (seanceZoneFor), jamais la jauge. */
+  return { ...card, recup: p.wellnessFilledToday ? recupLevel(p.wellnessScore, p.baseline, 0, 0, p.form) : null };
 }
 type DecisionCardParams = Parameters<typeof computeDecisionCardInner>[0];
 function computeDecisionCardInner(params: {
@@ -378,6 +382,8 @@ function computeDecisionCardInner(params: {
      calculés en direct ; coach : relus dans la reco figée au point forme (autoreg_proposal), pour que
      les deux voient la même décision. */
   personal?: PersonalAdjust | null;
+  /* Forme du jour (18/12/2026) : calculée depuis `sessions` si absente. */
+  form?: number | null;
 }): DecisionCard {
   const anchor = params.anchor ?? new Date();
 
@@ -385,13 +391,15 @@ function computeDecisionCardInner(params: {
      100% dérivé de l'historique de séances, ZÉRO recouvrement avec le wellness du jour (déjà géré
      directement par computeAutoregSuggestion via wellnessScore/baseline) : jamais un double comptage
      du même signal. */
-  const { chronicPenalty: chronicOnlyPenalty, worstChronic } = chronicPenaltyFor(params.sessions, anchor, params.perspective);
+  /* 18/12/2026 : plus de pénalité chronique dans la reco, la Forme (dans la récupération) porte la charge accumulée.
+     `worstChronic` reste pour les textes de phase. */
+  const { worstChronic } = chronicPenaltyFor(params.sessions, anchor, params.perspective);
   const shift = params.personal?.shift ?? 0;
   const shiftHigh = params.personal?.shiftHigh ?? 0;
   const personalPenalty = params.personal?.penalty ?? 0;
-  const chronicPenalty = chronicOnlyPenalty + personalPenalty;
+  const chronicPenalty = personalPenalty;
 
-  const suggestion = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, chronicPenalty, shift, shiftHigh);
+  const suggestion = computeAutoregSuggestion(params.wellnessScore, params.plannedDifficulty, params.baseline, chronicPenalty, shift, shiftHigh, params.form ?? null);
   /* Le signal appris pèse dans l'alerte « Alléger » : la ligne 2 dit cette cause-là, plus parlante
      qu'une récup générique (Gildas, 2026-10-23 : « Appris sur toi »). */
   const personalLine = suggestion?.dir === "low" && personalPenalty ? personalReason(params.personal, params.subject) : null;
@@ -407,7 +415,7 @@ function computeDecisionCardInner(params: {
       suggestion, icon: suggestion.icon,
       text: [
         autoregHeadline(suggestion.dir),
-        personalLine ? `Appris sur toi : ${personalLine}` : adviceLine(suggestion, chronicPenalty, params),
+        personalLine ? `Appris sur toi : ${personalLine}` : adviceLine(suggestion, 0, params),
         ctxLine,
       ].filter((l): l is string => !!l).join("\n"),
     };
@@ -584,7 +592,7 @@ function withPhase(
   const { ff, acwrZone, relative, cross, feel } = phaseSignals(params, day, anchor);
   const tomorrow = day.tomorrowDifficulty;
 
-  const chronicOnly = !!suggestion && isChronicOnly(suggestion, chronicPenalty, params);
+  const chronicOnly = !!suggestion && isChronicOnly(suggestion, 0, params);
   const insufficient = (!acwrZone.hasEnoughHistory && !partialChargeReady(lastNLoadPoints(params.sessions, anchor, 42))) || (params.wellnessFilledToday && !params.baseline?.hasEnoughHistory);
   const phaseCore: Omit<NonNullable<DecisionCard["phase"]>, "insufficient"> = !params.wellnessFilledToday
     ? { title: null, text: chargeHalfText(ff.fatigue, ff.fitness, voice, day.kind === "rest"), severity: null, lockedText: day.kind === "rest" ? restText(feel, ff.fitness, tomorrow, voice) : cross.text }
@@ -655,7 +663,7 @@ function withPhase(
         zone = { low: day.proposal.zoneLow, high: day.proposal.zoneHigh };
       }
     } else if (!rec && params.wellnessFilledToday && day.planned !== null) {
-      const sug = computeAutoregSuggestion(params.wellnessScore, day.planned, params.baseline, chronicPenalty, shift, shiftHigh);
+      const sug = computeAutoregSuggestion(params.wellnessScore, day.planned, params.baseline, chronicPenalty, shift, shiftHigh, params.form ?? null);
       if (sug) {
         recoDir = sug.dir;
         const z = zoneRange(Math.round(day.planned + pctToPoints(sug.reco)), sug.dir);
@@ -707,7 +715,7 @@ function withPhase(
     };
   }
   /* 17/12 (Gildas : « colle à ta récup » trop pauvre) : dire la marge que la récup laisse au-dessus de la séance. */
-  const rx = effectiveRecoveryX(params.wellnessScore, params.baseline, chronicPenalty);
+  const rx = effectiveRecoveryX(params.wellnessScore, params.baseline, chronicPenalty, params.form ?? null);
   const room = rx == null ? 0 : Math.floor(autoregBand(rx + shift).hi) - Math.round(planned);
   const cran = room >= 2 ? "deux crans" : "un cran";
   const okLine = room >= 1

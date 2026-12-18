@@ -3,9 +3,8 @@
    La récup se lit avec le moteur du matin (autoregBand) : le haut de la bande « Maintenir » pour ta récup du jour.
    Ta norme = ce même haut pour une récup à ta moyenne (x = 50), 7,5. Jamais un 2e calcul : un jour de séance, le bout
    de la jauge se pose sur la cible du moteur (prévu + reco), donc dans / au-dessus / sous la zone = la reco elle-même. */
-import { autoregBand, effectiveRecoveryX, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
+import { AUTOREG_BAND_WIDTH, autoregBand, effectiveRecoveryX, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
 import { computeWellnessBaselineAt, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
-import { recupAggregatePos } from "@/lib/metricCards";
 import type { WellnessDaily } from "@/types";
 
 export const RECUP_NORM = autoregBand(50).hi;
@@ -41,8 +40,8 @@ export function eveningKicker(today: number | null | undefined, tomorrow: number
 }
 
 export type RecupLevel = { x: number; value: number; status: RecupStatus };
-export function recupLevel(wellness: number | null, baseline: WellnessBaselineResult | null | undefined, penalty = 0, shift = 0): RecupLevel | null {
-  const x0 = effectiveRecoveryX(wellness, baseline, penalty);
+export function recupLevel(wellness: number | null, baseline: WellnessBaselineResult | null | undefined, penalty = 0, shift = 0, form: number | null = null): RecupLevel | null {
+  const x0 = effectiveRecoveryX(wellness, baseline, penalty, form);
   if (x0 == null) return null;
   const x = x0 + shift;
   return { x, value: recupFromX(x), status: statusFromX(x) };
@@ -53,8 +52,26 @@ export function recupTipForSeance(planned: number, suggestion: Pick<AutoregSugge
   return Math.max(1, Math.min(10, Math.round(planned + (suggestion ? pctToPoints(suggestion.reco) : 0))));
 }
 
+/* Verdict lu sur le dessin, en récup 0-100 (18/12) : avec seanceZoneFor, il rend exactement la décision du moteur. */
 export function seanceRel(tip: number, low: number, high: number): SeanceRel {
-  return tip < low - 0.15 ? "over" : tip > high + 0.15 ? "under" : "in";
+  const x = xOfRecup(tip), a = xOfRecup(low), b = xOfRecup(high);
+  return x < a - 1e-6 ? "over" : x > b + 1e-6 ? "under" : "in";
+}
+
+/* Zone d'une séance (option A, 18/12/2026, Gildas : « cohérence jauge, zone, texte ») : la plage de récup pour
+   laquelle le moteur garde la séance telle quelle. Le moteur allège si la difficulté dépasse le haut de bande de
+   ta récup (récup + « Me recaler » − signal appris), pousse si elle passe sous ce haut moins 6 (récup − curseur
+   pousser). Donc la séance d passe pour une récup x de xOfRecup(d) − shift + penalty à xOfRecup(d + 6) + shiftHigh.
+   Rendue dans l'unité de l'anneau (difficulté équivalente), que rAng replace sur 0-100. */
+export type ZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number } | null | undefined;
+export function seanceZoneFor(d: number, personal?: ZonePersonal) {
+  const c = (v: number) => Math.max(0, Math.min(100, v));
+  /* La pénalité apprise (négative) ne joue que sous 58, comme dans effectiveRecoveryX. */
+  const need = xOfRecup(d) - (personal?.shift ?? 0), withPen = need - (personal?.penalty ?? 0);
+  const lo = c(withPen <= 58 ? withPen : Math.max(58.001, need));
+  const needHi = xOfRecup(d + AUTOREG_BAND_WIDTH) + (personal?.shiftHigh ?? 0);
+  const hi = c(needHi >= 58 ? needHi : Math.min(58, needHi - (personal?.penalty ?? 0)));
+  return { low: recupFromX(lo), high: recupFromX(hi) };
 }
 
 /* Récup affichée partout (18/12, Gildas : « il faut de la constance entre toutes ») : la carte Récup de Progression
@@ -67,8 +84,7 @@ export function recupLevelFromPos(pos: number): RecupLevel {
 export function pronosticRecupLevel(predicted: number, history: WellnessDaily[], tomorrowIso: string, form: number | null): RecupLevel | null {
   const synth = { date: tomorrowIso, score: predicted, base_score: predicted } as WellnessDaily;
   const base = computeWellnessBaselineAt(history.filter(w => w.date < tomorrowIso), synth);
-  const pos = recupAggregatePos({ relativeScore: base?.hasEnoughHistory ? base.relativeScore : predicted, form });
-  return pos == null ? null : recupLevelFromPos(pos);
+  return recupLevel(predicted, base, 0, 0, form);
 }
 
 /* Zone dessinée d'une séance de difficulté entière d (largeur d'un point, comme le POC). */

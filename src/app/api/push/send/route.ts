@@ -6,7 +6,8 @@ import { qualitativeDifficulty } from "@/lib/autoregulation";
 import { progressionAt } from "@/lib/progressionAt";
 import { defById, type ObjectiveData } from "@/lib/objectives";
 import { computeForecast, type BehaviorLog } from "@/lib/forecast";
-import { pronosticLevel } from "@/lib/pronosticZone";
+import { pronosticRecupLevel } from "@/lib/recupRing";
+import { formAt } from "@/lib/checkinInsight";
 
 /* Passage horaire des notifications (2026-10-14), déclenché par pg_cron (Supabase, gratuit) au lieu
    des 2 crons quotidiens Vercel. Chaque notif part à l'heure LOCALE de l'utilisateur
@@ -86,12 +87,13 @@ const firstName = (n: string | null | undefined) => (n ?? "").trim().split(/\s+/
 /* Pronostic posé un soir : tendance + statut de la jauge de demain (anneau récup × séance, 16/12/2026). */
 async function eveningForecast(admin: Admin, p: Profile, day: string): Promise<{ trend: "down" | "flat" | "up"; status: string } | null> {
   const next = shiftDate(day, 1);
-  const [{ data: well, error: e1 }, { data: sess, error: e2 }, { data: logs, error: e3 }] = await Promise.all([
+  const [{ data: well, error: e1 }, { data: sess, error: e2 }, { data: logs, error: e3 }, { data: hist, error: e4 }] = await Promise.all([
     admin.from("wellness_daily").select("date, score, base_score, behaviors, bedtime, sleep, stress, recovery, motivation").eq("user_id", p.user_id).gte("date", shiftDate(day, -200)).lte("date", day).order("date"),
     admin.from("sessions").select("done, rpe, target_difficulty").eq("user_id", p.user_id).eq("date", day),
     admin.from("behavior_logs").select("key, logged_at, for_date").eq("user_id", p.user_id).eq("for_date", next),
+    admin.from("sessions").select("date, rpe, duration, done").eq("user_id", p.user_id).eq("done", true).gte("date", shiftDate(day, -200)).lte("date", day),
   ]);
-  if (e1 || e2 || e3) { console.error("[push] pronostic", (e1 ?? e2 ?? e3)?.message); return null; }
+  if (e1 || e2 || e3 || e4) { console.error("[push] pronostic", (e1 ?? e2 ?? e3 ?? e4)?.message); return null; }
   const row = (well ?? []).find((w) => w.date === day && w.bedtime != null);
   if (!row) return null;
   const f = computeForecast({
@@ -101,7 +103,8 @@ async function eveningForecast(admin: Admin, p: Profile, day: string): Promise<{
     personal: p.subscription_status === "athlete" || p.subscription_status === "coach",
   });
   if (!f) return null;
-  const lvl = pronosticLevel(f, (well ?? []) as never, next, p.autoreg_shift ?? 0);
+  /* 18/12/2026 : même pronostic que l'anneau du soir (récupération de l'app, Forme du jour). */
+  const lvl = pronosticRecupLevel(f.predicted, (well ?? []) as never, next, formAt((hist ?? []) as never, day));
   return { trend: f.trend, status: lvl?.status ?? "Frais" };
 }
 

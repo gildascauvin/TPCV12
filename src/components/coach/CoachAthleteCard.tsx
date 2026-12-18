@@ -28,8 +28,9 @@ import SheetModal from "@/components/ui/SheetModal";
 import EveningBlock from "@/components/today/EveningBlock";
 import { computeForecast } from "@/lib/forecast";
 import { wellnessSignal } from "@/lib/wellnessBaseline";
-import { pronosticZone, pronosticText, pronosticTitle, pronosticLevel } from "@/lib/pronosticZone";
-import { RECUP_NORM, atNorm, eveningKicker, seanceZone, statusFromValue } from "@/lib/recupRing";
+import { pronosticZone, pronosticText, pronosticTitle } from "@/lib/pronosticZone";
+import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, seanceZoneFor, statusFromValue } from "@/lib/recupRing";
+import { formAt } from "@/lib/checkinInsight";
 import DecisionRing from "@/components/sessions/DecisionRing";
 import { useBehaviorLogs, localDate } from "@/lib/behaviorLogs";
 import { PhaseCollecting, type CollectProgress } from "@/components/conseils/AnalyticsCollecting";
@@ -344,8 +345,11 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
   const tonightC = tonightBaseC && todayRowC
     ? computeForecast({ todayScore: wellnessSignal(todayRowC), history: forecastHistory!.filter(w => w.date < localDate(0)), sessions: todaySessC as never, logs: tomorrowLogs, personal: isActive !== false })
     : null;
+  /* 18/12 : Forme du jour (part charge de la récupération) et zone acceptée par le moteur, comme côté sportif. */
+  const formC = formAt(recentSessions as never, localDate(0));
+  const zoneForC = (d: number) => seanceZoneFor(d, proposalPersonal(topSession));
   const pronostic = tonightC && athlete.wellnessFilledToday === false && topSession && !topSession.done
-    ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1))
+    ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1), 0, 0, formC)
     : null;
   const decision = computeDecisionCard({
     forecastShown: !!forecast,
@@ -386,11 +390,11 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
   const ringBreath = breathForDir(decision.suggestion?.dir);
   const doneGap = topSession && topSession.rpe != null && topSession.target_difficulty != null ? topSession.rpe - topSession.target_difficulty : 0;
   /* Anneau récup × séance (16/12) : le soir, pronostic de demain face à sa norme ; séance faite, sa récup face au ressenti. */
-  const tonightLevelC = forecast ? pronosticLevel(forecast, forecastHistory!, localDate(1)) : null;
+  const tonightLevelC = forecast ? pronosticRecupLevel(forecast.predicted, forecastHistory!, localDate(1), formC) : null;
   const doneRecupC = (() => {
     if (!topSession?.done) return null;
-    const d = Math.round(topSession.rpe ?? topSession.target_difficulty ?? 5), dz = decision.doneZone;
-    return { value: athlete.wellnessFilledToday !== false && (dz || decision.recup) ? (dz ? Math.max(dz.low, Math.min(dz.high, d)) : d) : null, seance: { ...seanceZone(d), done: true } };
+    const d = Math.round(topSession.rpe ?? topSession.target_difficulty ?? 5);
+    return { value: athlete.wellnessFilledToday !== false ? decision.recup?.value ?? null : null, seance: { ...zoneForC(d), done: true } };
   })();
   const recupRingProps = { size: ringSz, zoneLow: 1, zoneHigh: 2, value: 1, readOnly: true, onChange: () => {}, hideHint: true, fluid: true, field: true, glow: badgeColor, ambient: ringAmbient } as const;
 
@@ -531,7 +535,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
                 kicker: eveningKicker(decision.recup?.value, tonightLevelC.value), momentKey: "evening", he: true }} />
           ) : pronostic ? (
             <DecisionRing {...recupRingProps} breath={pronostic.over ? "low" : "flat"} centerTitle={pronosticTitle(pronostic, true)}
-              recup={{ value: pronostic.tip, projected: true, seance: seanceZone(pronostic.planned), kicker: "Pronostic", he: true }} />
+              recup={{ value: tonightC ? pronosticRecupLevel(tonightC.predicted, forecastHistory!, localDate(1), formC)?.value ?? null : null, projected: true, seance: zoneForC(pronostic.planned), kicker: "Pronostic", he: true }} />
           ) : adjustable ? (
             <div onClick={e => e.stopPropagation()} style={{ width: "100%" }}>
               <AutoregButtons
@@ -554,7 +558,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
                 ringBreath={ringBreath}
                 ringAmbient={ringAmbient}
                 onHint={setRingHint}
-                ringRecup={{ known: athlete.wellnessFilledToday !== false && !!decision.recup }}
+                ringRecup={{ known: athlete.wellnessFilledToday !== false && !!decision.recup, value: decision.recup?.value ?? null, zoneFor: zoneForC }}
                 actionsSlot={actionsSlot}
                 severityColor={decision.suggestion ? badgeColor : undefined}
                 onPreviewChange={setPreviewPct}

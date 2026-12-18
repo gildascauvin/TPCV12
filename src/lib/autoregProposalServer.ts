@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeAutoregSuggestion, zoneRange, pctToPoints, qualitativeDifficulty } from "@/lib/autoregulation";
 import { computeWellnessBaselineAt, wellnessSignal } from "@/lib/wellnessBaseline";
-import { chronicPenaltyFor } from "@/lib/decisionCard";
+import { formAt } from "@/lib/checkinInsight";
 import { withWatchEstimates } from "@/lib/watchEstimates";
 import { learnSignals, personalAdjust, personalReason, type AutoregProposal } from "@/lib/autoregPersonal";
 import { sendOnce } from "@/lib/pushSend";
@@ -42,12 +42,14 @@ export async function computeProposalFor(admin: SupabaseClient, userId: string, 
   const doneRows = (done.data ?? []) as { id: string; date: string; notes: string | null; rpe: number | null; duration: number | null; target_difficulty: number | null; done: boolean }[];
   const recent = withWatchEstimates(doneRows.filter(s => s.date >= shift(date, -60)), (workouts.data ?? []) as PhysioWorkout[], date);
   const anchor = new Date(date + "T12:00:00");
-  const chronic = chronicPenaltyFor(recent, anchor, "athlete").chronicPenalty;
+  /* 18/12/2026 : plus de pénalité chronique, la Forme (dans la récupération) porte la charge. */
+  void anchor;
+  const form = formAt(withWatchEstimates(doneRows, (workouts.data ?? []) as PhysioWorkout[], date) as never, date);
 
   const signals = learnSignals(doneRows, rows);
   const prof = profile.data as { autoreg_shift?: number | null; autoreg_shift_high?: number | null } | null;
   const personal = personalAdjust(signals, prof?.autoreg_shift ?? 0, top.notes, today, prof?.autoreg_shift_high ?? 0);
-  const sug = computeAutoregSuggestion(wellnessSignal(today), top.target_difficulty, baseline, chronic + personal.penalty, personal.shift, personal.shiftHigh ?? 0);
+  const sug = computeAutoregSuggestion(wellnessSignal(today), top.target_difficulty, baseline, personal.penalty, personal.shift, personal.shiftHigh ?? 0, form);
   const zone = sug ? zoneRange(Math.round(top.target_difficulty + pctToPoints(sug.reco)), sug.dir) : null;
   return {
     proposed: sug?.dir ?? null, reco: sug?.reco ?? null, zoneLow: zone?.zoneLow ?? null, zoneHigh: zone?.zoneHigh ?? null,

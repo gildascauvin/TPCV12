@@ -244,14 +244,12 @@ export function flashDayCard(el: Element | null | undefined) {
 }
 
 
-/* Récup du jour sur la jauge du Programme (16/12/2026) : même règle que l'anneau. Jour de séance = la difficulté que la
-   récup permettait (la séance ramenée dans la zone du jour) ; repos = le haut de la bande du moteur pour cette récup. */
+/* Récup du jour sur la jauge du Programme : même règle que l'anneau (18/12/2026) : la récupération du jour, séance ou
+   repos ; la zone de la séance se pose dessus. */
 export function withRecupGauge(days: CurveDay[], recupX: (date: string) => number | null | undefined): CurveDay[] {
   return days.map(d => {
     const x = d.when === "future" ? null : recupX(d.date);
     if (x == null) return { ...d, recup: null };
-    if (d.rest || d.missed) return { ...d, recup: recupFromX(x) };
-    const v = Math.round(d.value);
-    return { ...d, recup: Math.max(d.zone.low, Math.min(d.zone.high, v)) };
+    return { ...d, recup: recupFromX(x) };
   });
 }
