@@ -593,7 +593,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const zoneFor = (d: number) => seanceZoneFor(d, personal);
   const pronosticRecup = tonight ? pronosticRecupLevel(tonight.predicted, effectHistory, tomorrowIso, formToday) : null;
   const pronosticRing = tonight && selectedDate === tomorrowIso && !wellnessFilledToday && autoregTargetTop
-    ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, autoregShift, autoregShiftHigh, formToday)
+    ? pronosticZone(tonight, autoregTargetTop.target_difficulty ?? 6, effectHistory, tomorrowIso, personal, formToday)
     : null;
   /* Repos avec pronostic (16/12) : plus de carte « Aucune séance », le lien discret « Ajouter une séance » est sous le conseil. */
   const sessionsTucked = !!forecast && !decisionHidden && todaySessions.every(s => s.done);
@@ -650,7 +650,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     if (!doneTopToday) return null;
     const d = Math.round(doneTopToday.rpe ?? doneTopToday.target_difficulty ?? 5), dz = decision.doneZone;
     const tip = dz ? Math.max(dz.low, Math.min(dz.high, d)) : decision.recup ? d : null;
-    return { value: wellnessFilledToday && tip != null ? ringRecupValue : null, seance: { ...zoneFor(d), done: true } };
+    return { value: wellnessFilledToday && tip != null ? ringRecupValue : null, seance: { ...zoneFor(d), done: true }, kicker: doneTopToday.rpe != null ? `Séance faite · RPE ${doneTopToday.rpe}` : "Séance faite" };
   })();
   /* Le soir (point forme fait, séances du jour faites ou repos) : la jauge passe au pronostic de demain matin, face à ta norme.
      La 1re fois du jour, elle part de la séance faite puis glisse (POC, transition du soir). */
@@ -781,7 +781,7 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
     const gap = doneTop.rpe != null && doneTop.target_difficulty != null ? doneTop.rpe - doneTop.target_difficulty : 0;
     /* Séance faite (16/12) : ta récup du jour face à la séance telle que ressentie (zone pleine). */
     if (!decisionHidden && doneRecup) return <DecisionRing {...recupRingProps} breath={gap >= 2 ? "low" : "flat"}
-      centerTitle="Séance faite" recup={{ value: doneRecup.value, seance: doneRecup.seance, onTap: () => openStats("recup") }} />;
+      recup={{ value: doneRecup.value, seance: doneRecup.seance, kicker: doneRecup.kicker, onTap: () => openStats("recup") }} />;
     return <DoneDecisionRing rpe={doneTop.rpe ?? null} planned={doneTop.target_difficulty ?? null} hideZone={decisionHidden} hideHint zone={dz} fluid field glow={decisionColor} centerTitle={decision.title ?? decision.text.split("\n")[0]} titleLocked={decisionHidden}
       ambient={ringAmbient} breath={gap >= 2 ? "low" : "flat"} legend={ringLegend}
       zoneLabel={dz && !decisionHidden ? "Optimal" : undefined}

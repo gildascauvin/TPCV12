@@ -546,7 +546,7 @@ export default function AutoregButtons({ notes, sessionId, sessionLabel, dir, re
                   readOnly
                   locked={!free}
                   celebrate={!free && applyFromRef.current != null}
-                  kicker={free ? undefined : decidedPct ? "✓ Dans la zone" : "✓ Comme prévu"}
+                  kicker={free ? undefined : decidedPct ? (ringRecup ? "✓ Séance ajustée" : "✓ Dans la zone") : "✓ Comme prévu"}
                   hint={decidedHint}
                   onChange={() => {}}
                 />

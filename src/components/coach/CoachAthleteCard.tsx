@@ -349,7 +349,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
   const formC = formAt(recentSessions as never, localDate(0));
   const zoneForC = (d: number) => seanceZoneFor(d, proposalPersonal(topSession));
   const pronostic = tonightC && athlete.wellnessFilledToday === false && topSession && !topSession.done
-    ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1), 0, 0, formC)
+    ? pronosticZone(tonightC, topSession.target_difficulty ?? 6, forecastHistory!, localDate(1), proposalPersonal(topSession), formC)
     : null;
   const decision = computeDecisionCard({
     forecastShown: !!forecast,
@@ -394,7 +394,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
   const doneRecupC = (() => {
     if (!topSession?.done) return null;
     const d = Math.round(topSession.rpe ?? topSession.target_difficulty ?? 5);
-    return { value: athlete.wellnessFilledToday !== false ? decision.recup?.value ?? null : null, seance: { ...zoneForC(d), done: true } };
+    return { value: athlete.wellnessFilledToday !== false ? decision.recup?.value ?? null : null, seance: { ...zoneForC(d), done: true }, kicker: topSession.rpe != null ? `Séance faite · RPE ${topSession.rpe}` : "Séance faite" };
   })();
   const recupRingProps = { size: ringSz, zoneLow: 1, zoneHigh: 2, value: 1, readOnly: true, onChange: () => {}, hideHint: true, fluid: true, field: true, glow: badgeColor, ambient: ringAmbient } as const;
 
@@ -583,7 +583,7 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
             <DecisionRing {...recupRingProps} breath={decision.recup && !atNorm(decision.recup.value) ? "low" : "flat"}
               centerTitle={decision.title ?? restTitle(restZoneFromFeel(decision.restFeel)) ?? decision.text.split("\n")[0]} recup={{ value: decision.recup?.value ?? null, kicker: "Jour de repos", he: true }} />
           ) : doneRecupC ? (
-            <DecisionRing {...recupRingProps} breath={doneGap >= 2 ? "low" : "flat"} centerTitle="Séance faite" recup={{ ...doneRecupC, he: true }} />
+            <DecisionRing {...recupRingProps} breath={doneGap >= 2 ? "low" : "flat"} recup={{ ...doneRecupC, he: true }} />
           ) : (
             <DoneDecisionRing size={ringSz} rpe={topSession.rpe ?? null} planned={topSession.target_difficulty ?? null} zone={decision.doneZone} hideHint fluid field glow={badgeColor} ambient={ringAmbient} legend={ringLegend} breath={doneGap >= 2 ? "low" : "flat"}
               zoneLabel={decision.doneZone ? "Optimal" : undefined} introFrom={decision.doneZone ? (decision.doneZone.low + decision.doneZone.high) / 2 : undefined}

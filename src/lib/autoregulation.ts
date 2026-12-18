@@ -125,7 +125,9 @@ export function applyAutoregDifficulty(diff: number, pct: number): number {
    un sportif frais pousse ses séances légères. */
 export const AUTOREG_BAND_LOW = 4.5;
 export const AUTOREG_BAND_RISE = 6;
-export const AUTOREG_BAND_WIDTH = 6;
+/* Tolérance (18/12/2026, Gildas, POC https://claude.ai/artifact/NgeVxMaBqQE26T3X8iAeDi) : 2 crans. Au-delà, la
+   zone de séance sur l'anneau couvrait près de la moitié du cercle (séance à 4 ou à 9 avec 3 crans, 0 à 72 avec 6). */
+export const AUTOREG_BAND_WIDTH = 2;
 const AUTOREG_BAND_MID = 50, AUTOREG_BAND_SOFTNESS = 9;
 export function autoregBand(x: number): { lo: number; hi: number } {
   const sx = 1 / (1 + Math.exp(-(x - AUTOREG_BAND_MID) / AUTOREG_BAND_SOFTNESS));
@@ -158,6 +160,41 @@ export function effectiveRecoveryX(wellness: number | null, baseline: WellnessBa
   return x > RECOVERY_X_FRESH ? x : Math.max(0, x + chronicPenalty);
 }
 
+/* Récup (0-100) à partir de laquelle la difficulté d tient sous le haut de la bande : l'inverse d'autoregBand().hi.
+   Sous 4,5, n'importe quelle récup la permet (0). */
+export function recoveryNeedX(d: number): number {
+  const p = (d - AUTOREG_BAND_LOW) / AUTOREG_BAND_RISE;
+  if (p <= 0) return 0;
+  if (p >= 1) return 100;
+  return Math.max(0, Math.min(100, AUTOREG_BAND_MID + AUTOREG_BAND_SOFTNESS * Math.log(p / (1 - p))));
+}
+/* Zone d'une séance sur l'anneau, en récup 0-100 (18/12/2026, Gildas : « le bout de la jauge dans le range = dans la
+   zone ») : LA règle du moteur et de l'anneau. Récup sous `lo` : la séance dépasse ce que ta récup permet, on allège.
+   Au-dessus de `hi` : elle est plus facile de plus de AUTOREG_BAND_WIDTH crans, on pousse. Entre les deux : dans ta zone.
+   « Me recaler » (shift), « pousser moins » (shiftHigh) et le signal appris (penalty, sous 58 seulement) déplacent la
+   zone, jamais la récup. Largeur minimale de 5 pour les séances légères (sinon une zone vide au début de l'anneau). */
+export type SeanceZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number } | null | undefined;
+export const SEANCE_ZONE_MIN_X = 5;
+export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: number; hi: number } {
+  const cl = (v: number) => Math.max(0, Math.min(100, v));
+  const pen = personal?.penalty ?? 0;
+  const n = recoveryNeedX(d);
+  let lo = 0;
+  if (n > 0) {
+    const need = n - (personal?.shift ?? 0), withPen = need - pen;
+    lo = cl(withPen <= RECOVERY_X_FRESH ? withPen : Math.max(RECOVERY_X_FRESH + 0.001, need));
+  }
+  const m = recoveryNeedX(d + AUTOREG_BAND_WIDTH);
+  let hi = 0;
+  if (m >= 100) hi = 100;
+  else if (m > 0) {
+    const needHi = m + (personal?.shiftHigh ?? 0);
+    hi = cl(needHi >= RECOVERY_X_FRESH ? needHi : Math.min(RECOVERY_X_FRESH, needHi - pen));
+  }
+  if (hi - lo < SEANCE_ZONE_MIN_X) { hi = Math.min(100, lo + SEANCE_ZONE_MIN_X); lo = Math.min(lo, hi - SEANCE_ZONE_MIN_X); }
+  return { lo, hi };
+}
+
 export function computeAutoregSuggestion(
   wellness: number | null,
   plannedDifficulty: number | null,
@@ -178,11 +215,14 @@ export function computeAutoregSuggestion(
   const clampX = (v: number) => Math.max(0, Math.min(100, v));
   const { hi } = autoregBand(clampX(x0 + shift));
   const { lo } = autoregBand(clampX(x0 - shiftHigh));
+  /* Le sens se lit sur la zone de l'anneau (seanceZoneX) : la récup affichée avant, dans ou après la zone. */
+  const xNow = recoveryX(wellness, baseline, form)!;
+  const zone = seanceZoneX(plannedDifficulty, { shift, shiftHigh, penalty: chronicPenalty });
 
   let dir: AutoregDir;
   let magnitude: number;
-  if (plannedDifficulty > hi) { dir = "low"; magnitude = Math.ceil(plannedDifficulty - hi - 1e-9); }
-  else if (plannedDifficulty < lo) { dir = "high"; magnitude = Math.ceil(lo - plannedDifficulty - 1e-9); }
+  if (xNow < zone.lo) { dir = "low"; magnitude = Math.ceil(plannedDifficulty - hi - 1e-9); }
+  else if (xNow > zone.hi) { dir = "high"; magnitude = Math.ceil(lo - plannedDifficulty - 1e-9); }
   else return null;
   magnitude = Math.min(2, Math.max(1, magnitude));
 

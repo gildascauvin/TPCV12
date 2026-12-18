@@ -3,7 +3,7 @@
    La récup se lit avec le moteur du matin (autoregBand) : le haut de la bande « Maintenir » pour ta récup du jour.
    Ta norme = ce même haut pour une récup à ta moyenne (x = 50), 7,5. Jamais un 2e calcul : un jour de séance, le bout
    de la jauge se pose sur la cible du moteur (prévu + reco), donc dans / au-dessus / sous la zone = la reco elle-même. */
-import { AUTOREG_BAND_WIDTH, autoregBand, effectiveRecoveryX, pctToPoints, type AutoregSuggestion } from "@/lib/autoregulation";
+import { autoregBand, effectiveRecoveryX, pctToPoints, recoveryNeedX, seanceZoneX, type AutoregSuggestion, type SeanceZonePersonal } from "@/lib/autoregulation";
 import { computeWellnessBaselineAt, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
 import type { WellnessDaily } from "@/types";
 
@@ -17,12 +17,7 @@ export type SeanceRel = "in" | "over" | "under";
 export const recupFromX = (x: number) => Math.max(1, autoregBand(Math.max(0, Math.min(100, x))).hi);
 /* L'inverse : la récup sur 0-100, celle du graphique Récupération (percentile relatif, norme = 50). Une difficulté
    sous le bas de la bande (4,5) tombe à 0 : n'importe quelle récup la permet. */
-export function xOfRecup(v: number): number {
-  const p = (v - 4.5) / 6;
-  if (p <= 0) return 0;
-  if (p >= 1) return 100;
-  return Math.max(0, Math.min(100, 50 + 9 * Math.log(p / (1 - p))));
-}
+export const xOfRecup = (v: number): number => recoveryNeedX(v);
 /* 17/12 (Gildas : l'anneau et le graphique Récupération doivent dire la même chose) : mêmes seuils que les zones du
    graphique, 42 et 58 sur 0-100. Sous 42 = Fatigué, 42-58 = Frais (ta norme), au-dessus = En forme. */
 export const RECUP_TIRED_X = 42, RECUP_FIT_X = 58;
@@ -52,32 +47,21 @@ export function recupTipForSeance(planned: number, suggestion: Pick<AutoregSugge
   return Math.max(1, Math.min(10, Math.round(planned + (suggestion ? pctToPoints(suggestion.reco) : 0))));
 }
 
-/* Verdict lu sur le dessin (18/12/2026), la règle du moteur : la séance dépasse le bout de la jauge (bord haut de la
-   zone au-delà) = au-dessus ; le bout de la jauge passe le seuil `under` (6 crans sous ta récup) = sous ; sinon dedans.
-   Sans `under` : sous dès que la jauge dépasse la zone (ancienne règle). */
-export function seanceRel(tip: number, low: number, high: number, under?: number | null): SeanceRel {
-  if (under == null) return tip < low - 0.15 ? "over" : tip > high + 0.15 ? "under" : "in";
+/* Verdict lu sur le dessin (18/12/2026, Gildas : « le bout de la jauge dans le range = dans la zone ») : bout de la jauge
+   avant la zone = au-dessus de ta récup, dedans = dans ta zone, après = sous ta récup. Le moteur lit la même zone
+   (seanceZoneX), donc le verdict de l'anneau est toujours celui du moteur. */
+export function seanceRel(tip: number, low: number, high: number): SeanceRel {
   const x = xOfRecup(tip);
-  return x < xOfRecup(high) - 1e-6 ? "over" : x > xOfRecup(under) + 1e-6 ? "under" : "in";
+  return x < xOfRecup(low) - 1e-6 ? "over" : x > xOfRecup(high) + 1e-6 ? "under" : "in";
 }
 
-/* Zone d'une séance (18/12/2026, Gildas : une zone étroite, « 2 à 3 », pas toute la plage tolérée) : ta séance sur un
-   point de RPE, de prévue − 1 à prévue, posée sur l'échelle de la récup. Le moteur allège si la difficulté dépasse le
-   haut de bande de ta récup (récup + « Me recaler » − signal appris) : le bord haut de la zone est placé là où ta récup
-   rend la séance tout juste possible, donc « zone sous le bout de la jauge » = pas d'allègement. Il pousse si elle passe
-   sous ce haut moins 6 : `under` = la récup à partir de laquelle il pousse. Tes réglages déplacent la zone, pas la jauge.
-   Rendue dans l'unité de l'anneau (difficulté équivalente), que rAng replace sur 0-100. */
-export type ZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number } | null | undefined;
-const clampX = (v: number) => Math.max(0, Math.min(100, v));
-/* Récup minimale pour que la difficulté d passe sans allègement (la pénalité apprise ne joue que sous 58). */
-function needX(d: number, personal?: ZonePersonal) {
-  const need = xOfRecup(d) - (personal?.shift ?? 0), withPen = need - (personal?.penalty ?? 0);
-  return clampX(withPen <= 58 ? withPen : Math.max(58.001, need));
-}
+/* Zone d'une séance de difficulté d (18/12/2026, POC https://claude.ai/artifact/NgeVxMaBqQE26T3X8iAeDi) : la plage de
+   récup où le moteur garde la séance telle quelle, tes réglages compris. Rendue dans l'unité de l'anneau (difficulté
+   équivalente), que rAng replace sur 0-100. */
+export type ZonePersonal = SeanceZonePersonal;
 export function seanceZoneFor(d: number, personal?: ZonePersonal) {
-  const needHi = xOfRecup(d + AUTOREG_BAND_WIDTH) + (personal?.shiftHigh ?? 0);
-  const under = clampX(needHi >= 58 ? needHi : Math.min(58, needHi - (personal?.penalty ?? 0)));
-  return { low: recupFromX(needX(d - 1, personal)), high: recupFromX(needX(d, personal)), under: recupFromX(under) };
+  const z = seanceZoneX(d, personal);
+  return { low: recupFromX(z.lo), high: recupFromX(z.hi) };
 }
 
 /* Récup affichée partout (18/12, Gildas : « il faut de la constance entre toutes ») : la carte Récup de Progression
@@ -104,6 +88,9 @@ export const REL_COLOR: Record<SeanceRel, [string, string, string]> = {
 };
 export const REL_WORDS: Record<SeanceRel, string> = { in: "Dans ta zone", over: "Au-dessus de ta récup", under: "Sous ta récup" };
 export const REL_WORDS_HE: Record<SeanceRel, string> = { in: "Dans sa zone", over: "Au-dessus de sa récup", under: "Sous sa récup" };
+/* Séance faite (jour passé ou ce soir) : la même lecture, au passé. */
+export const REL_WORDS_DONE: Record<SeanceRel, string> = { in: "Bonne séance", over: "Plus dur que ta récup", under: "Il y avait de la marge" };
+export const REL_WORDS_DONE_HE: Record<SeanceRel, string> = { in: "Bonne séance", over: "Plus dur que sa récup", under: "Il y avait de la marge" };
 /* Halo et fond selon l'état (POC ringPaint) : séance au-dessus = braise, récup basse = bleu froid, sinon vert. */
 export const STATE_GLOW = { hot: "#d44000", cold: "#3f7f9a", ok: "#2f9e5a" } as const;
 

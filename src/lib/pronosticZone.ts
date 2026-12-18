@@ -3,7 +3,7 @@
 import { applyAutoregDifficulty, computeAutoregSuggestion, zoneRange } from "@/lib/autoregulation";
 import { computeWellnessBaselineAt } from "@/lib/wellnessBaseline";
 import type { Forecast } from "@/lib/forecast";
-import { recupLevel, recupTipForSeance, type RecupLevel } from "@/lib/recupRing";
+import { recupLevel, recupTipForSeance, seanceRel, seanceZoneFor, type RecupLevel, type ZonePersonal } from "@/lib/recupRing";
 import type { WellnessDaily } from "@/types";
 
 export type PronosticZone = { planned: number; low: number; high: number; over: boolean; under: boolean; tip: number; level: RecupLevel | null };
@@ -15,13 +15,18 @@ export function pronosticLevel(tonight: Forecast, history: WellnessDaily[], tomo
   return recupLevel(tonight.predicted, base, 0, shift);
 }
 
-export function pronosticZone(tonight: Forecast, planned: number, history: WellnessDaily[], tomorrowIso: string, shift = 0, shiftHigh = 0, form: number | null = null): PronosticZone {
+/* 18/12/2026 : titre et texte lus sur l'anneau dessiné (récup pronostiquée face à la zone de la séance, tes réglages
+   compris), la même règle que le moteur ; avant, un allègement « norm_hard » s'affichait « Dans ta zone ». */
+export function pronosticZone(tonight: Forecast, planned: number, history: WellnessDaily[], tomorrowIso: string, personal: ZonePersonal = null, form: number | null = null): PronosticZone {
   const synth = { date: tomorrowIso, score: tonight.predicted, base_score: tonight.predicted } as WellnessDaily;
   const base = computeWellnessBaselineAt(history.filter(w => w.date < tomorrowIso), synth);
-  const sug = computeAutoregSuggestion(tonight.predicted, planned, base, 0, shift, shiftHigh, form);
-  const z = sug && sug.kind !== "norm_hard" ? zoneRange(applyAutoregDifficulty(planned, sug.reco), sug.dir) : zoneRange(planned, "low");
-  const tip = recupTipForSeance(planned, sug && sug.kind !== "norm_hard" ? sug : null);
-  return { planned, low: z.zoneLow, high: z.zoneHigh, over: planned > z.zoneHigh, under: planned < z.zoneLow, tip, level: recupLevel(tonight.predicted, base, 0, 0, form) };
+  const sug = computeAutoregSuggestion(tonight.predicted, planned, base, personal?.penalty ?? 0, personal?.shift ?? 0, personal?.shiftHigh ?? 0, form);
+  const z = sug ? zoneRange(applyAutoregDifficulty(planned, sug.reco), sug.dir) : zoneRange(planned, "low");
+  const tip = recupTipForSeance(planned, sug);
+  const level = recupLevel(tonight.predicted, base, 0, 0, form);
+  const sz = seanceZoneFor(Math.round(planned), personal);
+  const rel = level ? seanceRel(level.value, sz.low, sz.high) : "in";
+  return { planned, low: z.zoneLow, high: z.zoneHigh, over: rel === "over", under: rel === "under", tip, level };
 }
 
 export const pronosticTitle = (z: PronosticZone, he = false) =>
