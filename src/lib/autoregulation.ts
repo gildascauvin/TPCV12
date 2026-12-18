@@ -194,19 +194,23 @@ export function recoveryNeedX(d: number): number {
 export const PERSONAL_SHIFTS_ON = false;
 export const personalShift = (v: number | null | undefined) => (PERSONAL_SHIFTS_ON ? v ?? 0 : 0);
 /* Zone d'une séance, en récup 0-100 : LA règle du moteur et de l'anneau (18/12/2026, Gildas, POC « anneau récup ×
-   séance » version A, https://claude.ai/artifact/NgeVxMaBqQE26T3X8iAeDi). La séance prévue est la référence : tant
-   que la récup est dans la zone, elle tient. Zone = du jour type − 22 au jour type + 15 (plus de marge côté fatigue :
-   un peu fatigué, le plan tient), la même pour toutes les séances. Jour type = `typical` (typicalRecovery.ts, récup
-   médiane sur 42 jours), sinon la norme (50). Une séance à 2 ou moins ne s'allège jamais : sa zone descend à 0 ; une
-   séance à 10 ne se pousse pas : sa zone monte à 100. Le signal appris (penalty, négatif) remonte le bord bas. */
-export const ZONE_NORM = 50, ZONE_FATIGUE = 22, ZONE_FORM = 15;
+   séance », https://claude.ai/artifact/NgeVxMaBqQE26T3X8iAeDi). La séance prévue est la référence : tant que la récup
+   est dans la zone, elle tient. Base : du jour type − 12 au jour type + 13, décalée de 2,5 points par cran de RPE
+   (séance dure = il faut plus de récup). Séance facile (sous 5,5) : 8 points de marge en plus côté fatigue par cran ;
+   séance dure (au-dessus) : 8 points de plus côté forme par cran (en forme, une séance dure tient, on ne pousse pas).
+   Une séance à 2 ou moins n'est jamais trop dure (zone dès 0), une séance à 10 jamais trop facile (zone jusqu'à 100).
+   Jour type = `typical` (typicalRecovery.ts), sinon la norme (50). Le signal appris (penalty, négatif) remonte le bord bas.
+   À l'écran, la zone fait 20 points au plus (recupRing.zoneView), le verdict reste celui-ci. */
+export const ZONE_NORM = 50, ZONE_FATIGUE = 12, ZONE_FORM = 13, ZONE_MID = 5.5, ZONE_SLOPE = 2.5, ZONE_WIDEN = 8;
 export const ADJUST_FLOOR = 2, ADJUST_PUSH_MAX = 2, ADJUST_SHARE_MAX = 0.45, ADJUST_TAU = 15, ADJUST_A = 0.056;
 export type SeanceZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number; typical?: number | null } | null | undefined;
 export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: number; hi: number } {
   const cl = (v: number) => Math.max(0, Math.min(100, v));
-  const xt = personal?.typical ?? ZONE_NORM;
-  const lo = Math.round(d) <= ADJUST_FLOOR ? 0 : cl(xt - ZONE_FATIGUE - personalShift(personal?.shift) - (personal?.penalty ?? 0));
-  const hi = Math.round(d) >= 10 ? 100 : Math.max(lo, cl(xt + ZONE_FORM + personalShift(personal?.shiftHigh)));
+  const xt = personal?.typical ?? ZONE_NORM, sh = ZONE_SLOPE * (d - ZONE_MID);
+  const lo = Math.round(d) <= ADJUST_FLOOR ? 0
+    : cl(xt - ZONE_FATIGUE + sh - ZONE_WIDEN * Math.max(0, ZONE_MID - d) - personalShift(personal?.shift) - (personal?.penalty ?? 0));
+  const hi = Math.round(d) >= 10 ? 100
+    : Math.max(lo, cl(xt + ZONE_FORM + sh + ZONE_WIDEN * Math.max(0, d - ZONE_MID) + personalShift(personal?.shiftHigh)));
   return { lo, hi };
 }
 /* Part de la séance à retirer ou ajouter selon la distance (points de récup) au bord de la zone : faible près du bord

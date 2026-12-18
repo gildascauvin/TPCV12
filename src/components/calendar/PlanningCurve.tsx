@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
-import { RECUP_NORM, recupScaleColor, seanceZoneFor, xOfRecup } from "@/lib/recupRing";
+import { RECUP_NORM, seanceZoneFor, xOfRecup, zoneGaugeColor, zoneView } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
@@ -285,16 +285,18 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
           const x = X(i), grow = { animationDelay: `${(.15 + i * .05).toFixed(2)}s` }, gid = `${uid}r${i}`;
           const rv = d.recup ?? null, rd = rv != null ? D(rv) : null, y = rd != null ? Math.min(base - 3, Y(rd)) : base;
           const track = <path d={barD(x, peak)} fill="rgba(255,255,255,.06)" />;
+          /* 18/12 (Gildas) : zone affichée de 20 points au plus, qui suit la récup du jour (zoneView) ; barre en dégradé
+             selon cette zone (rouge avant, vert au milieu, bleu après). Sans récup : centrée sur la zone. */
+          const zx = d.rest ? null : (() => { const z = seanceZoneFor(Math.round(d.missed ? d.plan : d.value), { typical: d.typical ?? null }), r = { lo: xOfRecup(z.low), hi: xOfRecup(z.high) };
+            return zoneView(r, rv != null ? xOfRecup(rv) : (r.lo + r.hi) / 2); })();
           const bar = rv != null ? <>
             <defs><linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={base} y2={y}>
-              {[0, .2, .4, .6, .8, 1].map(t => <stop key={t} offset={t} stopColor={recupScaleColor(rd! * t * 10)} />)}
+              {[0, .2, .4, .6, .8, 1].map(t => <stop key={t} offset={t} stopColor={zoneGaugeColor(rd! * t * 10, zx, d.typical ?? 50)} />)}
             </linearGradient></defs>
             <path d={barD(x, rd!)} className="tpc-cv-grow" style={grow} fill={`url(#${gid})`} />
           </> : null;
           if (d.rest) return <g key={i}>{track}{bar}</g>;
-          const sv = Math.round(d.missed ? d.plan : d.value), { low: lo, high: hi } = seanceZoneFor(sv, { typical: d.typical ?? null });
-          /* Zone affichée sur 0-100, au moins 6 % de la hauteur (une séance légère tient au pied de l'échelle). */
-          const dHi = Math.max(D(hi), D(lo) + 0.6), dLo = D(lo);
+          const dLo = zx!.lo / 10, dHi = Math.max(zx!.hi / 10, dLo + 0.6);
           return (
             <g key={i}>{track}{bar}
               {d.when === "today" && <rect className="tpc-cv-pulse" x={x - zw / 2 - 3} y={Y(dHi) - 3} width={zw + 6} height={Y(dLo) - Y(dHi) + 6} rx={desk ? 10 : 6} fill="none" stroke="#f0612a" strokeWidth={1.2} />}

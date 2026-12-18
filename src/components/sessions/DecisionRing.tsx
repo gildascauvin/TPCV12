@@ -7,7 +7,7 @@ import { haptic, hapticTick } from "@/lib/native";
 import { type AutoregDir, zoneRange, pctToPoints } from "@/lib/autoregulation";
 import { BREATH_VARS, type RingBreath } from "@/lib/ringAmbience";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
-import { REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, recupScaleColor, seanceRel, xOfRecup } from "@/lib/recupRing";
+import { REL_WORDS, REL_WORDS_DONE, REL_WORDS_DONE_HE, REL_WORDS_HE, RECUP_NORM, STATE_GLOW, atNorm, seanceRel, xOfRecup, zoneGaugeColor, zoneView } from "@/lib/recupRing";
 
 /* Jauge de décision en ANNEAU (2026-09-30, variante R2 du POC "Onglet Charge, version retenue" :
    https://claude.ai/artifact/McRwVAu86X9vArN2JRHBGF). Même contrat que DecisionGauge.tsx (la barre
@@ -794,8 +794,10 @@ export default function DecisionRing({
                de l'état (celle de l'essaim), sans curseur ; ombre pâle du pronostic ; repère TA NORME ; zone TA SÉANCE. */
             const vD = recup?.mark != null && recup.projected ? recup.mark + (rc.v - recup.mark) * sweep : rc.v;
             const vX = xOfRecup(vD) / 10, end = rAng(vD), N = 48;
-            /* 18/12 : la couleur suit la position sur 0-100 (recupScaleColor), plus la part de jauge remplie. */
-            const col = (u: number, _k: number) => recupScaleColor(u * 10);
+            /* 18/12 (Gildas) : zone affichée de 20 points au plus qui suit le bout de la jauge (zoneView), jauge en dégradé
+               selon cette zone (rouge avant, vert au milieu, bleu après) ; sans séance, autour de la norme. */
+            const xV = xOfRecup(vD), zView = rc.op > 0.02 ? zoneView({ lo: xOfRecup(rc.lo), hi: xOfRecup(rc.hi) }, xV) : null;
+            const col = (u: number, _k: number) => zoneGaugeColor(u * 10, zView, rNorm != null ? xOfRecup(rNorm) : 50);
             const segs = rValue == null ? [] : Array.from({ length: N }, (_, i) => ({
               d: arcPath(cx, cy, r, A0 + ((end - A0) * i) / N, A0 + ((end - A0) * (i + 1.02)) / N),
               c: col((vX * (i + 0.5)) / N, (i + 0.5) / N),
@@ -815,7 +817,7 @@ export default function DecisionRing({
                   const order = segs.map((_, i) => i).sort((x, y) => Number(capped(y)) - Number(capped(x)));
                   return order.map(i => { const f = segs[i];
                     return <path key={i} d={f.d} fill="none" stroke={f.c} strokeWidth={sw} strokeLinecap={capped(i) ? "round" : "butt"} />; }); })()}
-                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : recupScaleColor(0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(vX, 1)} /></>}
+                {segs.length > 0 && <><circle cx={sx} cy={sy} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(0, 0)} /><circle data-ring-knob="" cx={ex} cy={ey} r={sw / 2} fill={rc.pj > 0 ? "transparent" : col(vX, 1)} /></>}
               </g>
               {segs.length === 0 && <circle data-ring-knob="" cx={ex} cy={ey} r={1} fill="transparent" />}
               {!Number.isNaN(rc.g) && (() => { const ga = rAng(rc.g), [g1x, g1y] = polar(cx, cy, rOut - 1, ga), [g2x, g2y] = polar(cx, cy, rIn + 1, ga);
@@ -824,13 +826,14 @@ export default function DecisionRing({
                 return <circle cx={mx} cy={my} r={sw / 2 - 2} fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth={1.5} />; })()}
               {rNorm != null && (() => { const na = rAng(rNorm), [n1x, n1y] = polar(cx, cy, rOut + 3, na), [n2x, n2y] = polar(cx, cy, rOut + 10, na);
                 /* 18/12 : le trait reste avec la séance ; son mot s'efface seulement si l'étiquette de la séance le recouvre. */
-                const near = rc.op > 0.02 && Math.abs((rAng(rc.lo) + rAng(rc.hi)) / 2 - na) < 34;
+                const near = rc.op > 0.02 && !!zView && Math.abs(A0 + ((zView.lo + zView.hi) / 200) * (A1 - A0) - na) < 34;
                 return <g>{!near && label(na, recup?.he ? "SA NORME" : "TA NORME", "rgba(255,255,255,.8)", `rn-${uid}`)}<line x1={n1x} y1={n1y} x2={n2x} y2={n2y} stroke="rgba(255,255,255,.65)" strokeWidth={2} strokeLinecap="round" /></g>; })()}
               {rc.op > 0.02 && (() => {
                 /* Zone toujours lisible : au moins 6 % de l'arc, même quand la séance tient dans le début de l'échelle.
                    Largeur variable voulue (18/12) : chaque cran couvre sa plage de récup, les zones se touchent, une
                    difficulté tombe toujours dans ta récup. Une largeur fixe laissait des trous. */
-                const span = Math.max(rAng(rc.hi) - rAng(rc.lo), (A1 - A0) * 0.06), m0 = (rAng(rc.lo) + rAng(rc.hi)) / 2;
+                const xAng = (x: number) => A0 + (x / 100) * (A1 - A0), zl = zView ?? { lo: xOfRecup(rc.lo), hi: xOfRecup(rc.hi) };
+                const span = Math.max(xAng(zl.hi) - xAng(zl.lo), (A1 - A0) * 0.06), m0 = (xAng(zl.lo) + xAng(zl.hi)) / 2;
                 const a0 = Math.max(A0, Math.min(A1 - span, m0 - span / 2)), a1 = a0 + span, mid = (a0 + a1) / 2;
                 /* 18/12 (Gildas : « plus sobre, pas trop de couleurs ») : zone en pointillé blanc, avant comme après la séance ;
                    la couleur reste à la jauge (dégradé 0-100), l'état est dit par le texte du centre. */

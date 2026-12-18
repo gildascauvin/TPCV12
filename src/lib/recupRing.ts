@@ -111,3 +111,29 @@ export const mixColor = mix;
    braiseScale), déroulé sur toute l'échelle. Anneau, jauge du Planning et courbe : une même récup a toujours la même
    couleur, plus un dégradé étiré du début de la jauge jusqu'à son bout. */
 export const recupScaleColor = (x: number) => braiseScale(x);
+
+/* Zone affichée (18/12/2026, Gildas : « 20 points de zone au plus ») : quand la zone de la séance est plus large, le
+   pointillé est une fenêtre de 20 points qui suit le bout de la jauge sans sortir de la vraie zone (dedans, elle
+   l'entoure ; dehors, elle se colle au bord le plus proche). Le verdict reste celui de la vraie zone. */
+export const ZONE_VIEW = 20;
+export function zoneView(z: { lo: number; hi: number }, x: number): { lo: number; hi: number } {
+  if (z.hi - z.lo <= ZONE_VIEW) return z;
+  const lo = Math.max(z.lo, Math.min(z.hi - ZONE_VIEW, x - ZONE_VIEW / 2));
+  return { lo, hi: lo + ZONE_VIEW };
+}
+/* Couleur de la jauge selon la zone (18/12/2026, Gildas) : dégradé continu, rouge loin avant la zone (séance trop dure
+   pour ta récup), vert au milieu, bleu après (séance trop facile). Sans séance : rouge côté fatigue, vert au jour type
+   (`center`), bleu côté forme. `x` et la zone en récup 0-100. */
+const ZC = { red: "#d44000", orange: "#e07a2e", olive: "#a9a84f", green: "#5fae7e", teal: "#4f9e94", blue: "#40809a" };
+function rampColor(v: number, st: [number, string][]) {
+  for (let i = 1; i < st.length; i++) if (v <= st[i][0]) {
+    const u = Math.max(0, (v - st[i - 1][0]) / Math.max(1e-6, st[i][0] - st[i - 1][0])), t = u * u * (3 - 2 * u);
+    return mix(st[i - 1][1], st[i][1], t);
+  }
+  return st[st.length - 1][1];
+}
+export function zoneGaugeColor(x: number, view: { lo: number; hi: number } | null, center = 50) {
+  if (!view) return rampColor(x, [[Math.min(0, center - 60), ZC.red], [center - 22, ZC.orange], [center, ZC.green], [center + 22, ZC.teal], [Math.max(100, center + 60), ZC.blue]]);
+  const c = (view.lo + view.hi) / 2;
+  return rampColor(x, [[Math.min(view.lo - 30, -1), ZC.red], [view.lo - 15, ZC.orange], [view.lo, ZC.olive], [c, ZC.green], [view.hi, ZC.teal], [Math.max(view.hi + 20, 101), ZC.blue]]);
+}
