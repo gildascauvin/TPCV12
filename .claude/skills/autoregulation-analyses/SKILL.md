@@ -212,6 +212,6 @@ Brief « récup × charge » + POC (Downloads/POC recup x charge.html). Un seul 
 
 ### 18/12/2026 (branche `fix/bilan-norme-wording`) : une seule récup partout
 - La récup affichée (anneau avant séance, séance faite, repos, soir, pronostic de demain, bilan du matin) = la carte Récup de Progression : `aggregateFor("recup")` (70 % ressenti relatif, 30 % Forme), convertie par `recupLevelFromPos`. Pronostic : `pronosticRecupLevel` (score prévu relatif à ta norme + Forme du jour). Le réglage « Me recaler » (`autoreg_shift`) reste dans le moteur, plus dans la jauge. Avant, avant séance, le bout de la jauge était la cible du moteur (prévu + reco) : vide pour une séance ≤ 4,5.
-- Zone de la séance : largeur fixe 8 points sur 0-100 (`zoneX`), verdict `seanceRel` lu sur le dessin (1 point de marge). Anneau et courbe du Planning.
+- Zone de la séance : largeur fixe essayée puis ABANDONNÉE le 18/12 : les crans entiers laissaient des trous (aucune difficulté dans la zone). La largeur variable reste : chaque cran couvre sa plage de récup, les zones se touchent.
 - Trait TA NORME aussi les jours de séance (mot masqué s'il touche l'étiquette TA SÉANCE). Bilan : trait affiché, ligne « j'apprends ton profil » supprimée.
 - Pas encore aligné : carte sportif côté coach (`CoachAthleteCard`).

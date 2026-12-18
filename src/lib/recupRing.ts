@@ -53,18 +53,8 @@ export function recupTipForSeance(planned: number, suggestion: Pick<AutoregSugge
   return Math.max(1, Math.min(10, Math.round(planned + (suggestion ? pctToPoints(suggestion.reco) : 0))));
 }
 
-/* Zone de la séance sur 0-100 (18/12, Gildas : « la zone est plus grande selon la difficulté ») : largeur fixe de
-   8 points centrée sur la séance. Un cran de difficulté, lui, n'a pas la même largeur partout sur l'échelle (tassé en
-   bas, étiré en haut). La zone reste entière dans l'anneau. */
-export const ZONE_W_X = 8;
-export function zoneX(low: number, high: number): [number, number] {
-  const c = xOfRecup((low + high) / 2), a = Math.max(0, Math.min(100 - ZONE_W_X, c - ZONE_W_X / 2));
-  return [a, a + ZONE_W_X];
-}
-/* Verdict lu sur le dessin : le bout de la jauge avant, dans ou après la zone (1 point de marge). */
 export function seanceRel(tip: number, low: number, high: number): SeanceRel {
-  const x = xOfRecup(tip), [a, b] = zoneX(low, high);
-  return x < a - 1 ? "over" : x > b + 1 ? "under" : "in";
+  return tip < low - 0.15 ? "over" : tip > high + 0.15 ? "under" : "in";
 }
 
 /* Récup affichée partout (18/12, Gildas : « il faut de la constance entre toutes ») : la carte Récup de Progression

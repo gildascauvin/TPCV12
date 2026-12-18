@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { braiseColor, mixLab } from "@/lib/ringColors";
 import { inZone, type CurveDay } from "@/lib/planningCurve";
-import { REL_COLOR, RECUP_NORM, recupBlue, seanceRel, xOfRecup, zoneX } from "@/lib/recupRing";
+import { REL_COLOR, RECUP_NORM, recupBlue, seanceRel, xOfRecup } from "@/lib/recupRing";
 import { CLR, FS, FW, LS, RADIUS, alpha, FONT, TYPE } from "@/lib/theme";
 
 /* La courbe du Programme (01/12/2026) : l'anneau de décision déroulé sur la semaine (calcul :
@@ -294,8 +294,8 @@ function PlanningCurveImpl({ days: rawDays, variant, gap = 12, locked = false, o
           if (d.rest) return <g key={i}>{track}{bar}</g>;
           const sv = Math.round(d.missed ? d.plan : d.value), lo = sv - .5, hi = sv + .5;
           const rel = rv != null && !d.missed ? seanceRel(rv, lo, hi) : null, c = rel ? REL_COLOR[rel] : null;
-          /* Zone de largeur fixe sur 0-100 (zoneX), comme sur l'anneau. */
-          const [zLo, zHi] = zoneX(lo, hi), dHi = zHi / 10, dLo = zLo / 10;
+          /* Zone affichée sur 0-100, au moins 6 % de la hauteur (une séance légère tient au pied de l'échelle). */
+          const dHi = Math.max(D(hi), D(lo) + 0.6), dLo = D(lo);
           return (
             <g key={i}>{track}{bar}
               {d.when === "today" && <rect className="tpc-cv-pulse" x={x - zw / 2 - 3} y={Y(dHi) - 3} width={zw + 6} height={Y(dLo) - Y(dHi) + 6} rx={desk ? 10 : 6} fill="none" stroke="#f0612a" strokeWidth={1.2} />}
