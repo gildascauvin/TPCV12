@@ -1,3 +1,4 @@
+import { braiseScale } from "@/lib/ringColors";
 /* Anneau récup × séance (16/12/2026, POC « récup × charge » https://claude.ai/artifact/9dRTeu4qUFZv5NBhqxa7jH).
    Un seul axe, l'échelle de RPE : la jauge bleue = jusqu'où ta récup te permet d'aller, la zone = ta séance.
    La récup se lit avec le moteur du matin (autoregBand) : le haut de la bande « Maintenir » pour ta récup du jour.
@@ -106,7 +107,7 @@ export function recupBlue(v: number) {
   return BLUES[BLUES.length - 1][1];
 }
 export const mixColor = mix;
-/* Couleur de la récup par position sur 0-100 (18/12/2026, Gildas) : les bleus de l'anneau (recupBlue), sans nouvelle
-   couleur. Anneau, jauge du Planning et courbe : une même récup a toujours la même couleur, plus un dégradé étiré du
-   début de la jauge jusqu'à son bout ni une fin de jauge teintée par l'état. */
-export const recupScaleColor = (x: number) => recupBlue(Math.max(0, Math.min(100, x)) / 10);
+/* Couleur de la récup par position sur 0-100 (18/12/2026, Gildas) : le dégradé de l'anneau de la prod (palette Braise,
+   braiseScale), déroulé sur toute l'échelle. Anneau, jauge du Planning et courbe : une même récup a toujours la même
+   couleur, plus un dégradé étiré du début de la jauge jusqu'à son bout. */
+export const recupScaleColor = (x: number) => braiseScale(x);

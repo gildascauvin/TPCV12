@@ -44,6 +44,12 @@ export function braiseColor(u: number, zoneLow: number, zoneHigh: number) {
   return BRAISE[BRAISE.length - 1][1];
 }
 
+/* La palette Braise posée sur une échelle 0-100 (18/12/2026, Gildas, « le dégradé de l'anneau en prod ») : 0 = bleu
+   pétrole, 50 (la norme) = jade, 100 = rouille, comme l'anneau de la prod de bout en bout. Une position = une couleur. */
+export function braiseScale(x: number) {
+  return braiseColor(-2.8 + 5.6 * Math.max(0, Math.min(100, x)) / 100, 0.35, -0.35);
+}
+
 /* Palettes des scores (06/11) : récup en bleu, charge (et difficulté d'une séance à venir) en orange.
    `f` 0..1 = position le long de l'arc ou de la barre. */
 export const recupColor = (f: number) => mixLab("#d2e6ea", "#2f6d8f", f);
