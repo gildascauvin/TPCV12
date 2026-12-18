@@ -606,8 +606,14 @@ export default function DecisionRing({
   const rOk = rel ? rel === "in" : rValue != null && rNorm != null && atNorm(rValue);
   /* État de l'essaim, du halo et du fond (POC swarmTarget / ringPaint). */
   const rState: "hot" | "cold" | "ok" = rel === "over" ? "hot" : rel === "under" ? "cold" : !rel && rValue != null && rNorm != null && !atNorm(rValue) ? "cold" : "ok";
-  /* Le halo suit l'état de l'essaim en mode récup (brief : chaud / vert / bleu froid), jamais la couleur de l'appelant. */
-  const glow = recupMode && glowProp ? STATE_GLOW[rState] : glowProp;
+  /* 18/12 (Gildas) : le halo et le fond prennent la couleur du bout de la jauge (même calcul que l'arc), jamais la
+     couleur de l'appelant. Avant : STATE_GLOW, bleu les jours de repos fatigués alors que la jauge était ambre. */
+  const rTint = (() => {
+    if (!recupMode || rValue == null) return STATE_GLOW.ok;
+    const x = xOfRecup(rValue), z = rSeance ? zoneView({ lo: xOfRecup(rSeance.low), hi: xOfRecup(rSeance.high) }, x) : null;
+    return zoneGaugeColor(x, z, rNorm != null ? xOfRecup(rNorm) : 50);
+  })();
+  const glow = recupMode && glowProp ? rTint : glowProp;
   /* Le moment de victoire (POC ringMoment) : la séance passe dans ta récup, ou ta récup atteint ta norme, sans changer de moment. */
   const momentRef = useRef<{ key?: string; ok?: boolean }>({});
   const [bump, setBump] = useState(0);
@@ -764,9 +770,9 @@ export default function DecisionRing({
         {...(recupMode && recup?.onTap ? { role: "button", tabIndex: 0, "aria-label": "Voir le détail", onClick: recup.onTap, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); recup.onTap?.(); } } } : {})}
         style={{ position: "relative", width: size, height: h, cursor: recupMode && recup?.onTap ? "pointer" : undefined }}>
         {recupMode && fluid && <div aria-hidden data-ring-state={rState} style={{ position: "absolute", left: "50%", top: cy, width: size * 1.1, height: size * 1.1, transform: "translate(-50%, -50%)", borderRadius: "50%", pointerEvents: "none", transition: "background .6s ease",
-          background: `radial-gradient(circle, ${STATE_GLOW[rState]}55 0%, ${STATE_GLOW[rState]}1f 42%, transparent 68%)` }} />}
+          background: `radial-gradient(circle, ${rTint}55 0%, ${rTint}1f 42%, transparent 68%)` }} />}
         {recupMode && fluid && bump > 0 && <div key={bump} aria-hidden className="tpc-halo-flash" style={{ position: "absolute", left: "50%", top: cy, width: size * 1.1, height: size * 1.1, borderRadius: "50%", pointerEvents: "none",
-          background: `radial-gradient(circle, ${STATE_GLOW[rState]}aa 0%, ${STATE_GLOW[rState]}33 42%, transparent 68%)` }} />}
+          background: `radial-gradient(circle, ${rTint}aa 0%, ${rTint}33 42%, transparent 68%)` }} />}
         {swarm && field && <canvas ref={fieldRef} aria-hidden style={{ position: "absolute", left: (size - fieldW) / 2, top: fieldTop, width: fieldW, height: fieldH, pointerEvents: "none", zIndex: 0,
           ...(fieldFade ? { maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%)", WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 45%, transparent 100%)" } : {}) }} />}
         {fluid && glow && <div aria-hidden className={breath && !dragging ? "tpc-breath-glow" : undefined} style={{ position: "absolute", left: "50%", top: cy, width: size * 1.15, height: size * 1.15, transform: "translate(-50%, -50%)", borderRadius: "50%", pointerEvents: "none",
