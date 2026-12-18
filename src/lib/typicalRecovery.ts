@@ -1,6 +1,6 @@
 /* Jour type du sportif (18/12/2026, Gildas, POC « anneau récup × séance » version A) : sa récupération habituelle,
    la médiane de la récupération de l'app (ressenti relatif + Forme, celle de Progression) sur les 42 jours avant le
-   jour, à partir de 10 points forme. Null sinon : la norme (50) sert de jour type. La zone de la séance se pose dessus
+   jour, à partir de 5 points forme (le seuil de la norme relative, WELLNESS_BASELINE_PROVISIONAL_MIN_DAYS). Null sinon : la norme (50) sert de jour type. La zone de la séance se pose dessus
    (seanceZoneX). */
 import { recupAggregatePos } from "@/lib/metricCards";
 import { formAt } from "@/lib/checkinInsight";
@@ -8,7 +8,7 @@ import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
 import type { WellnessDaily } from "@/types";
 
 export const TYPICAL_WINDOW_DAYS = 42;
-export const TYPICAL_MIN_DAYS = 10;
+export const TYPICAL_MIN_DAYS = 5;
 
 type Sess = { date: string; rpe: number | null; duration: number | null; done: boolean };
 
