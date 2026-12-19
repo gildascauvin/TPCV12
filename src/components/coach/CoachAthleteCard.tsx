@@ -30,7 +30,7 @@ import EveningBlock from "@/components/today/EveningBlock";
 import { computeForecast } from "@/lib/forecast";
 import { wellnessSignal } from "@/lib/wellnessBaseline";
 import { pronosticZone, pronosticText, pronosticTitle } from "@/lib/pronosticZone";
-import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, seanceZoneFor, statusFromValue } from "@/lib/recupRing";
+import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, seanceRel, seanceZoneFor, statusFromValue } from "@/lib/recupRing";
 import { formAt } from "@/lib/checkinInsight";
 import DecisionRing from "@/components/sessions/DecisionRing";
 import { useBehaviorLogs, localDate } from "@/lib/behaviorLogs";
@@ -633,8 +633,14 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
           <div style={{ textAlign: "left" }}>
             <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{(() => {
               const rec = validDecision(topSession), d = rec ? rec.applied_difficulty - rec.original_difficulty : 0;
-              if (rec && d < 0) return `Séance allégée ${cransText(d)} : elle tombe dans sa récup du jour.`;
-              if (rec && d > 0) return `Séance poussée ${cransText(d)} : elle tombe dans sa récup du jour.`;
+              const tgt = topSession?.target_difficulty, zT = tgt ? zoneForC(tgt) : null;
+              const relA = zT && decision.recup ? seanceRel(decision.recup.value, zT.low, zT.high) : "in";
+              if (rec && d < 0) return relA === "in" ? `Séance allégée ${cransText(d)} : elle tombe dans sa récup du jour.`
+                : relA === "over" ? `Séance allégée ${cransText(d)}, encore au-dessus de sa récup du jour : aux sensations.`
+                : `Séance allégée ${cransText(d)}, sous ce que sa récup permet.`;
+              if (rec && d > 0) return relA === "in" ? `Séance poussée ${cransText(d)} : elle tombe dans sa récup du jour.`
+                : relA === "under" ? `Séance poussée ${cransText(d)}, le maximum : sa récup permettait encore plus.`
+                : `Séance poussée ${cransText(d)}, au-dessus de sa récup du jour : à l'écoute des sensations.`;
               if (rec && rec.proposed) return "Séance maintenue.";
               const dir = decision.suggestion?.dir, n = cransText(pctToPoints(decision.suggestion?.reco ?? 0));
               return dir === "low" ? `Sa séance prévue est au-dessus de ce que sa récup permet. Allège ${n}, ou maintiens.`

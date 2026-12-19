@@ -79,7 +79,9 @@ export function pointsToPct(points: number): number {
   const abs = Math.abs(points);
   if (abs === 0) return 0;
   const sign = points < 0 ? -1 : 1;
-  return sign * Math.min(20, 2.5 * Math.pow(2, abs - 1));
+  /* 19/12/2026 : au-delà de 4 points (l'allègement n'a plus de plafond, une séance à 9 peut descendre à 2), +5 % par
+     point au lieu de doubler : chaque nombre de points garde son pourcentage, et les charges ne s'effondrent pas. */
+  return sign * (abs <= 4 ? 2.5 * Math.pow(2, abs - 1) : Math.min(45, 20 + 5 * (abs - 4)));
 }
 
 /* « d'un cran » / « de 3 crans » (19/12/2026) : la reco peut bouger la séance de plusieurs crans (adjustMagnitude). */
@@ -98,7 +100,8 @@ export function pctToPoints(pct: number): number {
   if (abs <= 2.5) return sign * 1;
   if (abs <= 5) return sign * 2;
   if (abs <= 10) return sign * 3;
-  return sign * 4;
+  if (abs <= 20) return sign * 4;
+  return sign * Math.min(9, 4 + Math.ceil((abs - 20) / 5 - 1e-9));
 }
 
 /* Nouvelle difficulté après un ajustement d'autorégulation — PRÉVU + POINTS, jamais un % de la
@@ -211,7 +214,7 @@ export const personalShift = (v: number | null | undefined) => (PERSONAL_SHIFTS_
    Jour type = `typical` (typicalRecovery.ts), sinon la norme (50). Le signal appris (penalty, négatif) remonte le bord bas.
    À l'écran, la zone fait 20 points au plus (recupRing.zoneView), le verdict reste celui-ci. */
 export const ZONE_NORM = 50, ZONE_FATIGUE = 15, ZONE_FORM = 23, ZONE_MID = 5.5, ZONE_SLOPE = 2.5, ZONE_WIDEN = 10, ZONE_NOHIST_SCALE = 0.5;
-export const ADJUST_FLOOR = 2, ADJUST_PUSH_MAX = 2, ADJUST_SHARE_MAX = 0.45;
+export const ADJUST_FLOOR = 2, ADJUST_PUSH_MAX = 2;
 export type SeanceZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number; typical?: number | null } | null | undefined;
 export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: number; hi: number } {
   const cl = (v: number) => Math.max(0, Math.min(100, v));
@@ -223,13 +226,13 @@ export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: num
   return { lo, hi };
 }
 /* Ampleur de l'ajustement (19/12/2026, Gildas : « la zone ne vient pas se décaler pour que le bout de la jauge soit
-   dans la zone ») : le plus petit nombre de crants qui remet la récup du jour dans la zone de la séance ajustée. Bornes :
-   on n'allège jamais de plus de 45 % de la séance ni sous 2 ni de plus de 4 crants, le plus grand palier de pointsToPct (une séance à 8, même KO, descend à 4, pas à 2), on ne
-   pousse jamais de plus de 2 crants ni au-dessus de 10. Si la borne est atteinte avant la zone, on s'arrête à la borne.
-   Remplace la part calculée sur la distance (adjustShare), qui laissait souvent le bout hors de la nouvelle zone. */
+   dans la zone ») : le plus petit nombre de crants qui remet la récup du jour dans la zone de la séance ajustée.
+   Allègement sans plafond (Gildas, 19/12 : « KO, ça allège vraiment plus ») : jusqu'à 2 au plus bas, où la zone part
+   de 0, donc le bout est toujours dedans. Poussée : 2 crants au plus et jamais au-dessus de 10 ; si la borne arrive
+   avant la zone, on s'arrête à la borne (les textes le disent, voir seanceRel). */
 export function adjustMagnitude(x: number, d: number, dir: "low" | "high", personal?: SeanceZonePersonal): number {
   const s = dir === "low" ? -1 : 1, rd = Math.round(d);
-  const max = dir === "low" ? Math.min(Math.max(1, Math.round(d * ADJUST_SHARE_MAX)), rd - ADJUST_FLOOR, 4) : Math.min(ADJUST_PUSH_MAX, 10 - rd);
+  const max = dir === "low" ? rd - ADJUST_FLOOR : Math.min(ADJUST_PUSH_MAX, 10 - rd);
   if (max <= 0) return 0;
   for (let k = 1; k <= max; k++) { const z = seanceZoneX(d + s * k, personal); if (x >= z.lo - 1e-6 && x <= z.hi + 1e-6) return k; }
   return max;
