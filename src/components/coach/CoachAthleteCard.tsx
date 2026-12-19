@@ -20,7 +20,7 @@ import UnseenDot, { hasUnseenAttachment } from "@/components/sessions/UnseenDot"
 import { zoneLabel, wellnessColor } from "@/lib/wellness";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import { ExerciseLineView, SessionSynthesis, exerciseViews } from "@/components/sessions/ExerciseLineView";
-import { cransText, pctToPoints, qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
+import { qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
 import { typicalRecovery } from "@/lib/typicalRecovery";
 import { computeDecisionCard, decisionCardColor, withTitle, type DecisionDay } from "@/lib/decisionCard";
 import PhaseLine from "@/components/calendar/PhaseLine";
@@ -635,16 +635,16 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
               const rec = validDecision(topSession), d = rec ? rec.applied_difficulty - rec.original_difficulty : 0;
               const tgt = topSession?.target_difficulty, zT = tgt ? zoneForC(tgt) : null;
               const relA = zT && decision.recup ? seanceRel(decision.recup.value, zT.low, zT.high) : "in";
-              if (rec && d < 0) return relA === "in" ? `Séance allégée ${cransText(d)} : elle tombe dans sa récup du jour.`
-                : relA === "over" ? `Séance allégée ${cransText(d)}, encore au-dessus de sa récup du jour : aux sensations.`
-                : `Séance allégée ${cransText(d)}, sous ce que sa récup permet.`;
-              if (rec && d > 0) return relA === "in" ? `Séance poussée ${cransText(d)} : elle tombe dans sa récup du jour.`
-                : relA === "under" ? `Séance poussée ${cransText(d)}, le maximum : sa récup permettait encore plus.`
-                : `Séance poussée ${cransText(d)}, au-dessus de sa récup du jour : à l'écoute des sensations.`;
+              if (rec && d < 0) return relA === "in" ? "Séance allégée : elle tombe dans sa récup du jour."
+                : relA === "over" ? "Séance allégée, encore au-dessus de sa récup du jour : aux sensations."
+                : "Séance allégée, sous ce que sa récup permet.";
+              if (rec && d > 0) return relA === "in" ? "Séance poussée : elle tombe dans sa récup du jour."
+                : relA === "under" ? "Séance poussée au maximum : sa récup permettait encore plus."
+                : "Séance poussée, au-dessus de sa récup du jour : à l'écoute des sensations.";
               if (rec && rec.proposed) return "Séance maintenue.";
-              const dir = decision.suggestion?.dir, n = cransText(pctToPoints(decision.suggestion?.reco ?? 0));
-              return dir === "low" ? `Sa séance prévue est au-dessus de ce que sa récup permet. Allège ${n}, ou maintiens.`
-                : dir === "high" ? `Sa récup permet plus que sa séance prévue. Pousse ${n}, ou maintiens.`
+              const dir = decision.suggestion?.dir;
+              return dir === "low" ? "Sa séance prévue est au-dessus de ce que sa récup permet. Allège-la, ou maintiens."
+                : dir === "high" ? "Sa récup permet plus que sa séance prévue. Pousse-la, ou maintiens."
                 : "Sa récup tombe dans la zone de sa séance : comme prévu.";
             })()}</div>
             <div ref={setActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />

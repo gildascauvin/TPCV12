@@ -57,7 +57,7 @@ import { computeWellnessBaselineAt, wellnessSignal, wellnessZByDate, relativeWel
 import AlertBox from "@/components/calendar/AlertBox";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
-import { applyAutoregDifficulty, cransText, pctToPoints } from "@/lib/autoregulation";
+import { applyAutoregDifficulty } from "@/lib/autoregulation";
 import { pronosticZone, pronosticText, pronosticTitle } from "@/lib/pronosticZone";
 import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, seanceRel, seanceZoneFor, statusFromValue } from "@/lib/recupRing";
 import { formAt } from "@/lib/checkinInsight";
@@ -1357,19 +1357,19 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                     <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{(() => {
                       const rec = validDecision(autoregTargetTop), d = rec ? rec.applied_difficulty - rec.original_difficulty : 0;
                       /* 19/12 (Gildas, bug) : « elle tombe dans ta récup » seulement si le bout de la jauge est dans la zone de la
-                         séance ajustée (la poussée s'arrête à 2 crans, le réglage à la main peut aller n'importe où). */
+                         séance ajustée (la poussée a un maximum, le réglage à la main peut aller n'importe où). */
                       const tgt = autoregTargetTop.target_difficulty, zT = tgt ? zoneFor(tgt) : null;
                       const relA = zT && decision.recup ? seanceRel(decision.recup.value, zT.low, zT.high) : "in";
-                      if (rec && d < 0) return relA === "in" ? `Séance allégée ${cransText(d)} : elle tombe dans ta récup du jour.`
-                        : relA === "over" ? `Séance allégée ${cransText(d)}, encore au-dessus de ta récup du jour : vas-y aux sensations.`
-                        : `Séance allégée ${cransText(d)}, sous ce que ta récup permet.`;
-                      if (rec && d > 0) return relA === "in" ? `Séance poussée ${cransText(d)} : elle tombe dans ta récup du jour.`
-                        : relA === "under" ? `Séance poussée ${cransText(d)}, le maximum : ta récup permettait encore plus.`
-                        : `Séance poussée ${cransText(d)}, au-dessus de ta récup du jour : écoute tes sensations.`;
+                      if (rec && d < 0) return relA === "in" ? "Séance allégée : elle tombe dans ta récup du jour."
+                        : relA === "over" ? "Séance allégée, encore au-dessus de ta récup du jour : vas-y aux sensations."
+                        : "Séance allégée, sous ce que ta récup permet.";
+                      if (rec && d > 0) return relA === "in" ? "Séance poussée : elle tombe dans ta récup du jour."
+                        : relA === "under" ? "Séance poussée au maximum : ta récup permettait encore plus."
+                        : "Séance poussée, au-dessus de ta récup du jour : écoute tes sensations.";
                       if (rec && rec.proposed) return "Séance maintenue. Écoute tes premières séries, et reviens ici pour ajuster.";
-                      const dir = decision.suggestion?.dir, n = cransText(pctToPoints(decision.suggestion?.reco ?? 0));
-                      return dir === "low" ? `Ta séance prévue est au-dessus de ce que ta récup permet. Allège ${n}, ou maintiens si tu te sens bien.`
-                        : dir === "high" ? `Ta récup permet plus que ta séance prévue. Pousse ${n}, ou maintiens.`
+                      const dir = decision.suggestion?.dir;
+                      return dir === "low" ? "Ta séance prévue est au-dessus de ce que ta récup permet. Allège-la, ou maintiens si tu te sens bien."
+                        : dir === "high" ? "Ta récup permet plus que ta séance prévue. Pousse-la, ou maintiens."
                         : "Ta récup tombe dans la zone de ta séance : fais-la comme prévue.";
                     })()}</div>
                     <div ref={setAutoregActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />
