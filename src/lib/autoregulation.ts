@@ -205,7 +205,7 @@ export const personalShift = (v: number | null | undefined) => (PERSONAL_SHIFTS_
    Jour type = `typical` (typicalRecovery.ts), sinon la norme (50). Le signal appris (penalty, négatif) remonte le bord bas.
    À l'écran, la zone fait 20 points au plus (recupRing.zoneView), le verdict reste celui-ci. */
 export const ZONE_NORM = 50, ZONE_FATIGUE = 15, ZONE_FORM = 23, ZONE_MID = 5.5, ZONE_SLOPE = 2.5, ZONE_WIDEN = 10, ZONE_NOHIST_SCALE = 0.5;
-export const ADJUST_FLOOR = 2, ADJUST_PUSH_MAX = 2, ADJUST_SHARE_MAX = 0.45, ADJUST_TAU = 15, ADJUST_A = 0.056;
+export const ADJUST_FLOOR = 2, ADJUST_PUSH_MAX = 2, ADJUST_SHARE_MAX = 0.45;
 export type SeanceZonePersonal = { shift?: number; shiftHigh?: number; penalty?: number; typical?: number | null } | null | undefined;
 export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: number; hi: number } {
   const cl = (v: number) => Math.max(0, Math.min(100, v));
@@ -216,10 +216,18 @@ export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: num
     : Math.max(lo, cl(xt + f * (ZONE_FORM + sh + ZONE_WIDEN * Math.max(0, d - ZONE_MID)) + personalShift(personal?.shiftHigh)));
   return { lo, hi };
 }
-/* Part de la séance à retirer ou ajouter selon la distance (points de récup) au bord de la zone : faible près du bord
-   puis de plus en plus vite (2 % à 5 points, 10 % à 15, 36 % à 30), 45 % au plus. Appliquée à la séance prévue :
-   une séance à 8, même KO, descend à 4 ou 5, pas à 2. */
-export const adjustShare = (dist: number) => Math.min(ADJUST_SHARE_MAX, ADJUST_A * (Math.exp(Math.max(0, dist) / ADJUST_TAU) - 1));
+/* Ampleur de l'ajustement (19/12/2026, Gildas : « la zone ne vient pas se décaler pour que le bout de la jauge soit
+   dans la zone ») : le plus petit nombre de crants qui remet la récup du jour dans la zone de la séance ajustée. Bornes :
+   on n'allège jamais de plus de 45 % de la séance ni sous 2 ni de plus de 4 crants, le plus grand palier de pointsToPct (une séance à 8, même KO, descend à 4, pas à 2), on ne
+   pousse jamais de plus de 2 crants ni au-dessus de 10. Si la borne est atteinte avant la zone, on s'arrête à la borne.
+   Remplace la part calculée sur la distance (adjustShare), qui laissait souvent le bout hors de la nouvelle zone. */
+export function adjustMagnitude(x: number, d: number, dir: "low" | "high", personal?: SeanceZonePersonal): number {
+  const s = dir === "low" ? -1 : 1, rd = Math.round(d);
+  const max = dir === "low" ? Math.min(Math.max(1, Math.round(d * ADJUST_SHARE_MAX)), rd - ADJUST_FLOOR, 4) : Math.min(ADJUST_PUSH_MAX, 10 - rd);
+  if (max <= 0) return 0;
+  for (let k = 1; k <= max; k++) { const z = seanceZoneX(d + s * k, personal); if (x >= z.lo - 1e-6 && x <= z.hi + 1e-6) return k; }
+  return max;
+}
 
 export function computeAutoregSuggestion(
   wellness: number | null,
@@ -242,13 +250,13 @@ export function computeAutoregSuggestion(
   shift = personalShift(shift); shiftHigh = personalShift(shiftHigh);
   /* Le sens et l'ampleur se lisent sur la zone de l'anneau (seanceZoneX) : la récup affichée avant, dans ou après. */
   const xNow = recoveryX(wellness, baseline, form)!;
-  const zone = seanceZoneX(plannedDifficulty, { shift, shiftHigh, penalty: chronicPenalty, typical });
+  const personal = { shift, shiftHigh, penalty: chronicPenalty, typical }, zone = seanceZoneX(plannedDifficulty, personal);
   const d = plannedDifficulty;
   let dir: AutoregDir;
-  let magnitude: number;
-  if (xNow < zone.lo - 1e-6) { dir = "low"; magnitude = Math.min(Math.max(1, Math.round(d * adjustShare(zone.lo - xNow))), Math.max(0, Math.round(d) - ADJUST_FLOOR)); }
-  else if (xNow > zone.hi + 1e-6) { dir = "high"; magnitude = Math.min(ADJUST_PUSH_MAX, Math.max(1, Math.round(d * adjustShare(xNow - zone.hi))), 10 - Math.round(d)); }
+  if (xNow < zone.lo - 1e-6) dir = "low";
+  else if (xNow > zone.hi + 1e-6) dir = "high";
   else return null;
+  const magnitude = adjustMagnitude(xNow, d, dir, personal);
   if (magnitude <= 0) return null;
 
   const useZ = baseline?.hasEnoughHistory && baseline.composite.z !== null;
