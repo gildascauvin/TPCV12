@@ -1361,15 +1361,15 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                       const tgt = autoregTargetTop.target_difficulty, zT = tgt ? zoneFor(tgt) : null;
                       const relA = zT && decision.recup ? seanceRel(decision.recup.value, zT.low, zT.high) : "in";
                       if (rec && d < 0) return relA === "in" ? "Séance allégée : elle tombe dans ta récup du jour."
-                        : relA === "over" ? "Séance allégée, encore au-dessus de ta récup du jour : vas-y aux sensations."
-                        : "Séance allégée, sous ce que ta récup permet.";
+                        : relA === "over" ? "Séance allégée, mais encore au-dessus de ta récup du jour."
+                        : "Séance allégée plus que nécessaire : ta récup permettait plus.";
                       if (rec && d > 0) return relA === "in" ? "Séance poussée : elle tombe dans ta récup du jour."
-                        : relA === "under" ? "Séance poussée au maximum : ta récup permettait encore plus."
+                        : relA === "under" ? (d >= Math.min(2, 10 - rec.original_difficulty) ? "Séance poussée au maximum : ta récup permettait encore plus." : "Séance poussée : ta récup permettait encore plus.")
                         : "Séance poussée, au-dessus de ta récup du jour : écoute tes sensations.";
                       if (rec && rec.proposed) return "Séance maintenue. Écoute tes premières séries, et reviens ici pour ajuster.";
                       const dir = decision.suggestion?.dir;
-                      return dir === "low" ? "Ta séance prévue est au-dessus de ce que ta récup permet. Allège-la, ou maintiens si tu te sens bien."
-                        : dir === "high" ? "Ta récup permet plus que ta séance prévue. Pousse-la, ou maintiens."
+                      return dir === "low" ? "Ta séance prévue est au-dessus de ta récup du jour : allège-la."
+                        : dir === "high" ? "Ta récup permet plus que ta séance prévue : tu peux la pousser."
                         : "Ta récup tombe dans la zone de ta séance : fais-la comme prévue.";
                     })()}</div>
                     <div ref={setAutoregActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />

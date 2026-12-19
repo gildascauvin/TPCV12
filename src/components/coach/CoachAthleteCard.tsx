@@ -636,15 +636,15 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
               const tgt = topSession?.target_difficulty, zT = tgt ? zoneForC(tgt) : null;
               const relA = zT && decision.recup ? seanceRel(decision.recup.value, zT.low, zT.high) : "in";
               if (rec && d < 0) return relA === "in" ? "Séance allégée : elle tombe dans sa récup du jour."
-                : relA === "over" ? "Séance allégée, encore au-dessus de sa récup du jour : aux sensations."
-                : "Séance allégée, sous ce que sa récup permet.";
+                : relA === "over" ? "Séance allégée, mais encore au-dessus de sa récup du jour."
+                : "Séance allégée plus que nécessaire : sa récup permettait plus.";
               if (rec && d > 0) return relA === "in" ? "Séance poussée : elle tombe dans sa récup du jour."
-                : relA === "under" ? "Séance poussée au maximum : sa récup permettait encore plus."
+                : relA === "under" ? (d >= Math.min(2, 10 - rec.original_difficulty) ? "Séance poussée au maximum : sa récup permettait encore plus." : "Séance poussée : sa récup permettait encore plus.")
                 : "Séance poussée, au-dessus de sa récup du jour : à l'écoute des sensations.";
               if (rec && rec.proposed) return "Séance maintenue.";
               const dir = decision.suggestion?.dir;
-              return dir === "low" ? "Sa séance prévue est au-dessus de ce que sa récup permet. Allège-la, ou maintiens."
-                : dir === "high" ? "Sa récup permet plus que sa séance prévue. Pousse-la, ou maintiens."
+              return dir === "low" ? "Sa séance prévue est au-dessus de sa récup du jour : allège-la."
+                : dir === "high" ? "Sa récup permet plus que sa séance prévue : tu peux la pousser."
                 : "Sa récup tombe dans la zone de sa séance : comme prévu.";
             })()}</div>
             <div ref={setActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />
