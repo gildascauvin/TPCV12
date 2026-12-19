@@ -233,3 +233,10 @@ Brief « récup × charge » + POC (Downloads/POC recup x charge.html). Un seul 
 - **Comportements non mesurables** (`computeUnmeasuredBehaviors`, `ConseilsData.unmeasured`) : tout comportement noté ≥ 2 fois mais sans 2 jours « seul » parmi les écarts de soirée (ex. alcool toujours avec tabac / sortie) est listé et cochable sur la courbe, sans jauge : « Toujours / Souvent avec X : effet pas séparable » + N j. `computeBehaviorCorrelations` inchangé (pronostic, point forme gardent l'effet moyen pour eux).
 - **Séance du jour dans le pronostic** (`forecast.ts`, carte « Ta récupération ») : toujours listée (nom de la séance ou « Séance du jour » · mot de `difficultyWord`), poids calé sur le mot : 1-4 −1 « pèse peu », 5-7 −3 « freine ta récup », 8+ −5 « freine fort ». Avant : rien sous 5, −2 / −4.
 - **Carte Progression de l'Accueil** (`WeekCard.tsx`) : tuiles Récup / Charge = jauge + nom + lien, plus de « Surtout X ». La phrase du retard nomme la cause : récup = comportement de la veille le plus fréquent sur 30 j (« Ce mois-ci, deux soirées arrosées. », jamais « N jours sous ta norme ») ; charge = séances faites face au rythme (`prog.perWeek`) sur 28 j ou depuis le début (≥ 7 j) : « Ce mois-ci, trois séances de moins que ton rythme. ». Une cause nommée remplace le conseil générique. « Plus dure que conseillé » / « alerte maintenue » ne sont jamais cités côté charge.
+
+## Zone d'une séance faite : un seul calcul (19/12/2026)
+Partout où une séance faite est jugée, la zone = les difficultés que la récup de ce jour-là permettait (`rpeRangeForX` / `recupRpeRange` dans autoregulation.ts, `rpeRangeAt` + `recupXOf` dans typicalRecovery.ts), comme l'anneau.
+- Fin de séance : `resultZone` (sessionInsight.ts) lit `recupLow/recupHigh` de la reco figée (ajoutés par computeProposalFor) ; reco figée avant le 19/12 : repris du rejeu.
+- Courbe du Planning : `curveDay(..., { recupOf })` (sportif et coach, abonnés). Calendrier coach : `ringState` récup comme WeekClient.
+- Progression : `computeProgression` passe `rangeOf` à `zoneGap` / `classify`.
+- Sans point forme ou sans abonnement : l'ancienne zone de 2 points (`sessionZone`).
