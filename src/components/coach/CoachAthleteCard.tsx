@@ -20,7 +20,7 @@ import UnseenDot, { hasUnseenAttachment } from "@/components/sessions/UnseenDot"
 import { zoneLabel, wellnessColor } from "@/lib/wellness";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import { ExerciseLineView, SessionSynthesis, exerciseViews } from "@/components/sessions/ExerciseLineView";
-import { qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
+import { cransText, pctToPoints, qualitativeDifficulty, type AutoregOriginal } from "@/lib/autoregulation";
 import { typicalRecovery } from "@/lib/typicalRecovery";
 import { computeDecisionCard, decisionCardColor, withTitle, type DecisionDay } from "@/lib/decisionCard";
 import PhaseLine from "@/components/calendar/PhaseLine";
@@ -633,12 +633,12 @@ export function CoachCard({ athlete, sessions, isPriority, isReviewed, onDecide,
           <div style={{ textAlign: "left" }}>
             <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{(() => {
               const rec = validDecision(topSession), d = rec ? rec.applied_difficulty - rec.original_difficulty : 0;
-              if (rec && d < 0) return "Séance allégée d'un cran : elle tombe dans sa récup du jour.";
-              if (rec && d > 0) return "Séance poussée d'un cran : elle tombe dans sa récup du jour.";
+              if (rec && d < 0) return `Séance allégée ${cransText(d)} : elle tombe dans sa récup du jour.`;
+              if (rec && d > 0) return `Séance poussée ${cransText(d)} : elle tombe dans sa récup du jour.`;
               if (rec && rec.proposed) return "Séance maintenue.";
-              const dir = decision.suggestion?.dir;
-              return dir === "low" ? "Sa séance prévue est au-dessus de ce que sa récup permet. Allège d'un cran, ou maintiens."
-                : dir === "high" ? "Sa récup permet plus que sa séance prévue. Pousse d'un cran, ou maintiens."
+              const dir = decision.suggestion?.dir, n = cransText(pctToPoints(decision.suggestion?.reco ?? 0));
+              return dir === "low" ? `Sa séance prévue est au-dessus de ce que sa récup permet. Allège ${n}, ou maintiens.`
+                : dir === "high" ? `Sa récup permet plus que sa séance prévue. Pousse ${n}, ou maintiens.`
                 : "Sa récup tombe dans la zone de sa séance : comme prévu.";
             })()}</div>
             <div ref={setActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />

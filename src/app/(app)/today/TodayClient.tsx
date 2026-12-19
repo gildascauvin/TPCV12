@@ -57,7 +57,7 @@ import { computeWellnessBaselineAt, wellnessSignal, wellnessZByDate, relativeWel
 import AlertBox from "@/components/calendar/AlertBox";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
-import { applyAutoregDifficulty } from "@/lib/autoregulation";
+import { applyAutoregDifficulty, cransText, pctToPoints } from "@/lib/autoregulation";
 import { pronosticZone, pronosticText, pronosticTitle } from "@/lib/pronosticZone";
 import { RECUP_NORM, atNorm, eveningKicker, pronosticRecupLevel, seanceZoneFor, statusFromValue } from "@/lib/recupRing";
 import { formAt } from "@/lib/checkinInsight";
@@ -1356,12 +1356,12 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
                   <div style={{ textAlign: "left" }}>
                     <div style={{ fontSize: FS.lg, fontWeight: FW.semibold, lineHeight: 1.45, color: "rgba(255,255,255,.88)", textAlign: "center", textWrap: "balance" }}>{(() => {
                       const rec = validDecision(autoregTargetTop), d = rec ? rec.applied_difficulty - rec.original_difficulty : 0;
-                      if (rec && d < 0) return "Séance allégée d'un cran : elle tombe dans ta récup du jour.";
-                      if (rec && d > 0) return "Séance poussée d'un cran : elle tombe dans ta récup du jour.";
+                      if (rec && d < 0) return `Séance allégée ${cransText(d)} : elle tombe dans ta récup du jour.`;
+                      if (rec && d > 0) return `Séance poussée ${cransText(d)} : elle tombe dans ta récup du jour.`;
                       if (rec && rec.proposed) return "Séance maintenue. Écoute tes premières séries, et reviens ici pour ajuster.";
-                      const dir = decision.suggestion?.dir;
-                      return dir === "low" ? "Ta séance prévue est au-dessus de ce que ta récup permet. Allège d'un cran, ou maintiens si tu te sens bien."
-                        : dir === "high" ? "Ta récup permet plus que ta séance prévue. Pousse d'un cran, ou maintiens."
+                      const dir = decision.suggestion?.dir, n = cransText(pctToPoints(decision.suggestion?.reco ?? 0));
+                      return dir === "low" ? `Ta séance prévue est au-dessus de ce que ta récup permet. Allège ${n}, ou maintiens si tu te sens bien.`
+                        : dir === "high" ? `Ta récup permet plus que ta séance prévue. Pousse ${n}, ou maintiens.`
                         : "Ta récup tombe dans la zone de ta séance : fais-la comme prévue.";
                     })()}</div>
                     <div ref={setAutoregActionsSlot} className="autoreg-slot" style={{ marginTop: 10 }} />

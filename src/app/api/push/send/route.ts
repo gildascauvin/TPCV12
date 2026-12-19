@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { runLifecycleEmails } from "@/lib/email/lifecycle";
 import { sendOnce } from "@/lib/pushSend";
 import { trialReminderPushes } from "@/lib/trialPush";
-import { qualitativeDifficulty } from "@/lib/autoregulation";
+import { cransText, pctToPoints, qualitativeDifficulty } from "@/lib/autoregulation";
 import { progressionAt } from "@/lib/progressionAt";
 import { defById, type ObjectiveData } from "@/lib/objectives";
 import { computeForecast, type BehaviorLog } from "@/lib/forecast";
@@ -183,11 +183,11 @@ async function athletePreSession(admin: Admin, p: Profile, today: string, hour: 
   const planned = (sessions ?? []).filter((s) => !s.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0));
   const main = planned[0];
   if (!main) return false;
-  const dir = (main.autoreg_proposal as { proposed?: string | null; date?: string } | null)?.date === today ? (main.autoreg_proposal as { proposed?: string | null }).proposed : null;
+  const prop = (main.autoreg_proposal as { proposed?: string | null; reco?: number | null; date?: string } | null), dir = prop?.date === today ? prop.proposed : null;
   const raw = main.name || `Séance ${main.target_difficulty ? qualitativeDifficulty(main.target_difficulty) : "du jour"}`;
   const name = raw.length > 28 ? raw.slice(0, 27).trimEnd() + "…" : raw;
   return sendOnce(admin, p.user_id, "presession", today, {
-    title: `${name} : ${dir === "low" ? "allège d'un cran" : dir === "high" ? "tu peux pousser" : "comme prévu"}`,
+    title: `${name} : ${dir === "low" ? `allège ${cransText(pctToPoints(prop?.reco ?? 0))}` : dir === "high" ? "tu peux pousser" : "comme prévu"}`,
     body: dir === "low" || dir === "high" ? "Ouvre ta séance pour voir l'ajustement." : "Ta séance colle à ta forme du jour.",
     url: "/today?from=presession",
     tag: "presession",

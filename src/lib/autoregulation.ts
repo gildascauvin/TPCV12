@@ -82,6 +82,12 @@ export function pointsToPct(points: number): number {
   return sign * Math.min(20, 2.5 * Math.pow(2, abs - 1));
 }
 
+/* « d'un cran » / « de 3 crans » (19/12/2026) : la reco peut bouger la séance de plusieurs crans (adjustMagnitude). */
+export function cransText(points: number): string {
+  const n = Math.max(1, Math.round(Math.abs(points)));
+  return n === 1 ? "d'un cran" : `de ${n} crans`;
+}
+
 /* Inverse de pointsToPct() — les seules valeurs de `pct` réellement rencontrées sont 0/2,5/5/10/20
    (tout passe par pointsToPct en amont), donc un simple seuillage par palier suffit, jamais un calcul
    proportionnel à une difficulté externe. */
