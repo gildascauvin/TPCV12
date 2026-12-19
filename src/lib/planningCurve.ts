@@ -11,6 +11,8 @@ import { recupFromX } from "@/lib/recupRing";
 import { zoneRange } from "@/lib/autoregulation";
 import { sessionZone, type ResultSession } from "@/lib/sessionInsight";
 import { validDecision } from "@/lib/autoregDecisionRecord";
+import { rpeRangeAt } from "@/lib/typicalRecovery";
+import { proposalPersonal } from "@/lib/autoregPersonal";
 import type { SessionRingState } from "@/components/calendar/SessionRing";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import type { WellnessDaily } from "@/types";
@@ -61,6 +63,9 @@ export function curveDay(date: string, sessions: CurveSession[], todayStr: strin
   todayRing?: SessionRingState | null;
   /* Récupération relative du jour (même valeur que DayRing restRecup), pour un jour de repos. */
   restRecup?: number | null;
+  /* 19/12/2026 (Gildas : « tout aligner, le même calcul ») : la récup de chaque jour de l'écran ; la zone d'un jour vécu
+     = les difficultés que cette récup permettait (rpeRangeAt), comme l'anneau. Absent : l'ancienne zone de 2 points. */
+  recupOf?: (date: string) => number | null | undefined;
 } = {}): CurveDay {
   const when: CurveWhen = date < todayStr ? "past" : date === todayStr ? "today" : "future";
   const top = [...sessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
@@ -70,8 +75,11 @@ export function curveDay(date: string, sessions: CurveSession[], todayStr: strin
     return { date, when, rest: true, value: 1, real: when !== "future", plan: 1, zone: { low: 1, high }, ghost: null, missed: false, shift: null };
   }
   const dec = validDecision(top as never);
+  const range = when !== "future" && o.recupOf ? rpeRangeAt(o.recupOf, date, proposalPersonal(top as never)) : null;
   const shiftOf = (zone: { low: number; high: number }) => {
-    const base = zoneRange(Math.round(dec?.original_difficulty ?? target), "low");
+    const orig = Math.round(dec?.original_difficulty ?? target);
+    if (range) return range.high < orig ? "down" as const : range.low > orig ? "up" as const : null;
+    const base = zoneRange(orig, "low");
     return zone.high < base.zoneHigh ? "down" as const : zone.low > base.zoneLow ? "up" as const : null;
   };
   const ghostOf = (zone: { low: number; high: number }) => {
@@ -79,14 +87,14 @@ export function curveDay(date: string, sessions: CurveSession[], todayStr: strin
     return orig != null && Math.round(orig) !== Math.round(target) && (orig < zone.low || orig > zone.high) ? orig : null;
   };
   if (when === "today" && o.todayRing) {
-    const z = o.todayRing.zone ?? (({ zoneLow, zoneHigh }) => ({ low: zoneLow, high: zoneHigh }))(zoneRange(Math.round(target), "low"));
+    const z = range ?? o.todayRing.zone ?? (({ zoneLow, zoneHigh }) => ({ low: zoneLow, high: zoneHigh }))(zoneRange(Math.round(target), "low"));
     return { date, when, rest: false, value: o.todayRing.value, real: !!top.done, plan: target, zone: z, ghost: ghostOf(z), missed: false, shift: shiftOf(z) };
   }
   if (when === "future") {
     const z = zoneRange(Math.round(target), "low");
     return { date, when, rest: false, value: target, real: false, plan: target, zone: { low: z.zoneLow, high: z.zoneHigh }, ghost: null, missed: false, shift: null };
   }
-  const sz = sessionZone(top as unknown as ResultSession);
+  const sz = range ?? sessionZone(top as unknown as ResultSession);
   const zone = sz ? { low: sz.low, high: sz.high } : (({ zoneLow, zoneHigh }) => ({ low: zoneLow, high: zoneHigh }))(zoneRange(Math.round(target), "low"));
   if (top.done) {
     return { date, when, rest: false, value: top.rpe ?? target, real: top.rpe != null, plan: target, zone, ghost: ghostOf(zone), missed: false, shift: shiftOf(zone) };
@@ -228,7 +236,7 @@ export function buildWeekCurve(o: {
   const usual = usualRestRun(o.sessions.filter(s => s.done).map(s => s.date), o.todayStr);
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = addDaysIso(o.monday, i);
-    return curveDay(d, o.sessions.filter(s => s.date === d), o.todayStr, { todayRing: d === o.todayStr ? o.todayRing ?? null : null, restRecup: o.recupOf(d) });
+    return curveDay(d, o.sessions.filter(s => s.date === d), o.todayStr, { todayRing: d === o.todayStr ? o.todayRing ?? null : null, restRecup: o.recupOf(d), recupOf: o.recupOf });
   });
   return withRestNudge(curveNotes(days, o.wellnessOf, o.voice ?? "athlete", d => d === o.todayStr ? o.reasonToday ?? null : null),
     o.todayStr, sessionDates, usual, { program: o.program, recupOf: o.recupOf, voice: o.voice });

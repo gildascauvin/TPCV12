@@ -228,10 +228,14 @@ export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: num
    L'écran de fin de séance compare la note à cette plage, comme l'anneau (« Bonne séance » = dans la zone). */
 export function recupRpeRange(wellness: number | null, baseline: WellnessBaselineResult | null | undefined, shift = 0, shiftHigh = 0, penalty = 0, form: number | null = null, typical: number | null = null): { low: number; high: number } | null {
   const x = recoveryX(wellness, baseline, form);
-  if (x == null) return null;
-  const personal = { shift: personalShift(shift), shiftHigh: personalShift(shiftHigh), penalty, typical };
+  return x == null ? null : rpeRangeForX(x, { shift, shiftHigh, penalty, typical });
+}
+/* Même plage depuis une récup déjà calculée (0-100) : partout où une séance faite est jugée (fin de séance, calendrier,
+   courbe du Planning, Progression), un seul calcul, celui de l'anneau. */
+export function rpeRangeForX(x: number, personal?: SeanceZonePersonal | null): { low: number; high: number } | null {
+  const p = { shift: personalShift(personal?.shift), shiftHigh: personalShift(personal?.shiftHigh), penalty: personal?.penalty ?? 0, typical: personal?.typical ?? null };
   const ok: number[] = [];
-  for (let d = 1; d <= 10; d++) { const z = seanceZoneX(d, personal); if (x >= z.lo - 1e-6 && x <= z.hi + 1e-6) ok.push(d); }
+  for (let d = 1; d <= 10; d++) { const z = seanceZoneX(d, p); if (x >= z.lo - 1e-6 && x <= z.hi + 1e-6) ok.push(d); }
   return ok.length ? { low: ok[0], high: ok[ok.length - 1] } : null;
 }
 

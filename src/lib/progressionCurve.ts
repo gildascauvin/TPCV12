@@ -15,6 +15,8 @@ import { adviceOf, resolveFollow, type JudgedSession } from "@/lib/adviceJudge";
 import { BEHAVIOR_META } from "@/lib/behaviors";
 import { sessionZone, type ResultSession } from "@/lib/sessionInsight";
 import { zoneRange } from "@/lib/autoregulation";
+import { recupXOf, rpeRangeAt } from "@/lib/typicalRecovery";
+import { proposalPersonal } from "@/lib/autoregPersonal";
 import { computeWellnessBaselineAt, WELLNESS_BASELINE_WINDOW_DAYS, PRIOR_COMPOSITE, wellnessSignal } from "@/lib/wellnessBaseline";
 
 export type CurveSession = JudgedSession & { id?: string; done: boolean; duration?: number | null };
@@ -45,22 +47,28 @@ export const addDaysIso = (d: string, n: number) => iso(ms(d) + n * DAY);
 const mondayOf = (d: string) => { const t = ms(d), wd = (new Date(t).getUTCDay() + 6) % 7; return iso(t - wd * DAY); };
 
 /** Écart du RPE à la zone, en crans (0 dans la zone). */
-export function zoneGap(s: CurveSession): number {
+/* Zone d'une séance faite (19/12/2026, Gildas : « tout aligner, le même calcul ») : les difficultés que la récup de ce
+   jour-là permettait (rpeRangeAt), comme l'anneau ; l'ancienne zone de 2 points pour un jour sans point forme. */
+export type RangeOf = (s: CurveSession) => { low: number; high: number } | null;
+function zoneOf(s: CurveSession, rangeOf?: RangeOf): { low: number; high: number } | null {
+  return rangeOf?.(s) ?? sessionZone(s as unknown as ResultSession);
+}
+export function zoneGap(s: CurveSession, rangeOf?: RangeOf): number {
   /* Faite vs CONSEILLÉ (02/12, Gildas), pas vs prévu : sans conseil enregistré ce jour-là (pas de point forme,
      ou séance d'avant l'enregistrement des conseils), le RPE n'est pas jugé. */
   if (s.rpe == null || !s.target_difficulty || !adviceOf(s)) return 0;
-  const sz = sessionZone(s as unknown as ResultSession), z = sz ?? (({ zoneLow, zoneHigh }) => ({ low: zoneLow, high: zoneHigh }))(zoneRange(Math.round(s.target_difficulty), "low"));
+  const sz = zoneOf(s, rangeOf), z = sz ?? (({ zoneLow, zoneHigh }) => ({ low: zoneLow, high: zoneHigh }))(zoneRange(Math.round(s.target_difficulty), "low"));
   const r = Math.round(s.rpe);
   return r > z.high ? r - z.high : r < z.low ? r - z.low : 0;
 }
-export function classify(s: CurveSession, hasCheckin: boolean): SessionKind {
+export function classify(s: CurveSession, hasCheckin: boolean, rangeOf?: RangeOf): SessionKind {
   if (!s.done) return "skipped";
   const a = adviceOf(s);
   if (a?.proposed === "low" && !resolveFollow(s, "low").followed) return "kept_alert";
   /* Le RPE face à la zone de la séance, comme la courbe du Planning (planningCurve.inZone) : décision
      enregistrée, sinon proposition, sinon zone par défaut du prévu. Oublié avant le 02/12 (Gildas : « le
      16 juillet j'étais hors zone ») : une séance faite plus dure que sa zone comptait comme dans la zone. */
-  const gap = zoneGap(s);
+  const gap = zoneGap(s, rangeOf);
   if (gap > 0) return "harder";
   if (gap < 0) return "lighter";
   if (a?.proposed === "low") return "lightened";
@@ -207,6 +215,8 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
   opts: { freqTarget?: number | null; since?: string | null } = {}): Progression {
   wellness = wellness.filter(w => w.date <= today);
   const wByDate = new Map(wellness.map(w => [w.date, w]));
+  const xOf = recupXOf(wellness as WellnessDaily[], sessions.filter(x => x.done && x.date <= today) as never);
+  const rangeOf: RangeOf = x => rpeRangeAt(xOf, x.date, proposalPersonal(x as never));
   const past = sessions.filter(s => s.date < today || (s.date === today && s.done)).sort((a, b) => a.date.localeCompare(b.date));
   const since = opts.since && opts.since <= today ? opts.since : null;
   const first = since && since < (past[0]?.date ?? today) ? since : past[0]?.date ?? today;
@@ -249,10 +259,10 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
   past.filter(s => s.date >= start).forEach(s => { const o = byDay.get(s.date); if (!o || (s.target_difficulty ?? 0) > (o.target_difficulty ?? 0)) byDay.set(s.date, s); });
   const judged = Array.from(byDay.values()).sort((a, b) => a.date.localeCompare(b.date)).map(s => {
     const w = wByDate.get(s.date);
-    const kind = classify(s, !!w);
+    const kind = classify(s, !!w, rangeOf);
     /* 04/12 (Gildas) : 1 cran hors zone = une demi-séance, 2 crans ou plus = une séance entière (comme sautée). Un quart
        était trop indulgent : une séance dans la zone en effaçait deux trop dures. */
-    const score = kind === "harder" || kind === "lighter" ? 1 - 0.5 * Math.min(2, Math.abs(zoneGap(s))) : SCORE[kind];
+    const score = kind === "harder" || kind === "lighter" ? 1 - 0.5 * Math.min(2, Math.abs(zoneGap(s, rangeOf))) : SCORE[kind];
     const g = kind === "zone" ? null : groupOf(kind, w);
     return { date: s.date, kind, score, cause: kind === "zone" ? null : causeOf(w, kind), grp: g?.grp ?? null, why: g ? { icon: GROUPS[g.grp].icon, text: g.text } : { icon: "", text: "" } };
   });
@@ -293,7 +303,7 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
   const TAU = 42, TAU_F = 7, K_FAT = 1 / 3;
   const doneAll = sessions.filter(x => x.done && x.date <= today);
   const loadOf = (x: CurveSession) => (x.rpe ?? x.target_difficulty ?? 5) * durOf(x);
-  const capOf = (x: CurveSession) => x.rpe == null ? loadOf(x) : Math.max(0, Number(x.rpe) - Math.max(0, zoneGap(x))) * durOf(x);
+  const capOf = (x: CurveSession) => x.rpe == null ? loadOf(x) : Math.max(0, Number(x.rpe) - Math.max(0, zoneGap(x, rangeOf))) * durOf(x);
   const median = (v: number[]) => { const o = [...v].sort((x, y) => x - y); return o[Math.floor(o.length / 2)]; };
   const typical = median(doneAll.map(capOf)) ?? 300;
   const capBy = new Map<string, number>(), rawBy = new Map<string, number>();
@@ -435,13 +445,13 @@ export function computeProgression(sessions: CurveSession[], wellness: (Pick<Wel
   const surplusDays = (x: CurveSession, load: number) => K_FAT * Math.max(0, load - capOf(x)) / dayUnit();
   const planOf = (x: CurveSession) => {
     const o = Number((x.autoreg_proposal as { original_difficulty?: number } | null)?.original_difficulty ?? x.target_difficulty ?? 0);
-    const z = sessionZone(x as unknown as ResultSession);
+    const z = zoneOf(x, rangeOf);
     return z ? Math.max(0, o - z.high) * durOf(x) + capOf(x) : capOf(x);
   };
-  const keptS = recentDone.filter(x => classify(x, true) === "kept_alert");
+  const keptS = recentDone.filter(x => classify(x, true, rangeOf) === "kept_alert");
   const couldSave = Math.round(keptS.reduce((a, x) => a + surplusDays(x, loadOf(x)), 0) * 10) / 10;
   if (couldSave >= 0.1) rows.push({ icon: "🛡️", label: "En suivant l'app", sub: `${say("kept_alert", keptS.length).replace(/^./, m => m.toUpperCase())}, allégée${keptS.length > 1 ? "s" : ""} elle${keptS.length > 1 ? "s" : ""} t'aurai${keptS.length > 1 ? "en" : ""}t coûté moins`, value: `${fmtDays(couldSave).slice(1)} évitable${couldSave >= 2 ? "s" : ""}` });
-  const lightS = recentDone.filter(x => classify(x, true) === "lightened");
+  const lightS = recentDone.filter(x => classify(x, true, rangeOf) === "lightened");
   const saved = Math.round(lightS.reduce((a, x) => a + surplusDays(x, planOf(x)), 0) * 10) / 10;
   if (saved >= 0.1) rows.push({ icon: "🛡️", label: "Suivre l'app", sub: `${plural(lightS.length, "séance")} allégée${lightS.length > 1 ? "s" : ""} quand elle le conseillait`, value: `${fmtDays(saved).slice(1)} évité${saved >= 2 ? "s" : ""}`, good: true });
   if (recent.length) rows.push({ icon: "🎯", label: "Séances dans ta zone", sub: "C'est ce qui te fait avancer", value: `${inZone} sur ${recent.length}`, good: true });

@@ -3,6 +3,7 @@
    jour, à partir de 5 points forme (le seuil de la norme relative, WELLNESS_BASELINE_PROVISIONAL_MIN_DAYS). Null sinon : la norme (50) sert de jour type. La zone de la séance se pose dessus
    (seanceZoneX). */
 import { recupAggregatePos } from "@/lib/metricCards";
+import { rpeRangeForX } from "@/lib/autoregulation";
 import { formAt } from "@/lib/checkinInsight";
 import { relativeWellnessByDate } from "@/lib/wellnessBaseline";
 import type { WellnessDaily } from "@/types";
@@ -48,4 +49,30 @@ export function typicalRecovery(rows: WellnessDaily[] | null | undefined, sessio
   if (cache.size > 500) cache.clear();
   cache.set(key, v);
   return v;
+}
+
+/* Récup de chaque jour depuis les points forme et les séances (19/12/2026), comme typicalRecovery : ressenti relatif
+   + Forme de ce jour-là. Pour juger les séances faites là où l'écran n'a pas déjà sa récup par jour (Progression). */
+export function recupXOf(rows: WellnessDaily[] | null | undefined, sessions: Sess[] | null | undefined): (iso: string) => number | null {
+  if (!rows?.length) return () => null;
+  const first = rows.reduce((m, r) => (r.date < m ? r.date : m), rows[0].date);
+  const last = rows.reduce((m, r) => (r.date > m ? r.date : m), "");
+  const days = Math.round((Date.parse(`${last}T12:00:00Z`) - Date.parse(`${first}T12:00:00Z`)) / 86400000) + 1;
+  const rel = relativeWellnessByDate(rows, days, new Date(last + "T12:00:00"));
+  const memo = new Map<string, number | null>();
+  return (iso: string) => {
+    if (memo.has(iso)) return memo.get(iso)!;
+    const feel = rel[iso];
+    let v: number | null = null;
+    if (feel != null) { const pos = recupAggregatePos({ relativeScore: feel, form: sessions ? formAt(sessions, iso) : null }); v = pos == null ? feel : pos * 100; }
+    memo.set(iso, v);
+    return v;
+  };
+}
+
+/* Difficultés que la récup de ce jour-là permettait (rpeRangeForX), jour type compris. null sans point forme. */
+export function rpeRangeAt(xOf: (iso: string) => number | null | undefined, iso: string, personal?: { shift?: number; shiftHigh?: number; penalty?: number } | null): { low: number; high: number } | null {
+  const x = xOf(iso);
+  if (x == null || !Number.isFinite(x)) return null;
+  return rpeRangeForX(x, { ...(personal ?? {}), typical: typicalFrom(xOf, iso) });
 }

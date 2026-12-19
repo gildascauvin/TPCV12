@@ -53,7 +53,7 @@ import { pickRelevantAssignment, findProgramForWeek, programWeekTag } from "@/li
 import { programSportEmoji } from "@/lib/sportCategories";
 import { parseAndApply } from "@/lib/loadAdjust";
 import { NO_ADJUST, adjustNotesCharge, adjustDifficultyCharge, type ChargeAdjust } from "@/lib/chargeAdjust";
-import { applyAutoregDifficulty } from "@/lib/autoregulation";
+import { applyAutoregDifficulty, seanceZoneX } from "@/lib/autoregulation";
 import { typicalFrom } from "@/lib/typicalRecovery";
 import { moveExerciseLine } from "@/lib/exerciseMediaReindex";
 import { computeWellnessBaselineAt, relativeZoneLabel, wellnessZByDate, relativeWellnessByDate } from "@/lib/wellnessBaseline";
@@ -915,7 +915,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
     const program = !!findProgramForWeek(activeAssignments, format(monday, "yyyy-MM-dd"));
     const out = withRestNudge(curveNotes(Array.from({ length: 7 }, (_, i) => {
       const dstr = format(addDays(monday, i), "yyyy-MM-dd");
-      return curveDay(dstr, mine.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayRing : null, restRecup: recupOf(dstr) });
+      return curveDay(dstr, mine.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayRing : null, restRecup: recupOf(dstr), recupOf: canDecideFor(athlete) ? recupOf : undefined });
     }), wellnessOf, "coach", d => d === todayStr ? today.decision.chronicReason ?? null : null), todayStr, sessionDates, usual, { program, recupOf, voice: "coach" });
     /* Jauges récup × séance (16/12/2026), comme le Programme du sportif. */
     if (canDecideFor(athlete)) { const g = withRecupGauge(out, recupOf, d => typicalFrom(recupOf, d)); curveCache.set(key, g); return g; }
@@ -1061,6 +1061,18 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
       }
     }
 
+    /* 19/12/2026 (Gildas : « tout aligner ») : comme le Programme du sportif, l'anneau d'un jour vécu = la récup du jour
+       face à la zone de la séance (seanceZoneX), plus l'ancienne zone de 2 points. */
+    const recupRing: SessionRingState | null = (() => {
+      if (!athlete || dstr > todayStr || !canDecideFor(athlete)) return null;
+      const top = [...daySessions].filter(s => s.done).sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0]
+        ?? [...daySessions].sort((a, b) => (b.target_difficulty ?? 0) - (a.target_difficulty ?? 0))[0];
+      const d = top ? (top.done ? top.rpe ?? top.target_difficulty : top.target_difficulty) : null;
+      const xOf = (x: string) => (x > todayStr ? null : dayCtx(athlete, x).dayRelativeScore);
+      const x = xOf(dstr);
+      if (!top || !d || x == null) return null;
+      return { value: d, zone: null, recup: { x, ...seanceZoneX(Math.round(d), { ...proposalPersonal(top as never), typical: typicalFrom(xOf, dstr) }), done: !!top.done } };
+    })();
     return (
       <DroppableDay dstr={dstr}>
       {decisionGaugeNode /* hors de la carte : sans jauge, il ne rend que ses boutons dans l'encadré (portail) */}
@@ -1068,6 +1080,7 @@ export default function CoachPlanningClient({ userId, coachName, athletes, initi
         curveMode
         lockDecision={!!athlete && !canDecideFor(athlete)}
         todayRing={todayRing}
+        ringState={recupRing ?? undefined}
         date={date}
         sessions={daySessions}
         wellness={wellness !== null ? { score: dayRelativeScore, zoneLabel: dayZoneLabel } : null}

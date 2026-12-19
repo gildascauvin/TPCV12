@@ -795,7 +795,7 @@ export default function WeekClient({ userId, userName, userSport = null, initial
     const program = !!findProgramForWeek(activeAssignments, key);
     const out = withRestNudge(curveNotes(Array.from({ length: 7 }, (_, i) => {
       const dstr = format(addDays(monday, i), "yyyy-MM-dd");
-      return curveDay(dstr, sessions.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayState.todayRing : null, restRecup: recupOf(dstr) });
+      return curveDay(dstr, sessions.filter(s => s.date === dstr), todayStr, { todayRing: dstr === todayStr ? todayState.todayRing : null, restRecup: recupOf(dstr), recupOf: canDecideToday ? recupOf : undefined });
     }), wellnessOf, "athlete", d => d === todayStr ? todayState.decision.chronicReason ?? null : null), todayStr, curveShared.sessionDates, curveShared.usual, { program, recupOf });
     /* Jauges récup × séance (16/12/2026) : sans abonnement, l'ancien rendu (la récup du jour est une lecture Elite). */
     if (canDecideToday) { const g = withRecupGauge(out, recupOf, typicalOf); curveCache.set(key, g); return g; }
