@@ -132,6 +132,8 @@ interface Props {
      jours disponibles = hasEnoughHistory peut retomber à false plutôt qu'un chiffre faux). Absent
      en sandbox (données synthétiques, pas d'historique réel) — repli cold-start automatique. */
   initialWellnessHistory?: WellnessDaily[];
+  /* 200 jours de points forme (jour type, pronostic) : chargés par la page serveur. */
+  initialLongHistory?: WellnessDaily[] | null;
   /* Sandbox uniquement (2026-09-24, "point 1") — équivalent ConseilsData déjà calculé côté serveur
      (computeConseilsData(), même fixture que /sandbox/athlete/conseils) pour les onglets Charge/
      Récupération/Comportements : évite un fetch réseau (le fixture n'a pas de vrai compte à
@@ -139,7 +141,7 @@ interface Props {
   initialAnalyticsData?: ConseilsData;
 }
 
-export default function TodayClient({ userId, profile, initialDate, initialWellness, initialSessions, subscriptionStatus, hasCoach = false, hasActiveCoach = false, activeProgram, revealAssignmentIds = [], sandboxMode = false, sandboxWellnessByDate, initialWellnessHistory = [], initialAnalyticsData }: Props) {
+export default function TodayClient({ userId, profile, initialDate, initialWellness, initialSessions, subscriptionStatus, hasCoach = false, hasActiveCoach = false, activeProgram, revealAssignmentIds = [], sandboxMode = false, sandboxWellnessByDate, initialWellnessHistory = [], initialLongHistory = null, initialAnalyticsData }: Props) {
   // Ressenti vs cœur (2026-10-11) : verdicts des séances faites, lus par le sportif seul (RLS).
   const physio = usePhysioData(userId, !sandboxMode);
   const supabase = createClient();
@@ -497,10 +499,28 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
   const tonightBase = !sandboxMode && !!todayRowF && todayRowF.bedtime != null && (sessionsOfToday.length === 0 || sessionsOfToday.every(s => s.done));
   const tomorrowLogs = useBehaviorLogs(userId, localDate(1), tonightBase);
   const forecastReady = isTodayView && tonightBase;
+  /* Effets perso mesurés sur le même historique que le rapport Comportements (200 jours, 15/12) : chargé seulement
+     quand le pronostic s'affiche, pour ne pas alourdir l'Accueil. Les 42 derniers jours, déjà là, priment.
+     19/12 : chargé d'office par la page (initialLongHistory), le jour type de la carte décision en a besoin. */
+  const [longHistory, setLongHistory] = useState<WellnessDaily[] | null>(sandboxMode ? null : initialLongHistory);
+  useEffect(() => {
+    if (!tonightBase || longHistory || sandboxMode) return;
+    let alive = true;
+    const since = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10);
+    supabase.from("wellness_daily").select("*").eq("user_id", userId).gte("date", since).lt("date", initialDate).order("date")
+      .then(({ data, error }) => { if (!alive) return; if (error) { console.error("[today] historique long", error.message); return; } setLongHistory((data ?? []) as WellnessDaily[]); });
+    return () => { alive = false; };
+  }, [tonightBase, longHistory, sandboxMode, supabase, userId, initialDate]);
+  const effectHistory = useMemo(() => {
+    if (!longHistory) return baselineHistory;
+    const byDate = new Map(longHistory.map(w => [w.date, w]));
+    baselineHistory.forEach(w => byDate.set(w.date, w));
+    return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  }, [longHistory, baselineHistory]);
   const decision = computeDecisionCard({
     day: decisionDay,
     personal,
-    wellnessHistory: wellness ? [...baselineHistory.filter(w => w.date !== wellness.date), wellness] : baselineHistory,
+    wellnessHistory: wellness ? [...effectHistory.filter(w => w.date !== wellness.date), wellness] : effectHistory,
     behaviors: wellnessFilledToday ? wellness?.behaviors ?? null : null,
     wellnessScore: displayScore,
     plannedDifficulty: autoregTargetTop?.target_difficulty ?? null,
@@ -566,23 +586,6 @@ export default function TodayClient({ userId, profile, initialDate, initialWelln
      les séances du jour faites, ou jour sans séance), point forme fait, la carte du conseil garde le retour sur la
      séance et ajoute « Pour demain » ; la carte blanche de la séance faite sort de l'Accueil (elle reste dans
      Programme). Effets perso si l'ajustement est actif, effets moyens sinon. */
-  /* Effets perso mesurés sur le même historique que le rapport Comportements (200 jours, 15/12) : chargé seulement
-     quand le pronostic s'affiche, pour ne pas alourdir l'Accueil. Les 42 derniers jours, déjà là, priment. */
-  const [longHistory, setLongHistory] = useState<WellnessDaily[] | null>(null);
-  useEffect(() => {
-    if (!tonightBase || longHistory || sandboxMode) return;
-    let alive = true;
-    const since = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10);
-    supabase.from("wellness_daily").select("*").eq("user_id", userId).gte("date", since).lt("date", initialDate).order("date")
-      .then(({ data, error }) => { if (!alive) return; if (error) { console.error("[today] historique long", error.message); return; } setLongHistory((data ?? []) as WellnessDaily[]); });
-    return () => { alive = false; };
-  }, [tonightBase, longHistory, sandboxMode, supabase, userId, initialDate]);
-  const effectHistory = useMemo(() => {
-    if (!longHistory) return baselineHistory;
-    const byDate = new Map(longHistory.map(w => [w.date, w]));
-    baselineHistory.forEach(w => byDate.set(w.date, w));
-    return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
-  }, [longHistory, baselineHistory]);
   const tonight = tonightBase && todayRowF
     ? computeForecast({ todayScore: wellnessSignal(todayRowF), history: effectHistory.filter(w => w.date < initialDate), sessions: sessionsOfToday, logs: tomorrowLogs, personal: canDecide })
     : null;

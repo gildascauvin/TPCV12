@@ -28,12 +28,17 @@ export default async function TodayPage() {
      Promise.all plutôt qu'avant, sur cette même donnée — un coach ayant un lien direct vers /today
      déclenche encore les 4 autres requêtes en parallèle avant de rediriger, mais c'est un cas rare
      comparé au coût, sur chaque visite, d'un aller-retour série en plus pour tout le monde. */
-  const [{ data: profile }, { data: wellness }, { data: sessions }, { data: activeAssignments }, { data: wellnessHistory }] = await Promise.all([
+  const [{ data: profile }, { data: wellness }, { data: sessions }, { data: activeAssignments }, { data: wellnessHistory }, { data: longHistory }] = await Promise.all([
     supabase.from("profiles").select("*").eq("user_id", user!.id).single(),
     supabase.from("wellness_daily").select("*").eq("user_id", user!.id).eq("date", today).maybeSingle(),
     supabase.from("sessions").select("*").eq("user_id", user!.id).order("date").order("created_at"),
     supabase.from("program_assignments").select("id, start_date, acclimatation, programs(*)").eq("user_id", user!.id).eq("status", "active"),
     supabase.from("wellness_daily").select("*").eq("user_id", user!.id).gte("date", sinceBaseline).lt("date", today),
+    /* 19/12/2026 (Gildas : « la reco me met à 4 alors que 2 suffit ») : le jour type (typicalRecovery) a besoin de
+       84 jours (42 jours, chacun avec sa norme sur les 42 d'avant) ; avec les seuls 42 jours ci-dessus, il sortait
+       plus haut que celui du serveur (62 au lieu de 60) et la zone de la séance aussi. 200 jours, comme la reco figée
+       côté serveur et le pronostic. */
+    supabase.from("wellness_daily").select("*").eq("user_id", user!.id).gte("date", daysAgoStr(200)).lt("date", today).order("date"),
   ]);
 
   if (profile?.mode === "coach") redirect("/coach");
@@ -70,6 +75,7 @@ export default async function TodayPage() {
       activeProgram={activeProgram}
       revealAssignmentIds={revealAssignmentIds}
       initialWellnessHistory={wellnessHistory ?? []}
+      initialLongHistory={longHistory ?? null}
     />
   );
 }
