@@ -13,7 +13,7 @@
    ici : les couleurs et les libellés viennent de sigDimInfo() (fatigueSignature.ts) et de
    WELLNESS_RAMP (wellness.ts), qui restent les sources uniques. */
 
-import { sigDimInfo, severityOf, type DayPoint, type Severity } from "@/lib/fatigueSignature";
+import { sigDimInfo, severityOf, warmForm, type DayPoint, type Severity } from "@/lib/fatigueSignature";
 import { WELLNESS_RAMP, wellnessColor } from "@/lib/wellness";
 /* Import de TYPE seulement : effacé à la compilation, donc aucun cycle à l'exécution avec
    conseilsData.ts (qui, lui, n'importe rien d'ici — vérifié). */
@@ -728,7 +728,7 @@ export function aggregateFor(group: MetricGroup, data: ConseilsData):
        absolu posé sur l'échelle (bande neutre 60-80 → 42-58). */
     const feel = b?.hasEnoughHistory && b.composite.z !== null ? b.relativeScore
       : last?.recovery != null ? Math.max(0, Math.min(100, 42 + (last.recovery - 60) * 0.8)) : null;
-    pos = recupAggregatePos({ relativeScore: feel, form: last?.form ?? null });
+    pos = recupAggregatePos({ relativeScore: feel, form: warmForm(data.timeSeries) });
   }
   return pos === null ? null : { pos, band: bandFor(group, pos) };
 }

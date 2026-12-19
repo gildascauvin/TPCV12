@@ -479,6 +479,19 @@ export type DayPoint = {
   fatigue: number | null;   // Fatigue = EWMA 7j de la charge, en UA (convention Banister/ATL)
 };
 
+/* 19/12/2026 (Gildas, « performant sans historique ? ») : la Forme (Fitness − Fatigue en % de la Fitness) part
+   d'une moyenne sur 42 jours. Sans 42 jours de recul, la Fitness est presque nulle et la Forme plonge (−150 % en
+   moyenne les premières semaines de Gildas) : la récup était tirée vers le bas, puis le jour type (médiane sur
+   42 jours), et l'app allégeait trop au début et poussait trop ensuite. Pas de Forme tant qu'aucune séance n'a de
+   charge il y a au moins FORM_WARMUP_DAYS jours (nouveau sportif, ou reprise après plus de 2 mois d'arrêt) : la
+   récup se lit alors sur le seul ressenti (recupAggregatePos renormalise). Une seule règle, pour l'anneau, le moteur,
+   le jour type et la légende Récupération (metricCards.aggregateFor). */
+export const FORM_WARMUP_DAYS = 42;
+export function warmForm(pts: { load: number; form: number | null }[]): number | null {
+  const last = pts.length - 1 - FORM_WARMUP_DAYS;
+  for (let i = 0; i <= last; i++) if (pts[i].load > 0) return pts[pts.length - 1]?.form ?? null;
+  return null;
+}
 export function buildDailyTimeSeries(sessions: Session[], wellness: WellnessDaily[], days = 28, anchor: Date = new Date()): DayPoint[] {
   const loadPoints: LoadPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {

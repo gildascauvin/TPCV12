@@ -1,7 +1,7 @@
 import type { WellnessDaily } from "@/types";
 import { computeWellnessBaselineAt, DIMENSION_KEYS, DIMENSION_LABELS, Z_SWC, Z_MODERATE, type DimensionKey, type WellnessBaselineResult } from "@/lib/wellnessBaseline";
 import { computeBehaviorCorrelations, CONSEILS_HISTORY_DAYS } from "@/lib/conseilsData";
-import { buildDailyTimeSeries } from "@/lib/fatigueSignature";
+import { buildDailyTimeSeries, warmForm } from "@/lib/fatigueSignature";
 import { recupAggregatePos, bandFor, AGG_BANDS } from "@/lib/metricCards";
 import type { Session } from "@/types";
 import { BEHAVIOR_META } from "@/lib/behaviors";
@@ -108,8 +108,7 @@ function baselineFor(row: CheckinRow, history: CheckinRow[]): WellnessBaselineRe
 /* Forme du jour (Fitness − Fatigue, en % de la charge chronique) : exactement le calcul de l'onglet
    Récupération (buildDailyTimeSeries sur la même fenêtre). */
 export function formAt(sessions: { date: string; rpe: number | null; duration: number | null; done: boolean }[], date: string): number | null {
-  const pts = buildDailyTimeSeries(sessions as unknown as Session[], [], CONSEILS_HISTORY_DAYS, new Date(`${date}T12:00:00`));
-  return pts[pts.length - 1]?.form ?? null;
+  return warmForm(buildDailyTimeSeries(sessions as unknown as Session[], [], CONSEILS_HISTORY_DAYS, new Date(`${date}T12:00:00`)));
 }
 
 /* Le score de récupération, UN SEUL partout (2026-10-22, Gildas) : le même agrégat que l'onglet
