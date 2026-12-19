@@ -61,6 +61,10 @@ export async function loadSessionContext(userId: string, sessionId: string): Pro
   if (row.rpe != null && !validDecision(row) && !(row.autoreg_proposal && row.autoreg_proposal.date === row.date)) {
     const replayed = await replayProposal(userId, row).catch(e => { console.error("[résultat séance] rejeu:", e); return null; });
     if (replayed) row.autoreg_proposal = replayed;
+  } else if (row.rpe != null && row.autoreg_proposal && row.autoreg_proposal.date === row.date && row.autoreg_proposal.recupLow == null) {
+    /* Reco figée avant le 19/12/2026 : seule la plage permise par la récup est reprise du rejeu, le reste ne bouge pas. */
+    const replayed = await replayProposal(userId, row).catch(e => { console.error("[résultat séance] rejeu:", e); return null; });
+    if (replayed?.recupLow != null) row.autoreg_proposal = { ...row.autoreg_proposal, recupLow: replayed.recupLow, recupHigh: replayed.recupHigh };
   }
   const d = new Date(`${row.date}T12:00:00`);
   const monday = shiftDate(row.date, -((d.getDay() + 6) % 7));

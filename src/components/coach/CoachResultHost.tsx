@@ -89,10 +89,12 @@ export default function CoachResultHost() {
          sur les séances d'avant (sportif réel seulement, `_real`). */
       const ss = detail.session as ResultSession & { _real?: boolean };
       const fixed = (ss.autoreg_decision && ss.autoreg_decision.date === ss.date) || (ss.autoreg_proposal && ss.autoreg_proposal.date === ss.date);
-      if (!fixed && ss._real !== false) {
+      /* Reco figée avant le 19/12/2026 : on reprend seulement la plage permise par la récup (recupLow/High). */
+      const oldFrozen = !!(ss.autoreg_proposal && ss.autoreg_proposal.date === ss.date && ss.autoreg_proposal.recupLow == null);
+      if ((!fixed || oldFrozen) && ss._real !== false) {
         fetch("/api/coach/session-replay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: ss.id }) })
           .then(r => r.ok ? r.json() : null)
-          .then(j => { if (j?.proposal) setShown(cur => cur && cur.session.id === ss.id ? { ...cur, session: { ...cur.session, autoreg_proposal: j.proposal } } : cur); })
+          .then(j => { if (j?.proposal) setShown(cur => cur && cur.session.id === ss.id ? { ...cur, session: { ...cur.session, autoreg_proposal: oldFrozen && cur.session.autoreg_proposal ? { ...cur.session.autoreg_proposal, recupLow: j.proposal.recupLow ?? null, recupHigh: j.proposal.recupHigh ?? null } : j.proposal } } : cur); })
           .catch(err => console.error("[coach] rejeu", err));
       }
       const r = sessionResult(detail.session, detail.week, detail.subject);

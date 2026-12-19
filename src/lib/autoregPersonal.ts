@@ -61,6 +61,9 @@ export type AutoregProposal = {
   personal?: PersonalAdjust | null;
   date: string;
   recorded_at?: string;
+  /* Difficultés que la récup du jour permet (recupRpeRange, 19/12/2026). Absent des recos d'avant. */
+  recupLow?: number | null;
+  recupHigh?: number | null;
 };
 
 export const PERSONAL_PENALTY = -10;

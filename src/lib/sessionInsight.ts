@@ -24,8 +24,15 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /* Points entre le ressenti et la zone de la jauge (sessionZone) : > 0 au-dessus, < 0 en dessous,
    0 dedans. null sans zone. Les mots suivent la distance réelle (2026-10-26, Gildas : « un peu »
    affiché pour un point loin de la zone). */
+/* Zone de l'écran de fin de séance (19/12/2026, Gildas) : la plage que la récup du jour permettait, comme l'anneau ;
+   l'ancienne zone de 2 points sinon (séances sans récup ce jour-là). */
+export function resultZone(s: ResultSession): { low: number; high: number; advised: boolean } | null {
+  const p = s.autoreg_proposal;
+  if (p && p.date === s.date && p.recupLow != null && p.recupHigh != null) return { low: p.recupLow, high: p.recupHigh, advised: !!p.proposed };
+  return sessionZone(s);
+}
 function zoneGap(s: ResultSession): number | null {
-  const z = sessionZone(s);
+  const z = resultZone(s);
   if (!z) return null;
   const r = Math.round(s.rpe);
   return r > z.high ? r - z.high : r < z.low ? r - z.low : 0;

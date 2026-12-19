@@ -224,6 +224,17 @@ export function seanceZoneX(d: number, personal?: SeanceZonePersonal): { lo: num
    Allègement sans plafond (Gildas, 19/12 : « KO, ça allège vraiment plus ») : jusqu'à 2 au plus bas, où la zone part
    de 0, donc le bout est toujours dedans. Poussée : 2 crants au plus et jamais au-dessus de 10 ; si la borne arrive
    avant la zone, on s'arrête à la borne (les textes le disent, voir seanceRel). */
+/* Difficultés que la récup du jour permet (19/12/2026, Gildas) : les RPE dont la zone de l'anneau contient la récup.
+   L'écran de fin de séance compare la note à cette plage, comme l'anneau (« Bonne séance » = dans la zone). */
+export function recupRpeRange(wellness: number | null, baseline: WellnessBaselineResult | null | undefined, shift = 0, shiftHigh = 0, penalty = 0, form: number | null = null, typical: number | null = null): { low: number; high: number } | null {
+  const x = recoveryX(wellness, baseline, form);
+  if (x == null) return null;
+  const personal = { shift: personalShift(shift), shiftHigh: personalShift(shiftHigh), penalty, typical };
+  const ok: number[] = [];
+  for (let d = 1; d <= 10; d++) { const z = seanceZoneX(d, personal); if (x >= z.lo - 1e-6 && x <= z.hi + 1e-6) ok.push(d); }
+  return ok.length ? { low: ok[0], high: ok[ok.length - 1] } : null;
+}
+
 export function adjustMagnitude(x: number, d: number, dir: "low" | "high", personal?: SeanceZonePersonal): number {
   const s = dir === "low" ? -1 : 1, rd = Math.round(d);
   const max = dir === "low" ? rd - ADJUST_FLOOR : Math.min(ADJUST_PUSH_MAX, 10 - rd);

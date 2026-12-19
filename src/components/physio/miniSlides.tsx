@@ -13,7 +13,7 @@ import { checkinResult, type CheckinResult, type CheckinRow, type InsightTheme }
 import { deviceInputsFor, type HealthRow } from "@/lib/deviceWellness";
 import { HEART_CALIBRATION, HEART_FAMILY_LABEL, type HeartResult, type PhysioVerdict, type PhysioWorkout } from "@/lib/physioCompare";
 import type { ResultSession, SessionResult, WeekSession } from "@/lib/sessionInsight";
-import { sessionZone } from "@/lib/sessionInsight";
+import { resultZone } from "@/lib/sessionInsight";
 import type { TodaySession } from "@/lib/resultContext";
 import { SCALE_WORDS } from "@/lib/wellnessWords";
 import type { DimensionKey } from "@/lib/wellnessBaseline";
@@ -190,7 +190,7 @@ export type SessionInput = {
 /* Photo du sport teintée par le résultat (2026-11-06, POC) : la couleur Braise de l'effort ressenti face à la
    zone de la séance (jade dans la zone, bleu pétrole en dessous, rouille au-dessus). Doublée par le titre. */
 function resultPhoto(sp: { src: string; tint: [string, string] } | null, s: ResultSession) {
-  const z = sp && s.rpe != null ? sessionZone(s) : null;
+  const z = sp && s.rpe != null ? resultZone(s) : null;
   if (!sp || !z) return sp;
   const c = braiseColor(s.rpe, z.low, z.high);
   return { src: sp.src, tint: [mixLab(CLR.night, c, 0.22), mixLab(c, "#ffffff", 0.4)] as [string, string] };
@@ -241,7 +241,7 @@ export function sessionSlides(x: SessionInput, sport: string | null, subject?: s
     slides.push({ key: "coeur", kicker: "RESSENTI VS CŒUR", photo: "charge", sportPhoto: sp,
       hero: { big: left, unit: `séance${left > 1 ? "s" : ""}`, cap: `${fam ? `${fam} ` : ""}encore avec ta fréquence cardiaque, et on pourra comparer ton ressenti à ce qu'elle mesure.`, color: BLUE } });
   } else if (r && r.kind === "ok") {
-    const zone = s ? sessionZone(s) : null;
+    const zone = s ? resultZone(s) : null;
     const hr = x.workout?.avg_hr != null ? Math.round(Number(x.workout.avg_hr)) : null;
     const tail = r.verdict === "agree" ? "pile ce que tu as ressenti" : `alors que ta séance t'a paru ${lw(r.rpe)}`;
     slides.push({ key: "coeur", kicker: "RESSENTI VS CŒUR", photo: "charge", sportPhoto: sp,
